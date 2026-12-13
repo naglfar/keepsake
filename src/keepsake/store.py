@@ -50,6 +50,30 @@ KPACKAGE_ROOTS = {
 }
 
 
+KINDS = {
+    "aurorae.knsrc": "Window decoration",
+    "colorschemes.knsrc": "Colour scheme",
+    "gtk_themes.knsrc": "GTK theme",
+    "icons.knsrc": "Icon theme",
+    "krunner.knsrc": "KRunner plugin",
+    "kwineffect.knsrc": "KWin effect",
+    "kwinscripts.knsrc": "KWin script",
+    "kwinswitcher.knsrc": "Task switcher",
+    "lookandfeel.knsrc": "Global theme",
+    "ksplash.knsrc": "Splash screen",
+    "plasma-systemmonitor.knsrc": "System Monitor page",
+    "plasma-themes.knsrc": "Plasma style",
+    "plasmoids.knsrc": "Widget",
+    "sddmtheme.knsrc": "Login screen theme",
+    "servicemenu.knsrc": "Dolphin service menu",
+    "systemmonitor-faces.knsrc": "System Monitor display style",
+    "wallpaper.knsrc": "Wallpaper",
+    "wallpaperplugin.knsrc": "Wallpaper plugin",
+    "window-decorations.knsrc": "Window decoration",
+    "xcursor.knsrc": "Cursor theme",
+}
+
+
 @dataclass(frozen=True)
 class StoreItem:
     knsrc: str
@@ -69,6 +93,11 @@ class StoreItem:
     def url(self) -> str:
         """The entry in Discover."""
         return f"kns://{self.knsrc}/{self.id}"
+
+    @property
+    def kind(self) -> str:
+        """What sort of thing it is, such as ``Icon theme``."""
+        return KINDS.get(self.knsrc, self.knsrc.removesuffix(".knsrc"))
 
     @property
     def web_url(self) -> str:

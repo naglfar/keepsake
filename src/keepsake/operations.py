@@ -255,6 +255,7 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
             {
                 "index": index,
                 "name": e.item.name,
+                "kind": e.item.kind,
                 "url": e.item.url,
                 "web": e.item.web_url,
                 "status": e.status,

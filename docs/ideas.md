@@ -6,11 +6,11 @@ Collected along the way; not planned in any particular order.
 
 - **Wallpapers outside the data directories.** A wallpaper in `~/Pictures` is only a path
   in the layout; it could be saved along with the layout.
-- **Progress while restoring.** A restore with icons and store entries takes 15-30 s, with
-  the Plasma shell stopped for most of it: it looks as if the desktop crashed. The CLI
-  should say what it is doing (stopping the shell, writing n of m files, installing,
-  starting the shell); `apply.execute` needs a progress callback for that, which the GUI
-  needs anyway.
+- **GUI, next steps.** The prototype has a save and a restore page. Open: a layout page
+  to place panels and widgets of missing screens (the base is `layout show/restore`),
+  the per-key diff, choosing categories on restore, a desktop file and an icon, and
+  packaging (a Flatpak would bring its own PySide6 and Kirigami; KDE Linux and other
+  image-based systems have no distribution package to install).
 - **KNewStuff bug: `knewstuff-dialog6 --url`.** Its entry page stays empty since
   KNewStuff 6.6: `AtticaProvider::loadEntryDetails` (`src/attica/atticaprovider.cpp`)
   emits the entry it was asked for instead of the loaded content (regression from

@@ -1,0 +1,273 @@
+"""The bridge between the QML pages and Keepsake's core.
+
+Everything slow (reading the system, writing an archive, a restore) runs in a worker
+thread; results come back as signals carrying plain data (dicts and lists), which QML
+sees as JavaScript objects. The plan of an opened archive stays here, so the choices the
+user makes in the page (changed defaults, store entries) are set on the real plan.
+"""
+
+import threading
+import traceback
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
+
+from keepsake import apply, archive, operations, paths, store
+from keepsake import plan as planning
+
+
+class Backend(QObject):
+    busyChanged = Signal()
+    progressChanged = Signal()
+
+    savePreviewReady = Signal("QVariant")
+    saved = Signal(str, str)
+    planReady = Signal("QVariant")
+    restored = Signal("QVariant")
+    failed = Signal(str)
+
+    # Emitted from worker threads; Qt queues them to the GUI thread.
+    _progress = Signal(str, int, int)
+    _done = Signal()
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._busy = False
+        self._step = ""
+        self._fraction = -1.0
+        self._archive: archive.Archive | None = None
+        self._plan: planning.Plan | None = None
+        self._progress.connect(self._on_progress)
+        self._done.connect(self._on_done)
+
+    # -- state shown in the pages -------------------------------------------------------
+
+    @Property(bool, notify=busyChanged)
+    def busy(self) -> bool:
+        return self._busy
+
+    @Property(str, notify=progressChanged)
+    def step(self) -> str:
+        return self._step
+
+    @Property(float, notify=progressChanged)
+    def fraction(self) -> float:
+        """Between 0 and 1, or -1 when the current step cannot be counted."""
+        return self._fraction
+
+    @Property("QVariant", constant=True)
+    def categories(self) -> list[dict[str, str]]:
+        return [
+            {"id": c.id, "title": c.title, "description": c.description}
+            for c in operations.load_manifest().categories
+        ]
+
+    @Property(str, constant=True)
+    def suggestedName(self) -> str:
+        from datetime import date
+
+        return str(Path.home() / f"plasma-{date.today().isoformat()}{archive.SUFFIX}")
+
+    # -- save ---------------------------------------------------------------------------
+
+    @Slot("QVariant", bool)
+    def previewSave(self, categories: list[str], bundle: bool) -> None:
+        chosen = _ids(categories)
+
+        def work() -> None:
+            job = operations.prepare_save(chosen, bundle_store=bundle)
+            self.savePreviewReady.emit(_save_view(job))
+
+        self._run("Looking at your settings", work)
+
+    @Slot(str, "QVariant", bool)
+    def save(self, target: str, categories: list[str], bundle: bool) -> None:
+        chosen = _ids(categories)
+        path = operations.archive_path(_local(target))
+
+        def work() -> None:
+            job = operations.prepare_save(chosen, bundle_store=bundle)
+            if job.empty:
+                raise ValueError("Nothing to save in the chosen categories.")
+            self._progress.emit("Writing the backup", 0, 0)
+            operations.write_save(job, path, force=True)
+            self.saved.emit(str(path), _size(path.stat().st_size))
+
+        self._run("Saving", work)
+
+    # -- restore ------------------------------------------------------------------------
+
+    @Slot(str)
+    def openArchive(self, source: str) -> None:
+        path = Path(_local(source))
+
+        def work() -> None:
+            self._close()
+            opened = archive.Archive(path)
+            try:
+                plan, detected = operations.compute_plan(opened)
+            except BaseException:
+                opened.close()
+                raise
+            self._archive, self._plan = opened, plan
+            self.planReady.emit(_plan_view(plan, opened, detected, path))
+
+        self._run("Reading the backup", work)
+
+    @Slot(int, str)
+    def setDecision(self, index: int, choice: str) -> None:
+        if self._plan is not None and choice in ("keep", "adopt"):
+            self._plan.decisions[index].choice = choice  # type: ignore[assignment]
+
+    @Slot(int, bool)
+    def setInstall(self, index: int, install: bool) -> None:
+        if self._plan is not None and self._plan.store[index].status == "bundled":
+            self._plan.store[index].install = install
+
+    @Slot(int)
+    def showInDiscover(self, index: int) -> None:
+        if self._plan is not None:
+            item = self._plan.store[index].item
+            if not store.open_in_discover(item):
+                from PySide6.QtGui import QDesktopServices
+
+                QDesktopServices.openUrl(QUrl(item.web_url))
+
+    @Slot()
+    def restore(self) -> None:
+        plan, opened = self._plan, self._archive
+        if plan is None or opened is None:
+            return
+
+        def work() -> None:
+            result = apply.execute(
+                plan,
+                opened,
+                paths.state_home(),
+                data_home=paths.data_home(),
+                progress=lambda step, done, total: self._progress.emit(step, done, total),
+            )
+            self.restored.emit(operations.result_report(result))
+
+        self._run("Restoring", work)
+
+    # -- plumbing -----------------------------------------------------------------------
+
+    def _run(self, step: str, work: Callable[[], None]) -> None:
+        if self._busy:
+            return
+        self._set_busy(True)
+        self._on_progress(step, 0, 0)
+
+        def guarded() -> None:
+            try:
+                work()
+            except Exception as error:  # shown to the user, not swallowed
+                traceback.print_exc()
+                self.failed.emit(str(error) or type(error).__name__)
+            finally:
+                self._done.emit()
+
+        threading.Thread(target=guarded, daemon=True).start()
+
+    def _on_progress(self, step: str, done: int, total: int) -> None:
+        self._step = step
+        self._fraction = done / total if total else -1.0
+        self.progressChanged.emit()
+
+    def _on_done(self) -> None:
+        self._set_busy(False)
+
+    def _set_busy(self, busy: bool) -> None:
+        self._busy = busy
+        self.busyChanged.emit()
+
+    def _close(self) -> None:
+        if self._archive is not None:
+            self._archive.close()
+        self._archive = self._plan = None
+
+
+def _ids(value: Any) -> list[str] | None:
+    """A JavaScript array from QML (a QJSValue) as a list of strings; None when empty."""
+    if hasattr(value, "toVariant"):
+        value = value.toVariant()
+    return [str(v) for v in value or []] or None
+
+
+def _local(location: str) -> str:
+    """QML hands over URLs (``file:///…``); plain paths are accepted too."""
+    url = QUrl(location)
+    return url.toLocalFile() if url.isLocalFile() else location
+
+
+def _count(number: int, word: str) -> str:
+    return f"{number} {word}" + ("" if number == 1 else "s")
+
+
+def _size(size: int) -> str:
+    value = float(size)
+    for unit in ("B", "KiB", "MiB"):
+        if value < 1024:
+            return f"{value:.0f} {unit}" if unit == "B" else f"{value:.1f} {unit}"
+        value /= 1024
+    return f"{value:.1f} GiB"
+
+
+def _save_view(job: operations.SaveJob) -> dict[str, Any]:
+    """The save preview, condensed for the page: per category, what goes in."""
+    summary = operations.save_summary(job)
+    categories = []
+    for category_id, content in summary["categories"].items():
+        files = sum(info["files"] for info in content["data"].values())
+        size = sum(info["size"] for info in content["data"].values())
+        categories.append(
+            {
+                "id": category_id,
+                "configFiles": list(content["config"]),
+                "files": files,
+                "size": _size(size),
+            }
+        )
+    bundled = [s["name"] for s in summary["store"] if s["bundled"]]
+    return {
+        "categories": categories,
+        "defaults": summary["defaults"],
+        "favourites": summary["favourites"] or 0,
+        "store": len(summary["store"]),
+        "storeBundled": bundled,
+        "storeNotBundled": [
+            {"name": name, "reason": reason}
+            for name, reason in summary["store_not_bundled"].items()
+        ],
+    }
+
+
+def _plan_view(
+    plan: planning.Plan, source: archive.Archive, detected: str | None, path: Path
+) -> dict[str, Any]:
+    """The plan for the page: the JSON report plus a few totals."""
+    report = operations.plan_report(plan, source, detected)
+    titles = {c.id: c.title for c in operations.load_manifest().categories}
+    categories: dict[str, dict[str, Any]] = {}
+    for config in report["config"]:
+        entry = categories.setdefault(
+            config["category"], {"title": titles.get(config["category"], config["category"])}
+        )
+        entry.setdefault("lines", []).append(
+            f"{config['file']}: {_count(len(config['changes']), 'change')}, "
+            f"{config['unchanged']} unchanged"
+        )
+    for data in report["data"]:
+        entry = categories.setdefault(
+            data["category"], {"title": titles.get(data["category"], data["category"])}
+        )
+        entry.setdefault("lines", []).append(
+            f"{data['path']}: {data['new']} new, {_count(data['changed'], 'changed file')}"
+        )
+    report["file"] = path.name
+    report["categoryList"] = [{"id": k, **v} for k, v in categories.items()]
+    report["empty"] = plan.is_empty()
+    return report
