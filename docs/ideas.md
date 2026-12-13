@@ -9,9 +9,16 @@ Collected along the way; not planned in any particular order.
   `<stuff>` records into the new system's `*.knsregistry` would fix that.
 - **Wallpapers outside the data directories.** A wallpaper in `~/Pictures` is only a path
   in the layout; it could be saved along with the layout.
-- **Live test.** `restore` and `layout restore` stop and start the Plasma shell, and
-  `restore --store ask` opens `knewstuff-dialog6`; both have only been tested with
-  `--no-reload` in isolated homes and with the dialog mocked so far.
+- **Apps behind launchers.** Pinned task manager entries, launcher widgets and favourites
+  name `.desktop` files (`applications:org.kde.kate.desktop`). After a restore onto a fresh
+  install, those whose app is missing show as broken entries. The restore could list them,
+  the same way it lists missing KDE Store entries (found in the live test).
+- **Store dialog in the live test.** `knewstuff-dialog6 --url kns://…` opened with the
+  right entry, but loading failed for every entry tried with Qt HTTP/2 errors
+  (`Received GOAWAY`, `RST_STREAM with unknown error code`) and the dialog showed "invalid
+  or unknown state". The URL format matches `knewstuff-dialog`'s own help; still to check
+  whether the same URL works on a normal system, to tell a network or store problem from
+  one in Keepsake.
 
 ## Noted, not planned
 

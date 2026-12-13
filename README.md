@@ -6,8 +6,8 @@ The goal: you install the next LTS release from scratch and get your desktop bac
 (appearance, panels, shortcuts, KWin behaviour, your list of apps) without carrying over
 stale or hardware-specific state.
 
-> **Status:** early development. `save`, `diff`, `restore` and `layout` work; restoring
-> with the Plasma shell running has not been tried on a live session yet.
+> **Status:** early development. `save`, `diff`, `restore` and `layout` work and have been
+> tried on a live Plasma session (KDE Linux, Plasma 6.8.80).
 
 ## Usage
 
