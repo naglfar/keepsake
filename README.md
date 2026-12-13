@@ -6,7 +6,8 @@ The goal: you install the next LTS release from scratch and get your desktop bac
 (appearance, panels, shortcuts, KWin behaviour, your list of apps) without carrying over
 stale or hardware-specific state.
 
-> **Status:** early development. `save` works; `diff` and `restore` are next.
+> **Status:** early development. `save`, `diff` and `restore` work; screen remapping of
+> panels and reinstalling themes from the KDE Store are not done yet.
 
 ## Usage
 
@@ -15,7 +16,20 @@ keepsake categories                 # what Keepsake knows about
 keepsake save --dry-run backup      # show what would be saved
 keepsake save backup                # write backup.keepsake.tar.gz
 keepsake save -c appearance backup  # only some categories
+
+keepsake diff backup.keepsake.tar.gz            # key by key, what a restore would change
+keepsake restore -n backup.keepsake.tar.gz      # the restore plan, nothing is changed
+keepsake restore backup.keepsake.tar.gz         # restore, asking before it writes
 ```
+
+A restore backs up every file it touches to `~/.local/state/keepsake/backups/<time>/`
+first, together with a `restore.json` listing each changed key. It stops the Plasma shell
+while writing, so the shell cannot overwrite the restored layout with its old state, and
+starts it again afterwards. `--no-reload` only writes the files.
+
+Where you used a default that is different on the new system, the restore asks whether to
+keep the old behaviour or take the new default; `--changed-defaults=keep|adopt` answers
+that for scripts.
 
 Every command accepts `--json` for scripting.
 

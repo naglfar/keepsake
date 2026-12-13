@@ -21,9 +21,9 @@ def test_unknown_plasma_version_is_an_error(capsys):
     assert "Plasma 4" in capsys.readouterr().err
 
 
-def test_stub_commands_fail(capsys):
-    assert cli.main(["restore", "--dry-run", "backup.keepsake.tar.gz"]) == cli.EXIT_ERROR
-    assert "not implemented" in capsys.readouterr().err
+def test_missing_archive(tmp_path, capsys):
+    assert cli.main(["restore", "--dry-run", str(tmp_path / "none.tar.gz")]) == cli.EXIT_ERROR
+    assert "not a readable archive" in capsys.readouterr().err
 
 
 def test_command_is_required():

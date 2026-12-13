@@ -3,8 +3,8 @@
 Layout::
 
     keepsake.json                       metadata, see ``metadata()``
-    defaults.json                       KConfigXT defaults of the saved keys on the old
-                                        system: file → group → key → {value, type}
+    defaults.json                       KConfigXT defaults of all keys in scope on the
+                                        old system: file → group → key → {value, type}
     categories/<id>/config/<file>       the selected groups of a KConfig file
     categories/<id>/data/<path>         assets from $XDG_DATA_HOME, symlinks kept as such
 
@@ -17,11 +17,13 @@ import json
 import os
 import tarfile
 import tempfile
+from dataclasses import dataclass
 from datetime import UTC, datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from keepsake import __version__
+from keepsake.kconfig import KConfigFile
 from keepsake.selection import Selection
 
 FORMAT = 1
@@ -92,3 +94,97 @@ def _anonymise(info: tarfile.TarInfo) -> tarfile.TarInfo:
     info.uid = info.gid = 0
     info.uname = info.gname = ""
     return info
+
+
+class ArchiveError(ValueError):
+    """Not a Keepsake archive, or one this version cannot read."""
+
+
+@dataclass(frozen=True)
+class ConfigMember:
+    category: str
+    file: str
+    document: KConfigFile
+
+
+@dataclass(frozen=True)
+class DataMember:
+    category: str
+    path: str
+    """Relative to ``$XDG_DATA_HOME``, as it was on the old system."""
+    info: tarfile.TarInfo
+
+
+class Archive:
+    """Read access to an archive. Member names are only used to identify items."""
+
+    def __init__(self, path: Path) -> None:
+        try:
+            self._tar = tarfile.open(path, "r:gz")  # noqa: SIM115 - owned by the object
+        except (tarfile.TarError, OSError) as error:
+            raise ArchiveError(f"{path}: not a readable archive ({error})") from error
+        try:
+            self.meta = self._json(METADATA_NAME, required=True)
+            if self.meta.get("format") != FORMAT:
+                raise ArchiveError(f"{path}: unsupported archive format {self.meta.get('format')}")
+            self.defaults: dict[str, Any] = self._json(DEFAULTS_NAME, required=False) or {}
+            self.config: list[ConfigMember] = []
+            self.data: list[DataMember] = []
+            self.ignored: list[str] = []
+            self._index()
+        except BaseException:
+            self._tar.close()
+            raise
+
+    def __enter__(self) -> "Archive":
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
+    def close(self) -> None:
+        self._tar.close()
+
+    def read(self, info: tarfile.TarInfo) -> bytes:
+        handle = self._tar.extractfile(info)
+        if handle is None:
+            raise ArchiveError(f"{info.name}: not a regular file")
+        return handle.read()
+
+    def _json(self, name: str, *, required: bool) -> Any:
+        try:
+            info = self._tar.getmember(name)
+        except KeyError:
+            if required:
+                raise ArchiveError(f"not a Keepsake archive: {name} is missing") from None
+            return None
+        try:
+            return json.loads(self.read(info))
+        except ValueError as error:
+            raise ArchiveError(f"{name}: {error}") from error
+
+    def _index(self) -> None:
+        for info in self._tar.getmembers():
+            parts = PurePosixPath(info.name).parts
+            if info.name in (METADATA_NAME, DEFAULTS_NAME):
+                continue
+            if (
+                len(parts) < 4
+                or parts[0] != "categories"
+                or parts[2] not in ("config", "data")
+                or ".." in parts
+                or info.name.startswith("/")
+            ):
+                self.ignored.append(info.name)
+                continue
+            category, kind, rest = parts[1], parts[2], "/".join(parts[3:])
+            if kind == "config":
+                if info.isfile():
+                    document = KConfigFile.parse(self.read(info))
+                    self.config.append(ConfigMember(category, rest, document))
+                else:
+                    self.ignored.append(info.name)
+            elif info.isfile() or info.isdir() or info.issym():
+                self.data.append(DataMember(category, rest, info))
+            else:
+                self.ignored.append(info.name)

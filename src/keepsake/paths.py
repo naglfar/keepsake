@@ -22,6 +22,11 @@ def data_home() -> Path:
     return _xdg("XDG_DATA_HOME", ".local/share")
 
 
+def state_home() -> Path:
+    """``$XDG_STATE_HOME``, usually ``~/.local/state``."""
+    return _xdg("XDG_STATE_HOME", ".local/state")
+
+
 def data_dirs() -> list[Path]:
     """``$XDG_DATA_HOME`` followed by ``$XDG_DATA_DIRS``, in order of precedence."""
     value = os.environ.get("XDG_DATA_DIRS", "") or "/usr/local/share:/usr/share"

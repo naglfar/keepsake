@@ -10,7 +10,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from keepsake import __version__, archive, defaults, manifest, paths, plasma
+from keepsake import __version__, apply, archive, defaults, manifest, paths, plasma
+from keepsake import plan as planning
 from keepsake.selection import Selection, UnknownCategoryError, select
 
 EXIT_OK = 0
@@ -23,7 +24,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         return args.handler(args)
-    except (manifest.ManifestError, UnknownCategoryError, OSError) as error:
+    except (
+        manifest.ManifestError,
+        archive.ArchiveError,
+        UnknownCategoryError,
+        OSError,
+    ) as error:
         print(f"keepsake: {error}", file=sys.stderr)
         return EXIT_ERROR
 
@@ -60,16 +66,31 @@ def _parser() -> argparse.ArgumentParser:
     cmd.add_argument("-f", "--force", action="store_true", help="overwrite an existing archive")
     cmd.set_defaults(handler=_save)
 
-    cmd = commands.add_parser("diff", parents=[common], help="show what a restore would change")
+    cmd = commands.add_parser(
+        "diff", parents=[common], help="show key by key what a restore would change"
+    )
     cmd.add_argument("archive", help="archive file to compare against")
     cmd.add_argument("-c", "--category", action="append", help="only this category (repeatable)")
-    cmd.set_defaults(handler=_not_implemented)
+    cmd.set_defaults(handler=_diff)
 
     cmd = commands.add_parser("restore", parents=[common], help="restore settings from an archive")
     cmd.add_argument("archive", help="archive file to restore from")
     cmd.add_argument("-c", "--category", action="append", help="only this category (repeatable)")
     cmd.add_argument("-n", "--dry-run", action="store_true", help="only print the restore plan")
-    cmd.set_defaults(handler=_not_implemented)
+    cmd.add_argument(
+        "--changed-defaults",
+        choices=["ask", "keep", "adopt"],
+        default="ask",
+        help="where you used a default that differs on this system: keep the old "
+        "behaviour, adopt the new default, or ask for each (default)",
+    )
+    cmd.add_argument("-y", "--yes", action="store_true", help="apply without asking")
+    cmd.add_argument(
+        "--no-reload",
+        action="store_true",
+        help="only write files; do not stop the Plasma shell or notify running applications",
+    )
+    cmd.set_defaults(handler=_restore)
 
     return parser
 
@@ -185,6 +206,215 @@ def _size(size: int) -> str:
     return f"{value:.1f} GiB"
 
 
-def _not_implemented(args: argparse.Namespace) -> int:
-    print("keepsake: this command is not implemented yet", file=sys.stderr)
-    return EXIT_ERROR
+# -- diff and restore ---------------------------------------------------------------------
+
+
+def _compute_plan(args: argparse.Namespace, source: archive.Archive) -> planning.Plan:
+    detected = plasma.version()
+    loaded = manifest.load_builtin(_manifest_version(args, detected))
+    plan = planning.compute(
+        source,
+        loaded,
+        paths.config_home(),
+        paths.data_home(),
+        defaults.load(paths.data_dirs()),
+        args.category,
+    )
+    args.detected_plasma = detected
+    return plan
+
+
+def _diff(args: argparse.Namespace) -> int:
+    with archive.Archive(Path(args.archive)) as source:
+        plan = _compute_plan(args, source)
+        if args.json:
+            print(json.dumps(_plan_json(plan, source, args), indent=2))
+        else:
+            _print_plan(plan, source, args, detail=True)
+    return EXIT_OK
+
+
+def _restore(args: argparse.Namespace) -> int:
+    interactive = sys.stdin.isatty() and not args.json
+    with archive.Archive(Path(args.archive)) as source:
+        plan = _compute_plan(args, source)
+        if args.changed_defaults != "ask":
+            for decision in plan.decisions:
+                decision.choice = args.changed_defaults
+
+        if args.dry_run:
+            if args.json:
+                print(json.dumps(_plan_json(plan, source, args), indent=2))
+            else:
+                _print_plan(plan, source, args, detail=False)
+                print("Dry run: nothing was changed.")
+            return EXIT_OK
+
+        if plan.is_empty():
+            print("Nothing to restore: this system already matches the archive.")
+            return EXIT_OK
+
+        if not args.json:
+            _print_plan(plan, source, args, detail=False)
+        if plan.open_decisions:
+            if not interactive:
+                print(
+                    f"keepsake: {_plural(len(plan.open_decisions), 'changed default')} "
+                    "need a decision; use --changed-defaults=keep or =adopt",
+                    file=sys.stderr,
+                )
+                return EXIT_ERROR
+            _ask_decisions(plan)
+        if not args.yes:
+            if not interactive:
+                print("keepsake: use --yes to restore without confirmation", file=sys.stderr)
+                return EXIT_ERROR
+            if input("Apply these changes? [y/N] ").strip().lower() not in ("y", "yes"):
+                print("Nothing was changed.")
+                return EXIT_OK
+
+        result = apply.execute(plan, source, paths.state_home(), reload=not args.no_reload)
+
+    if args.json:
+        print(json.dumps(_result_json(result), indent=2))
+    else:
+        _print_result(result)
+    return EXIT_OK
+
+
+def _ask_decisions(plan: planning.Plan) -> None:
+    print()
+    print("Some defaults differ on this system. You used the old default for these keys:")
+    for decision in plan.open_decisions:
+        print(f"  {decision.file} [{decision.group}] {decision.key}")
+        print(f"    old default: {decision.old_default!r}   new default: {decision.new_default!r}")
+        while True:
+            answer = input("    [k]eep the old behaviour or [a]dopt the new default? ").strip()
+            if answer.lower() in ("k", "keep"):
+                decision.choice = "keep"
+                break
+            if answer.lower() in ("a", "adopt"):
+                decision.choice = "adopt"
+                break
+
+
+def _plan_json(plan: planning.Plan, source: archive.Archive, args: argparse.Namespace) -> dict:
+    return {
+        "archive": {
+            "plasma": source.meta.get("plasma"),
+            "created": source.meta.get("created"),
+        },
+        "plasma": args.detected_plasma,
+        "config": [
+            {
+                "category": c.category,
+                "file": c.file,
+                "unchanged": c.unchanged,
+                "home_rewritten": c.home_rewritten,
+                "changes": [
+                    {
+                        "group": list(k.group),
+                        "key": k.key,
+                        "locale": k.locale,
+                        "from": k.current,
+                        "to": k.target,
+                    }
+                    for k in c.changes
+                ],
+            }
+            for c in plan.config
+        ],
+        "decisions": [
+            {
+                "category": d.category,
+                "file": d.file,
+                "group": d.group,
+                "key": d.key,
+                "current": d.current,
+                "old_default": d.old_default,
+                "new_default": d.new_default,
+                "choice": d.choice,
+            }
+            for d in plan.decisions
+        ],
+        "data": [
+            {
+                "category": d.category,
+                "path": d.path,
+                "new": sum(w.status == "new" for w in d.writes),
+                "changed": sum(w.status == "changed" for w in d.writes),
+                "unchanged": d.unchanged,
+            }
+            for d in plan.data
+        ],
+        "skipped": [
+            {"category": s.category, "path": s.path, "reason": s.reason} for s in plan.skipped
+        ],
+    }
+
+
+def _print_plan(
+    plan: planning.Plan, source: archive.Archive, args: argparse.Namespace, *, detail: bool
+) -> None:
+    saved = source.meta.get("plasma") or "unknown"
+    print(
+        f"Archive from {source.meta.get('created', '?')}, Plasma {saved}; "
+        f"this system: Plasma {args.detected_plasma or 'unknown'}"
+    )
+    categories = dict.fromkeys([c.category for c in plan.config] + [d.category for d in plan.data])
+    for category in categories:
+        print(category)
+        for config in (c for c in plan.config if c.category == category):
+            summary = f"{_plural(len(config.changes), 'change')}, {config.unchanged} unchanged"
+            if config.home_rewritten:
+                summary += f", {config.home_rewritten} home paths adjusted"
+            print(f"  config  {config.file}: {summary}")
+            if detail:
+                for change in config.changes:
+                    name = change.key + (f"[{change.locale}]" if change.locale else "")
+                    print(
+                        f"      [{']['.join(change.group)}] {name}: "
+                        f"{_show(change.current)} -> {_show(change.target)}"
+                    )
+        for data in (d for d in plan.data if d.category == category):
+            new = sum(w.status == "new" for w in data.writes)
+            changed = len(data.writes) - new
+            print(
+                f"  data    {data.path}: {new} new, {changed} changed, {data.unchanged} unchanged"
+            )
+    if plan.decisions:
+        print("Changed defaults (you used the default before):")
+        for d in plan.decisions:
+            choice = f"  -> {d.choice}" if d.choice else ""
+            print(f"  {d.file} [{d.group}] {d.key}: {d.old_default!r} -> {d.new_default!r}{choice}")
+    if plan.skipped:
+        print("Skipped:")
+        for s in plan.skipped:
+            print(f"  {s.category}: {s.path or '(all)'}: {s.reason}")
+
+
+def _show(value: str | None) -> str:
+    return "(not set)" if value is None else repr(value)
+
+
+def _result_json(result: apply.Result) -> dict:
+    return {
+        "backup": str(result.backup),
+        "config_files": result.config_files,
+        "data_files": result.data_files,
+        "plasmashell_restarted": result.plasmashell_restarted,
+        "kwin_reconfigured": result.kwin_reconfigured,
+        "notified": result.notified,
+        "warnings": result.warnings,
+    }
+
+
+def _print_result(result: apply.Result) -> None:
+    print(
+        f"Restored {_plural(len(result.config_files), 'config file')} and "
+        f"{_plural(result.data_files, 'asset file')}."
+    )
+    print(f"Previous versions of changed files: {result.backup}")
+    for warning in result.warnings:
+        print(f"Warning: {warning}")
+    print("Some changes only take effect after logging out and back in.")

@@ -16,6 +16,13 @@ from keepsake.selection import Selection, wants_group, wants_key
 
 _NAMESPACE = "{http://www.kde.org/standards/kcfg/1.0}"
 
+# Definitions whose config file is passed in at runtime (<kcfgfile arg="true"/>), for the
+# files Keepsake handles.
+RUNTIME_FILES = {
+    "kwin.kcfg": "kwinrc",
+    "nightlightsettings.kcfg": "kwinrc",
+}
+
 Index = dict[str, dict[str, dict[str, "Default | None"]]]
 """file → group → key → default; None where definitions disagree."""
 
@@ -64,6 +71,7 @@ def _read(path: Path, index: Index) -> None:
         return
     config_file = root.find(f"{_NAMESPACE}kcfgfile")
     name = config_file.get("name") if config_file is not None else None
+    name = name or RUNTIME_FILES.get(path.name)
     if not name:  # the file is chosen at runtime
         return
     for group in root.iter(f"{_NAMESPACE}group"):
@@ -77,8 +85,11 @@ def _read(path: Path, index: Index) -> None:
             default = _static_default(entry)
             if default is None:
                 continue
+            kind = entry.get("type", "String")
+            if kind == "Enum":
+                default = _enum_value(entry, default)
             defaults = index.setdefault(name, {}).setdefault(group_name, {})
-            value = Default(default, entry.get("type", "String"))
+            value = Default(default, kind)
             if key in defaults and defaults[key] != value:
                 defaults[key] = None  # conflicting definitions: unknown
             else:
@@ -91,3 +102,15 @@ def _static_default(entry: ET.Element) -> str | None:
             continue
         return (element.text or "").strip()
     return None
+
+
+def _enum_value(entry: ET.Element, default: str) -> str:
+    """What KConfigXT writes for an enum default: the choice's value, else its name.
+
+    Defaults are often written as C++ names such as ``Options::ClickToFocus``.
+    """
+    name = default.rsplit("::", 1)[-1]
+    for choice in entry.iter(f"{_NAMESPACE}choice"):
+        if choice.get("name") == name:
+            return choice.get("value") or name
+    return name

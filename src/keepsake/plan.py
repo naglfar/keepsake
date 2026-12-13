@@ -1,0 +1,343 @@
+"""The restore plan: what a restore would change, computed without touching anything.
+
+Target locations come from the manifest of the *current* system. An archive item that
+the manifest does not know is skipped, never written to a path taken from the archive.
+"""
+
+import os
+import re
+from dataclasses import dataclass, field
+from pathlib import Path, PurePosixPath
+from typing import Literal
+
+from keepsake import defaults
+from keepsake.archive import Archive, DataMember
+from keepsake.kconfig import GroupPath, KConfigFile
+from keepsake.manifest import Category, ConfigEntry, Manifest
+from keepsake.selection import UnknownCategoryError, filter_document, wants_group, wants_key
+
+Choice = Literal["keep", "adopt"]
+
+
+@dataclass
+class KeyChange:
+    group: GroupPath
+    key: str
+    locale: str | None
+    current: str | None
+    """The value on this system; None if the key is not set."""
+    target: str | None
+    """The value to write; None removes the key."""
+    reason: Literal["backup", "keep-old-default"]
+    expand: bool = False
+
+
+@dataclass
+class ConfigPlan:
+    category: str
+    file: str
+    path: Path
+    changes: list[KeyChange] = field(default_factory=list)
+    unchanged: int = 0
+    home_rewritten: int = 0
+
+
+@dataclass
+class DefaultDecision:
+    """A key that was at its default before, whose default differs on this system."""
+
+    category: str
+    file: str
+    group: str
+    key: str
+    type: str
+    old_default: str
+    new_default: str
+    current: str | None
+    choice: Choice | None = None
+
+
+@dataclass
+class DataFile:
+    member: DataMember
+    target: Path
+    status: Literal["new", "changed"]
+
+
+@dataclass
+class DataPlan:
+    category: str
+    path: str
+    root: Path
+    writes: list[DataFile] = field(default_factory=list)
+    unchanged: int = 0
+
+
+@dataclass
+class Skipped:
+    category: str
+    path: str
+    reason: str
+
+
+@dataclass
+class Plan:
+    config: list[ConfigPlan] = field(default_factory=list)
+    data: list[DataPlan] = field(default_factory=list)
+    decisions: list[DefaultDecision] = field(default_factory=list)
+    skipped: list[Skipped] = field(default_factory=list)
+
+    @property
+    def open_decisions(self) -> list[DefaultDecision]:
+        return [d for d in self.decisions if d.choice is None]
+
+    def resolved_changes(self, config: ConfigPlan) -> list[KeyChange]:
+        """The changes of a file including those that follow from the decisions."""
+        changes = list(config.changes)
+        for decision in self.decisions:
+            if (decision.category, decision.file) != (config.category, config.file):
+                continue
+            if decision.choice is None:
+                raise ValueError(f"undecided: {decision.file} [{decision.group}] {decision.key}")
+            if decision.choice == "keep" and not _same(
+                decision.current, decision.old_default, decision.type
+            ):
+                changes.append(
+                    KeyChange(
+                        (decision.group,),
+                        decision.key,
+                        None,
+                        decision.current,
+                        decision.old_default,
+                        "keep-old-default",
+                    )
+                )
+        return changes
+
+    def is_empty(self) -> bool:
+        return not (
+            any(c.changes for c in self.config)
+            or any(d.writes for d in self.data)
+            or self.decisions
+        )
+
+
+def compute(
+    archive: Archive,
+    manifest: Manifest,
+    config_home: Path,
+    data_home: Path,
+    new_defaults: defaults.Index,
+    categories: list[str] | None = None,
+    home: Path | None = None,
+) -> Plan:
+    plan = Plan()
+    old_home = archive.meta.get("home")
+    new_home = str(home or Path.home())
+    in_archive = dict.fromkeys(m.category for m in [*archive.config, *archive.data])
+
+    if categories:
+        unknown = [c for c in categories if c not in in_archive]
+        if unknown:
+            raise UnknownCategoryError(
+                f"not in the archive: {', '.join(unknown)} (archive has: {', '.join(in_archive)})"
+            )
+    wanted = categories or list(in_archive)
+
+    known = {c.id: c for c in manifest.categories}
+    for category_id in wanted:
+        category = known.get(category_id)
+        if category is None:
+            plan.skipped.append(Skipped(category_id, "", "category unknown on this system"))
+            continue
+        _plan_config(
+            plan, archive, manifest, category, config_home, new_defaults, old_home, new_home
+        )
+        _plan_data(plan, archive, category, data_home)
+    return plan
+
+
+# -- configuration ------------------------------------------------------------------------
+
+
+def _plan_config(
+    plan: Plan,
+    archive: Archive,
+    manifest: Manifest,
+    category: Category,
+    config_home: Path,
+    new_defaults: defaults.Index,
+    old_home: str | None,
+    new_home: str,
+) -> None:
+    entries = {e.file: e for e in category.config}
+    members = {m.file: m for m in archive.config if m.category == category.id}
+
+    for file in members:
+        if file not in entries or file in manifest.never:
+            plan.skipped.append(Skipped(category.id, file, "not restored on this system"))
+
+    for file, entry in entries.items():
+        if file in manifest.never:
+            continue
+        path = config_home / file
+        current = KConfigFile.read(path) if path.is_file() else KConfigFile()
+        member = members.get(file)
+        backed = (
+            filter_document(member.document, entry, manifest.never_groups)
+            if member
+            else KConfigFile()
+        )
+        decisions = _decisions(archive, category.id, entry, manifest, backed, current, new_defaults)
+        decided = {((d.group,), d.key) for d in decisions}
+        plan.decisions.extend(decisions)
+        if member is None and not decisions:
+            continue
+
+        config = ConfigPlan(category.id, file, path)
+        for group in backed.groups():
+            for (key, locale), item in backed.entries(group).items():
+                if (group, key) in decided and locale is None:
+                    continue
+                value = item.value
+                if value is not None and old_home and old_home != new_home:
+                    rewritten = _rewrite_home(value, old_home, new_home)
+                    if rewritten != value:
+                        config.home_rewritten += 1
+                        value = rewritten
+                now = current.get(group, key, locale)
+                if now == value:  # also covers a deleted entry that is not set here
+                    config.unchanged += 1
+                else:
+                    target = None if item.deleted else value
+                    config.changes.append(
+                        KeyChange(group, key, locale, now, target, "backup", item.expand)
+                    )
+        plan.config.append(config)
+
+
+def _decisions(
+    archive: Archive,
+    category: str,
+    entry: ConfigEntry,
+    manifest: Manifest,
+    backed: KConfigFile,
+    current: KConfigFile,
+    new_defaults: defaults.Index,
+) -> list[DefaultDecision]:
+    found = []
+    for group, keys in archive.defaults.get(entry.file, {}).items():
+        if not wants_group(entry, (group,), manifest.never_groups):
+            continue
+        for key, old in keys.items():
+            if not wants_key(entry, key):
+                continue
+            new = new_defaults.get(entry.file, {}).get(group, {}).get(key)
+            if new is None or _same(old["value"], new.value, new.type):
+                continue
+            value = backed.get((group,), key)
+            if value is not None and not _same(value, old["value"], old["type"]):
+                continue  # a deliberate setting, restored as it is
+            found.append(
+                DefaultDecision(
+                    category=category,
+                    file=entry.file,
+                    group=group,
+                    key=key,
+                    type=new.type,
+                    old_default=old["value"],
+                    new_default=new.value,
+                    current=current.get((group,), key),
+                )
+            )
+    return found
+
+
+def _same(a: str | None, b: str | None, kind: str) -> bool:
+    if a is None or b is None:
+        return a is b
+    a, b = a.strip(), b.strip()
+    if kind == "Bool":
+        return a.lower() == b.lower()
+    if kind in ("Int", "UInt", "Int64", "UInt64", "Double"):
+        try:
+            return float(a) == float(b)
+        except ValueError:
+            return a == b
+    return a == b
+
+
+def _rewrite_home(value: str, old_home: str, new_home: str) -> str:
+    pattern = re.escape(old_home.rstrip("/")) + r"(?=/|$|[;,\"'])"
+    return re.sub(pattern, lambda _: new_home.rstrip("/"), value)
+
+
+# -- data ---------------------------------------------------------------------------------
+
+
+def _plan_data(plan: Plan, archive: Archive, category: Category, data_home: Path) -> None:
+    members = [m for m in archive.data if m.category == category.id]
+    claimed: set[str] = set()
+
+    for path in category.data:
+        mine = [m for m in members if m.path == path or m.path.startswith(path + "/")]
+        if not mine:
+            continue
+        claimed.update(m.path for m in mine)
+        root = data_home / path
+        data = DataPlan(category.id, path, root)
+        for member in mine:
+            _plan_member(plan, archive, data, member, data_home, root)
+        plan.data.append(data)
+
+    for member in members:
+        if member.path not in claimed:
+            plan.skipped.append(Skipped(category.id, member.path, "not restored on this system"))
+
+
+def _plan_member(
+    plan: Plan, archive: Archive, data: DataPlan, member: DataMember, data_home: Path, root: Path
+) -> None:
+    info = member.info
+    target = data_home / member.path
+
+    def skip(reason: str) -> None:
+        plan.skipped.append(Skipped(data.category, member.path, reason))
+
+    if info.issym():
+        link = PurePosixPath(info.linkname)
+        resolved = os.path.normpath(target.parent / link)
+        if link.is_absolute() or not _inside(resolved, root):
+            return skip("symlink pointing outside its directory")
+        if target.is_symlink() and os.readlink(target) == info.linkname:
+            data.unchanged += 1
+            return None
+        if target.exists() and not target.is_symlink():
+            return skip("exists and is not a symlink")
+        status = "changed" if target.is_symlink() else "new"
+        data.writes.append(DataFile(member, target, status))
+        return None
+
+    if info.isdir():
+        if target.is_dir() and not target.is_symlink():
+            data.unchanged += 1
+        elif target.exists() or target.is_symlink():
+            return skip("exists and is not a directory")
+        else:
+            data.writes.append(DataFile(member, target, "new"))
+        return None
+
+    if target.is_symlink() or (target.exists() and not target.is_file()):
+        return skip("exists and is not a regular file")
+    if not target.exists():
+        data.writes.append(DataFile(member, target, "new"))
+    elif target.stat().st_size == info.size and target.read_bytes() == archive.read(info):
+        data.unchanged += 1
+    else:
+        data.writes.append(DataFile(member, target, "changed"))
+    return None
+
+
+def _inside(path: str, root: Path) -> bool:
+    root_text = os.path.normpath(root)
+    return path == root_text or path.startswith(root_text + os.sep)

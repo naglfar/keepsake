@@ -1,0 +1,302 @@
+import io
+import json
+import tarfile
+from pathlib import Path
+
+import pytest
+
+from keepsake import cli, plasma, session
+
+KCFG = """\
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+  <kcfgfile arg="true"/>
+  <group name="Windows">
+    <entry name="FocusPolicy" type="Enum">
+      <choices name="KWin::Options::FocusPolicy">
+        <choice name="ClickToFocus"/>
+        <choice name="FocusFollowsMouse"/>
+      </choices>
+      <default>Options::{default}</default>
+    </entry>
+    <entry name="Delay" type="Int"><default>300</default></entry>
+  </group>
+</kcfg>
+"""
+
+
+class Machine:
+    """An isolated home with its own XDG directories and KConfigXT definitions."""
+
+    def __init__(self, root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.home = root / "home"
+        self.config = self.home / ".config"
+        self.data = self.home / ".local/share"
+        self.state = self.home / ".local/state"
+        self.system = root / "system"
+        for folder in (self.config, self.data, self.state, self.system / "config.kcfg"):
+            folder.mkdir(parents=True)
+        self._monkeypatch = monkeypatch
+        self.focus_default("ClickToFocus")
+
+    def focus_default(self, value: str) -> None:
+        (self.system / "config.kcfg" / "kwin.kcfg").write_text(KCFG.format(default=value))
+
+    def activate(self) -> None:
+        mp = self._monkeypatch
+        mp.setenv("HOME", str(self.home))
+        mp.setenv("XDG_CONFIG_HOME", str(self.config))
+        mp.setenv("XDG_DATA_HOME", str(self.data))
+        mp.setenv("XDG_STATE_HOME", str(self.state))
+        mp.setenv("XDG_DATA_DIRS", str(self.system))
+
+
+@pytest.fixture
+def machines(tmp_path, monkeypatch):
+    monkeypatch.setattr(plasma, "version", lambda: "6.8.4")
+    old = Machine(tmp_path / "old", monkeypatch)
+    new = Machine(tmp_path / "new", monkeypatch)
+
+    (old.config / "kwinrc").write_text("[Windows]\nDelay=100\n[Desktops]\nNumber=2\n")
+    (old.config / "kdeglobals").write_text(
+        f"[General]\nColorScheme=Mine\n[KDE]\nWallpaper={old.home}/Pictures/a.png\n"
+    )
+    theme = old.data / "icons" / "Theme"
+    theme.mkdir(parents=True)
+    (theme / "index.theme").write_text("[Icon Theme]\n")
+    (theme / "alias.svg").symlink_to("index.theme")
+
+    old.activate()
+    assert cli.main(["save", str(tmp_path / "backup")]) == cli.EXIT_OK
+    new.activate()
+    return old, new, tmp_path / "backup.keepsake.tar.gz"
+
+
+def run_json(capsys, *args: str) -> dict:
+    assert cli.main([*args, "--json"]) == cli.EXIT_OK
+    return json.loads(capsys.readouterr().out)
+
+
+def restore(archive: Path, *args: str) -> int:
+    return cli.main(["restore", str(archive), "--yes", "--no-reload", *args])
+
+
+def test_restore_into_empty_home(machines, capsys):
+    _old, new, archive = machines
+    capsys.readouterr()
+    assert restore(archive) == cli.EXIT_OK
+
+    kwinrc = (new.config / "kwinrc").read_text()
+    assert "Delay=100" in kwinrc
+    assert "Number=2" in kwinrc
+    kdeglobals = (new.config / "kdeglobals").read_text()
+    assert "ColorScheme=Mine" in kdeglobals
+    assert (new.data / "icons/Theme/index.theme").read_text() == "[Icon Theme]\n"
+    assert (new.data / "icons/Theme/alias.svg").readlink() == Path("index.theme")
+
+
+def test_home_paths_are_rewritten(machines):
+    old, new, archive = machines
+    assert restore(archive) == cli.EXIT_OK
+    kdeglobals = (new.config / "kdeglobals").read_text()
+    assert f"Wallpaper={new.home}/Pictures/a.png" in kdeglobals
+    assert str(old.home) not in kdeglobals
+
+
+def test_second_diff_is_empty(machines, capsys):
+    _old, _new, archive = machines
+    assert restore(archive) == cli.EXIT_OK
+    capsys.readouterr()
+    plan = run_json(capsys, "diff", str(archive))
+    assert all(not c["changes"] for c in plan["config"])
+    assert all(d["new"] == d["changed"] == 0 for d in plan["data"])
+
+
+def test_existing_files_keep_other_settings_and_are_backed_up(machines):
+    _old, new, archive = machines
+    (new.config / "kwinrc").write_text("# mine\n[Windows]\nDelay=5\nOther=x\n")
+    assert restore(archive) == cli.EXIT_OK
+    assert (new.config / "kwinrc").read_text().startswith("# mine\n[Windows]\nDelay=100\nOther=x\n")
+
+    [backup] = (new.state / "keepsake" / "backups").iterdir()
+    saved = backup / "files" / (new.config / "kwinrc").relative_to("/")
+    assert saved.read_text() == "# mine\n[Windows]\nDelay=5\nOther=x\n"
+    log = json.loads((backup / "restore.json").read_text())
+    change = next(
+        c for f in log if f["file"] == "kwinrc" for c in f["changes"] if c["key"] == "Delay"
+    )
+    assert (change["from"], change["to"]) == ("5", "100")
+
+
+def test_dry_run_changes_nothing(machines, capsys):
+    _old, new, archive = machines
+    assert cli.main(["restore", str(archive), "--dry-run"]) == cli.EXIT_OK
+    assert not (new.config / "kwinrc").exists()
+    assert not (new.data / "icons").exists()
+
+
+def test_single_category(machines):
+    _old, new, archive = machines
+    assert restore(archive, "-c", "appearance") == cli.EXIT_OK
+    assert (new.config / "kdeglobals").exists()
+    assert not (new.config / "kwinrc").exists()
+
+
+def test_category_not_in_archive(machines, capsys):
+    _old, _new, archive = machines
+    assert restore(archive, "-c", "nope") == cli.EXIT_ERROR
+    assert "not in the archive: nope" in capsys.readouterr().err
+
+
+# -- changed defaults ---------------------------------------------------------------------
+
+
+def test_changed_default_is_offered(machines, capsys):
+    _old, new, archive = machines
+    new.focus_default("FocusFollowsMouse")
+    plan = run_json(capsys, "restore", str(archive), "--dry-run")
+    [decision] = plan["decisions"]
+    assert (decision["file"], decision["group"], decision["key"]) == (
+        "kwinrc",
+        "Windows",
+        "FocusPolicy",
+    )
+    assert (decision["old_default"], decision["new_default"]) == (
+        "ClickToFocus",
+        "FocusFollowsMouse",
+    )
+    assert decision["choice"] is None
+
+
+def test_changed_default_needs_a_decision(machines, capsys):
+    _old, new, archive = machines
+    new.focus_default("FocusFollowsMouse")
+    assert restore(archive) == cli.EXIT_ERROR
+    assert "need a decision" in capsys.readouterr().err
+    assert not (new.config / "kwinrc").exists()
+
+
+def test_keep_old_default(machines):
+    _old, new, archive = machines
+    new.focus_default("FocusFollowsMouse")
+    assert restore(archive, "--changed-defaults", "keep") == cli.EXIT_OK
+    assert "FocusPolicy=ClickToFocus" in (new.config / "kwinrc").read_text()
+
+
+def test_adopt_new_default(machines):
+    _old, new, archive = machines
+    new.focus_default("FocusFollowsMouse")
+    assert restore(archive, "--changed-defaults", "adopt") == cli.EXIT_OK
+    assert "FocusPolicy" not in (new.config / "kwinrc").read_text()
+
+
+def test_deliberate_setting_is_no_decision(machines, capsys):
+    # Delay=100 was set on purpose; a changed default does not matter for it.
+    _old, new, archive = machines
+    (new.system / "config.kcfg" / "kwin.kcfg").write_text(
+        KCFG.format(default="ClickToFocus").replace("<default>300<", "<default>500<")
+    )
+    plan = run_json(capsys, "restore", str(archive), "--dry-run")
+    assert plan["decisions"] == []
+
+
+# -- session handling ---------------------------------------------------------------------
+
+
+def test_plasmashell_is_stopped_while_writing(machines, monkeypatch):
+    _old, new, archive = machines
+    calls = []
+    monkeypatch.setattr(session, "plasmashell_running", lambda: True)
+    monkeypatch.setattr(session, "stop_plasmashell", lambda: calls.append("stop") or True)
+    monkeypatch.setattr(
+        session,
+        "start_plasmashell",
+        lambda: calls.append(("start", (new.config / "kwinrc").exists())) or True,
+    )
+    monkeypatch.setattr(session, "reconfigure_kwin", lambda: calls.append("kwin") or True)
+    monkeypatch.setattr(session, "notify", lambda f, g: calls.append(("notify", f)) or True)
+
+    assert cli.main(["restore", str(archive), "--yes"]) == cli.EXIT_OK
+    assert calls[0] == "stop"
+    assert calls[1] == ("start", True)  # files were written before the shell came back
+    assert "kwin" in calls
+    assert ("notify", "kdeglobals") in calls
+
+
+def test_dbus_path():
+    assert session.dbus_path("plasma-org.kde.plasma.desktop-appletsrc") == (
+        "/plasma_org_kde_plasma_desktop_appletsrc"
+    )
+
+
+# -- hostile or broken archives -----------------------------------------------------------
+
+
+def _archive(path: Path, members: list[tarfile.TarInfo], data: dict[str, bytes]) -> Path:
+    meta = json.dumps({"format": 1, "home": "/home/x", "plasma": "6.8.4"}).encode()
+    with tarfile.open(path, "w:gz") as tar:
+        info = tarfile.TarInfo("keepsake.json")
+        info.size = len(meta)
+        tar.addfile(info, io.BytesIO(meta))
+        for member in members:
+            payload = data.get(member.name, b"")
+            member.size = len(payload) if member.isfile() else 0
+            tar.addfile(member, io.BytesIO(payload) if member.isfile() else None)
+    return path
+
+
+def _member(name: str, kind: bytes = tarfile.REGTYPE, link: str = "") -> tarfile.TarInfo:
+    info = tarfile.TarInfo(name)
+    info.type = kind
+    info.linkname = link
+    info.mode = 0o644
+    return info
+
+
+def test_hostile_members_are_not_written(machines, tmp_path, capsys):
+    _old, new, _ = machines
+    evil = _archive(
+        tmp_path / "evil.keepsake.tar.gz",
+        [
+            _member("categories/appearance/config/../../../.bashrc"),
+            _member("categories/appearance/config/autostart/evil.desktop"),
+            _member("categories/appearance/data/icons/T/out", tarfile.SYMTYPE, "/etc/passwd"),
+            _member("categories/appearance/data/icons/T/up", tarfile.SYMTYPE, "../../../.."),
+            _member("categories/appearance/data/../../.profile"),
+            _member("categories/appearance/data/icons/T/ok.svg"),
+        ],
+        {
+            "categories/appearance/config/../../../.bashrc": b"evil",
+            "categories/appearance/config/autostart/evil.desktop": b"[Desktop Entry]\n",
+            "categories/appearance/data/../../.profile": b"evil",
+            "categories/appearance/data/icons/T/ok.svg": b"<svg/>",
+        },
+    )
+    plan = run_json(capsys, "restore", str(evil), "--dry-run")
+    skipped = {(s["path"], s["reason"]) for s in plan["skipped"]}
+    assert ("autostart/evil.desktop", "not restored on this system") in skipped
+    assert ("icons/T/out", "symlink pointing outside its directory") in skipped
+    assert ("icons/T/up", "symlink pointing outside its directory") in skipped
+
+    assert restore(evil) == cli.EXIT_OK
+    assert (new.data / "icons/T/ok.svg").read_bytes() == b"<svg/>"
+    assert not (new.data / "icons/T/out").exists()
+    assert not (new.data / "icons/T/up").is_symlink()
+    assert not (new.home / ".bashrc").exists()
+    assert not (new.home / ".profile").exists()
+    assert not (new.config / "autostart").exists()
+
+
+def test_not_an_archive(tmp_path, capsys):
+    path = tmp_path / "x.keepsake.tar.gz"
+    path.write_bytes(b"nope")
+    assert cli.main(["diff", str(path)]) == cli.EXIT_ERROR
+    assert "not a readable archive" in capsys.readouterr().err
+
+
+def test_missing_metadata(tmp_path, capsys):
+    path = tmp_path / "x.tar.gz"
+    with tarfile.open(path, "w:gz"):
+        pass
+    assert cli.main(["diff", str(path)]) == cli.EXIT_ERROR
+    assert "not a Keepsake archive" in capsys.readouterr().err
