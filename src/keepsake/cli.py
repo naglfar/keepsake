@@ -10,8 +10,19 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from keepsake import __version__, apply, archive, defaults, layout, manifest, paths, plasma
+from keepsake import (
+    __version__,
+    apply,
+    archive,
+    defaults,
+    layout,
+    layout_edit,
+    manifest,
+    paths,
+    plasma,
+)
 from keepsake import plan as planning
+from keepsake.kconfig import KConfigFile
 from keepsake.selection import Selection, UnknownCategoryError, select
 
 EXIT_OK = 0
@@ -27,6 +38,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (
         manifest.ManifestError,
         archive.ArchiveError,
+        layout_edit.LayoutEditError,
         UnknownCategoryError,
         OSError,
     ) as error:
@@ -93,6 +105,33 @@ def _parser() -> argparse.ArgumentParser:
         help="only write files; do not stop the Plasma shell or notify running applications",
     )
     cmd.set_defaults(handler=_restore)
+
+    cmd = commands.add_parser("layout", help="show desktops and panels, restore single ones")
+    actions = cmd.add_subparsers(title="actions", metavar="<action>", required=True)
+
+    show = actions.add_parser(
+        "show", parents=[common], help="list desktops, panels and their widgets"
+    )
+    show.add_argument("archive", nargs="?", help="an archive (default: the current layout)")
+    show.set_defaults(handler=_layout_show)
+
+    take = actions.add_parser(
+        "restore", parents=[common], help="add one panel or widget from an archive"
+    )
+    take.add_argument("archive", help="archive file to take it from")
+    what = take.add_mutually_exclusive_group(required=True)
+    what.add_argument("--panel", metavar="ID", help="a panel, with all its widgets")
+    what.add_argument("--widget", metavar="ID", help="a single widget")
+    take.add_argument("--screen", type=int, metavar="N", help="screen for --panel")
+    take.add_argument("--edge", choices=list(layout_edit.EDGES), help="edge for --panel")
+    take.add_argument("--to-panel", metavar="ID", help="current panel for --widget")
+    take.add_argument("--to-desktop", type=int, metavar="N", help="desktop of screen N")
+    take.add_argument("-n", "--dry-run", action="store_true", help="only say what would happen")
+    take.add_argument("-y", "--yes", action="store_true", help="apply without asking")
+    take.add_argument(
+        "--no-reload", action="store_true", help="only write; do not stop the Plasma shell"
+    )
+    take.set_defaults(handler=_layout_restore)
 
     return parser
 
@@ -447,3 +486,144 @@ def _print_result(result: apply.Result) -> None:
     for warning in result.warnings:
         print(f"Warning: {warning}")
     print("Some changes only take effect after logging out and back in.")
+
+
+# -- layout -------------------------------------------------------------------------------
+
+
+def _saved_layout(source: archive.Archive) -> tuple[KConfigFile, KConfigFile]:
+    found = {m.file: m.document for m in source.config}
+    if layout.LAYOUT not in found:
+        raise archive.ArchiveError("the archive has no panel layout (category panels)")
+    return found[layout.LAYOUT], found.get(layout.SHELL, KConfigFile())
+
+
+def _current(name: str) -> KConfigFile:
+    path = paths.config_home() / name
+    return KConfigFile.read(path) if path.is_file() else KConfigFile()
+
+
+def _layout_show(args: argparse.Namespace) -> int:
+    current_screens = plasma.screens()
+    if args.archive:
+        with archive.Archive(Path(args.archive)) as source:
+            document, _ = _saved_layout(source)
+            entries = layout.describe(
+                document, source.meta.get("screens"), source.meta.get("activities")
+            )
+        for entry in entries:
+            screen = entry["screen"]
+            entry["screen_present"] = (
+                None
+                if current_screens is None or screen is None
+                else 0 <= screen < len(current_screens)
+            )
+    else:
+        entries = layout.describe(
+            _current(layout.LAYOUT), current_screens, plasma.activities(paths.config_home())
+        )
+
+    if args.json:
+        print(json.dumps(entries, indent=2))
+        return EXIT_OK
+    last = object()
+    for entry in entries:
+        if entry["screen"] != last:
+            last = entry["screen"]
+            name = f": {entry['screen_name']}" if entry.get("screen_name") else ""
+            missing = "  (not present on this system)" if entry["screen_present"] is False else ""
+            print(f"screen {entry['screen']}{name}{missing}")
+        widgets = ", ".join(f"{_short(w['plugin'])} #{w['id']}" for w in entry["widgets"])
+        if entry["kind"] == "panel":
+            print(f"  panel   #{entry['id']:<4} {entry['edge'] or '':<7} {widgets or '(empty)'}")
+        else:
+            details = []
+            if entry.get("activity"):
+                details.append(f"activity {entry['activity']}")
+            if entry.get("wallpaper"):
+                details.append(f"wallpaper {entry['wallpaper']}")
+            print(f"  desktop #{entry['id']:<4} {', '.join(details)}")
+            if widgets:
+                print(f"               widgets: {widgets}")
+    return EXIT_OK
+
+
+def _short(plugin: str | None) -> str:
+    return (plugin or "?").removeprefix("org.kde.plasma.")
+
+
+def _layout_restore(args: argparse.Namespace) -> int:
+    if args.panel and args.screen is None:
+        print("keepsake: --panel needs --screen", file=sys.stderr)
+        return EXIT_ERROR
+    if args.widget and args.to_panel is None and args.to_desktop is None:
+        print("keepsake: --widget needs --to-panel or --to-desktop", file=sys.stderr)
+        return EXIT_ERROR
+
+    with archive.Archive(Path(args.archive)) as source:
+        saved_layout, saved_shell = _saved_layout(source)
+    screens = plasma.screens()
+    activities = plasma.activities(paths.config_home())
+    activity = activities.get("current") or (
+        next(iter(activities["ids"])) if len(activities["ids"]) == 1 else None
+    )
+
+    def build() -> layout_edit.Edit:
+        current_layout, current_shell = _current(layout.LAYOUT), _current(layout.SHELL)
+        if args.panel:
+            return layout_edit.restore_panel(
+                saved_layout,
+                saved_shell,
+                current_layout,
+                current_shell,
+                args.panel,
+                args.screen,
+                args.edge,
+                None if screens is None else len(screens),
+            )
+        return layout_edit.restore_widget(
+            saved_layout,
+            current_layout,
+            current_shell,
+            args.widget,
+            to_panel=args.to_panel,
+            to_desktop=args.to_desktop,
+            activity=activity,
+        )
+
+    preview = build()  # checks the request before anything is touched
+    if args.dry_run:
+        print(
+            f"Would add: {preview.summary}."
+            if not args.json
+            else json.dumps({"summary": preview.summary, "dry_run": True})
+        )
+        return EXIT_OK
+    if not args.yes:
+        if not sys.stdin.isatty() or args.json:
+            print("keepsake: use --yes to change the layout without confirmation", file=sys.stderr)
+            return EXIT_ERROR
+        print(f"About to add: {preview.summary}.")
+        if input("Apply? [y/N] ").strip().lower() not in ("y", "yes"):
+            print("Nothing was changed.")
+            return EXIT_OK
+
+    targets = [paths.config_home() / layout.LAYOUT, paths.config_home() / layout.SHELL]
+    summary: list[str] = []
+
+    def write() -> dict[Path, bytes]:
+        edit = build()  # again, on the files as the stopped shell left them
+        summary.append(edit.summary)
+        return {targets[0]: edit.layout.dump(), targets[1]: edit.shell.dump()}
+
+    result = apply.edit_files(
+        targets, write, paths.state_home(), reload=not args.no_reload, log={"edit": summary}
+    )
+    if args.json:
+        print(json.dumps({"summary": summary[0], **_result_json(result)}, indent=2))
+    else:
+        print(f"Added: {summary[0]}.")
+        print(f"Previous layout: {result.backup}")
+        for warning in result.warnings:
+            print(f"Warning: {warning}")
+    return EXIT_OK

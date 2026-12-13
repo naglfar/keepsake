@@ -9,6 +9,7 @@ import json
 import os
 import shutil
 import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -78,6 +79,38 @@ def execute(plan: Plan, archive: Archive, state_home: Path, *, reload: bool = Tr
                 result.notified.append(item.file)
 
     _log(result, config)
+    return result
+
+
+def edit_files(
+    paths: list[Path],
+    build: Callable[[], dict[Path, bytes]],
+    state_home: Path,
+    *,
+    reload: bool = True,
+    log: dict | None = None,
+) -> Result:
+    """Change files the Plasma shell owns: back them up, stop the shell, let ``build``
+    read the files afresh and return their new content, write it, start the shell."""
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    result = Result(backup=state_home / "keepsake" / "backups" / stamp)
+    _back_up(result.backup, paths, [])
+    stopped = reload and session.plasmashell_running()
+    if stopped and not session.stop_plasmashell():
+        stopped = False
+        result.warnings.append("could not stop the Plasma shell; the change may be overwritten")
+    try:
+        for path, data in build().items():
+            mode = path.stat().st_mode & 0o777 if path.exists() else _default_mode()
+            path.parent.mkdir(parents=True, exist_ok=True)
+            _atomic_write(path, data, mode)
+            result.config_files.append(path.name)
+    finally:
+        if stopped:
+            result.plasmashell_restarted = session.start_plasmashell()
+            if not result.plasmashell_restarted:
+                result.warnings.append("could not start the Plasma shell again")
+    (result.backup / "edit.json").write_text(json.dumps(log or {}, indent=2) + "\n")
     return result
 
 

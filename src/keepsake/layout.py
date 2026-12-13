@@ -197,3 +197,47 @@ def _drop(layout: KConfigFile, shell: KConfigFile | None, containment: str) -> N
     layout.remove_group(("Containments", containment))
     if shell is not None:
         shell.remove_group(("PlasmaViews", f"Panel {containment}"))
+
+
+def describe(
+    document: KConfigFile,
+    screens: list[dict] | None,
+    activities: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Desktops and panels with their widgets, for ``keepsake layout show`` and a GUI."""
+    names = (activities or {}).get("ids") or {}
+    result = []
+    for item in containments(document):
+        group = ("Containments", item.id)
+        widgets = []
+        for child in document.groups():
+            if len(child) == 4 and child[:3] == (*group, "Applets"):
+                widgets.append({"id": child[3], "plugin": document.get(child, "plugin")})
+        order = document.get((*group, "General"), "AppletOrder")
+        if order:
+            rank = {number: index for index, number in enumerate(order.split(";"))}
+            widgets.sort(key=lambda w: rank.get(w["id"], len(rank)))
+        screen = item.screen
+        known = screens is not None and screen is not None and 0 <= screen < len(screens)
+        entry: dict[str, Any] = {
+            "id": item.id,
+            "kind": item.kind,
+            "plugin": item.plugin,
+            "screen": screen,
+            "screen_name": _describe(screens[screen]) if known and screens else None,
+            "screen_present": None if screens is None else known,
+            "widgets": widgets,
+        }
+        if item.kind == "panel":
+            entry["edge"] = {"3": "top", "4": "bottom", "5": "left", "6": "right"}.get(
+                item.location or "", item.location
+            )
+        else:
+            activity = document.get(group, "activityId")
+            entry["activity"] = names.get(activity, activity) if activity else None
+            entry["wallpaper"] = document.get(
+                (*group, "Wallpaper", "org.kde.image", "General"), "Image"
+            )
+        result.append(entry)
+    result.sort(key=lambda e: (e["screen"] if e["screen"] is not None else 999, e["kind"]))
+    return result

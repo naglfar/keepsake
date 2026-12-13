@@ -31,6 +31,21 @@ Where you used a default that is different on the new system, the restore asks w
 keep the old behaviour or take the new default; `--changed-defaults=keep|adopt` answers
 that for scripts.
 
+Desktops and panels of a screen the new machine does not have are kept for when such a
+screen is connected (`--missing-screens=drop` removes them). To place single pieces
+elsewhere, take them from the backup on purpose:
+
+```bash
+keepsake layout show                            # desktops, panels and widgets right now
+keepsake layout show backup.keepsake.tar.gz     # ... and in a backup
+keepsake layout restore backup.keepsake.tar.gz --panel 26 --screen 0 --edge top
+keepsake layout restore backup.keepsake.tar.gz --widget 40 --to-desktop 0
+keepsake layout restore backup.keepsake.tar.gz --widget 69 --to-panel 2
+```
+
+An occupied edge is refused rather than covered; widgets put on a desktop keep their
+saved position, and Plasma moves them to the nearest free spot if it is taken.
+
 Every command accepts `--json` for scripting.
 
 ## Principles
