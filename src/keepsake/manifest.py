@@ -24,12 +24,15 @@ class ConfigEntry:
 
     ``groups`` limits the entry to these top-level groups; ``None`` means the whole file.
     ``exclude_groups`` removes top-level groups again, e.g. ones that are per screen.
-    Both may contain shell-style globs such as ``Colors:*``.
+    ``keys`` and ``exclude_keys`` do the same for key names, in all selected groups and
+    their subgroups. All of them may contain shell-style globs such as ``Colors:*``.
     """
 
     file: str
     groups: tuple[str, ...] | None = None
     exclude_groups: tuple[str, ...] = ()
+    keys: tuple[str, ...] | None = None
+    exclude_keys: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -117,10 +120,13 @@ def _parse_config(raw: Any, where: str) -> ConfigEntry:
     if not isinstance(raw, dict):
         raise ManifestError(f"{where}: config entries must be tables")
     groups = raw.get("groups")
+    keys = raw.get("keys")
     return ConfigEntry(
         file=_relative_path(_require(raw, "file", str), where),
         groups=tuple(groups) if groups is not None else None,
         exclude_groups=tuple(raw.get("exclude_groups", [])),
+        keys=tuple(keys) if keys is not None else None,
+        exclude_keys=tuple(raw.get("exclude_keys", [])),
     )
 
 

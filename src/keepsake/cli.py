@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from keepsake import __version__, archive, manifest, paths, plasma
+from keepsake import __version__, archive, defaults, manifest, paths, plasma
 from keepsake.selection import Selection, UnknownCategoryError, select
 
 EXIT_OK = 0
@@ -51,7 +51,10 @@ def _parser() -> argparse.ArgumentParser:
     cmd.set_defaults(handler=_categories)
 
     cmd = commands.add_parser("save", parents=[common], help="save current settings to an archive")
-    cmd.add_argument("archive", help=f"archive file to write ({archive.SUFFIX} is appended)")
+    cmd.add_argument(
+        "archive",
+        help=f"archive file to write ({archive.SUFFIX} is appended unless it ends in .tar.gz)",
+    )
     cmd.add_argument("-c", "--category", action="append", help="only this category (repeatable)")
     cmd.add_argument("-n", "--dry-run", action="store_true", help="only show what would be saved")
     cmd.add_argument("-f", "--force", action="store_true", help="overwrite an existing archive")
@@ -103,16 +106,19 @@ def _save(args: argparse.Namespace) -> int:
     selection = select(loaded, paths.config_home(), paths.data_home(), args.category)
 
     target = Path(args.archive)
-    if not target.suffix:
-        target = target.with_suffix(archive.SUFFIX)
+    if not target.name.endswith(".tar.gz"):
+        target = target.with_name(target.name + archive.SUFFIX)
 
     if not selection.config and not selection.data:
         print("keepsake: nothing to save", file=sys.stderr)
         return EXIT_ERROR
 
+    old_defaults = defaults.relevant(defaults.load(paths.data_dirs()), selection)
+    default_count = sum(len(keys) for groups in old_defaults.values() for keys in groups.values())
+
     if not args.dry_run:
         meta = archive.metadata(selection, manifest_plasma=manifest_version, plasma=detected)
-        archive.write(target, selection, meta, force=args.force)
+        archive.write(target, selection, meta, old_defaults, force=args.force)
 
     report = _save_report(selection)
     if args.json:
@@ -121,11 +127,13 @@ def _save(args: argparse.Namespace) -> int:
             "dry_run": args.dry_run,
             "plasma": detected,
             "manifest": manifest_version,
+            "defaults": default_count,
             "categories": report,
         }
         print(json.dumps(payload, indent=2))
     else:
         _print_save_report(report)
+        print(f"Known defaults recorded for {_plural(default_count, 'saved key')}.")
         if args.dry_run:
             print("Dry run: nothing was written.")
         else:

@@ -22,7 +22,7 @@ def test_unknown_plasma_version_is_an_error(capsys):
 
 
 def test_stub_commands_fail(capsys):
-    assert cli.main(["restore", "--dry-run", "backup.keepsake"]) == cli.EXIT_ERROR
+    assert cli.main(["restore", "--dry-run", "backup.keepsake.tar.gz"]) == cli.EXIT_ERROR
     assert "not implemented" in capsys.readouterr().err
 
 

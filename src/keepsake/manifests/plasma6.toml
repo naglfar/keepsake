@@ -5,6 +5,8 @@
 #   groups          only these top-level groups ([Tiling][abc] counts as "Tiling");
 #                   shell-style globs allowed ("Colors:*"); omitted = the whole file
 #   exclude_groups  top-level groups to leave out, e.g. ones bound to a screen
+#   keys            only these key names, in every selected group and subgroup
+#   exclude_keys    key names to leave out, typically state such as dialog sizes
 # data:   files or directories below $XDG_DATA_HOME, restored as they are.
 
 format = 1
@@ -33,8 +35,7 @@ config = [
     ] },
     { file = "plasmarc", groups = ["Theme"] },
     { file = "kwinrc", groups = ["org.kde.kdecoration2"] },
-    # [Mouse] also holds pointer settings; split into keys once the parser exists.
-    { file = "kcminputrc", groups = ["Mouse"] },
+    { file = "kcminputrc", groups = ["Mouse"], keys = ["cursorTheme", "cursorSize"] },
 ]
 data = [
     "color-schemes",
@@ -50,8 +51,11 @@ id = "window-management"
 title = "Window management"
 description = "KWin behaviour, effects, window rules and KWin scripts"
 config = [
-    # [Tiling] is stored per output; [Xwayland] holds the display-dependent scale.
-    { file = "kwinrc", exclude_groups = ["org.kde.kdecoration2", "Tiling", "Xwayland"] },
+    # [Tiling] is stored per output; [Xwayland] holds the display-dependent scale and
+    # [Windows_HDR] the luminance of the current monitor.
+    { file = "kwinrc", exclude_groups = [
+        "org.kde.kdecoration2", "Tiling", "Xwayland", "Windows_HDR",
+    ] },
     { file = "kwinrulesrc" },
 ]
 data = [
@@ -74,8 +78,15 @@ title = "Panels and widgets"
 description = "Panel layout, desktop widgets and installed widgets"
 config = [
     # TODO: containments are bound to screens; needs remapping instead of a plain copy.
-    { file = "plasma-org.kde.plasma.desktop-appletsrc" },
-    { file = "plasmashellrc" },
+    # Left out: item positions per screen resolution, popup and dialog sizes, preload
+    # statistics and the screen mapping.
+    { file = "plasma-org.kde.plasma.desktop-appletsrc", exclude_groups = ["ScreenMapping"], exclude_keys = [
+        "ItemGeometries*", "DialogHeight", "DialogWidth", "popupHeight", "popupWidth",
+        "PreloadWeight",
+    ] },
+    # Only the panel settings; the rest is window sizes per screen setup and migration
+    # bookkeeping ([Updates]).
+    { file = "plasmashellrc", groups = ["PlasmaViews"] },
 ]
 data = [
     "plasma/plasmoids",
@@ -83,8 +94,12 @@ data = [
 
 [[category]]
 id = "input"
-title = "Keyboard"
-description = "Keyboard layouts and options"
+title = "Keyboard and mouse"
+description = "Keyboard layouts and options, key repeat, pointer acceleration"
 config = [
     { file = "kxkbrc", groups = ["Layout"] },
+    # [Libinput] is per device and left out; the cursor theme belongs to appearance.
+    { file = "kcminputrc", groups = ["Keyboard", "Mouse"], exclude_keys = [
+        "cursorTheme", "cursorSize",
+    ] },
 ]

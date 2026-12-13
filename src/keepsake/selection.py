@@ -75,15 +75,30 @@ def group_matches(group: GroupPath, patterns: tuple[str, ...]) -> bool:
     return group != DEFAULT_GROUP and any(fnmatchcase(group[0], p) for p in patterns)
 
 
-def filter_groups(document: KConfigFile, entry: ConfigEntry, never: tuple[str, ...]) -> KConfigFile:
-    def wanted(group: GroupPath) -> bool:
+def filter_document(
+    document: KConfigFile, entry: ConfigEntry, never: tuple[str, ...]
+) -> KConfigFile:
+    """The selected groups and keys of a document; kept lines stay byte for byte."""
+
+    def wanted_group(group: GroupPath) -> bool:
         if group_matches(group, never) or group_matches(group, entry.exclude_groups):
             return False
-        if entry.groups is None:
-            return True
-        return group_matches(group, entry.groups)
+        return entry.groups is None or group_matches(group, entry.groups)
 
-    lines = [line for line in document.lines if wanted(line.group)]
+    def wanted_key(key: str) -> bool:
+        if any(fnmatchcase(key, p) for p in entry.exclude_keys):
+            return False
+        return entry.keys is None or any(fnmatchcase(key, p) for p in entry.keys)
+
+    lines = [
+        line
+        for line in document.lines
+        if wanted_group(line.group)
+        and not (line.kind is LineKind.ENTRY and line.entry and not wanted_key(line.entry.key))
+    ]
+    # Drop groups that lost all their entries, together with their headers and blank lines.
+    filled = {line.group for line in lines if line.kind is LineKind.ENTRY}
+    lines = [line for line in lines if line.group in filled]
     return KConfigFile(lines=lines, immutable=document.immutable)
 
 
@@ -115,15 +130,11 @@ def _select_config(
     if not path.is_file():
         return skip("not present (Plasma uses its defaults)")
 
-    document = filter_groups(KConfigFile.read(path), entry, manifest.never_groups)
-    groups = [g for g in document.groups() if _has_entries(document, g)]
+    document = filter_document(KConfigFile.read(path), entry, manifest.never_groups)
+    groups = document.groups()
     if not groups:
         return skip("no matching settings")
     selection.config.append(ConfigSelection(category.id, entry.file, document, groups))
-
-
-def _has_entries(document: KConfigFile, group: GroupPath) -> bool:
-    return any(line.kind is LineKind.ENTRY and line.group == group for line in document.lines)
 
 
 def _select_data(selection: Selection, category: Category, path: str, data_home: Path) -> None:

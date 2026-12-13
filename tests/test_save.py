@@ -7,7 +7,21 @@ import pytest
 from keepsake import cli, plasma
 from keepsake.kconfig import KConfigFile
 from keepsake.manifest import ConfigEntry
-from keepsake.selection import filter_groups
+from keepsake.selection import filter_document
+
+KCFG = """\
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+  <kcfgfile name="kdeglobals"/>
+  <group name="General">
+    <entry name="ColorScheme" type="String"><default>BreezeLight</default></entry>
+    <entry name="Computed" type="Int"><default code="true">compute()</default></entry>
+  </group>
+  <group name="KDE">
+    <entry name="SingleClick" type="Bool"><default>false</default></entry>
+  </group>
+</kcfg>
+"""
 
 KDEGLOBALS = b"""\
 [$Version]
@@ -35,6 +49,10 @@ def home(tmp_path, monkeypatch):
     data.mkdir()
     monkeypatch.setenv("XDG_CONFIG_HOME", str(config))
     monkeypatch.setenv("XDG_DATA_HOME", str(data))
+    system = tmp_path / "system"
+    (system / "config.kcfg").mkdir(parents=True)
+    (system / "config.kcfg" / "test.kcfg").write_text(KCFG)
+    monkeypatch.setenv("XDG_DATA_DIRS", str(system))
     monkeypatch.setattr(plasma, "version", lambda: "6.8.4")
 
     (config / "kdeglobals").write_bytes(KDEGLOBALS)
@@ -55,19 +73,58 @@ def save_json(capsys, *args: str) -> dict:
     return json.loads(capsys.readouterr().out)
 
 
-def test_filter_groups_uses_globs_and_never_groups():
+def test_filter_uses_globs_and_never_groups():
     document = KConfigFile.parse(KDEGLOBALS)
     entry = ConfigEntry("kdeglobals", groups=("General", "Colors:*", "$Version"))
-    filtered = filter_groups(document, entry, never=("$Version",))
+    filtered = filter_document(document, entry, never=("$Version",))
     assert filtered.groups() == [("General",), ("Colors:View",)]
     # The selected lines are kept byte for byte.
     assert b"[Colors:View]\nBackgroundNormal=35,38,41\n" in filtered.dump()
 
 
+def test_filter_keys():
+    document = KConfigFile.parse(b"[Mouse]\ncursorTheme=x\nX11Accel=1\n[Other]\nk=v\n")
+    only = ConfigEntry("kcminputrc", groups=("Mouse",), keys=("cursor*",))
+    assert filter_document(document, only, never=()).dump() == b"[Mouse]\ncursorTheme=x\n"
+    without = ConfigEntry("kcminputrc", exclude_keys=("cursor*", "k"))
+    assert filter_document(document, without, never=()).dump() == b"[Mouse]\nX11Accel=1\n"
+
+
+def test_filter_drops_groups_left_empty():
+    document = KConfigFile.parse(b"[A]\nsize=1\n\n[A][B]\nsize=2\nname=x\n")
+    entry = ConfigEntry("f", exclude_keys=("size",))
+    assert filter_document(document, entry, never=()).dump() == b"[A][B]\nname=x\n"
+
+
+def test_defaults_are_recorded(home, capsys):
+    result = save_json(capsys, str(home / "backup"))
+    assert result["defaults"] == 1
+    with tarfile.open(result["archive"]) as tar:
+        recorded = json.load(tar.extractfile("defaults.json"))
+    # Only saved keys with a static default; computed defaults are skipped.
+    assert recorded == {
+        "kdeglobals": {"General": {"ColorScheme": {"value": "BreezeLight", "type": "String"}}}
+    }
+
+
+@pytest.mark.parametrize(
+    ("given", "written"),
+    [
+        ("backup", "backup.keepsake.tar.gz"),
+        ("backup.v2", "backup.v2.keepsake.tar.gz"),
+        ("backup.tar.gz", "backup.tar.gz"),
+        ("backup.keepsake.tar.gz", "backup.keepsake.tar.gz"),
+    ],
+)
+def test_archive_name(home, capsys, given, written):
+    result = save_json(capsys, str(home / given))
+    assert Path(result["archive"]).name == written
+
+
 def test_dry_run_writes_nothing(home, capsys):
     result = save_json(capsys, str(home / "backup"), "--dry-run")
     assert result["archive"] is None
-    assert not (home / "backup.keepsake").exists()
+    assert not (home / "backup.keepsake.tar.gz").exists()
     appearance = result["categories"]["appearance"]
     assert appearance["config"]["kdeglobals"] == ["General", "Colors:View"]
     assert appearance["skipped"]["plasmarc"].startswith("not present")
@@ -76,7 +133,7 @@ def test_dry_run_writes_nothing(home, capsys):
 def test_save_writes_archive(home, capsys):
     result = save_json(capsys, str(home / "backup"))
     path = Path(result["archive"])
-    assert path == home / "backup.keepsake"
+    assert path == home / "backup.keepsake.tar.gz"
     assert path.stat().st_mode & 0o777 == 0o600
 
     with tarfile.open(path) as tar:
@@ -115,7 +172,7 @@ def test_unknown_category(home, capsys):
 
 
 def test_refuses_to_overwrite(home, capsys):
-    target = home / "backup.keepsake"
+    target = home / "backup.keepsake.tar.gz"
     target.write_bytes(b"precious")
     assert cli.main(["save", str(target)]) == cli.EXIT_ERROR
     assert "already exists" in capsys.readouterr().err
@@ -130,7 +187,7 @@ def test_nothing_to_save(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(plasma, "version", lambda: None)
     assert cli.main(["save", str(tmp_path / "backup")]) == cli.EXIT_ERROR
     assert "nothing to save" in capsys.readouterr().err
-    assert not (tmp_path / "backup.keepsake").exists()
+    assert not (tmp_path / "backup.keepsake.tar.gz").exists()
 
 
 def test_text_report(home, capsys):

@@ -20,3 +20,10 @@ def config_home() -> Path:
 def data_home() -> Path:
     """``$XDG_DATA_HOME``, usually ``~/.local/share``."""
     return _xdg("XDG_DATA_HOME", ".local/share")
+
+
+def data_dirs() -> list[Path]:
+    """``$XDG_DATA_HOME`` followed by ``$XDG_DATA_DIRS``, in order of precedence."""
+    value = os.environ.get("XDG_DATA_DIRS", "") or "/usr/local/share:/usr/share"
+    system = [Path(p) for p in value.split(":") if p and os.path.isabs(p)]
+    return [data_home(), *system]

@@ -80,3 +80,20 @@ def test_unsupported_format(tmp_path):
     path = write(tmp_path, "format = 2\nplasma = 6\ncategory = []\n")
     with pytest.raises(manifest.ManifestError, match="format 2"):
         manifest.load(path)
+
+
+def test_key_filters(tmp_path):
+    path = write(
+        tmp_path,
+        """
+        format = 1
+        plasma = 6
+        [[category]]
+        id = "a"
+        title = "A"
+        config = [{ file = "kcminputrc", keys = ["cursor*"], exclude_keys = ["cursorSize"] }]
+        """,
+    )
+    entry = manifest.load(path).category("a").config[0]
+    assert entry.keys == ("cursor*",)
+    assert entry.exclude_keys == ("cursorSize",)
