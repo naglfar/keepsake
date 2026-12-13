@@ -94,6 +94,7 @@ def write_save(job: SaveJob, target: Path, *, force: bool = False) -> None:
         plasma=job.detected,
         screens=plasma.screens(),
         activities=plasma.activities(paths.config_home()),
+        input_devices=plasma.input_devices(),
     )
     archive.write(
         target,

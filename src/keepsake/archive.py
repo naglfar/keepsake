@@ -48,6 +48,7 @@ def metadata(
     plasma: str | None,
     screens: list[dict] | None = None,
     activities: dict[str, Any] | None = None,
+    input_devices: list[dict] | None = None,
 ) -> dict[str, Any]:
     categories: dict[str, dict[str, Any]] = {}
     for item in selection.config:
@@ -68,6 +69,9 @@ def metadata(
         # map them onto another machine.
         "screens": screens,
         "activities": activities,
+        # Input settings are per device; which devices were there, and what they were
+        # (virtual, a keyboard's pointer interface), is needed to offer them to others.
+        "input_devices": input_devices,
         "categories": categories,
     }
 

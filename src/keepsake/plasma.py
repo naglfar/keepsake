@@ -66,6 +66,65 @@ def screens() -> list[dict] | None:
     ]
 
 
+INPUT_KINDS = ("pointer", "keyboard", "alphaNumericKeyboard", "touchpad", "tabletTool", "tabletPad")
+
+
+def input_devices() -> list[dict[str, Any]] | None:
+    """The input devices KWin knows right now, with what they are; None without KWin.
+
+    The config file only names devices by vendor, product and name; whether one is
+    virtual (input-remapper and the like create copies under the same name) or a
+    keyboard's pointer interface is only known to KWin."""
+    base = ["busctl", "--user", "--json=short"]
+    try:
+        names = _json(
+            [
+                *base,
+                "get-property",
+                "org.kde.KWin",
+                "/org/kde/KWin/InputDevice",
+                "org.kde.KWin.InputDeviceManager",
+                "devicesSysNames",
+            ]
+        )["data"]
+        devices = []
+        for sys_name in names:
+            props = _json(
+                [
+                    *base,
+                    "call",
+                    "org.kde.KWin",
+                    f"/org/kde/KWin/InputDevice/{sys_name}",
+                    "org.freedesktop.DBus.Properties",
+                    "GetAll",
+                    "s",
+                    "org.kde.KWin.InputDevice",
+                ]
+            )["data"][0]
+
+            def value(key: str, props: dict = props) -> Any:
+                return (props.get(key) or {}).get("data")
+
+            device = {
+                "name": value("name"),
+                "vendor": value("vendor"),
+                "product": value("product"),
+                "virtual": bool(value("isVirtual")),
+            }
+            device.update({kind: bool(value(kind)) for kind in INPUT_KINDS})
+            devices.append(device)
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, IndexError):
+        return None
+    return devices
+
+
+def _json(command: list[str]) -> Any:
+    if shutil.which(command[0]) is None:
+        raise OSError(f"{command[0]} not found")
+    result = subprocess.run(command, capture_output=True, text=True, timeout=10, check=True)
+    return json.loads(result.stdout)
+
+
 def monitor(connector: str) -> dict[str, str]:
     """``{"model": "AUS 10417", "label": "ASUS VP28U"}`` from the connector's EDID, as far
     as known. The EDID's serial number and manufacturing date are not read."""

@@ -111,11 +111,15 @@ config = [
 [[category]]
 id = "input"
 title = "Keyboard and mouse"
-description = "Keyboard layouts and options, key repeat, pointer acceleration"
+description = "Keyboard layouts and options, key repeat, mouse and touchpad settings, extra buttons"
 config = [
     { file = "kxkbrc", groups = ["Layout"] },
-    # [Libinput] is per device and left out; the cursor theme belongs to appearance.
-    { file = "kcminputrc", groups = ["Keyboard", "Mouse"], exclude_keys = [
+    # Pointer speed, acceleration, scrolling and the like are per device on Wayland,
+    # in [Libinput][<vendor id>][<product id>][<name>]. The ids are the device's own, so
+    # the same mouse finds its settings on a new machine; other devices leave them unused.
+    # [ButtonRebinds] holds the extra buttons (for all mice, and per tablet). [Mouse] is
+    # what the X11 session reads. The cursor theme belongs to appearance.
+    { file = "kcminputrc", groups = ["Keyboard", "Mouse", "Libinput", "ButtonRebinds"], exclude_keys = [
         "cursorTheme", "cursorSize",
     ] },
 ]

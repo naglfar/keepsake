@@ -32,6 +32,13 @@ Collected along the way; not planned in any particular order.
   installed packages and Flatpaks, offered for installation on restore (Flatpak directly,
   distribution packages through PackageKit or as a list). Ties in with the launcher check.
 - **Konsave import.** Read `.knsv` archives as a migration path.
+- **Input settings for another device.** Mouse and touchpad settings are per device
+  (`[Libinput][<vendor>][<product>][<name>]`) and come back for the same device. A backup
+  records the devices KWin reported when saving (virtual or not, pointer, keyboard,
+  touchpad). A restore could offer the settings of a saved device that is missing here to
+  a connected one of the same kind: only real devices, mouse to mouse, touchpad to
+  touchpad; virtual copies (input-remapper) and a keyboard's pointer interface shown as
+  such. Identical devices share one group: there is no serial number in it.
 
 ## Beyond Plasma (later, keep the way open)
 

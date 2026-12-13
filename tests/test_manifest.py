@@ -97,3 +97,23 @@ def test_key_filters(tmp_path):
     entry = manifest.load(path).category("a").config[0]
     assert entry.keys == ("cursor*",)
     assert entry.exclude_keys == ("cursorSize",)
+
+
+def test_input_keeps_per_device_settings_and_extra_buttons(tmp_path):
+    from keepsake.manifest import load_builtin
+    from keepsake.selection import select
+
+    config = tmp_path / "config"
+    config.mkdir()
+    (config / "kcminputrc").write_text(
+        "[ButtonRebinds][Mouse]\nExtraButton1=Key,Pause\n\n"
+        "[Libinput][1133][16493][Logitech M705]\nPointerAcceleration=1.000\nScrollFactor=1\n\n"
+        "[Mouse]\ncursorTheme=Breeze\nXLbInptPointerAcceleration=1\n\n"
+        "[Tmp]\nUpdate=1\n"
+    )
+    selection = select(load_builtin(6), config, tmp_path / "data", ["input"])
+    (item,) = [c for c in selection.config if c.file == "kcminputrc"]
+    assert item.document.get(("Libinput", "1133", "16493", "Logitech M705"), "ScrollFactor") == "1"
+    assert item.document.get(("ButtonRebinds", "Mouse"), "ExtraButton1") == "Key,Pause"
+    assert item.document.get(("Mouse",), "cursorTheme") is None  # belongs to appearance
+    assert ("Tmp",) not in item.document.groups()

@@ -7,6 +7,7 @@ from keepsake import plasma, session, store
 def no_real_screens(monkeypatch):
     """Keep tests independent of the monitors of the machine running them."""
     monkeypatch.setattr(plasma, "screens", lambda: None)
+    monkeypatch.setattr(plasma, "input_devices", lambda: None)
 
 
 @pytest.fixture(autouse=True)
