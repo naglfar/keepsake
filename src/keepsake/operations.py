@@ -1,0 +1,287 @@
+"""What the commands do, apart from talking to the user: shared by the CLI and the GUI."""
+
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from keepsake import (
+    apply,
+    archive,
+    defaults,
+    favourites,
+    layout,
+    manifest,
+    paths,
+    plasma,
+    store,
+)
+from keepsake import plan as planning
+from keepsake.selection import Selection, select
+
+DEFAULT_PLASMA = 6
+
+
+def manifest_version(override: int | None, detected: str | None) -> int:
+    return override or plasma.major(detected) or DEFAULT_PLASMA
+
+
+def load_manifest(override: int | None = None) -> manifest.Manifest:
+    return manifest.load_builtin(manifest_version(override, plasma.version()))
+
+
+# -- save -------------------------------------------------------------------------------
+
+
+@dataclass
+class SaveJob:
+    """Everything a save would write, computed without writing anything."""
+
+    detected: str | None
+    manifest_version: int
+    selection: Selection
+    from_store: list[store.StoreItem]
+    bundle_store: bool
+    bundles: list[tuple[store.StoreItem, list[Path]]] = field(default_factory=list)
+    unbundled: list[tuple[store.StoreItem, str]] = field(default_factory=list)
+    favourites: list[favourites.Link] | None = None
+    defaults: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def default_count(self) -> int:
+        return sum(len(keys) for groups in self.defaults.values() for keys in groups.values())
+
+    @property
+    def empty(self) -> bool:
+        return not self.selection.config and not self.selection.data
+
+
+def prepare_save(
+    categories: list[str] | None = None,
+    *,
+    bundle_store: bool = False,
+    plasma_major: int | None = None,
+) -> SaveJob:
+    detected = plasma.version()
+    version = manifest_version(plasma_major, detected)
+    loaded = manifest.load_builtin(version)
+    from_store = store.installed(paths.data_home(), Path.home())
+    store_paths = frozenset(store.data_paths(from_store, paths.data_home(), Path.home()))
+    selection = select(loaded, paths.config_home(), paths.data_home(), categories, store_paths)
+    job = SaveJob(detected, version, selection, from_store, bundle_store)
+    if bundle_store:
+        job.bundles, job.unbundled = bundles(from_store)
+    # Launcher favourites go with the panels; None when there is no database to read.
+    if any(c.file == layout.LAYOUT for c in selection.config):
+        job.favourites = favourites.read(paths.data_home())
+    job.defaults = defaults.relevant(defaults.load(paths.data_dirs()), selection)
+    return job
+
+
+def archive_path(name: str | Path) -> Path:
+    """``backup`` → ``backup.keepsake.tar.gz``; a name ending in ``.tar.gz`` stays."""
+    target = Path(name)
+    if not target.name.endswith(".tar.gz"):
+        target = target.with_name(target.name + archive.SUFFIX)
+    return target
+
+
+def write_save(job: SaveJob, target: Path, *, force: bool = False) -> None:
+    meta = archive.metadata(
+        job.selection,
+        manifest_plasma=job.manifest_version,
+        plasma=job.detected,
+        screens=plasma.screens(),
+        activities=plasma.activities(paths.config_home()),
+    )
+    archive.write(
+        target,
+        job.selection,
+        meta,
+        job.defaults,
+        store=[item.to_json() for item in job.from_store],
+        bundles=job.bundles,
+        favourites=None if job.favourites is None else [x.to_json() for x in job.favourites],
+        force=force,
+    )
+
+
+def bundles(
+    items: list[store.StoreItem],
+) -> tuple[list[tuple[store.StoreItem, list[Path]]], list[tuple[store.StoreItem, str]]]:
+    """Which store entries can be bundled: those a restore can install by copying."""
+    home, data_home, data_dirs = Path.home(), paths.data_home(), paths.data_dirs()
+    bundles, unbundled = [], []
+    for item in items:
+        root, reason = store.install_root(item.knsrc, data_dirs, data_home, home)
+        if root is not None and not all(store.inside(p, root, home) for p in item.installed):
+            reason = "installed outside its usual folder"
+        if root is None or reason:
+            unbundled.append((item, reason))
+        else:
+            bundles.append((item, store.bundle_sources(item, home)))
+    return bundles, unbundled
+
+
+def save_report(selection: Selection) -> dict[str, Any]:
+    report: dict[str, dict[str, Any]] = {}
+
+    def category(name: str) -> dict[str, Any]:
+        return report.setdefault(name, {"config": {}, "data": {}, "skipped": {}})
+
+    for item in selection.config:
+        category(item.category)["config"][item.file] = ["][".join(g) for g in item.groups]
+    for item in selection.data:
+        category(item.category)["data"][item.path] = {"files": item.files, "size": item.size}
+    for item in selection.skipped:
+        category(item.category)["skipped"][item.path] = item.reason
+    return report
+
+
+def save_summary(job: SaveJob) -> dict[str, Any]:
+    """The save as JSON-ready data (without the archive path), for ``--json`` and the GUI."""
+    return {
+        "plasma": job.detected,
+        "manifest": job.manifest_version,
+        "defaults": job.default_count,
+        "favourites": None if job.favourites is None else len(job.favourites),
+        "store": [
+            {
+                "name": i.name,
+                "url": i.url,
+                "web": i.web_url,
+                "bundled": any(b is i for b, _ in job.bundles),
+            }
+            for i in job.from_store
+        ],
+        "store_not_bundled": {i.name: reason for i, reason in job.unbundled},
+        "store_files_left_out": sum(d.referenced for d in job.selection.data),
+        "categories": save_report(job.selection),
+    }
+
+
+# -- restore ----------------------------------------------------------------------------
+
+
+def compute_plan(
+    source: archive.Archive,
+    *,
+    categories: list[str] | None = None,
+    missing_screens: layout.MissingScreens = "keep",
+    plasma_major: int | None = None,
+) -> tuple[planning.Plan, str | None]:
+    """The restore plan for this system, and the Plasma version found here."""
+    detected = plasma.version()
+    loaded = manifest.load_builtin(manifest_version(plasma_major, detected))
+    plan = planning.compute(
+        source,
+        loaded,
+        paths.config_home(),
+        paths.data_home(),
+        defaults.load(paths.data_dirs()),
+        categories,
+        system=layout.System(
+            screens=plasma.screens(), activities=plasma.activities(paths.config_home())
+        ),
+        missing_screens=missing_screens,
+        installed_store=store.installed(paths.data_home(), Path.home()),
+        data_dirs=paths.data_dirs(),
+    )
+    return plan, detected
+
+
+def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | None) -> dict:
+    """The plan as JSON-ready data, for ``--json`` and the GUI."""
+    return {
+        "archive": {
+            "plasma": source.meta.get("plasma"),
+            "created": source.meta.get("created"),
+        },
+        "plasma": detected,
+        "config": [
+            {
+                "category": c.category,
+                "file": c.file,
+                "unchanged": c.unchanged,
+                "home_rewritten": c.home_rewritten,
+                "changes": [
+                    {
+                        "group": list(k.group),
+                        "key": k.key,
+                        "locale": k.locale,
+                        "from": k.current,
+                        "to": k.target,
+                    }
+                    for k in c.changes
+                ],
+            }
+            for c in plan.config
+        ],
+        "decisions": [
+            {
+                "index": index,
+                "category": d.category,
+                "file": d.file,
+                "group": d.group,
+                "key": d.key,
+                "current": d.current,
+                "old_default": d.old_default,
+                "new_default": d.new_default,
+                "choice": d.choice,
+            }
+            for index, d in enumerate(plan.decisions)
+        ],
+        "data": [
+            {
+                "category": d.category,
+                "path": d.path,
+                "new": sum(w.status == "new" for w in d.writes),
+                "changed": sum(w.status == "changed" for w in d.writes),
+                "unchanged": d.unchanged,
+            }
+            for d in plan.data
+        ],
+        "notes": plan.notes,
+        "favourites": None
+        if plan.favourites is None
+        else {
+            "add": [link.to_json() for link in plan.favourites.add],
+            "remove": [link.to_json() for link in plan.favourites.remove],
+            "unchanged": plan.favourites.unchanged,
+        },
+        "missing_apps": [
+            {"app": m.app, "reason": m.reason, "places": m.places} for m in plan.missing_apps
+        ],
+        "store": [
+            {
+                "index": index,
+                "name": e.item.name,
+                "url": e.item.url,
+                "web": e.item.web_url,
+                "status": e.status,
+                "reason": e.reason,
+                "files": len(e.writes),
+                "installer": e.command,
+                "executables": e.executables,
+                "install": e.install,
+            }
+            for index, e in enumerate(plan.store)
+        ],
+        "skipped": [
+            {"category": s.category, "path": s.path, "reason": s.reason} for s in plan.skipped
+        ],
+    }
+
+
+def result_report(result: apply.Result) -> dict:
+    return {
+        "backup": str(result.backup),
+        "config_files": result.config_files,
+        "data_files": result.data_files,
+        "store_installed": result.store_installed,
+        "installers_started": result.installers_started,
+        "favourites_changed": result.favourites_changed,
+        "plasmashell_restarted": result.plasmashell_restarted,
+        "kwin_reconfigured": result.kwin_reconfigured,
+        "notified": result.notified,
+        "warnings": result.warnings,
+    }

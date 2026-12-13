@@ -21,6 +21,13 @@ from keepsake.manifest import ConfigEntry
 from keepsake.plan import ConfigPlan, DataFile, KeyChange, Plan, StoreEntry
 from keepsake.selection import wants_group
 
+Progress = Callable[[str, int, int], None]
+"""``(step, done, total)``; ``total`` is 0 when a step cannot be counted."""
+
+
+def _quiet(_step: str, _done: int, _total: int) -> None:
+    pass
+
 
 @dataclass
 class Result:
@@ -44,11 +51,16 @@ def execute(
     state_home: Path,
     *,
     reload: bool = True,
-    install: Sequence[StoreEntry] = (),
+    install: Sequence[StoreEntry] | None = None,
     data_home: Path | None = None,
     home: Path | None = None,
+    progress: Progress = _quiet,
 ) -> Result:
-    """``install`` are bundled store entries of the plan the user chose to install."""
+    """``install`` are the bundled store entries to install; by default those the plan
+    marks with ``install``. ``progress`` is told what is being done, for a progress
+    display: a restore can take half a minute with the Plasma shell stopped."""
+    if install is None:
+        install = plan.chosen_installs
     if plan.open_decisions:
         raise ValueError("there are undecided changed defaults")
 
@@ -64,6 +76,7 @@ def execute(
 
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     result = Result(backup=state_home / "keepsake" / "backups" / stamp)
+    progress("Backing up the files that change", 0, 0)
     _back_up(
         result.backup,
         [c.path for c, _ in config] + registries,
@@ -72,15 +85,20 @@ def execute(
 
     changes_favourites = plan.changes_favourites()
     stopped = reload and (bool(config) or changes_favourites) and session.plasmashell_running()
+    if stopped:
+        progress("Stopping the Plasma shell", 0, 0)
     if stopped and not session.stop_plasmashell():
         stopped = False
         result.warnings.append("could not stop the Plasma shell; panels may need a re-login")
+    counter = _Counter(progress, len(data))
     try:
-        for item, changes in config:
+        for index, (item, changes) in enumerate(config):
+            progress("Writing settings", index, len(config))
             _write_config(item, changes, plan.never_groups)
             result.config_files.append(item.file)
         for data_plan in plan.data:
             for write in data_plan.writes:
+                counter.tick()
                 try:
                     _write_data(archive, write, data_plan.root)
                 except UnsafeMemberError as error:
@@ -88,12 +106,14 @@ def execute(
                     continue
                 result.data_files += 1
         if changes_favourites:
+            progress("Updating launcher favourites", 0, 0)
             _apply_favourites(plan, result)
         for entry in install:
-            if _write_entry(archive, entry, result, home) and entry.command is None:
+            if _write_entry(archive, entry, result, home, counter) and entry.command is None:
                 _register(entry, result, data_home or home / ".local/share", home)
     finally:
         if stopped:
+            progress("Starting the Plasma shell", 0, 0)
             result.plasmashell_restarted = session.start_plasmashell()
             if not result.plasmashell_restarted:
                 result.warnings.append("could not start the Plasma shell again")
@@ -103,6 +123,7 @@ def execute(
     for entry in install:
         if entry.command is None or entry.item.name in result.incomplete:
             continue
+        progress(f"Starting the installer of {entry.item.name}", 0, 0)
         if store.run_installer(entry.command):
             # As KNewStuff does: registered once the installer returned, which for
             # krunner-plugininstaller means its terminal opened, not that install.sh ended.
@@ -114,6 +135,7 @@ def execute(
             )
 
     if reload and config:
+        progress("Telling running applications", 0, 0)
         if any(item.file == "kwinrc" for item, _ in config):
             result.kwin_reconfigured = session.reconfigure_kwin()
         for item, changes in config:
@@ -149,10 +171,25 @@ def _count(number: int, word: str) -> str:
     return f"{number} {word}" + ("" if number == 1 else "s")
 
 
-def _write_entry(archive: Archive, entry: StoreEntry, result: Result, home: Path) -> bool:
+class _Counter:
+    """Reports written files now and then, not for each of a hundred thousand icons."""
+
+    def __init__(self, progress: Progress, total: int) -> None:
+        self.progress, self.total, self.done = progress, total, 0
+
+    def tick(self) -> None:
+        if self.done % 250 == 0:
+            self.progress("Writing files", self.done, self.total)
+        self.done += 1
+
+
+def _write_entry(
+    archive: Archive, entry: StoreEntry, result: Result, home: Path, counter: _Counter
+) -> bool:
     """Write the files of a bundled store entry; False if some are missing afterwards."""
     assert entry.root is not None
     for write in entry.writes:
+        counter.tick()
         try:
             _write_data(archive, write, entry.root)
         except UnsafeMemberError as error:

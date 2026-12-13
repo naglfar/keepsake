@@ -91,6 +91,8 @@ class StoreEntry:
     """The .knsrc warns that entries of this kind contain code."""
     command: list[str] | None = None
     """The installer KNewStuff runs after copying the files, from this system's .knsrc."""
+    install: bool = False
+    """The user's choice for a bundled entry: install it from the archive."""
 
 
 @dataclass
@@ -129,6 +131,10 @@ class Plan:
     @property
     def bundled_store(self) -> list[StoreEntry]:
         return [e for e in self.store if e.status == "bundled"]
+
+    @property
+    def chosen_installs(self) -> list[StoreEntry]:
+        return [e for e in self.bundled_store if e.install]
 
     @property
     def open_decisions(self) -> list[DefaultDecision]:

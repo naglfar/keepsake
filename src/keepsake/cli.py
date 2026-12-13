@@ -15,18 +15,17 @@ from keepsake import (
     __version__,
     apply,
     archive,
-    defaults,
-    favourites,
     layout,
     layout_edit,
     manifest,
+    operations,
     paths,
     plasma,
     store,
 )
 from keepsake import plan as planning
 from keepsake.kconfig import KConfigFile
-from keepsake.selection import Selection, UnknownCategoryError, select
+from keepsake.selection import UnknownCategoryError
 
 EXIT_OK = 0
 EXIT_ERROR = 1
@@ -164,7 +163,7 @@ def _add_missing_screens(cmd: argparse.ArgumentParser) -> None:
 
 
 def _manifest_version(args: argparse.Namespace, detected: str | None) -> int:
-    return args.plasma or plasma.major(detected) or DEFAULT_PLASMA
+    return operations.manifest_version(args.plasma, detected)
 
 
 def _categories(args: argparse.Namespace) -> int:
@@ -189,130 +188,44 @@ def _categories(args: argparse.Namespace) -> int:
 
 
 def _save(args: argparse.Namespace) -> int:
-    detected = plasma.version()
-    manifest_version = _manifest_version(args, detected)
-    loaded = manifest.load_builtin(manifest_version)
-    from_store = store.installed(paths.data_home(), Path.home())
-    store_paths = frozenset(store.data_paths(from_store, paths.data_home(), Path.home()))
-    bundles, unbundled = _bundles(from_store) if args.bundle_store else ([], [])
-    selection = select(loaded, paths.config_home(), paths.data_home(), args.category, store_paths)
-
-    target = Path(args.archive)
-    if not target.name.endswith(".tar.gz"):
-        target = target.with_name(target.name + archive.SUFFIX)
-
-    if not selection.config and not selection.data:
+    job = operations.prepare_save(
+        args.category, bundle_store=args.bundle_store, plasma_major=args.plasma
+    )
+    target = operations.archive_path(args.archive)
+    if job.empty:
         print("keepsake: nothing to save", file=sys.stderr)
         return EXIT_ERROR
-
-    # Launcher favourites go with the panels; None when there is no database to read.
-    saved_favourites = (
-        favourites.read(paths.data_home())
-        if any(c.file == layout.LAYOUT for c in selection.config)
-        else None
-    )
-    old_defaults = defaults.relevant(defaults.load(paths.data_dirs()), selection)
-    default_count = sum(len(keys) for groups in old_defaults.values() for keys in groups.values())
-
     if not args.dry_run:
-        meta = archive.metadata(
-            selection,
-            manifest_plasma=manifest_version,
-            plasma=detected,
-            screens=plasma.screens(),
-            activities=plasma.activities(paths.config_home()),
-        )
-        archive.write(
-            target,
-            selection,
-            meta,
-            old_defaults,
-            store=[item.to_json() for item in from_store],
-            bundles=bundles,
-            favourites=None
-            if saved_favourites is None
-            else [link.to_json() for link in saved_favourites],
-            force=args.force,
-        )
+        operations.write_save(job, target, force=args.force)
 
-    report = _save_report(selection)
+    summary = operations.save_summary(job)
     if args.json:
-        payload = {
-            "archive": None if args.dry_run else str(target),
-            "dry_run": args.dry_run,
-            "plasma": detected,
-            "manifest": manifest_version,
-            "defaults": default_count,
-            "favourites": None if saved_favourites is None else len(saved_favourites),
-            "store": [
-                {
-                    "name": i.name,
-                    "url": i.url,
-                    "web": i.web_url,
-                    "bundled": any(b is i for b, _ in bundles),
-                }
-                for i in from_store
-            ],
-            "store_not_bundled": {i.name: reason for i, reason in unbundled},
-            "categories": report,
-        }
-        print(json.dumps(payload, indent=2))
+        payload = {"archive": None if args.dry_run else str(target), "dry_run": args.dry_run}
+        print(json.dumps({**payload, **summary}, indent=2))
+        return EXIT_OK
+    _print_save_report(summary["categories"])
+    print(f"Defaults recorded for {_plural(job.default_count, 'key')} in scope.")
+    if job.favourites:
+        print(f"Launcher favourites: {len(job.favourites)} saved.")
+    if job.from_store and not args.bundle_store:
+        left_out = summary["store_files_left_out"]
+        files = f" ({_plural(left_out, 'file')} left out)" if left_out else ""
+        print(
+            f"KDE Store: {_plural(len(job.from_store), 'entry', 'entries')} "
+            f"saved as references{files}."
+        )
+    elif job.from_store:
+        print(
+            f"KDE Store: {_plural(len(job.bundles), 'entry', 'entries')} saved with their files"
+            + (f", {len(job.unbundled)} as references only:" if job.unbundled else ".")
+        )
+        for item, reason in job.unbundled:
+            print(f"  {item.name}: {reason}")
+    if args.dry_run:
+        print("Dry run: nothing was written.")
     else:
-        _print_save_report(report)
-        print(f"Defaults recorded for {_plural(default_count, 'key')} in scope.")
-        if saved_favourites:
-            print(f"Launcher favourites: {len(saved_favourites)} saved.")
-        if from_store and not args.bundle_store:
-            left_out = sum(d.referenced for d in selection.data)
-            files = f" ({_plural(left_out, 'file')} left out)" if left_out else ""
-            print(
-                f"KDE Store: {_plural(len(from_store), 'entry', 'entries')} "
-                f"saved as references{files}."
-            )
-        elif from_store:
-            print(
-                f"KDE Store: {_plural(len(bundles), 'entry', 'entries')} saved with their files"
-                + (f", {len(unbundled)} as references only:" if unbundled else ".")
-            )
-            for item, reason in unbundled:
-                print(f"  {item.name}: {reason}")
-        if args.dry_run:
-            print("Dry run: nothing was written.")
-        else:
-            print(f"Saved to {target} ({_size(target.stat().st_size)}).")
+        print(f"Saved to {target} ({_size(target.stat().st_size)}).")
     return EXIT_OK
-
-
-def _bundles(
-    items: list[store.StoreItem],
-) -> tuple[list[tuple[store.StoreItem, list[Path]]], list[tuple[store.StoreItem, str]]]:
-    """Which store entries can be bundled: those a restore can install by copying."""
-    home, data_home, data_dirs = Path.home(), paths.data_home(), paths.data_dirs()
-    bundles, unbundled = [], []
-    for item in items:
-        root, reason = store.install_root(item.knsrc, data_dirs, data_home, home)
-        if root is not None and not all(store.inside(p, root, home) for p in item.installed):
-            reason = "installed outside its usual folder"
-        if root is None or reason:
-            unbundled.append((item, reason))
-        else:
-            bundles.append((item, store.bundle_sources(item, home)))
-    return bundles, unbundled
-
-
-def _save_report(selection: Selection) -> dict[str, Any]:
-    report: dict[str, dict[str, Any]] = {}
-
-    def category(name: str) -> dict[str, Any]:
-        return report.setdefault(name, {"config": {}, "data": {}, "skipped": {}})
-
-    for item in selection.config:
-        category(item.category)["config"][item.file] = ["][".join(g) for g in item.groups]
-    for item in selection.data:
-        category(item.category)["data"][item.path] = {"files": item.files, "size": item.size}
-    for item in selection.skipped:
-        category(item.category)["skipped"][item.path] = item.reason
-    return report
 
 
 def _print_save_report(report: dict[str, Any]) -> None:
@@ -348,23 +261,12 @@ def _size(size: int) -> str:
 
 
 def _compute_plan(args: argparse.Namespace, source: archive.Archive) -> planning.Plan:
-    detected = plasma.version()
-    loaded = manifest.load_builtin(_manifest_version(args, detected))
-    plan = planning.compute(
+    plan, args.detected_plasma = operations.compute_plan(
         source,
-        loaded,
-        paths.config_home(),
-        paths.data_home(),
-        defaults.load(paths.data_dirs()),
-        args.category,
-        system=layout.System(
-            screens=plasma.screens(), activities=plasma.activities(paths.config_home())
-        ),
+        categories=args.category,
         missing_screens=args.missing_screens,
-        installed_store=store.installed(paths.data_home(), Path.home()),
-        data_dirs=paths.data_dirs(),
+        plasma_major=args.plasma,
     )
-    args.detected_plasma = detected
     return plan
 
 
@@ -372,7 +274,7 @@ def _diff(args: argparse.Namespace) -> int:
     with archive.Archive(Path(args.archive)) as source:
         plan = _compute_plan(args, source)
         if args.json:
-            print(json.dumps(_plan_json(plan, source, args), indent=2))
+            print(json.dumps(operations.plan_report(plan, source, args.detected_plasma), indent=2))
         else:
             _print_plan(plan, source, args, detail=True)
     return EXIT_OK
@@ -388,7 +290,9 @@ def _restore(args: argparse.Namespace) -> int:
 
         if args.dry_run:
             if args.json:
-                print(json.dumps(_plan_json(plan, source, args), indent=2))
+                print(
+                    json.dumps(operations.plan_report(plan, source, args.detected_plasma), indent=2)
+                )
             else:
                 _print_plan(plan, source, args, detail=False)
                 print("Dry run: nothing was changed.")
@@ -411,6 +315,8 @@ def _restore(args: argparse.Namespace) -> int:
             _ask_decisions(plan)
         mode = args.store or ("ask" if interactive else "list")
         install, declined = _store_install(plan, mode, as_json=args.json)
+        for entry in install:
+            entry.install = True
         if not args.yes and (plan.writes_files() or install):
             if not interactive:
                 print("keepsake: use --yes to restore without confirmation", file=sys.stderr)
@@ -425,8 +331,8 @@ def _restore(args: argparse.Namespace) -> int:
                 source,
                 paths.state_home(),
                 reload=not args.no_reload,
-                install=install,
                 data_home=paths.data_home(),
+                progress=_progress(sys.stdout.isatty() and not args.json),
             )
             if plan.writes_files() or install
             else None
@@ -434,11 +340,28 @@ def _restore(args: argparse.Namespace) -> int:
 
     if result is not None:
         if args.json:
-            print(json.dumps(_result_json(result), indent=2))
+            print(json.dumps(operations.result_report(result), indent=2))
         else:
             _print_result(result)
     _store_step(plan, mode, args.json, declined)
     return EXIT_OK
+
+
+def _progress(visible: bool) -> apply.Progress:
+    """Print each step once; in a terminal, count written files on one line."""
+    last = [""]
+
+    def show(step: str, done: int, total: int) -> None:
+        if not visible:
+            return
+        if total and step == "Writing files":
+            end = "\n" if done + 250 >= total else ""
+            print(f"\r{step}: {done} of {total}", end=end, flush=True)
+        elif step != last[0]:
+            print(f"{step} …", flush=True)
+        last[0] = step
+
+    return show
 
 
 def _store_install(
@@ -524,84 +447,6 @@ def _ask_decisions(plan: planning.Plan) -> None:
                 break
 
 
-def _plan_json(plan: planning.Plan, source: archive.Archive, args: argparse.Namespace) -> dict:
-    return {
-        "archive": {
-            "plasma": source.meta.get("plasma"),
-            "created": source.meta.get("created"),
-        },
-        "plasma": args.detected_plasma,
-        "config": [
-            {
-                "category": c.category,
-                "file": c.file,
-                "unchanged": c.unchanged,
-                "home_rewritten": c.home_rewritten,
-                "changes": [
-                    {
-                        "group": list(k.group),
-                        "key": k.key,
-                        "locale": k.locale,
-                        "from": k.current,
-                        "to": k.target,
-                    }
-                    for k in c.changes
-                ],
-            }
-            for c in plan.config
-        ],
-        "decisions": [
-            {
-                "category": d.category,
-                "file": d.file,
-                "group": d.group,
-                "key": d.key,
-                "current": d.current,
-                "old_default": d.old_default,
-                "new_default": d.new_default,
-                "choice": d.choice,
-            }
-            for d in plan.decisions
-        ],
-        "data": [
-            {
-                "category": d.category,
-                "path": d.path,
-                "new": sum(w.status == "new" for w in d.writes),
-                "changed": sum(w.status == "changed" for w in d.writes),
-                "unchanged": d.unchanged,
-            }
-            for d in plan.data
-        ],
-        "notes": plan.notes,
-        "favourites": None
-        if plan.favourites is None
-        else {
-            "add": [link.to_json() for link in plan.favourites.add],
-            "remove": [link.to_json() for link in plan.favourites.remove],
-            "unchanged": plan.favourites.unchanged,
-        },
-        "missing_apps": [
-            {"app": m.app, "reason": m.reason, "places": m.places} for m in plan.missing_apps
-        ],
-        "store": [
-            {
-                "name": e.item.name,
-                "url": e.item.url,
-                "web": e.item.web_url,
-                "status": e.status,
-                "reason": e.reason,
-                "files": len(e.writes),
-                "installer": e.command,
-            }
-            for e in plan.store
-        ],
-        "skipped": [
-            {"category": s.category, "path": s.path, "reason": s.reason} for s in plan.skipped
-        ],
-    }
-
-
 def _print_plan(
     plan: planning.Plan, source: archive.Archive, args: argparse.Namespace, *, detail: bool
 ) -> None:
@@ -678,21 +523,6 @@ def _print_plan(
 
 def _show(value: str | None) -> str:
     return "(not set)" if value is None else repr(value)
-
-
-def _result_json(result: apply.Result) -> dict:
-    return {
-        "backup": str(result.backup),
-        "config_files": result.config_files,
-        "data_files": result.data_files,
-        "store_installed": result.store_installed,
-        "installers_started": result.installers_started,
-        "favourites_changed": result.favourites_changed,
-        "plasmashell_restarted": result.plasmashell_restarted,
-        "kwin_reconfigured": result.kwin_reconfigured,
-        "notified": result.notified,
-        "warnings": result.warnings,
-    }
 
 
 def _print_result(result: apply.Result) -> None:
@@ -849,7 +679,7 @@ def _layout_restore(args: argparse.Namespace) -> int:
         targets, write, paths.state_home(), reload=not args.no_reload, log={"edit": summary}
     )
     if args.json:
-        print(json.dumps({"summary": summary[0], **_result_json(result)}, indent=2))
+        print(json.dumps({"summary": summary[0], **operations.result_report(result)}, indent=2))
     else:
         print(f"Added: {summary[0]}.")
         print(f"Previous layout: {result.backup}")
