@@ -29,7 +29,8 @@ def main() -> int:
     app.setApplicationName("keepsake")
     app.setApplicationDisplayName("Keepsake")
     app.setOrganizationDomain("naglfar.de")
-    app.setDesktopFileName("de.naglfar.keepsake")
+    # No setDesktopFileName() yet: without an installed desktop file, the portal refuses
+    # the app id ("App info not found"). Comes with the desktop file.
     QIcon.setFallbackThemeName("breeze")
     app.setWindowIcon(QIcon.fromTheme("document-save-all"))
     signal.signal(signal.SIGINT, signal.SIG_DFL)  # Ctrl+C in the terminal quits
