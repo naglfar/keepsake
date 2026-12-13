@@ -1,0 +1,145 @@
+import json
+import tarfile
+from pathlib import Path
+
+import pytest
+
+from keepsake import cli, plasma
+from keepsake.kconfig import KConfigFile
+from keepsake.manifest import ConfigEntry
+from keepsake.selection import filter_groups
+
+KDEGLOBALS = b"""\
+[$Version]
+update_info=filepicker.upd:filepicker-remove-old-previews-entry
+
+[General]
+ColorScheme=BreezeDark
+
+[Colors:View]
+BackgroundNormal=35,38,41
+
+[KFileDialog Settings]
+Show hidden files=true
+
+[Shortcuts]
+Copy=Ctrl+C
+"""
+
+
+@pytest.fixture
+def home(tmp_path, monkeypatch):
+    config = tmp_path / "config"
+    data = tmp_path / "data"
+    config.mkdir()
+    data.mkdir()
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(config))
+    monkeypatch.setenv("XDG_DATA_HOME", str(data))
+    monkeypatch.setattr(plasma, "version", lambda: "6.8.4")
+
+    (config / "kdeglobals").write_bytes(KDEGLOBALS)
+    (config / "kwinrc").write_bytes(b"[Tiling][abc]\npadding=4\n[Windows]\nFocusPolicy=x\n")
+    (config / "kconf_updaterc").write_bytes(b"[x.upd]\ndone=1\n")
+    schemes = data / "color-schemes"
+    schemes.mkdir()
+    (schemes / "Mine.colors").write_text("[General]\nName=Mine\n")
+    icons = data / "icons" / "Theme"
+    icons.mkdir(parents=True)
+    (icons / "index.theme").write_text("[Icon Theme]\n")
+    (icons / "alias.svg").symlink_to("index.theme")
+    return tmp_path
+
+
+def save_json(capsys, *args: str) -> dict:
+    assert cli.main(["save", *args, "--json"]) == cli.EXIT_OK
+    return json.loads(capsys.readouterr().out)
+
+
+def test_filter_groups_uses_globs_and_never_groups():
+    document = KConfigFile.parse(KDEGLOBALS)
+    entry = ConfigEntry("kdeglobals", groups=("General", "Colors:*", "$Version"))
+    filtered = filter_groups(document, entry, never=("$Version",))
+    assert filtered.groups() == [("General",), ("Colors:View",)]
+    # The selected lines are kept byte for byte.
+    assert b"[Colors:View]\nBackgroundNormal=35,38,41\n" in filtered.dump()
+
+
+def test_dry_run_writes_nothing(home, capsys):
+    result = save_json(capsys, str(home / "backup"), "--dry-run")
+    assert result["archive"] is None
+    assert not (home / "backup.keepsake").exists()
+    appearance = result["categories"]["appearance"]
+    assert appearance["config"]["kdeglobals"] == ["General", "Colors:View"]
+    assert appearance["skipped"]["plasmarc"].startswith("not present")
+
+
+def test_save_writes_archive(home, capsys):
+    result = save_json(capsys, str(home / "backup"))
+    path = Path(result["archive"])
+    assert path == home / "backup.keepsake"
+    assert path.stat().st_mode & 0o777 == 0o600
+
+    with tarfile.open(path) as tar:
+        names = tar.getnames()
+        meta = json.load(tar.extractfile("keepsake.json"))
+        kdeglobals = tar.extractfile("categories/appearance/config/kdeglobals").read()
+        shortcuts = tar.extractfile("categories/shortcuts/config/kdeglobals").read()
+        kwinrc = tar.extractfile("categories/window-management/config/kwinrc").read()
+        link = tar.getmember("categories/appearance/data/icons/Theme/alias.svg")
+
+    assert meta["plasma"] == "6.8.4"
+    assert meta["manifest"] == 6
+    assert meta["categories"]["appearance"]["config"]["kdeglobals"] == [
+        ["General"],
+        ["Colors:View"],
+    ]
+    assert b"$Version" not in kdeglobals
+    assert b"KFileDialog" not in kdeglobals
+    assert shortcuts == b"[Shortcuts]\nCopy=Ctrl+C\n"
+    assert b"Tiling" not in kwinrc
+    assert b"FocusPolicy=x" in kwinrc
+    assert not any("kconf_updaterc" in name for name in names)
+    assert "categories/appearance/data/color-schemes/Mine.colors" in names
+    assert link.issym() and link.linkname == "index.theme"
+    assert link.uname == "" and link.uid == 0
+
+
+def test_save_single_category(home, capsys):
+    result = save_json(capsys, str(home / "backup"), "-c", "shortcuts")
+    assert list(result["categories"]) == ["shortcuts"]
+
+
+def test_unknown_category(home, capsys):
+    assert cli.main(["save", str(home / "backup"), "-c", "nope"]) == cli.EXIT_ERROR
+    assert "unknown categories: nope" in capsys.readouterr().err
+
+
+def test_refuses_to_overwrite(home, capsys):
+    target = home / "backup.keepsake"
+    target.write_bytes(b"precious")
+    assert cli.main(["save", str(target)]) == cli.EXIT_ERROR
+    assert "already exists" in capsys.readouterr().err
+    assert target.read_bytes() == b"precious"
+    assert cli.main(["save", str(target), "--force"]) == cli.EXIT_OK
+    assert tarfile.is_tarfile(target)
+
+
+def test_nothing_to_save(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    monkeypatch.setattr(plasma, "version", lambda: None)
+    assert cli.main(["save", str(tmp_path / "backup")]) == cli.EXIT_ERROR
+    assert "nothing to save" in capsys.readouterr().err
+    assert not (tmp_path / "backup.keepsake").exists()
+
+
+def test_text_report(home, capsys):
+    assert cli.main(["save", str(home / "backup"), "-c", "appearance"]) == cli.EXIT_OK
+    out = capsys.readouterr().out
+    assert "config  kdeglobals" in out
+    assert "Saved to" in out
+
+
+@pytest.mark.parametrize(("text", "major"), [("6.8.4", 6), ("5.27", 5), (None, None), ("x", None)])
+def test_plasma_major(text, major):
+    assert plasma.major(text) == major

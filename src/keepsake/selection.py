@@ -1,0 +1,148 @@
+"""Select what to save: the manifest applied to the current system.
+
+The result is a plain description of the files and groups that would go into an
+archive. Nothing is written here, so the same selection backs ``save --dry-run``.
+"""
+
+from dataclasses import dataclass, field
+from fnmatch import fnmatchcase
+from pathlib import Path
+
+from keepsake.kconfig import DEFAULT_GROUP, GroupPath, KConfigFile, LineKind
+from keepsake.manifest import Category, ConfigEntry, Manifest
+
+
+@dataclass
+class ConfigSelection:
+    category: str
+    file: str
+    """Relative to ``$XDG_CONFIG_HOME``."""
+    document: KConfigFile
+    """Only the selected groups, with their lines unchanged."""
+    groups: list[GroupPath]
+
+
+@dataclass
+class DataSelection:
+    category: str
+    path: str
+    """Relative to ``$XDG_DATA_HOME``."""
+    source: Path
+    files: int
+    size: int
+
+
+@dataclass
+class Skipped:
+    category: str
+    path: str
+    reason: str
+
+
+@dataclass
+class Selection:
+    config: list[ConfigSelection] = field(default_factory=list)
+    data: list[DataSelection] = field(default_factory=list)
+    skipped: list[Skipped] = field(default_factory=list)
+
+    @property
+    def categories(self) -> list[str]:
+        seen = dict.fromkeys(item.category for item in [*self.config, *self.data])
+        return list(seen)
+
+
+class UnknownCategoryError(ValueError):
+    pass
+
+
+def select(
+    manifest: Manifest,
+    config_home: Path,
+    data_home: Path,
+    categories: list[str] | None = None,
+) -> Selection:
+    selection = Selection()
+    for category in _categories(manifest, categories):
+        for entry in category.config:
+            _select_config(selection, manifest, category, entry, config_home)
+        for path in category.data:
+            _select_data(selection, category, path, data_home)
+    return selection
+
+
+def group_matches(group: GroupPath, patterns: tuple[str, ...]) -> bool:
+    """Whether the group's top-level name matches one of the shell-style patterns."""
+    return group != DEFAULT_GROUP and any(fnmatchcase(group[0], p) for p in patterns)
+
+
+def filter_groups(document: KConfigFile, entry: ConfigEntry, never: tuple[str, ...]) -> KConfigFile:
+    def wanted(group: GroupPath) -> bool:
+        if group_matches(group, never) or group_matches(group, entry.exclude_groups):
+            return False
+        if entry.groups is None:
+            return True
+        return group_matches(group, entry.groups)
+
+    lines = [line for line in document.lines if wanted(line.group)]
+    return KConfigFile(lines=lines, immutable=document.immutable)
+
+
+def _categories(manifest: Manifest, wanted: list[str] | None) -> list[Category]:
+    if not wanted:
+        return list(manifest.categories)
+    known = {c.id for c in manifest.categories}
+    unknown = [c for c in wanted if c not in known]
+    if unknown:
+        raise UnknownCategoryError(
+            f"unknown categories: {', '.join(unknown)} (known: {', '.join(sorted(known))})"
+        )
+    return [c for c in manifest.categories if c.id in wanted]
+
+
+def _select_config(
+    selection: Selection,
+    manifest: Manifest,
+    category: Category,
+    entry: ConfigEntry,
+    config_home: Path,
+) -> None:
+    def skip(reason: str) -> None:
+        selection.skipped.append(Skipped(category.id, entry.file, reason))
+
+    if entry.file in manifest.never:
+        return skip("never restored")
+    path = config_home / entry.file
+    if not path.is_file():
+        return skip("not present (Plasma uses its defaults)")
+
+    document = filter_groups(KConfigFile.read(path), entry, manifest.never_groups)
+    groups = [g for g in document.groups() if _has_entries(document, g)]
+    if not groups:
+        return skip("no matching settings")
+    selection.config.append(ConfigSelection(category.id, entry.file, document, groups))
+
+
+def _has_entries(document: KConfigFile, group: GroupPath) -> bool:
+    return any(line.kind is LineKind.ENTRY and line.group == group for line in document.lines)
+
+
+def _select_data(selection: Selection, category: Category, path: str, data_home: Path) -> None:
+    source = data_home / path
+    if not source.exists() and not source.is_symlink():
+        selection.skipped.append(Skipped(category.id, path, "not present"))
+        return
+    files = size = 0
+    if source.is_dir() and not source.is_symlink():
+        for item in source.rglob("*"):
+            if item.is_file() and not item.is_symlink():
+                files += 1
+                size += item.stat().st_size
+            elif item.is_symlink():
+                files += 1
+    else:
+        files = 1
+        size = 0 if source.is_symlink() else source.stat().st_size
+    if files == 0:
+        selection.skipped.append(Skipped(category.id, path, "empty"))
+        return
+    selection.data.append(DataSelection(category.id, path, source, files, size))

@@ -6,7 +6,18 @@ The goal: you install the next LTS release from scratch and get your desktop bac
 (appearance, panels, shortcuts, KWin behaviour, your list of apps) without carrying over
 stale or hardware-specific state.
 
-> **Status:** early scaffold. Most commands are stubs.
+> **Status:** early development. `save` works; `diff` and `restore` are next.
+
+## Usage
+
+```bash
+keepsake categories                 # what Keepsake knows about
+keepsake save --dry-run backup      # show what would be saved
+keepsake save backup                # write backup.keepsake
+keepsake save -c appearance backup  # only some categories
+```
+
+Every command accepts `--json` for scripting.
 
 ## Principles
 
