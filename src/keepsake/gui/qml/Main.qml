@@ -2,43 +2,322 @@ import QtQuick
 import QtQuick.Dialogs
 import org.kde.kirigami as Kirigami
 
+// One browser for two sources: "this system" (what is set now, and saving it) and an
+// opened backup (what a restore would change here). The sidebar picks a page; the source
+// decides what the pages show and which actions there are.
 Kirigami.ApplicationWindow {
     id: root
 
-    title: "Keepsake"
-    width: Kirigami.Units.gridUnit * 42
-    height: Kirigami.Units.gridUnit * 36
-    minimumWidth: Kirigami.Units.gridUnit * 24
+    title: plan ? "Keepsake — " + plan.file : "Keepsake"
+    width: Kirigami.Units.gridUnit * 56
+    height: Kirigami.Units.gridUnit * 38
+    minimumWidth: Kirigami.Units.gridUnit * 26
     minimumHeight: Kirigami.Units.gridUnit * 22
 
-    pageStack.initialPage: HomePage {
-        onSaveRequested: root.showSave()
-        onRestoreRequested: openDialog.open()
-    }
-    // One page at a time: the flows are linear, and the start page is only a fork.
-    pageStack.columnView.columnResizeMode: Kirigami.ColumnView.SingleColumn
-    pageStack.globalToolBar.style: Kirigami.ApplicationHeaderStyle.ToolBar
-    pageStack.globalToolBar.showNavigationButtons: Kirigami.ApplicationHeaderStyle.ShowBackButton
+    property var system: null
+    property var plan: null
+    property bool opening: false
+    property bool saving: false
+    property string current: "general"
+    property string searchText: ""
+    property var choices: ({})
+    property var restored: ({})
 
-    function showSave() {
-        root.pageStack.pop(root.pageStack.items[0])
-        root.pageStack.push(Qt.resolvedUrl("SavePage.qml"))
+    readonly property bool backupMode: plan !== null
+    // While reading, opening, saving or restoring, the window shows only that: navigating
+    // the old state in the meantime would be confusing.
+    readonly property bool blocked: system === null || opening || saving || restoring
+    property bool restoring: false
+    readonly property var categories: system ? system.categories : backend.categories
+    readonly property int undecided: plan
+        ? plan.decisions.filter(d => isRestored(d.category) && !(d.index in choices)).length : 0
+    readonly property bool anythingToRestore: plan !== null && !plan.empty
+        && categories.some(c => isRestored(c.id) && changeCount(c.id) + fileCount(c.id) > 0)
+
+    // -- what the pages share -----------------------------------------------------------
+
+    function isRestored(id) {
+        return restored[id] !== false
+    }
+
+    function setRestored(id, on) {
+        const next = Object.assign({}, restored)
+        next[id] = on
+        restored = next
+        backend.setCategoryRestored(id, on)
+    }
+
+    function choose(index, choice) {
+        backend.setDecision(index, choice)
+        const next = Object.assign({}, choices)
+        next[index] = choice
+        choices = next
+    }
+
+    // Settings a restore would change in a category (keys and favourites), and files.
+    function changeCount(id) {
+        if (!plan) {
+            return 0
+        }
+        let count = 0
+        for (const c of plan.config) {
+            if (c.category === id) {
+                count += c.changes.length
+            }
+        }
+        if (id === "favourites" && plan.favourites) {
+            count += plan.favourites.add.length + plan.favourites.remove.length
+        }
+        return count
+    }
+
+    function fileCount(id) {
+        let count = 0
+        for (const d of (plan ? plan.data : [])) {
+            if (d.category === id) {
+                count += d.new + d.changed
+            }
+        }
+        return count
+    }
+
+    // The rows of a category, as on this system or as a restore would change them,
+    // filtered by the search. Shared by the category page and the sidebar's counts.
+    function rowsFor(id) {
+        const needle = searchText.toLowerCase()
+        const hit = (...parts) => !needle || parts.join(" ").toLowerCase().indexOf(needle) >= 0
+        const items = []
+        if (plan) {
+            for (const c of plan.config.filter(c => c.category === id)) {
+                for (const k of c.changes) {
+                    const group = k.group.join("][")
+                    const key = k.key + (k.locale ? "[" + k.locale + "]" : "")
+                    if (hit(key, k.to, k.from, group)) {
+                        items.push({ section: c.file + "  [" + group + "]", key: key, value: k.to, old: k.from, diff: true })
+                    }
+                }
+            }
+            if (id === "favourites" && plan.favourites) {
+                for (const f of plan.favourites.add) {
+                    if (hit(f.resource)) {
+                        items.push({ section: "Favourites", key: f.resource, value: "added", diff: false })
+                    }
+                }
+                for (const f of plan.favourites.remove) {
+                    if (hit(f.resource)) {
+                        items.push({ section: "Favourites", key: f.resource, value: "removed", diff: false })
+                    }
+                }
+            }
+        } else if (system) {
+            for (const e of backend.systemEntries(id).keys) {
+                if (hit(e.key, e.value, e.group)) {
+                    items.push({ section: e.file + "  [" + e.group + "]", key: e.key, value: e.value, diff: false })
+                }
+            }
+            if (id === "favourites") {
+                for (const app of system.favourites) {
+                    if (hit(app)) {
+                        items.push({ section: "Favourites", key: app, value: "", diff: false })
+                    }
+                }
+            }
+        }
+        return items
+    }
+
+    function decisionsIn(id) {
+        return plan ? plan.decisions.filter(d => d.category === id && !(d.index in choices)).length : 0
+    }
+
+    function show(id) {
+        current = id
+        let page = categoryPage
+        if (id === "general") {
+            page = generalPage
+        } else if (id === "store") {
+            page = storePage
+        }
+        pageStack.clear()
+        pageStack.push(page, id === "general" || id === "store" ? {} : { categoryId: id })
+    }
+
+    function wait() {
+        pageStack.clear()
+        pageStack.push(busyPage)
     }
 
     function openBackup(file) {
-        root.pageStack.pop(root.pageStack.items[0])
-        root.pageStack.push(Qt.resolvedUrl("ReviewPage.qml"))
+        opening = true
+        wait()
         backend.openArchive(file)
     }
 
-    function goHome() {
-        root.pageStack.pop(root.pageStack.items[0])
+    function save(file, chosen, bundle) {
+        saving = true
+        wait()
+        backend.save(file, chosen, bundle)
     }
+
+    function closeBackup() {
+        backend.closeArchive()
+        plan = null
+        choices = {}
+        restored = {}
+        show(current)
+    }
+
+    function finishRestore() {
+        backend.closeArchive()
+        plan = null
+        choices = {}
+        restored = {}
+        system = null
+        current = "general"
+        wait()
+        backend.loadSystem()
+    }
+
+    readonly property list<Kirigami.Action> pageActions: [
+        Kirigami.Action {
+            text: "Save a backup…"
+            icon.name: "document-save"
+            visible: !root.backupMode
+            enabled: !root.blocked
+            onTriggered: saveDialog.open()
+        },
+        Kirigami.Action {
+            text: "Open a backup…"
+            icon.name: "document-open"
+            visible: !root.backupMode
+            enabled: !root.blocked
+            onTriggered: openDialog.open()
+        },
+        Kirigami.Action {
+            text: "Restore…"
+            icon.name: "document-revert"
+            visible: root.backupMode
+            enabled: root.anythingToRestore && root.undecided === 0 && !root.blocked
+            tooltip: root.undecided > 0 ? "Decide on the changed defaults first" : ""
+            onTriggered: confirm.open()
+        },
+        Kirigami.Action {
+            text: "Close backup"
+            icon.name: "window-close"
+            visible: root.backupMode
+            enabled: !root.blocked
+            onTriggered: root.closeBackup()
+        }
+    ]
+
+    // -- window -------------------------------------------------------------------------
+
+    globalDrawer: Sidebar {}
+
+    pageStack.columnView.columnResizeMode: Kirigami.ColumnView.SingleColumn
+    pageStack.globalToolBar.style: Kirigami.ApplicationHeaderStyle.ToolBar
+    pageStack.globalToolBar.showNavigationButtons: Kirigami.ApplicationHeaderStyle.NoNavigationButtons
+    pageStack.initialPage: busyPage
+
+    Component.onCompleted: backend.loadSystem()
 
     Connections {
         target: backend
+        function onSystemReady(view) {
+            root.system = view
+            root.show(root.current)
+        }
+        function onPlanReady(view) {
+            root.opening = false
+            root.plan = view
+            root.choices = {}
+            root.restored = {}
+            root.show("general")
+        }
+        function onSaved(path, size) {
+            root.saving = false
+            root.show(root.current)
+            root.showPassiveNotification("Saved " + path + " (" + size + ")", "long")
+        }
+        function onRestored(report) {
+            root.restoring = false
+            root.pageStack.clear()
+            root.pageStack.push(Qt.resolvedUrl("ResultPage.qml"), { result: report, plan: root.plan })
+        }
         function onFailed(message) {
+            const wasBlocked = root.opening || root.saving || root.restoring
+            root.opening = root.saving = root.restoring = false
+            if (wasBlocked && root.system !== null) {
+                root.show(root.current)
+            }
             root.showPassiveNotification(message, "long")
+        }
+    }
+
+    Component {
+        id: generalPage
+        GeneralPage {}
+    }
+
+    Component {
+        id: categoryPage
+        CategoryPage {}
+    }
+
+    Component {
+        id: storePage
+        StorePage {}
+    }
+
+    // Reading this system, opening a backup, saving: one page that only shows what is
+    // being done, with the sidebar disabled.
+    Component {
+        id: busyPage
+        Kirigami.Page {
+            objectName: "busy"
+            title: root.opening ? "Opening the backup" : (root.saving ? "Saving a backup" : "Keepsake")
+
+            Kirigami.LoadingPlaceholder {
+                anchors.centerIn: parent
+                width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 22)
+                determinate: backend.fraction >= 0
+                progressBar.value: Math.max(0, backend.fraction)
+                text: (backend.busy ? backend.step : "Reading your settings") + "…"
+            }
+        }
+    }
+
+    Component {
+        id: restoringPage
+        Kirigami.Page {
+            objectName: "restoring"
+            title: "Restoring"
+
+            Kirigami.LoadingPlaceholder {
+                anchors.centerIn: parent
+                width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 22)
+                determinate: true
+                progressBar.value: Math.max(0, backend.fraction)
+                text: backend.step + "…"
+                explanation: "Panels and the desktop disappear for a moment while they are restored."
+            }
+        }
+    }
+
+    SaveDialog {
+        id: saveDialog
+    }
+
+    Kirigami.PromptDialog {
+        id: confirm
+        title: "Restore now?"
+        subtitle: "Keepsake stops the Plasma shell while it writes, so panels and the desktop disappear for a moment. Every file it changes is backed up first."
+        standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
+        onAccepted: {
+            root.restoring = true
+            root.pageStack.clear()
+            root.pageStack.push(restoringPage)
+            backend.restore()
         }
     }
 

@@ -1,0 +1,184 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls as QQC2
+import org.kde.kirigami as Kirigami
+import org.kde.kirigamiaddons.formcard as FormCard
+
+// The settings of one category, key by key: as they are on this system, or, with a backup
+// open, what a restore would change.
+Kirigami.ScrollablePage {
+    id: page
+
+    required property string categoryId
+
+    readonly property var category: root.categories.find(c => c.id === categoryId) || ({ title: categoryId, description: "" })
+    readonly property var decisions: root.plan ? root.plan.decisions.filter(d => d.category === categoryId) : []
+    readonly property var dataRows: {
+        if (root.backupMode) {
+            return root.plan.data.filter(d => d.category === categoryId)
+                .map(d => d.path + ": " + d.new + " new, " + d.changed + " changed files")
+        }
+        return systemData.data.map(d => d.path + ": " + d.files + " files, " + d.size)
+    }
+    readonly property var systemData: backend.systemEntries(categoryId)
+
+    // Rows of the list, with a header row whenever the file or group changes.
+    readonly property var rows: {
+        const items = root.rowsFor(categoryId)
+        let result = []
+        let last = null
+        for (const item of items) {
+            if (item.section !== last) {
+                result.push({ header: true, text: item.section })
+                last = item.section
+            }
+            result.push(item)
+        }
+        return result
+    }
+
+    function shown(value) {
+        // Shortcuts keep several keys apart with tabs.
+        if (value === null || value === undefined) {
+            return "(not set)"
+        }
+        return value === "" ? "(empty)" : String(value).replace(/\t/g, " / ")
+    }
+
+    title: category.title
+    actions: root.pageActions
+
+    ListView {
+        id: list
+        model: page.rows
+        reuseItems: true
+
+        header: ColumnLayout {
+            width: list.width
+            spacing: 0
+
+            QQC2.Label {
+                Layout.fillWidth: true
+                Layout.margins: Kirigami.Units.largeSpacing
+                visible: text !== ""
+                text: page.category.description
+                wrapMode: Text.Wrap
+                opacity: 0.8
+            }
+
+            FormCard.FormCard {
+                visible: root.backupMode
+                Layout.bottomMargin: Kirigami.Units.largeSpacing
+                FormCard.FormSwitchDelegate {
+                    text: "Restore this category"
+                    readonly property int total: root.changeCount(page.categoryId) + root.fileCount(page.categoryId)
+                    description: total === 0 ? "Nothing changes" : ""
+                    enabled: total > 0
+                    checked: total > 0 && root.isRestored(page.categoryId)
+                    onToggled: root.setRestored(page.categoryId, checked)
+                }
+            }
+
+            // Changed defaults, to decide before restoring.
+            Repeater {
+                model: page.decisions
+                delegate: FormCard.FormCard {
+                    id: decision
+                    required property var modelData
+                    Layout.bottomMargin: Kirigami.Units.largeSpacing
+
+                    FormCard.FormTextDelegate {
+                        icon.name: "dialog-question"
+                        text: "Default changed: " + decision.modelData.key
+                        description: "You used the default. " + decision.modelData.file + " [" + decision.modelData.group + "]"
+                    }
+                    FormCard.FormRadioDelegate {
+                        text: "Keep the old behaviour (" + decision.modelData.old_default + ")"
+                        checked: root.choices[decision.modelData.index] === "keep"
+                        onToggled: if (checked) root.choose(decision.modelData.index, "keep")
+                    }
+                    FormCard.FormRadioDelegate {
+                        text: "Take the new default (" + decision.modelData.new_default + ")"
+                        checked: root.choices[decision.modelData.index] === "adopt"
+                        onToggled: if (checked) root.choose(decision.modelData.index, "adopt")
+                    }
+                }
+            }
+
+            Repeater {
+                model: page.dataRows
+                delegate: QQC2.Label {
+                    required property string modelData
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Kirigami.Units.largeSpacing
+                    text: modelData
+                    opacity: 0.8
+                }
+            }
+        }
+
+        delegate: Loader {
+            required property var modelData
+            width: ListView.view.width
+            sourceComponent: modelData.header ? headerRow : keyRow
+
+            Component {
+                id: headerRow
+                Kirigami.ListSectionHeader {
+                    text: modelData.text
+                }
+            }
+
+            Component {
+                id: keyRow
+                QQC2.ItemDelegate {
+                    hoverEnabled: true
+                    QQC2.ToolTip.visible: hovered && valueLabel.truncated
+                    QQC2.ToolTip.text: page.shown(modelData.value)
+                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+
+                    contentItem: RowLayout {
+                        spacing: Kirigami.Units.largeSpacing
+
+                        QQC2.Label {
+                            Layout.preferredWidth: Math.round(parent.width * 0.35)
+                            text: modelData.key
+                            elide: Text.ElideRight
+                        }
+                        QQC2.Label {
+                            visible: modelData.diff === true
+                            Layout.maximumWidth: Math.round(parent.width * 0.25)
+                            text: page.shown(modelData.old)
+                            elide: Text.ElideRight
+                            font.strikeout: true
+                            opacity: 0.6
+                        }
+                        Kirigami.Icon {
+                            visible: modelData.diff === true
+                            source: "arrow-right"
+                            Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                            Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                        }
+                        QQC2.Label {
+                            id: valueLabel
+                            Layout.fillWidth: true
+                            text: page.shown(modelData.value)
+                            elide: Text.ElideRight
+                            opacity: root.backupMode ? 1 : 0.8
+                        }
+                    }
+                }
+            }
+        }
+
+        Kirigami.PlaceholderMessage {
+            anchors.centerIn: parent
+            width: parent.width - Kirigami.Units.gridUnit * 4
+            visible: list.count === 0 && page.dataRows.length === 0 && page.decisions.length === 0
+            icon.name: root.searchText && !root.backupMode ? "edit-find" : "checkmark"
+            text: root.backupMode
+                ? "Nothing changes here"
+                : (root.searchText ? "No settings match “" + root.searchText + "”" : "Nothing set in this category")
+        }
+    }
+}

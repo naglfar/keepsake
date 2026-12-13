@@ -36,6 +36,7 @@ class Backend(QObject):
     progressChanged = Signal()
     lastSaveChanged = Signal()
 
+    systemReady = Signal("QVariant")
     savePreviewReady = Signal("QVariant")
     saved = Signal(str, str)
     planReady = Signal("QVariant")
@@ -54,6 +55,8 @@ class Backend(QObject):
         self._archive: archive.Archive | None = None
         self._plan: planning.Plan | None = None
         self._overall = False
+        self._system: operations.SaveJob | None = None
+        self._excluded: set[str] = set()
         self._progress.connect(self._on_progress)
         self._done.connect(self._on_done)
 
@@ -100,6 +103,47 @@ class Backend(QObject):
         from datetime import date
 
         return str(Path.home() / f"plasma-{date.today().isoformat()}{archive.SUFFIX}")
+
+    # -- this system --------------------------------------------------------------------
+
+    @Slot()
+    def loadSystem(self) -> None:
+        """Read what a backup of everything would contain: the browsable "this system"."""
+
+        def work() -> None:
+            job = operations.prepare_save(None)
+            self._system = job
+            self.systemReady.emit(_system_view(job))
+
+        self._run("Reading your settings", work)
+
+    @Slot(str, result="QVariant")
+    def systemEntries(self, category: str) -> dict[str, Any]:
+        """The settings of a category on this system: one row per key, and its folders."""
+        if self._system is None:
+            return {"keys": [], "data": []}
+        keys = []
+        for item in self._system.selection.config:
+            if item.category != category:
+                continue
+            for group in item.document.groups():
+                for (key, locale), entry in item.document.entries(group).items():
+                    if entry.deleted:
+                        continue
+                    keys.append(
+                        {
+                            "file": item.file,
+                            "group": "][".join(group) or "(top)",
+                            "key": key + (f"[{locale}]" if locale else ""),
+                            "value": entry.value,
+                        }
+                    )
+        data = [
+            {"path": d.path, "files": d.files, "size": _size(d.size)}
+            for d in self._system.selection.data
+            if d.category == category
+        ]
+        return {"keys": keys, "data": data}
 
     # -- save ---------------------------------------------------------------------------
 
@@ -148,6 +192,17 @@ class Backend(QObject):
 
         self._run("Reading the backup", work)
 
+    @Slot(str, bool)
+    def setCategoryRestored(self, category: str, restored: bool) -> None:
+        if restored:
+            self._excluded.discard(category)
+        else:
+            self._excluded.add(category)
+
+    @Slot()
+    def closeArchive(self) -> None:
+        self._close()
+
     @Slot(int, str)
     def setDecision(self, index: int, choice: str) -> None:
         if self._plan is not None and choice in ("keep", "adopt"):
@@ -172,6 +227,8 @@ class Backend(QObject):
         plan, opened = self._plan, self._archive
         if plan is None or opened is None:
             return
+
+        _leave_out(plan, self._excluded)
 
         def work() -> None:
             result = apply.execute(
@@ -231,6 +288,62 @@ class Backend(QObject):
         if self._archive is not None:
             self._archive.close()
         self._archive = self._plan = None
+        self._excluded = set()
+
+
+def _leave_out(plan: planning.Plan, excluded: set[str]) -> None:
+    """Drop the categories the user switched off from the plan before it is carried out."""
+    if not excluded:
+        return
+    plan.config = [c for c in plan.config if c.category not in excluded]
+    plan.data = [d for d in plan.data if d.category not in excluded]
+    plan.decisions = [d for d in plan.decisions if d.category not in excluded]
+    favourites = {c.id for c in operations.load_manifest().categories if c.favourites}
+    if favourites & excluded:
+        plan.favourites = None
+
+
+def _system_view(job: operations.SaveJob) -> dict[str, Any]:
+    """This system at a glance, for the sidebar and the overview."""
+    from keepsake import favourites, paths, plasma
+
+    summary = operations.save_summary(job)
+    loaded = operations.load_manifest()
+    categories = []
+    for category in loaded.categories:
+        content = summary["categories"].get(category.id, {"config": {}, "data": {}})
+        keys = sum(
+            len([e for g in c.document.groups() for e in c.document.entries(g)])
+            for c in job.selection.config
+            if c.category == category.id
+        )
+        files = sum(info["files"] for info in content["data"].values())
+        size = sum(info["size"] for info in content["data"].values())
+        count = len(job.favourites or []) if category.favourites else keys
+        categories.append(
+            {
+                "id": category.id,
+                "title": category.title,
+                "description": category.description,
+                "keys": count,
+                "configFiles": list(content["config"]),
+                "files": files,
+                "size": _size(size),
+            }
+        )
+    screens = plasma.screens() or []
+    activities = plasma.activities(paths.config_home())
+    return {
+        "plasma": job.detected,
+        "categories": categories,
+        "favourites": favourites.apps(job.favourites or []),
+        "store": [
+            {"name": i.name, "kind": i.kind, "version": i.version, "url": i.url, "web": i.web_url}
+            for i in job.from_store
+        ],
+        "screens": [s.get("label") or s.get("name") for s in screens],
+        "activities": list((activities.get("ids") or {}).values()),
+    }
 
 
 def _ids(value: Any) -> list[str] | None:

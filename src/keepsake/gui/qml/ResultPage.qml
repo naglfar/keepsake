@@ -20,7 +20,7 @@ FormCard.FormCardPage {
         Kirigami.Action {
             text: "Done"
             icon.name: "dialog-ok"
-            onTriggered: applicationWindow().goHome()
+            onTriggered: root.finishRestore()
         }
     ]
 

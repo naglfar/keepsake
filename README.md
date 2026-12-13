@@ -77,9 +77,11 @@ Every command accepts `--json` for scripting.
 keepsake-gui                                    # or: python3 -m keepsake.gui
 ```
 
-Two pages: *Save* (choose categories, see what goes in, save) and *Restore* (open a
-backup, see what changes, decide on changed defaults and store items, restore). It runs
-on the same core as the command line.
+A browser in the style of Discover: a sidebar with the categories, and the settings of
+each, key by key. It starts on this system, which can be searched and saved. Opening a
+backup switches the same pages to what a restore would change here: per category, with
+a switch to leave it out, the changed defaults to decide on, and the store items to
+install. It runs on the same core as the command line.
 
 It needs PySide6 from your distribution (`python-pyside6`, `python3-pyside6`), Kirigami,
 Kirigami Addons and the desktop style (`qqc2-desktop-style`). PySide6 from PyPI does not work: it brings its own Qt, into which

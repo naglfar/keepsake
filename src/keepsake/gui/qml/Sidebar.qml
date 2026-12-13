@@ -1,0 +1,177 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls as QQC2
+import org.kde.kirigami as Kirigami
+
+// Built like Discover's drawer: a search field on top, then entries with badges. Fixed
+// open on wide windows, a drawer on narrow ones.
+Kirigami.GlobalDrawer {
+    id: drawer
+
+    readonly property var icons: ({
+        "appearance": "preferences-desktop-theme-global",
+        "window-management": "preferences-system-windows",
+        "shortcuts": "preferences-desktop-keyboard-shortcut",
+        "panels": "preferences-desktop-plasma",
+        "favourites": "bookmarks",
+        "input": "preferences-desktop-keyboard"
+    })
+
+    // Matches of the search per category, computed only while searching.
+    readonly property var matches: {
+        if (!root.searchText) {
+            return {}
+        }
+        const result = {}
+        for (const c of root.categories) {
+            result[c.id] = root.rowsFor(c.id).length
+        }
+        return result
+    }
+
+    component Entry: QQC2.ItemDelegate {
+        id: entry
+
+        property string subtitle
+        property string badge
+        property int badgeType: Kirigami.Badge.Type.Information
+        property bool dimmed: false
+
+        Layout.fillWidth: true
+        opacity: dimmed ? 0.55 : 1
+
+        contentItem: RowLayout {
+            spacing: Kirigami.Units.largeSpacing
+
+            Kirigami.Icon {
+                source: entry.icon.name
+                selected: entry.highlighted || entry.pressed
+                Layout.preferredWidth: entry.subtitle ? Kirigami.Units.iconSizes.medium : Kirigami.Units.iconSizes.smallMedium
+                Layout.preferredHeight: Layout.preferredWidth
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 0
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    text: entry.text
+                    elide: Text.ElideRight
+                    color: entry.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+                }
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    visible: entry.subtitle !== ""
+                    text: entry.subtitle
+                    elide: Text.ElideRight
+                    font: Kirigami.Theme.smallFont
+                    opacity: 0.7
+                    color: entry.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+                }
+            }
+            Kirigami.Badge {
+                visible: entry.badge !== ""
+                text: entry.badge
+                type: entry.badgeType
+            }
+        }
+        onClicked: {
+            if (!root.wideScreen) {
+                drawer.close()
+            }
+        }
+    }
+
+    modal: !root.wideScreen
+    drawerOpen: root.wideScreen
+    enabled: !root.blocked
+    preferredSize: Kirigami.Units.gridUnit * 15
+    padding: 0
+    topPadding: undefined
+    leftPadding: undefined
+    rightPadding: undefined
+    bottomPadding: undefined
+    verticalPadding: undefined
+    horizontalPadding: undefined
+
+    header: Kirigami.AbstractApplicationHeader {
+        contentItem: Kirigami.SearchField {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.margins: Kirigami.Units.smallSpacing
+            enabled: !root.blocked
+            placeholderText: root.backupMode ? "Search the changes…" : "Search settings…"
+            onTextChanged: root.searchText = text
+        }
+    }
+
+    topContent: [
+        Entry {
+            // The source: this system, or the opened backup.
+            text: root.backupMode ? root.plan.file : "This system"
+            subtitle: root.backupMode
+                ? "Backup of " + root.plan.archive.created.slice(0, 10)
+                : (root.system ? "Plasma " + root.system.plasma : "Reading…")
+            icon.name: root.backupMode ? "document-revert" : "computer"
+            highlighted: root.current === "general"
+            badge: root.backupMode && root.undecided > 0 ? String(root.undecided) : ""
+            badgeType: Kirigami.Badge.Type.Warning
+            onClicked: root.show("general")
+        },
+        Kirigami.Separator {
+            Layout.fillWidth: true
+            Layout.topMargin: Kirigami.Units.smallSpacing
+            Layout.bottomMargin: Kirigami.Units.smallSpacing
+            Layout.leftMargin: Kirigami.Units.largeSpacing
+            Layout.rightMargin: Kirigami.Units.largeSpacing
+        },
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 0
+
+            Repeater {
+                model: root.categories
+
+                delegate: Entry {
+                    required property var modelData
+                    readonly property int changes: root.changeCount(modelData.id)
+                    readonly property int open: root.decisionsIn(modelData.id)
+
+                    text: modelData.title
+                    icon.name: drawer.icons[modelData.id] || "configure"
+                    highlighted: root.current === modelData.id
+                    readonly property int found: drawer.matches[modelData.id] || 0
+                    dimmed: root.searchText ? found === 0
+                        : root.backupMode && (!root.isRestored(modelData.id) || changes + root.fileCount(modelData.id) === 0)
+                    badge: {
+                        if (root.searchText) {
+                            return found > 0 ? String(found) : ""
+                        }
+                        if (root.backupMode) {
+                            return open > 0 ? "?" : (changes > 0 && root.isRestored(modelData.id) ? String(changes) : "")
+                        }
+                        return ""
+                    }
+                    badgeType: open > 0 ? Kirigami.Badge.Type.Warning : Kirigami.Badge.Type.Information
+                    onClicked: root.show(modelData.id)
+                }
+            }
+        },
+        Kirigami.Separator {
+            Layout.fillWidth: true
+            Layout.topMargin: Kirigami.Units.smallSpacing
+            Layout.bottomMargin: Kirigami.Units.smallSpacing
+            Layout.leftMargin: Kirigami.Units.largeSpacing
+            Layout.rightMargin: Kirigami.Units.largeSpacing
+        },
+        Entry {
+            readonly property int missing: root.plan ? root.plan.store.filter(e => e.status !== "installed").length : 0
+            text: "KDE Store"
+            icon.name: "get-hot-new-stuff"
+            highlighted: root.current === "store"
+            badge: root.backupMode ? (missing > 0 ? String(missing) : "")
+                : (root.system && root.system.store.length > 0 ? String(root.system.store.length) : "")
+            badgeType: Kirigami.Badge.Type.Information
+            onClicked: root.show("store")
+        }
+    ]
+}
