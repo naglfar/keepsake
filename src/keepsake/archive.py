@@ -5,6 +5,8 @@ Layout::
     keepsake.json                       metadata, see ``metadata()``
     defaults.json                       KConfigXT defaults of all keys in scope on the
                                         old system: file → group → key → {value, type}
+    favourites.json                     launcher favourites from kactivitymanagerd's
+                                        database (favourites.py), with the panels
     store.json                          things installed from the KDE Store, saved as
                                         references; their files are left out (store.py)
     store/<knsrc>/<id>/<path>           with --bundle-store: the files of such an entry,
@@ -35,6 +37,7 @@ FORMAT = 1
 METADATA_NAME = "keepsake.json"
 DEFAULTS_NAME = "defaults.json"
 STORE_NAME = "store.json"
+FAVOURITES_NAME = "favourites.json"
 SUFFIX = ".keepsake.tar.gz"
 
 
@@ -78,6 +81,7 @@ def write(
     store: list[dict[str, Any]] | None = None,
     bundles: Sequence[tuple[Any, list[Path]]] = (),
     home: Path | None = None,
+    favourites: list[dict[str, str]] | None = None,
     force: bool = False,
 ) -> None:
     """``bundles`` pairs a store entry with its installed files (see store.py)."""
@@ -93,6 +97,8 @@ def write(
             for item in selection.config:
                 name = f"categories/{item.category}/config/{item.file}"
                 _add_bytes(tar, name, item.document.dump())
+            if favourites is not None:
+                _add_bytes(tar, FAVOURITES_NAME, json.dumps(favourites, indent=1).encode() + b"\n")
             if store is not None:
                 _add_bytes(tar, STORE_NAME, json.dumps(store, indent=2).encode() + b"\n")
             for item in selection.data:
@@ -170,6 +176,9 @@ class Archive:
                 raise ArchiveError(f"{path}: unsupported archive format {self.meta.get('format')}")
             self.defaults: dict[str, Any] = self._json(DEFAULTS_NAME, required=False) or {}
             self.store: list[dict[str, Any]] = self._json(STORE_NAME, required=False) or []
+            self.favourites: list[dict[str, Any]] | None = self._json(
+                FAVOURITES_NAME, required=False
+            )
             self.config: list[ConfigMember] = []
             self.data: list[DataMember] = []
             self.bundled: dict[tuple[str, str], list[DataMember]] = {}
@@ -210,7 +219,7 @@ class Archive:
     def _index(self) -> None:
         for info in self._tar.getmembers():
             parts = PurePosixPath(info.name).parts
-            if info.name in (METADATA_NAME, DEFAULTS_NAME, STORE_NAME):
+            if info.name in (METADATA_NAME, DEFAULTS_NAME, STORE_NAME, FAVOURITES_NAME):
                 continue
             if parts and parts[0] == "store":
                 self._index_bundled(info, parts)

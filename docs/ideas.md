@@ -6,12 +6,11 @@ Collected along the way; not planned in any particular order.
 
 - **Wallpapers outside the data directories.** A wallpaper in `~/Pictures` is only a path
   in the layout; it could be saved along with the layout.
-- **Kickoff and Kicker favourites are not saved.** Since Plasma 6 they live in
-  `kactivitymanagerd-statsrc` (`[Favorites-org.kde.plasma.kickoff.favorites.instance-<applet
-  id>-<activity id or global>] ordering=`), not in the layout file
-  (`favoritesPortedToKAstats=true`). Saving them means mapping the group names: applet ids
-  stay as in the restored layout, activity ids need the same mapping as the desktops. The
-  launcher check should then cover them too.
+- **Progress while restoring.** A restore with icons and store entries takes 15-30 s, with
+  the Plasma shell stopped for most of it: it looks as if the desktop crashed. The CLI
+  should say what it is doing (stopping the shell, writing n of m files, installing,
+  starting the shell); `apply.execute` needs a progress callback for that, which the GUI
+  needs anyway.
 - **KNewStuff bug: `knewstuff-dialog6 --url`.** Its entry page stays empty since
   KNewStuff 6.6: `AtticaProvider::loadEntryDetails` (`src/attica/atticaprovider.cpp`)
   emits the entry it was asked for instead of the loaded content (regression from

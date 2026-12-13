@@ -16,6 +16,7 @@ from keepsake import (
     apply,
     archive,
     defaults,
+    favourites,
     layout,
     layout_edit,
     manifest,
@@ -204,6 +205,12 @@ def _save(args: argparse.Namespace) -> int:
         print("keepsake: nothing to save", file=sys.stderr)
         return EXIT_ERROR
 
+    # Launcher favourites go with the panels; None when there is no database to read.
+    saved_favourites = (
+        favourites.read(paths.data_home())
+        if any(c.file == layout.LAYOUT for c in selection.config)
+        else None
+    )
     old_defaults = defaults.relevant(defaults.load(paths.data_dirs()), selection)
     default_count = sum(len(keys) for groups in old_defaults.values() for keys in groups.values())
 
@@ -222,6 +229,9 @@ def _save(args: argparse.Namespace) -> int:
             old_defaults,
             store=[item.to_json() for item in from_store],
             bundles=bundles,
+            favourites=None
+            if saved_favourites is None
+            else [link.to_json() for link in saved_favourites],
             force=args.force,
         )
 
@@ -233,6 +243,7 @@ def _save(args: argparse.Namespace) -> int:
             "plasma": detected,
             "manifest": manifest_version,
             "defaults": default_count,
+            "favourites": None if saved_favourites is None else len(saved_favourites),
             "store": [
                 {
                     "name": i.name,
@@ -249,6 +260,8 @@ def _save(args: argparse.Namespace) -> int:
     else:
         _print_save_report(report)
         print(f"Defaults recorded for {_plural(default_count, 'key')} in scope.")
+        if saved_favourites:
+            print(f"Launcher favourites: {len(saved_favourites)} saved.")
         if from_store and not args.bundle_store:
             left_out = sum(d.referenced for d in selection.data)
             files = f" ({_plural(left_out, 'file')} left out)" if left_out else ""
@@ -561,6 +574,13 @@ def _plan_json(plan: planning.Plan, source: archive.Archive, args: argparse.Name
             for d in plan.data
         ],
         "notes": plan.notes,
+        "favourites": None
+        if plan.favourites is None
+        else {
+            "add": [link.to_json() for link in plan.favourites.add],
+            "remove": [link.to_json() for link in plan.favourites.remove],
+            "unchanged": plan.favourites.unchanged,
+        },
         "missing_apps": [
             {"app": m.app, "reason": m.reason, "places": m.places} for m in plan.missing_apps
         ],
@@ -618,6 +638,17 @@ def _print_plan(
         for d in plan.decisions:
             choice = f"  -> {d.choice}" if d.choice else ""
             print(f"  {d.file} [{d.group}] {d.key}: {d.old_default!r} -> {d.new_default!r}{choice}")
+    if plan.favourites is not None:
+        f = plan.favourites
+        print(
+            f"Launcher favourites: {len(f.add)} to add, {len(f.remove)} to remove, "
+            f"{f.unchanged} unchanged"
+        )
+        if detail:
+            for link in f.add:
+                print(f"      + {link.resource}")
+            for link in f.remove:
+                print(f"      - {link.resource}")
     if plan.store:
         print("KDE Store:")
         for entry in plan.store:
@@ -655,6 +686,7 @@ def _result_json(result: apply.Result) -> dict:
         "config_files": result.config_files,
         "data_files": result.data_files,
         "store_installed": result.store_installed,
+        "favourites_changed": result.favourites_changed,
         "plasmashell_restarted": result.plasmashell_restarted,
         "kwin_reconfigured": result.kwin_reconfigured,
         "notified": result.notified,
@@ -667,6 +699,8 @@ def _print_result(result: apply.Result) -> None:
         f"Restored {_plural(len(result.config_files), 'config file')} and "
         f"{_plural(result.data_files, 'asset file')}."
     )
+    if result.favourites_changed:
+        print(f"Launcher favourites changed: {result.favourites_changed}")
     if result.store_installed:
         print(f"Installed from the archive: {', '.join(result.store_installed)}")
     print(f"Previous versions of changed files: {result.backup}")

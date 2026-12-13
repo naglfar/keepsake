@@ -23,6 +23,7 @@ from keepsake.kconfig import KConfigFile
 
 LAYOUT = "plasma-org.kde.plasma.desktop-appletsrc"
 SHELL = "plasmashellrc"
+STATS = "kactivitymanagerd-statsrc"
 
 MissingScreens = Literal["keep", "drop"]
 
@@ -75,6 +76,10 @@ def adjust(
     if layout is None:
         return []
     notes = _map_activities(layout, meta.get("activities") or {}, system.activities)
+    stats = documents.get(STATS)
+    if stats is not None:
+        mapping = activity_map(meta.get("activities") or {}, system.activities)
+        documents[STATS] = _rename_activity_groups(stats, mapping)
     notes += screen_notes(meta.get("screens") or [], system.screens)
     notes += _missing_screens(layout, documents.get(SHELL), meta, system, missing_screens)
     return notes
@@ -126,6 +131,23 @@ def _map_activities(layout: KConfigFile, old: dict[str, Any], new: dict[str, Any
     if not new_ids:
         notes.append("no activities known on this system yet; log in once before restoring")
     return notes
+
+
+def _rename_activity_groups(document: KConfigFile, mapping: dict[str, str]) -> KConfigFile:
+    """``[Favorites-<client>-<old activity id>]`` → ``[…-<new activity id>]``."""
+    if not mapping:
+        return document
+    renamed = KConfigFile()
+    for group in document.groups():
+        name = group[0] if group else ""
+        for old, new in mapping.items():
+            if name.endswith("-" + old):
+                name = name.removesuffix(old) + new
+        target = (name, *group[1:]) if group else group
+        for (key, locale), entry in document.entries(group).items():
+            if not entry.deleted:
+                renamed.set(target, key, entry.value, locale, expand=entry.expand)
+    return renamed
 
 
 def screen_notes(old: list[dict], new: list[dict] | None) -> list[str]:

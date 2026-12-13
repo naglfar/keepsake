@@ -71,3 +71,8 @@ def notify(file: str, changes: dict[str, list[str]]) -> bool:
 def dbus_path(file: str) -> str:
     """``kconfigDBusSanitizePath`` from KConfig."""
     return re.sub(r"[^A-Za-z0-9_/]", "_", "/" + file)
+
+
+def call(service: str, path: str, interface: str, method: str, signature: str, *args: str) -> bool:
+    """Call a method on the session bus."""
+    return _run("busctl", "--user", "call", service, path, interface, method, signature, *args)

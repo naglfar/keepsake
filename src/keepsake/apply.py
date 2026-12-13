@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from keepsake import session, store
+from keepsake import favourites, session, store
 from keepsake.archive import Archive
 from keepsake.kconfig import KConfigFile, Line, LineKind
 from keepsake.manifest import ConfigEntry
@@ -29,6 +29,7 @@ class Result:
     data_files: int = 0
     store_installed: list[str] = field(default_factory=list)
     incomplete: list[str] = field(default_factory=list)
+    favourites_changed: int = 0
     plasmashell_restarted: bool = False
     kwin_reconfigured: bool = False
     notified: list[str] = field(default_factory=list)
@@ -67,7 +68,8 @@ def execute(
         [w.target for w in data if w.status == "changed"],
     )
 
-    stopped = reload and bool(config) and session.plasmashell_running()
+    changes_favourites = plan.changes_favourites()
+    stopped = reload and (bool(config) or changes_favourites) and session.plasmashell_running()
     if stopped and not session.stop_plasmashell():
         stopped = False
         result.warnings.append("could not stop the Plasma shell; panels may need a re-login")
@@ -83,6 +85,8 @@ def execute(
                     result.warnings.append(f"skipped {write.member.path}: {error}")
                     continue
                 result.data_files += 1
+        if changes_favourites:
+            _apply_favourites(plan, result)
         for entry in install:
             if _write_entry(archive, entry, result, home) and entry.command is None:
                 _register(entry, result, data_home or home / ".local/share", home)
@@ -113,6 +117,31 @@ def execute(
 
     _log(result, config)
     return result
+
+
+def _apply_favourites(plan: Plan, result: Result) -> None:
+    """Through kactivitymanagerd, while the launchers are not running. The links are
+    logged next to the backup, as they are not files."""
+    assert plan.favourites is not None
+    done: dict[str, list[dict[str, str]]] = {"removed": [], "added": []}
+    for link in plan.favourites.remove:
+        if favourites.unlink(link):
+            done["removed"].append(link.to_json())
+    for link in plan.favourites.add:
+        if favourites.link(link):
+            done["added"].append(link.to_json())
+    result.favourites_changed = len(done["removed"]) + len(done["added"])
+    failed = len(plan.favourites.add) + len(plan.favourites.remove) - result.favourites_changed
+    if failed:
+        result.warnings.append(
+            f"{_count(failed, 'launcher favourite')} could not be changed "
+            "(is kactivitymanagerd running?)"
+        )
+    (result.backup / "favourites.json").write_text(json.dumps(done, indent=2) + "\n")
+
+
+def _count(number: int, word: str) -> str:
+    return f"{number} {word}" + ("" if number == 1 else "s")
 
 
 def _write_entry(archive: Archive, entry: StoreEntry, result: Result, home: Path) -> bool:

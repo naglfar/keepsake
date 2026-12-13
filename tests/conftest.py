@@ -15,6 +15,7 @@ def no_real_session(monkeypatch):
     monkeypatch.setattr(session, "plasmashell_running", lambda: False)
     monkeypatch.setattr(session, "reconfigure_kwin", lambda: False)
     monkeypatch.setattr(session, "notify", lambda *_args: False)
+    monkeypatch.setattr(session, "call", lambda *_args: False)
 
 
 @pytest.fixture(autouse=True)

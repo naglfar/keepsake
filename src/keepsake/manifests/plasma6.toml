@@ -90,6 +90,9 @@ config = [
     # Only the panel settings; the rest is window sizes per screen setup and migration
     # bookkeeping ([Updates]).
     { file = "plasmashellrc", groups = ["PlasmaViews"], replace = true },
+    # The order of each launcher's favourites; the favourites themselves are saved from
+    # kactivitymanagerd's database (see favourites.py). Group names end in an activity id.
+    { file = "kactivitymanagerd-statsrc", groups = ["Favorites-*"], replace = true },
 ]
 data = [
     "plasma/plasmoids",

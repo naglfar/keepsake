@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Literal
 
-from keepsake import defaults, launchers, layout, store
+from keepsake import defaults, favourites, launchers, layout, store
 from keepsake.archive import Archive, DataMember
 from keepsake.kconfig import GroupPath, KConfigFile
 from keepsake.manifest import Category, ConfigEntry, Manifest
@@ -94,6 +94,15 @@ class StoreEntry:
 
 
 @dataclass
+class FavouritesPlan:
+    """Launcher favourites to link and unlink, so this system ends up with the saved set."""
+
+    add: list[favourites.Link] = field(default_factory=list)
+    remove: list[favourites.Link] = field(default_factory=list)
+    unchanged: int = 0
+
+
+@dataclass
 class Skipped:
     category: str
     path: str
@@ -109,6 +118,7 @@ class Plan:
     notes: list[str] = field(default_factory=list)
     never_groups: tuple[str, ...] = ()
     store: list[StoreEntry] = field(default_factory=list)
+    favourites: FavouritesPlan | None = None
     missing_apps: list[launchers.MissingApp] = field(default_factory=list)
     """Applications the restored layout launches that this system does not have."""
 
@@ -147,16 +157,21 @@ class Plan:
                 )
         return changes
 
+    def changes_favourites(self) -> bool:
+        return self.favourites is not None and bool(self.favourites.add or self.favourites.remove)
+
     def writes_files(self) -> bool:
         return bool(
-            any(c.changes for c in self.config)
+            self.changes_favourites()
+            or any(c.changes for c in self.config)
             or any(d.writes for d in self.data)
             or self.decisions
         )
 
     def is_empty(self) -> bool:
         return not (
-            any(c.changes for c in self.config)
+            self.changes_favourites()
+            or any(c.changes for c in self.config)
             or any(d.writes for d in self.data)
             or self.decisions
             or self.missing_store
@@ -211,7 +226,13 @@ def compute(
         _plan_data(plan, archive, category, data_home)
     for config in plan.config:
         if config.file == layout.LAYOUT and config.replacement is not None:
-            plan.missing_apps = launchers.missing(config.replacement, data_dirs or [data_home])
+            if archive.favourites is not None:
+                plan.favourites = _plan_favourites(archive, system, data_home)
+            target = plan.favourites
+            apps = favourites.apps(_target_links(target)) if target is not None else []
+            plan.missing_apps = launchers.missing(
+                config.replacement, data_dirs or [data_home], favourites=apps
+            )
     _plan_store(
         plan,
         archive,
@@ -222,6 +243,30 @@ def compute(
         (data_dirs or [data_home], data_home, Path(new_home)),
     )
     return plan
+
+
+def _plan_favourites(archive: Archive, system: layout.System, data_home: Path) -> FavouritesPlan:
+    """The saved favourites, with activity ids mapped like the desktops'."""
+    saved = []
+    for raw in archive.favourites or []:
+        try:
+            link = favourites.Link.from_json(raw)
+        except (KeyError, TypeError, AttributeError):
+            continue
+        if link.agent.startswith(favourites.AGENT_PREFIX):
+            saved.append(link)
+    mapping = layout.activity_map(archive.meta.get("activities") or {}, system.activities)
+    wanted = set(favourites.map_activities(saved, mapping))
+    current = set(favourites.read(data_home) or [])
+    return FavouritesPlan(
+        add=sorted(wanted - current),
+        remove=sorted(current - wanted),
+        unchanged=len(wanted & current),
+    )
+
+
+def _target_links(plan: FavouritesPlan) -> list[favourites.Link]:
+    return plan.add  # links already present here are known to work
 
 
 def _plan_store(

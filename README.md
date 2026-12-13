@@ -46,8 +46,13 @@ keepsake layout restore backup.keepsake.tar.gz --widget 69 --to-panel 2
 An occupied edge is refused rather than covered; widgets put on a desktop keep their
 saved position, and Plasma moves them to the nearest free spot if it is taken.
 
+Launcher favourites (Kickoff, Kicker) are kept with the panels: Plasma stores them in
+kactivitymanagerd's database, which Keepsake only reads; the restore changes them through
+kactivitymanagerd's DBus interface.
+
 The plan also lists launchers that will not work on the new system: task manager entries,
-Quicklaunch and icon widgets whose application is missing, or whose `.desktop` file points
+Quicklaunch, icon widgets and favourites whose application is missing (naming an
+installed app of the same name, such as a Flatpak), or whose `.desktop` file points
 to a program that is not installed. Keepsake installs no applications.
 
 Themes, widgets and other things installed from the KDE Store are saved as references,
