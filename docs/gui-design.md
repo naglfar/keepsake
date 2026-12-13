@@ -66,9 +66,18 @@ app. Actions: open the folder with the earlier versions, show the log.
 **For KDE users, later.** A filter in the review list, the plan exported as text, and
 item-level choice inside a category.
 
-## Open questions
+## Decisions
 
-- Preselect an answer for changed defaults? The Migration Assistant preselects; Keepsake
-  so far insists on an explicit choice, as either answer can surprise.
-- Save as its own tab, or a home page with two large entries ("Save a backup", "Restore a
-  backup") that push their flows?
+- Changed defaults need an explicit choice; nothing is preselected. Outside a move from
+  Plasma 5 to 6 there should be few of them.
+- A start page with two entries, "Save a backup" and "Restore a backup", instead of tabs:
+  one rarely does both in one go. Each pushes its own flow on the page stack.
+
+## Done in the second prototype
+
+Start page; save page with the last backup and "Save…" as page action; restore as open →
+review → running (in the page) → result; decisions inline per category with a counter;
+store items split into "install from the backup" and "install from the KDE Store"; notes
+as inline messages; missing launchers collapsed. Still open from the proposal: disclosure
+per category on the save page, select all/none for store items, the job tracker entry,
+and the layout page.

@@ -17,10 +17,24 @@ from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 from keepsake import apply, archive, operations, paths, store
 from keepsake import plan as planning
 
+# Where each restore step sits in one progress across the whole restore; writing files is
+# by far the longest part.
+RESTORE_STEPS = {
+    "Backing up the files that change": (0.0, 0.03),
+    "Stopping the Plasma shell": (0.03, 0.06),
+    "Writing settings": (0.06, 0.1),
+    "Writing files": (0.1, 0.88),
+    "Updating launcher favourites": (0.88, 0.9),
+    "Starting the Plasma shell": (0.9, 0.95),
+    "Starting the installer of": (0.95, 0.97),
+    "Telling running applications": (0.97, 1.0),
+}
+
 
 class Backend(QObject):
     busyChanged = Signal()
     progressChanged = Signal()
+    lastSaveChanged = Signal()
 
     savePreviewReady = Signal("QVariant")
     saved = Signal(str, str)
@@ -39,6 +53,7 @@ class Backend(QObject):
         self._fraction = -1.0
         self._archive: archive.Archive | None = None
         self._plan: planning.Plan | None = None
+        self._overall = False
         self._progress.connect(self._on_progress)
         self._done.connect(self._on_done)
 
@@ -56,6 +71,22 @@ class Backend(QObject):
     def fraction(self) -> float:
         """Between 0 and 1, or -1 when the current step cannot be counted."""
         return self._fraction
+
+    @Property("QVariant", notify=lastSaveChanged)
+    def lastSave(self) -> dict[str, Any] | None:
+        record = operations.last_save()
+        if record is None:
+            return None
+        from datetime import datetime
+
+        created = datetime.fromisoformat(record["created"]).astimezone()
+        return {
+            "path": record["path"],
+            "name": Path(record["path"]).name,
+            "folder": str(Path(record["path"]).parent),
+            "when": created.strftime("%Y-%m-%d %H:%M"),
+            "size": _size(record["size"]),
+        }
 
     @Property("QVariant", constant=True)
     def categories(self) -> list[dict[str, str]]:
@@ -94,6 +125,7 @@ class Backend(QObject):
             self._progress.emit("Writing the backup", 0, 0)
             operations.write_save(job, path, force=True)
             self.saved.emit(str(path), _size(path.stat().st_size))
+            self.lastSaveChanged.emit()
 
         self._run("Saving", work)
 
@@ -151,6 +183,7 @@ class Backend(QObject):
             )
             self.restored.emit(operations.result_report(result))
 
+        self._overall = True
         self._run("Restoring", work)
 
     # -- plumbing -----------------------------------------------------------------------
@@ -159,6 +192,7 @@ class Backend(QObject):
         if self._busy:
             return
         self._set_busy(True)
+        self._fraction = 0.0 if self._overall else -1.0
         self._on_progress(step, 0, 0)
 
         def guarded() -> None:
@@ -174,10 +208,19 @@ class Backend(QObject):
 
     def _on_progress(self, step: str, done: int, total: int) -> None:
         self._step = step
-        self._fraction = done / total if total else -1.0
+        if self._overall:
+            # One bar across the whole restore, never moving backwards.
+            span = next((v for k, v in RESTORE_STEPS.items() if step.startswith(k)), None)
+            if span is not None:
+                start, end = span
+                part = done / total if total else 0.0
+                self._fraction = max(self._fraction, start + (end - start) * part)
+        else:
+            self._fraction = done / total if total else -1.0
         self.progressChanged.emit()
 
     def _on_done(self) -> None:
+        self._overall = False
         self._set_busy(False)
 
     def _set_busy(self, busy: bool) -> None:
@@ -267,6 +310,8 @@ def _plan_view(
         entry.setdefault("lines", []).append(
             f"{data['path']}: {data['new']} new, {_count(data['changed'], 'changed file')}"
         )
+    for category in categories.values():
+        category.setdefault("lines", [])
     report["file"] = path.name
     report["categoryList"] = [{"id": k, **v} for k, v in categories.items()]
     report["empty"] = plan.is_empty()

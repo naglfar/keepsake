@@ -10,6 +10,13 @@ def no_real_screens(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_real_state(monkeypatch, tmp_path):
+    """Backups of restored files and the last-save record go to a temporary place unless
+    a test sets its own."""
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "default-state"))
+
+
+@pytest.fixture(autouse=True)
 def no_real_session(monkeypatch):
     """Never touch the desktop session running the tests: no shell restart, no DBus."""
     monkeypatch.setattr(session, "plasmashell_running", lambda: False)

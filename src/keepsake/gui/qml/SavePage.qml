@@ -8,12 +8,21 @@ import org.kde.kirigamiaddons.formcard as FormCard
 FormCard.FormCardPage {
     id: page
 
-    title: "Save your settings"
+    title: "Save a backup"
 
     property var chosen: backend.categories.map(c => c.id)
     property var preview: null
     property bool previewing: false
-    property string savedTo: ""
+    property bool saving: false
+
+    actions: [
+        Kirigami.Action {
+            text: "Save…"
+            icon.name: "document-save"
+            enabled: page.chosen.length > 0 && !backend.busy
+            onTriggered: saveDialog.open()
+        }
+    ]
 
     function refresh() {
         if (backend.busy) {
@@ -30,23 +39,27 @@ FormCard.FormCardPage {
             ids.push(id)
         }
         chosen = ids
-        savedTo = ""
         refreshTimer.restart()
     }
 
     function summary(id) {
         if (!preview) {
-            return ""
+            return "…"
         }
         const found = preview.categories.find(c => c.id === id)
         if (!found) {
             return "Nothing to save on this system"
         }
-        let text = found.configFiles.length + (found.configFiles.length === 1 ? " settings file" : " settings files")
+        let text = found.configFiles.join(", ")
         if (found.files > 0) {
-            text += ", " + found.files + " other files (" + found.size + ")"
+            text += "; " + found.files + " other files, " + found.size
         }
         return text
+    }
+
+    header: QQC2.ProgressBar {
+        visible: page.saving
+        indeterminate: true
     }
 
     Component.onCompleted: refresh()
@@ -64,10 +77,23 @@ FormCard.FormCardPage {
             page.previewing = false
         }
         function onSaved(path, size) {
-            page.savedTo = path + " (" + size + ")"
+            page.saving = false
         }
         function onFailed(message) {
             page.previewing = false
+            page.saving = false
+        }
+    }
+
+    // The last backup, which also answers "did it work?" after saving.
+    FormCard.FormCard {
+        Layout.topMargin: Kirigami.Units.largeSpacing * 2
+        visible: backend.lastSave !== null
+
+        FormCard.FormTextDelegate {
+            icon.name: "document-save"
+            text: backend.lastSave ? "Last backup: " + backend.lastSave.when : ""
+            description: backend.lastSave ? backend.lastSave.path + " (" + backend.lastSave.size + ")" : ""
         }
     }
 
@@ -82,8 +108,9 @@ FormCard.FormCardPage {
             delegate: FormCard.FormCheckDelegate {
                 required property var modelData
                 text: modelData.title
-                description: (modelData.description ? modelData.description + "\n" : "") + page.summary(modelData.id)
+                description: page.summary(modelData.id)
                 checked: page.chosen.indexOf(modelData.id) >= 0
+                enabled: !page.saving
                 onToggled: page.toggle(modelData.id, checked)
             }
         }
@@ -97,11 +124,9 @@ FormCard.FormCardPage {
         FormCard.FormSwitchDelegate {
             id: bundleSwitch
             text: "Include their files"
-            description: "Without them, the backup only notes what you installed, and you install it again from the store. With them, a restore can install them itself."
-            onToggled: {
-                page.savedTo = ""
-                refreshTimer.restart()
-            }
+            description: "Without them, the backup notes what you installed, and you install it again from the store. With them, a restore can install them itself; the backup gets larger."
+            enabled: !page.saving
+            onToggled: refreshTimer.restart()
         }
 
         FormCard.FormTextDelegate {
@@ -111,40 +136,23 @@ FormCard.FormCardPage {
                 if (!page.preview || !bundleSwitch.checked) {
                     return ""
                 }
-                let lines = page.preview.storeNotBundled.map(s => s.name + ": " + s.reason)
-                return lines.length ? "Only noted, not included:\n" + lines.join("\n") : "All included"
+                const lines = page.preview.storeNotBundled.map(s => s.name + ": " + s.reason)
+                return lines.length ? "Only noted:\n" + lines.join("\n") : "All included"
             }
         }
     }
 
-    FormCard.FormCard {
-        Layout.topMargin: Kirigami.Units.largeSpacing * 2
-
-        FormCard.FormTextDelegate {
-            visible: page.preview !== null
-            text: page.preview ? "Also saved" : ""
-            description: page.preview
-                ? page.preview.favourites + " launcher favourites, and the defaults of "
-                  + page.preview.defaults + " settings, to spot defaults that change with a new Plasma version"
-                : ""
-        }
-
-        FormCard.FormButtonDelegate {
-            text: "Save backup…"
-            icon.name: "document-save"
-            enabled: page.chosen.length > 0 && !backend.busy
-            onClicked: saveDialog.open()
-        }
+    FormCard.FormSectionText {
+        visible: page.preview !== null
+        text: page.preview
+            ? "Also saved: " + page.preview.favourites + " launcher favourites, and the defaults of "
+              + page.preview.defaults + " settings, to spot defaults that a newer Plasma changes."
+            : ""
     }
 
-    Kirigami.InlineMessage {
-        Layout.fillWidth: true
-        Layout.maximumWidth: Kirigami.Units.gridUnit * 30
-        Layout.alignment: Qt.AlignHCenter
-        Layout.topMargin: Kirigami.Units.largeSpacing
-        visible: page.savedTo !== ""
-        type: Kirigami.MessageType.Positive
-        text: "Saved to " + page.savedTo
+    FormCard.FormSectionText {
+        visible: page.saving
+        text: backend.step + "…"
     }
 
     FileDialog {
@@ -153,6 +161,9 @@ FormCard.FormCardPage {
         fileMode: FileDialog.SaveFile
         nameFilters: ["Keepsake backups (*.keepsake.tar.gz)", "All files (*)"]
         selectedFile: "file://" + backend.suggestedName
-        onAccepted: backend.save(selectedFile.toString(), page.chosen, bundleSwitch.checked)
+        onAccepted: {
+            page.saving = true
+            backend.save(selectedFile.toString(), page.chosen, bundleSwitch.checked)
+        }
     }
 }

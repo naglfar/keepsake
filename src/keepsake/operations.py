@@ -1,6 +1,8 @@
 """What the commands do, apart from talking to the user: shared by the CLI and the GUI."""
 
+import json
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -103,6 +105,35 @@ def write_save(job: SaveJob, target: Path, *, force: bool = False) -> None:
         favourites=None if job.favourites is None else [x.to_json() for x in job.favourites],
         force=force,
     )
+    _remember(target, job)
+
+
+LAST_SAVE = "last-save.json"
+
+
+def last_save() -> dict[str, Any] | None:
+    """The most recent backup Keepsake wrote, if its file still exists."""
+    try:
+        record = json.loads((paths.state_home() / "keepsake" / LAST_SAVE).read_text())
+        path = Path(record["path"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if not path.is_file():
+        return None
+    record["size"] = path.stat().st_size
+    return record
+
+
+def _remember(target: Path, job: SaveJob) -> None:
+    folder = paths.state_home() / "keepsake"
+    folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+    record = {
+        "path": str(target.resolve()),
+        "created": datetime.now(UTC).isoformat(timespec="seconds"),
+        "categories": job.selection.categories,
+        "bundle_store": job.bundle_store,
+    }
+    (folder / LAST_SAVE).write_text(json.dumps(record, indent=2) + "\n")
 
 
 def bundles(

@@ -204,3 +204,17 @@ def test_text_report(home, capsys):
 @pytest.mark.parametrize(("text", "major"), [("6.8.4", 6), ("5.27", 5), (None, None), ("x", None)])
 def test_plasma_major(text, major):
     assert plasma.major(text) == major
+
+
+def test_last_save_is_remembered(tmp_path, monkeypatch):
+    from keepsake import operations
+
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    assert operations.last_save() is None
+    target = tmp_path / "remembered.keepsake.tar.gz"
+    target.write_bytes(b"x" * 10)
+    job = operations.SaveJob(None, 6, operations.Selection(), [], False)
+    operations._remember(target, job)
+    assert operations.last_save()["size"] == 10
+    target.unlink()
+    assert operations.last_save() is None
