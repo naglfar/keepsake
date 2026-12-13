@@ -33,6 +33,9 @@ class ConfigEntry:
     exclude_groups: tuple[str, ...] = ()
     keys: tuple[str, ...] | None = None
     exclude_keys: tuple[str, ...] = ()
+    replace: bool = False
+    """Restore the selected part of the file as a whole instead of key by key, for files
+    whose groups are numbered objects (containments, applets) that must not be mixed."""
 
 
 @dataclass(frozen=True)
@@ -127,6 +130,7 @@ def _parse_config(raw: Any, where: str) -> ConfigEntry:
         exclude_groups=tuple(raw.get("exclude_groups", [])),
         keys=tuple(keys) if keys is not None else None,
         exclude_keys=tuple(raw.get("exclude_keys", [])),
+        replace=_optional(raw, "replace", bool, False),
     )
 
 
@@ -137,6 +141,12 @@ def _relative_path(value: Any, where: str) -> str:
     if path.is_absolute() or ".." in path.parts:
         raise ManifestError(f"{where}: path {value!r} must be relative and stay inside its base")
     return value
+
+
+def _optional(raw: dict[str, Any], key: str, kind: type, default: Any) -> Any:
+    if key not in raw:
+        return default
+    return _require(raw, key, kind)
 
 
 def _require(raw: dict[str, Any], key: str, kind: type) -> Any:

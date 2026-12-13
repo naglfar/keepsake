@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Literal
 
-from keepsake import defaults
+from keepsake import defaults, layout
 from keepsake.archive import Archive, DataMember
 from keepsake.kconfig import GroupPath, KConfigFile
 from keepsake.manifest import Category, ConfigEntry, Manifest
@@ -37,9 +37,13 @@ class ConfigPlan:
     category: str
     file: str
     path: Path
+    entry: ConfigEntry
     changes: list[KeyChange] = field(default_factory=list)
     unchanged: int = 0
     home_rewritten: int = 0
+    replacement: KConfigFile | None = None
+    """For ``replace`` entries: the new content of the entry's scope. ``changes`` then only
+    describes the difference, key by key."""
 
 
 @dataclass
@@ -86,6 +90,8 @@ class Plan:
     data: list[DataPlan] = field(default_factory=list)
     decisions: list[DefaultDecision] = field(default_factory=list)
     skipped: list[Skipped] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
+    never_groups: tuple[str, ...] = ()
 
     @property
     def open_decisions(self) -> list[DefaultDecision]:
@@ -130,8 +136,11 @@ def compute(
     new_defaults: defaults.Index,
     categories: list[str] | None = None,
     home: Path | None = None,
+    system: layout.System | None = None,
+    missing_screens: layout.MissingScreens = "keep",
 ) -> Plan:
-    plan = Plan()
+    plan = Plan(never_groups=manifest.never_groups)
+    system = system or layout.System(screens=None)
     old_home = archive.meta.get("home")
     new_home = str(home or Path.home())
     in_archive = dict.fromkeys(m.category for m in [*archive.config, *archive.data])
@@ -151,7 +160,15 @@ def compute(
             plan.skipped.append(Skipped(category_id, "", "category unknown on this system"))
             continue
         _plan_config(
-            plan, archive, manifest, category, config_home, new_defaults, old_home, new_home
+            plan,
+            archive,
+            manifest,
+            category,
+            config_home,
+            new_defaults,
+            (old_home, new_home),
+            system,
+            missing_screens,
         )
         _plan_data(plan, archive, category, data_home)
     return plan
@@ -167,53 +184,96 @@ def _plan_config(
     category: Category,
     config_home: Path,
     new_defaults: defaults.Index,
-    old_home: str | None,
-    new_home: str,
+    homes: tuple[str | None, str],
+    system: layout.System,
+    missing_screens: layout.MissingScreens,
 ) -> None:
-    entries = {e.file: e for e in category.config}
+    entries = {e.file: e for e in category.config if e.file not in manifest.never}
     members = {m.file: m for m in archive.config if m.category == category.id}
 
     for file in members:
-        if file not in entries or file in manifest.never:
+        if file not in entries:
             plan.skipped.append(Skipped(category.id, file, "not restored on this system"))
 
+    # The saved content per file, fitted to this system before anything is compared.
+    backed: dict[str, KConfigFile] = {}
+    rewritten: dict[str, int] = {}
     for file, entry in entries.items():
-        if file in manifest.never:
+        member = members.get(file)
+        if member is None:
             continue
+        document = filter_document(member.document, entry, manifest.never_groups)
+        rewritten[file] = _rewrite_homes(document, *homes)
+        backed[file] = document
+    plan.notes += layout.adjust(backed, archive.meta, system, missing_screens)
+
+    for file, entry in entries.items():
         path = config_home / file
         current = KConfigFile.read(path) if path.is_file() else KConfigFile()
-        member = members.get(file)
-        backed = (
-            filter_document(member.document, entry, manifest.never_groups)
-            if member
-            else KConfigFile()
+        saved = backed.get(file)
+        decisions = _decisions(
+            archive, category.id, entry, manifest, saved or KConfigFile(), current, new_defaults
         )
-        decisions = _decisions(archive, category.id, entry, manifest, backed, current, new_defaults)
-        decided = {((d.group,), d.key) for d in decisions}
         plan.decisions.extend(decisions)
-        if member is None and not decisions:
+        if saved is None and not decisions:
             continue
+        saved = saved or KConfigFile()
+        decided = {((d.group,), d.key) for d in decisions}
 
-        config = ConfigPlan(category.id, file, path)
-        for group in backed.groups():
-            for (key, locale), item in backed.entries(group).items():
+        config = ConfigPlan(category.id, file, path, entry, home_rewritten=rewritten.get(file, 0))
+        for group in saved.groups():
+            for (key, locale), item in saved.entries(group).items():
                 if (group, key) in decided and locale is None:
                     continue
-                value = item.value
-                if value is not None and old_home and old_home != new_home:
-                    rewritten = _rewrite_home(value, old_home, new_home)
-                    if rewritten != value:
-                        config.home_rewritten += 1
-                        value = rewritten
                 now = current.get(group, key, locale)
-                if now == value:  # also covers a deleted entry that is not set here
+                if now == item.value:  # also covers a deleted entry that is not set here
                     config.unchanged += 1
                 else:
-                    target = None if item.deleted else value
+                    target = None if item.deleted else item.value
                     config.changes.append(
                         KeyChange(group, key, locale, now, target, "backup", item.expand)
                     )
+        if entry.replace:
+            config.replacement = saved
+            config.changes += _removed(current, saved, entry, manifest, decided)
         plan.config.append(config)
+
+
+def _removed(
+    current: KConfigFile,
+    saved: KConfigFile,
+    entry: ConfigEntry,
+    manifest: Manifest,
+    decided: set[tuple[GroupPath, str]],
+) -> list[KeyChange]:
+    """Keys in the replaced scope that exist here but not in the archive."""
+    removed = []
+    for group in current.groups():
+        if not wants_group(entry, group, manifest.never_groups):
+            continue
+        kept = saved.entries(group)
+        for (key, locale), item in current.entries(group).items():
+            if (key, locale) in kept or item.deleted or not wants_key(entry, key):
+                continue
+            if (group, key) in decided:
+                continue
+            removed.append(KeyChange(group, key, locale, item.value, None, "backup"))
+    return removed
+
+
+def _rewrite_homes(document: KConfigFile, old_home: str | None, new_home: str) -> int:
+    if not old_home or old_home == new_home:
+        return 0
+    count = 0
+    for group in document.groups():
+        for (key, locale), item in document.entries(group).items():
+            if item.value is None:
+                continue
+            value = _rewrite_home(item.value, old_home, new_home)
+            if value != item.value:
+                document.set(group, key, value, locale, expand=item.expand)
+                count += 1
+    return count
 
 
 def _decisions(

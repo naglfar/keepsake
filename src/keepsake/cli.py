@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from keepsake import __version__, apply, archive, defaults, manifest, paths, plasma
+from keepsake import __version__, apply, archive, defaults, layout, manifest, paths, plasma
 from keepsake import plan as planning
 from keepsake.selection import Selection, UnknownCategoryError, select
 
@@ -71,6 +71,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     cmd.add_argument("archive", help="archive file to compare against")
     cmd.add_argument("-c", "--category", action="append", help="only this category (repeatable)")
+    _add_missing_screens(cmd)
     cmd.set_defaults(handler=_diff)
 
     cmd = commands.add_parser("restore", parents=[common], help="restore settings from an archive")
@@ -84,6 +85,7 @@ def _parser() -> argparse.ArgumentParser:
         help="where you used a default that differs on this system: keep the old "
         "behaviour, adopt the new default, or ask for each (default)",
     )
+    _add_missing_screens(cmd)
     cmd.add_argument("-y", "--yes", action="store_true", help="apply without asking")
     cmd.add_argument(
         "--no-reload",
@@ -93,6 +95,16 @@ def _parser() -> argparse.ArgumentParser:
     cmd.set_defaults(handler=_restore)
 
     return parser
+
+
+def _add_missing_screens(cmd: argparse.ArgumentParser) -> None:
+    cmd.add_argument(
+        "--missing-screens",
+        choices=["keep", "drop"],
+        default="keep",
+        help="desktops and panels of screens this system does not have: keep them for when "
+        "such a screen is connected (default), or drop them",
+    )
 
 
 def _manifest_version(args: argparse.Namespace, detected: str | None) -> int:
@@ -138,7 +150,13 @@ def _save(args: argparse.Namespace) -> int:
     default_count = sum(len(keys) for groups in old_defaults.values() for keys in groups.values())
 
     if not args.dry_run:
-        meta = archive.metadata(selection, manifest_plasma=manifest_version, plasma=detected)
+        meta = archive.metadata(
+            selection,
+            manifest_plasma=manifest_version,
+            plasma=detected,
+            screens=plasma.screens(),
+            activities=plasma.activities(paths.config_home()),
+        )
         archive.write(target, selection, meta, old_defaults, force=args.force)
 
     report = _save_report(selection)
@@ -219,6 +237,10 @@ def _compute_plan(args: argparse.Namespace, source: archive.Archive) -> planning
         paths.data_home(),
         defaults.load(paths.data_dirs()),
         args.category,
+        system=layout.System(
+            screens=plasma.screens(), activities=plasma.activities(paths.config_home())
+        ),
+        missing_screens=args.missing_screens,
     )
     args.detected_plasma = detected
     return plan
@@ -347,6 +369,7 @@ def _plan_json(plan: planning.Plan, source: archive.Archive, args: argparse.Name
             }
             for d in plan.data
         ],
+        "notes": plan.notes,
         "skipped": [
             {"category": s.category, "path": s.path, "reason": s.reason} for s in plan.skipped
         ],
@@ -366,6 +389,8 @@ def _print_plan(
         print(category)
         for config in (c for c in plan.config if c.category == category):
             summary = f"{_plural(len(config.changes), 'change')}, {config.unchanged} unchanged"
+            if config.replacement is not None:
+                summary += ", replaced as a whole"
             if config.home_rewritten:
                 summary += f", {config.home_rewritten} home paths adjusted"
             print(f"  config  {config.file}: {summary}")
@@ -387,6 +412,10 @@ def _print_plan(
         for d in plan.decisions:
             choice = f"  -> {d.choice}" if d.choice else ""
             print(f"  {d.file} [{d.group}] {d.key}: {d.old_default!r} -> {d.new_default!r}{choice}")
+    if plan.notes:
+        print("Layout:")
+        for note in plan.notes:
+            print(f"  {note}")
     if plan.skipped:
         print("Skipped:")
         for s in plan.skipped:

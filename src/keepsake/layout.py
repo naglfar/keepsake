@@ -1,0 +1,163 @@
+"""Fitting a saved panel layout onto the current machine.
+
+Plasma stores desktops and panels as numbered containments in
+``plasma-org.kde.plasma.desktop-appletsrc``. Each top-level containment refers to a screen
+by position (``lastScreen``, in Plasma's priority order) and, for desktops, to an
+activity by id (``activityId``). Panel geometry lives in ``plasmashellrc`` under
+``[PlasmaViews][Panel <id>]``. In Plasma 6 the system tray is a containment nested inside
+its panel's applet, so it follows the panel without extra work.
+
+Two things are adjusted here:
+
+- Activity ids are random per installation. A desktop whose activity does not exist would
+  stay invisible, so old ids are mapped onto the current ones.
+- Containments on a screen this machine does not have are kept (Plasma shows them once
+  such a screen is connected, and they can be moved with "Manage Desktops and Panels") or
+  dropped. Moving them to another screen is left to the user on purpose.
+"""
+
+from dataclasses import dataclass, field
+from typing import Any, Literal
+
+from keepsake.kconfig import KConfigFile
+
+LAYOUT = "plasma-org.kde.plasma.desktop-appletsrc"
+SHELL = "plasmashellrc"
+
+MissingScreens = Literal["keep", "drop"]
+
+
+@dataclass
+class System:
+    """What the current machine has; ``screens`` is None when it cannot be determined."""
+
+    screens: list[dict] | None
+    activities: dict[str, Any] = field(default_factory=lambda: {"ids": {}, "current": None})
+
+
+@dataclass
+class Containment:
+    id: str
+    plugin: str | None
+    screen: int | None
+    location: str | None
+
+    @property
+    def kind(self) -> str:
+        return "panel" if self.location not in (None, "0") else "desktop"
+
+
+def containments(document: KConfigFile) -> list[Containment]:
+    """The top-level containments, i.e. desktops and panels."""
+    found = []
+    for group in document.groups():
+        if len(group) == 2 and group[0] == "Containments":
+            screen = document.get(group, "lastScreen")
+            found.append(
+                Containment(
+                    id=group[1],
+                    plugin=document.get(group, "plugin"),
+                    screen=int(screen) if screen and screen.lstrip("-").isdigit() else None,
+                    location=document.get(group, "location"),
+                )
+            )
+    return found
+
+
+def adjust(
+    documents: dict[str, KConfigFile],
+    meta: dict[str, Any],
+    system: System,
+    missing_screens: MissingScreens,
+) -> list[str]:
+    """Adjust the saved layout documents in place; returns notes for the user."""
+    layout = documents.get(LAYOUT)
+    if layout is None:
+        return []
+    notes = _map_activities(layout, meta.get("activities") or {}, system.activities)
+    notes += _missing_screens(layout, documents.get(SHELL), meta, system, missing_screens)
+    return notes
+
+
+def activity_map(old: dict[str, Any], new: dict[str, Any]) -> dict[str, str]:
+    """Old activity id → current id, matched by id, then name, then "the only one", then the
+    current activity of each side."""
+    old_ids: dict[str, str] = old.get("ids") or {}
+    new_ids: dict[str, str] = new.get("ids") or {}
+    if not new_ids:
+        return {}
+    mapping: dict[str, str] = {}
+    by_name: dict[str, list[str]] = {}
+    for new_id, name in new_ids.items():
+        by_name.setdefault(name, []).append(new_id)
+    for old_id, name in old_ids.items():
+        if old_id in new_ids:
+            continue
+        if len(by_name.get(name, [])) == 1:
+            mapping[old_id] = by_name[name][0]
+    unmapped = [i for i in old_ids if i not in new_ids and i not in mapping]
+    if len(unmapped) == 1 and len(old_ids) == 1 and len(new_ids) == 1:
+        mapping[unmapped[0]] = next(iter(new_ids))
+    elif old.get("current") in unmapped and new.get("current") in new_ids:
+        mapping[old["current"]] = new["current"]
+    return mapping
+
+
+def _map_activities(layout: KConfigFile, old: dict[str, Any], new: dict[str, Any]) -> list[str]:
+    mapping = activity_map(old, new)
+    new_ids = new.get("ids") or {}
+    notes = []
+    unknown: set[str] = set()
+    for group in layout.groups():
+        value = layout.get(group, "activityId")
+        if not value:
+            continue
+        if value in mapping:
+            layout.set(group, "activityId", mapping[value])
+        elif new_ids and value not in new_ids:
+            unknown.add(value)
+    for old_id, new_id in mapping.items():
+        name = (old.get("ids") or {}).get(old_id, old_id)
+        notes.append(f"activity {name!r}: desktops moved to this system's {new_ids[new_id]!r}")
+    for value in sorted(unknown):
+        name = (old.get("ids") or {}).get(value, value)
+        notes.append(f"activity {name!r} does not exist here; its desktops stay hidden")
+    if not new_ids:
+        notes.append("no activities known on this system yet; log in once before restoring")
+    return notes
+
+
+def _missing_screens(
+    layout: KConfigFile,
+    shell: KConfigFile | None,
+    meta: dict[str, Any],
+    system: System,
+    policy: MissingScreens,
+) -> list[str]:
+    if system.screens is None:
+        return ["the screens of this system are unknown; all desktops and panels are kept"]
+    count = len(system.screens)
+    old_screens = meta.get("screens") or []
+    lost = [c for c in containments(layout) if c.screen is not None and c.screen >= count]
+    notes = []
+    for containment in lost:
+        screen = containment.screen
+        name = ""
+        if screen is not None and screen < len(old_screens):
+            name = f" ({old_screens[screen].get('name')})"
+        what = f"{containment.kind} #{containment.id} on screen {screen}{name}"
+        if policy == "drop":
+            _drop(layout, shell, containment.id)
+            notes.append(f"{what}: dropped, this system has {count} screen(s)")
+        else:
+            notes.append(
+                f"{what}: kept for when that screen is connected; "
+                'use "Manage Desktops and Panels" to move it'
+            )
+    return notes
+
+
+def _drop(layout: KConfigFile, shell: KConfigFile | None, containment: str) -> None:
+    layout.remove_group(("Containments", containment))
+    if shell is not None:
+        shell.remove_group(("PlasmaViews", f"Panel {containment}"))

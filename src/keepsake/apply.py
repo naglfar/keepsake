@@ -15,8 +15,10 @@ from pathlib import Path
 
 from keepsake import session
 from keepsake.archive import Archive
-from keepsake.kconfig import KConfigFile
-from keepsake.plan import DataFile, KeyChange, Plan
+from keepsake.kconfig import KConfigFile, Line, LineKind
+from keepsake.manifest import ConfigEntry
+from keepsake.plan import ConfigPlan, DataFile, KeyChange, Plan
+from keepsake.selection import wants_group
 
 
 @dataclass
@@ -52,7 +54,7 @@ def execute(plan: Plan, archive: Archive, state_home: Path, *, reload: bool = Tr
         result.warnings.append("could not stop the Plasma shell; panels may need a re-login")
     try:
         for item, changes in config:
-            _write_config(item.path, changes)
+            _write_config(item, changes, plan.never_groups)
             result.config_files.append(item.file)
         for data_plan in plan.data:
             for write in data_plan.writes:
@@ -92,9 +94,13 @@ def _back_up(folder: Path, config: list[Path], data: list[Path]) -> None:
     (folder / "absent.json").write_text(json.dumps(absent, indent=2) + "\n")
 
 
-def _write_config(path: Path, changes: list[KeyChange]) -> None:
+def _write_config(item: ConfigPlan, changes: list[KeyChange], never: tuple[str, ...]) -> None:
+    path = item.path
     # Read again: the shell may have written the file while it was stopped.
     document = KConfigFile.read(path) if path.is_file() else KConfigFile()
+    if item.replacement is not None:
+        document = _replace_scope(document, item.replacement, item.entry, never)
+        changes = [c for c in changes if c.reason != "backup"]
     for change in changes:
         if change.target is None:
             document.remove(change.group, change.key, change.locale)
@@ -105,6 +111,18 @@ def _write_config(path: Path, changes: list[KeyChange]) -> None:
     mode = path.stat().st_mode & 0o777 if path.exists() else _default_mode()
     path.parent.mkdir(parents=True, exist_ok=True)
     _atomic_write(path, document.dump(), mode)
+
+
+def _replace_scope(
+    current: KConfigFile, replacement: KConfigFile, entry: ConfigEntry, never: tuple[str, ...]
+) -> KConfigFile:
+    """Everything outside the entry's groups stays; its groups come from the archive."""
+    kept = [line for line in current.lines if not wants_group(entry, line.group, never)]
+    if kept and kept[-1].ending == b"":
+        kept[-1].raw += b"\n"
+    if kept and replacement.lines and kept[-1].kind is not LineKind.BLANK:
+        kept.append(Line(b"\n", LineKind.BLANK, kept[-1].group))
+    return KConfigFile(lines=kept + list(replacement.lines), immutable=current.immutable)
 
 
 class UnsafeMemberError(Exception):

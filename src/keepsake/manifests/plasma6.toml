@@ -7,6 +7,7 @@
 #   exclude_groups  top-level groups to leave out, e.g. ones bound to a screen
 #   keys            only these key names, in every selected group and subgroup
 #   exclude_keys    key names to leave out, typically state such as dialog sizes
+#   replace         restore the selected part as a whole, not key by key (default false)
 # data:   files or directories below $XDG_DATA_HOME, restored as they are.
 
 format = 1
@@ -77,16 +78,18 @@ id = "panels"
 title = "Panels and widgets"
 description = "Panel layout, desktop widgets and installed widgets"
 config = [
-    # TODO: containments are bound to screens; needs remapping instead of a plain copy.
+    # Replaced as a whole: containments and applets are numbered, and a fresh system has
+    # its own default panel under the same numbers. Screens and activities are mapped on
+    # restore (see layout.py).
     # Kept: desktop widget positions (ItemGeometries-<resolution>, one set per resolution)
     # and popup sizes set by the user. Left out: sizes of configuration dialogs, launcher
     # usage statistics and the screen mapping.
-    { file = "plasma-org.kde.plasma.desktop-appletsrc", exclude_groups = ["ScreenMapping"], exclude_keys = [
+    { file = "plasma-org.kde.plasma.desktop-appletsrc", replace = true, exclude_groups = ["ScreenMapping"], exclude_keys = [
         "DialogHeight", "DialogWidth", "PreloadWeight",
     ] },
     # Only the panel settings; the rest is window sizes per screen setup and migration
     # bookkeeping ([Updates]).
-    { file = "plasmashellrc", groups = ["PlasmaViews"] },
+    { file = "plasmashellrc", groups = ["PlasmaViews"], replace = true },
 ]
 data = [
     "plasma/plasmoids",

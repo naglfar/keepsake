@@ -32,7 +32,14 @@ DEFAULTS_NAME = "defaults.json"
 SUFFIX = ".keepsake.tar.gz"
 
 
-def metadata(selection: Selection, *, manifest_plasma: int, plasma: str | None) -> dict[str, Any]:
+def metadata(
+    selection: Selection,
+    *,
+    manifest_plasma: int,
+    plasma: str | None,
+    screens: list[dict] | None = None,
+    activities: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     categories: dict[str, dict[str, Any]] = {}
     for item in selection.config:
         category = categories.setdefault(item.category, {"config": {}, "data": []})
@@ -48,6 +55,10 @@ def metadata(selection: Selection, *, manifest_plasma: int, plasma: str | None) 
         "manifest": manifest_plasma,
         # Absolute paths in settings (wallpapers, for example) contain the old home.
         "home": str(Path.home()),
+        # Panels refer to screens by position and to activities by id; both are needed to
+        # map them onto another machine.
+        "screens": screens,
+        "activities": activities,
         "categories": categories,
     }
 
