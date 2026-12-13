@@ -14,7 +14,8 @@ Collected along the way; not planned in any particular order.
   KNewStuff 6.6: `AtticaProvider::loadEntryDetails` (`src/attica/atticaprovider.cpp`)
   emits the entry it was asked for instead of the loaded content (regression from
   `698e8d64`, "make AtticaProvider reentrant"). Keepsake uses Discover instead, which looks
-  entries up by search. Worth reporting or fixing upstream.
+  entries up by search. A fix is prepared locally (branch `work/fix-entry-details` in the
+  KNewStuff checkout), waiting for a merge request.
 - **Store client.** Download entries directly through the store's OCS API
   (`content/data/<id>` gives `downloadlink`, `downloadname`, `downloadmd5sum`), unpack them
   by the `.knsrc` `Uncompress` rules and register them: a small KNewStuff in Python, for
@@ -25,6 +26,32 @@ Collected along the way; not planned in any particular order.
   show the script either way, with "identical to the installed version" when they match.
   Install scripts often stay the same across versions, so this adds a check even when the
   entry was updated since. Builds on the store client.
+
+- **Installed applications.** The original request also asked for "your apps": a list of
+  installed packages and Flatpaks, offered for installation on restore (Flatpak directly,
+  distribution packages through PackageKit or as a list). Ties in with the launcher check.
+- **Konsave import.** Read `.knsv` archives as a migration path.
+
+## Beyond Plasma (later, keep the way open)
+
+Requests to take other settings along are likely: shell rc files, `~/.gitconfig`,
+application folders in `~/.config` that are not KConfig. Not planned yet, but the design
+should not block it:
+
+- **File formats.** Config entries are KConfig files today. A manifest entry should be
+  able to name its format (`kconfig`, or `file` for a whole file copied as it is), so
+  other formats can come later (JSON, INI dialects) without a new manifest version.
+- **Roots.** Targets are relative to `$XDG_CONFIG_HOME` or `$XDG_DATA_HOME`; dotfiles need
+  a third root, the home directory. The archive layout (`categories/<id>/config|data/`)
+  would get a matching `home/`.
+- **Manifests from several places.** Besides the built-in Plasma manifest: manifests for
+  other desktops or applications, and the user's own (`~/.config/keepsake/*.toml`). A
+  user's manifest is trusted like the user; archives still never choose targets.
+- **Secrets.** Dotfiles carry tokens and keys far more often than Plasma settings
+  (`~/.ssh`, `.netrc`, credentials in rc files). Hard exclusions and a warning before
+  saving such files are needed before this is opened up.
+- **Name and scope.** Keepsake would stay the tool; Plasma remains the first and best
+  supported desktop.
 
 ## Noted, not planned
 
