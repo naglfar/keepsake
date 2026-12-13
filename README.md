@@ -32,9 +32,10 @@ Every command accepts `--json` for scripting.
 - **Portable by design.** Hardware-specific state (screen and output configuration,
   screen-bound containments) and bookkeeping files such as `kconf_updaterc` are never
   restored blindly.
-- **New defaults win over old defaults.** Where Plasma installs KConfigXT definitions,
-  the archive records the old system's defaults for the saved keys, so a restore can
-  tell a deliberate setting from a value that merely equalled the old default.
+- **Changed defaults are a decision, not an accident.** Where Plasma installs KConfigXT
+  definitions, the archive records the old system's defaults for every key in scope,
+  set or not. If a key was at its default before and the default differs on the new
+  system, the restore plan asks: keep the old behaviour, or take the new default.
 - **The manifest decides where files go.** An archive can never choose its own target
   paths.
 

@@ -98,12 +98,16 @@ def test_filter_drops_groups_left_empty():
 
 def test_defaults_are_recorded(home, capsys):
     result = save_json(capsys, str(home / "backup"))
-    assert result["defaults"] == 1
+    assert result["defaults"] == 2
     with tarfile.open(result["archive"]) as tar:
         recorded = json.load(tar.extractfile("defaults.json"))
-    # Only saved keys with a static default; computed defaults are skipped.
+    # Keys in scope with a static default, set or not; computed defaults are skipped.
+    # [KDE] is in the appearance scope although kdeglobals has no such group.
     assert recorded == {
-        "kdeglobals": {"General": {"ColorScheme": {"value": "BreezeLight", "type": "String"}}}
+        "kdeglobals": {
+            "General": {"ColorScheme": {"value": "BreezeLight", "type": "String"}},
+            "KDE": {"SingleClick": {"value": "false", "type": "Bool"}},
+        }
     }
 
 

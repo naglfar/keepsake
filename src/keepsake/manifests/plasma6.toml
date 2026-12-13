@@ -78,11 +78,11 @@ title = "Panels and widgets"
 description = "Panel layout, desktop widgets and installed widgets"
 config = [
     # TODO: containments are bound to screens; needs remapping instead of a plain copy.
-    # Left out: item positions per screen resolution, popup and dialog sizes, preload
-    # statistics and the screen mapping.
+    # Kept: desktop widget positions (ItemGeometries-<resolution>, one set per resolution)
+    # and popup sizes set by the user. Left out: sizes of configuration dialogs, launcher
+    # usage statistics and the screen mapping.
     { file = "plasma-org.kde.plasma.desktop-appletsrc", exclude_groups = ["ScreenMapping"], exclude_keys = [
-        "ItemGeometries*", "DialogHeight", "DialogWidth", "popupHeight", "popupWidth",
-        "PreloadWeight",
+        "DialogHeight", "DialogWidth", "PreloadWeight",
     ] },
     # Only the panel settings; the rest is window sizes per screen setup and migration
     # bookkeeping ([Updates]).

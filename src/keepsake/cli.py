@@ -133,7 +133,7 @@ def _save(args: argparse.Namespace) -> int:
         print(json.dumps(payload, indent=2))
     else:
         _print_save_report(report)
-        print(f"Known defaults recorded for {_plural(default_count, 'saved key')}.")
+        print(f"Defaults recorded for {_plural(default_count, 'key')} in scope.")
         if args.dry_run:
             print("Dry run: nothing was written.")
         else:

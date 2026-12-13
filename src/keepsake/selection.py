@@ -44,6 +44,10 @@ class Selection:
     config: list[ConfigSelection] = field(default_factory=list)
     data: list[DataSelection] = field(default_factory=list)
     skipped: list[Skipped] = field(default_factory=list)
+    scope: list[tuple[str, ConfigEntry]] = field(default_factory=list)
+    """Every (category, config entry) that was looked at, including files that do not
+    exist: keys missing from a file are at their default, which matters too."""
+    never_groups: tuple[str, ...] = ()
 
     @property
     def categories(self) -> list[str]:
@@ -61,7 +65,7 @@ def select(
     data_home: Path,
     categories: list[str] | None = None,
 ) -> Selection:
-    selection = Selection()
+    selection = Selection(never_groups=manifest.never_groups)
     for category in _categories(manifest, categories):
         for entry in category.config:
             _select_config(selection, manifest, category, entry, config_home)
@@ -75,26 +79,29 @@ def group_matches(group: GroupPath, patterns: tuple[str, ...]) -> bool:
     return group != DEFAULT_GROUP and any(fnmatchcase(group[0], p) for p in patterns)
 
 
+def wants_group(entry: ConfigEntry, group: GroupPath, never: tuple[str, ...]) -> bool:
+    if group_matches(group, never) or group_matches(group, entry.exclude_groups):
+        return False
+    return entry.groups is None or group_matches(group, entry.groups)
+
+
+def wants_key(entry: ConfigEntry, key: str) -> bool:
+    if any(fnmatchcase(key, p) for p in entry.exclude_keys):
+        return False
+    return entry.keys is None or any(fnmatchcase(key, p) for p in entry.keys)
+
+
 def filter_document(
     document: KConfigFile, entry: ConfigEntry, never: tuple[str, ...]
 ) -> KConfigFile:
     """The selected groups and keys of a document; kept lines stay byte for byte."""
-
-    def wanted_group(group: GroupPath) -> bool:
-        if group_matches(group, never) or group_matches(group, entry.exclude_groups):
-            return False
-        return entry.groups is None or group_matches(group, entry.groups)
-
-    def wanted_key(key: str) -> bool:
-        if any(fnmatchcase(key, p) for p in entry.exclude_keys):
-            return False
-        return entry.keys is None or any(fnmatchcase(key, p) for p in entry.keys)
-
     lines = [
         line
         for line in document.lines
-        if wanted_group(line.group)
-        and not (line.kind is LineKind.ENTRY and line.entry and not wanted_key(line.entry.key))
+        if wants_group(entry, line.group, never)
+        and not (
+            line.kind is LineKind.ENTRY and line.entry and not wants_key(entry, line.entry.key)
+        )
     ]
     # Drop groups that lost all their entries, together with their headers and blank lines.
     filled = {line.group for line in lines if line.kind is LineKind.ENTRY}
@@ -126,6 +133,7 @@ def _select_config(
 
     if entry.file in manifest.never:
         return skip("never restored")
+    selection.scope.append((category.id, entry))
     path = config_home / entry.file
     if not path.is_file():
         return skip("not present (Plasma uses its defaults)")

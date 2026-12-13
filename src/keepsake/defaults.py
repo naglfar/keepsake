@@ -1,8 +1,10 @@
 """Default values from installed KConfigXT definitions (``config.kcfg/*.kcfg``).
 
 Most defaults only exist in compiled code, but the settings modules install their
-definitions. Recording them for the saved keys lets a restore on a newer Plasma recognise
-a value that merely equalled the old default, and leave it to the new default instead.
+definitions. The archive records them for every key in the saved scope, set or not, so a
+restore on another Plasma version can see where a default changed: for a key the user
+never set (or set to the old default), it can ask whether to keep the old behaviour or
+take the new default.
 """
 
 import xml.etree.ElementTree as ET
@@ -10,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from keepsake.selection import Selection
+from keepsake.selection import Selection, wants_group, wants_key
 
 _NAMESPACE = "{http://www.kde.org/standards/kcfg/1.0}"
 
@@ -41,19 +43,16 @@ def load(data_dirs: list[Path]) -> Index:
 
 
 def relevant(index: Index, selection: Selection) -> dict[str, Any]:
-    """The defaults of the saved keys, as stored in the archive's ``defaults.json``."""
+    """The known defaults of all keys in the saved scope, for the archive's
+    ``defaults.json``: file → group → key → {value, type}."""
     result: dict[str, dict[str, dict[str, dict[str, str]]]] = {}
-    for item in selection.config:
-        known = index.get(item.file)
-        if not known:
-            continue
-        for group in item.groups:
-            if len(group) != 1 or group[0] not in known:
+    for _category, entry in selection.scope:
+        for group, keys in index.get(entry.file, {}).items():
+            if not wants_group(entry, (group,), selection.never_groups):
                 continue
-            for key, locale in item.document.entries(group):
-                default = known[group[0]].get(key)
-                if locale is None and default is not None:
-                    target = result.setdefault(item.file, {}).setdefault(group[0], {})
+            for key, default in keys.items():
+                if default is not None and wants_key(entry, key):
+                    target = result.setdefault(entry.file, {}).setdefault(group, {})
                     target[key] = {"value": default.value, "type": default.type}
     return result
 
