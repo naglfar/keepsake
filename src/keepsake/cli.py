@@ -20,6 +20,7 @@ from keepsake import (
     manifest,
     paths,
     plasma,
+    store,
 )
 from keepsake import plan as planning
 from keepsake.kconfig import KConfigFile
@@ -76,6 +77,12 @@ def _parser() -> argparse.ArgumentParser:
     cmd.add_argument("-c", "--category", action="append", help="only this category (repeatable)")
     cmd.add_argument("-n", "--dry-run", action="store_true", help="only show what would be saved")
     cmd.add_argument("-f", "--force", action="store_true", help="overwrite an existing archive")
+    cmd.add_argument(
+        "--bundle-store",
+        action="store_true",
+        help="also store the files of things installed from the KDE Store (by default they "
+        "are saved as references and installed again from the store)",
+    )
     cmd.set_defaults(handler=_save)
 
     cmd = commands.add_parser(
@@ -98,6 +105,13 @@ def _parser() -> argparse.ArgumentParser:
         "behaviour, adopt the new default, or ask for each (default)",
     )
     _add_missing_screens(cmd)
+    cmd.add_argument(
+        "--store",
+        choices=["ask", "list", "skip"],
+        help="things from the KDE Store this system lacks: open the store page for each, "
+        "asking first (default in a terminal), only list them (default otherwise), "
+        "or leave them out",
+    )
     cmd.add_argument("-y", "--yes", action="store_true", help="apply without asking")
     cmd.add_argument(
         "--no-reload",
@@ -175,7 +189,13 @@ def _save(args: argparse.Namespace) -> int:
     detected = plasma.version()
     manifest_version = _manifest_version(args, detected)
     loaded = manifest.load_builtin(manifest_version)
-    selection = select(loaded, paths.config_home(), paths.data_home(), args.category)
+    from_store = store.installed(paths.data_home(), Path.home())
+    store_paths = (
+        frozenset()
+        if args.bundle_store
+        else frozenset(store.data_paths(from_store, paths.data_home(), Path.home()))
+    )
+    selection = select(loaded, paths.config_home(), paths.data_home(), args.category, store_paths)
 
     target = Path(args.archive)
     if not target.name.endswith(".tar.gz"):
@@ -196,7 +216,14 @@ def _save(args: argparse.Namespace) -> int:
             screens=plasma.screens(),
             activities=plasma.activities(paths.config_home()),
         )
-        archive.write(target, selection, meta, old_defaults, force=args.force)
+        archive.write(
+            target,
+            selection,
+            meta,
+            old_defaults,
+            store=[item.to_json() for item in from_store],
+            force=args.force,
+        )
 
     report = _save_report(selection)
     if args.json:
@@ -206,12 +233,19 @@ def _save(args: argparse.Namespace) -> int:
             "plasma": detected,
             "manifest": manifest_version,
             "defaults": default_count,
+            "store": [{"name": i.name, "url": i.url} for i in from_store],
+            "store_files_left_out": sum(d.referenced for d in selection.data),
             "categories": report,
         }
         print(json.dumps(payload, indent=2))
     else:
         _print_save_report(report)
         print(f"Defaults recorded for {_plural(default_count, 'key')} in scope.")
+        if from_store:
+            left_out = sum(d.referenced for d in selection.data)
+            how = "with their files" if args.bundle_store else "as references"
+            files = f" ({_plural(left_out, 'file')} left out)" if left_out else ""
+            print(f"KDE Store: {_plural(len(from_store), 'entry', 'entries')} saved {how}{files}.")
         if args.dry_run:
             print("Dry run: nothing was written.")
         else:
@@ -250,8 +284,8 @@ def _print_save_report(report: dict[str, Any]) -> None:
             print(f"  {kind:<8}{path:<{width}}  {details}")
 
 
-def _plural(count: int, word: str) -> str:
-    return f"{count} {word}" if count == 1 else f"{count} {word}s"
+def _plural(count: int, word: str, plural: str | None = None) -> str:
+    return f"{count} {word}" if count == 1 else f"{count} {plural or word + 's'}"
 
 
 def _size(size: int) -> str:
@@ -280,6 +314,7 @@ def _compute_plan(args: argparse.Namespace, source: archive.Archive) -> planning
             screens=plasma.screens(), activities=plasma.activities(paths.config_home())
         ),
         missing_screens=args.missing_screens,
+        installed_store=store.installed(paths.data_home(), Path.home()),
     )
     args.detected_plasma = detected
     return plan
@@ -334,13 +369,40 @@ def _restore(args: argparse.Namespace) -> int:
                 print("Nothing was changed.")
                 return EXIT_OK
 
-        result = apply.execute(plan, source, paths.state_home(), reload=not args.no_reload)
+        result = (
+            apply.execute(plan, source, paths.state_home(), reload=not args.no_reload)
+            if plan.writes_files()
+            else None
+        )
 
-    if args.json:
-        print(json.dumps(_result_json(result), indent=2))
-    else:
-        _print_result(result)
+    if result is not None:
+        if args.json:
+            print(json.dumps(_result_json(result), indent=2))
+        else:
+            _print_result(result)
+    _store_step(plan, args.store or ("ask" if interactive else "list"), args.json)
     return EXIT_OK
+
+
+def _store_step(plan: planning.Plan, mode: str, as_json: bool) -> None:
+    """Things from the KDE Store are installed by the user in the store dialog, never by
+    Keepsake: they are third-party code."""
+    missing = plan.missing_store
+    if not missing or mode == "skip" or as_json:
+        return
+    if mode == "list" or store.dialog() is None:
+        print("Install these from the KDE Store, for example with knewstuff-dialog6 --url <url>:")
+        for item in missing:
+            print(f"  {item.name}: {item.url}")
+        return
+    print()
+    print(f"{_plural(len(missing), 'entry', 'entries')} from the KDE Store not installed here.")
+    for item in missing:
+        answer = input(f"Open the store page for {item.name!r}? [Y/n/q] ").strip().lower()
+        if answer in ("q", "quit"):
+            break
+        if answer in ("", "y", "yes") and not store.open_dialog(item):
+            print(f"  could not open it; install it from {item.url}")
 
 
 def _ask_decisions(plan: planning.Plan) -> None:
@@ -409,6 +471,7 @@ def _plan_json(plan: planning.Plan, source: archive.Archive, args: argparse.Name
             for d in plan.data
         ],
         "notes": plan.notes,
+        "store": [{"name": e.item.name, "url": e.item.url, "status": e.status} for e in plan.store],
         "skipped": [
             {"category": s.category, "path": s.path, "reason": s.reason} for s in plan.skipped
         ],
@@ -451,6 +514,15 @@ def _print_plan(
         for d in plan.decisions:
             choice = f"  -> {d.choice}" if d.choice else ""
             print(f"  {d.file} [{d.group}] {d.key}: {d.old_default!r} -> {d.new_default!r}{choice}")
+    if plan.store:
+        print("KDE Store:")
+        for entry in plan.store:
+            state = {
+                "installed": "already installed",
+                "in-archive": "files in the archive",
+                "missing": f"to install from {entry.item.url}",
+            }[entry.status]
+            print(f"  {entry.item.name}: {state}")
     if plan.notes:
         print("Layout:")
         for note in plan.notes:

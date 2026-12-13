@@ -4,15 +4,14 @@ Collected along the way; not planned in any particular order.
 
 ## Open
 
-- **KDE Store references.** Themes, icons and widgets installed from the KDE Store are
-  listed with their store id and installed paths in
-  `~/.local/share/knewstuff3/*.knsregistry`. Saving them as references instead of their
-  files would shrink archives a lot (icon themes are most of a typical archive) and give
-  the current version on restore.
+- **Store registry for bundled files.** With `--bundle-store`, the files come back but
+  KNewStuff does not know them (no updates, no uninstall). Merging the saved
+  `<stuff>` records into the new system's `*.knsregistry` would fix that.
 - **Wallpapers outside the data directories.** A wallpaper in `~/Pictures` is only a path
   in the layout; it could be saved along with the layout.
-- **Live test.** `restore` and `layout restore` stop and start the Plasma shell; this has
-  only been tested with `--no-reload` in isolated homes so far.
+- **Live test.** `restore` and `layout restore` stop and start the Plasma shell, and
+  `restore --store ask` opens `knewstuff-dialog6`; both have only been tested with
+  `--no-reload` in isolated homes and with the dialog mocked so far.
 
 ## Noted, not planned
 

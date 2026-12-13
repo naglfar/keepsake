@@ -6,8 +6,8 @@ The goal: you install the next LTS release from scratch and get your desktop bac
 (appearance, panels, shortcuts, KWin behaviour, your list of apps) without carrying over
 stale or hardware-specific state.
 
-> **Status:** early development. `save`, `diff` and `restore` work; screen remapping of
-> panels and reinstalling themes from the KDE Store are not done yet.
+> **Status:** early development. `save`, `diff`, `restore` and `layout` work; restoring
+> with the Plasma shell running has not been tried on a live session yet.
 
 ## Usage
 
@@ -45,6 +45,11 @@ keepsake layout restore backup.keepsake.tar.gz --widget 69 --to-panel 2
 
 An occupied edge is refused rather than covered; widgets put on a desktop keep their
 saved position, and Plasma moves them to the nearest free spot if it is taken.
+
+Themes, widgets and other things installed from the KDE Store are saved as references,
+not as files (`--bundle-store` keeps the files). A restore lists those the new system
+lacks and, in a terminal, offers to open the store page for each; installing stays a
+click in that dialog, as store content is third-party code.
 
 Every command accepts `--json` for scripting.
 

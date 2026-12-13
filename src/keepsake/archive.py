@@ -5,6 +5,8 @@ Layout::
     keepsake.json                       metadata, see ``metadata()``
     defaults.json                       KConfigXT defaults of all keys in scope on the
                                         old system: file → group → key → {value, type}
+    store.json                          things installed from the KDE Store, saved as
+                                        references; their files are left out (store.py)
     categories/<id>/config/<file>       the selected groups of a KConfig file
     categories/<id>/data/<path>         assets from $XDG_DATA_HOME, symlinks kept as such
 
@@ -24,11 +26,12 @@ from typing import Any
 
 from keepsake import __version__
 from keepsake.kconfig import KConfigFile
-from keepsake.selection import Selection
+from keepsake.selection import Selection, excluded
 
 FORMAT = 1
 METADATA_NAME = "keepsake.json"
 DEFAULTS_NAME = "defaults.json"
+STORE_NAME = "store.json"
 SUFFIX = ".keepsake.tar.gz"
 
 
@@ -69,6 +72,7 @@ def write(
     meta: dict[str, Any],
     defaults: dict[str, Any],
     *,
+    store: list[dict[str, Any]] | None = None,
     force: bool = False,
 ) -> None:
     """Write the archive atomically: a temporary file next to the target, then a rename."""
@@ -83,9 +87,11 @@ def write(
             for item in selection.config:
                 name = f"categories/{item.category}/config/{item.file}"
                 _add_bytes(tar, name, item.document.dump())
+            if store is not None:
+                _add_bytes(tar, STORE_NAME, json.dumps(store, indent=2).encode() + b"\n")
             for item in selection.data:
                 name = f"categories/{item.category}/data/{item.path}"
-                tar.add(item.source, arcname=name, filter=_anonymise)
+                tar.add(item.source, arcname=name, filter=_data_filter(item))
         os.chmod(temporary, 0o600)  # settings can be personal
         os.replace(temporary, path)
     except BaseException:
@@ -99,6 +105,18 @@ def _add_bytes(tar: tarfile.TarFile, name: str, data: bytes) -> None:
     info.mode = 0o644
     info.mtime = int(datetime.now(UTC).timestamp())
     tar.addfile(info, io.BytesIO(data))
+
+
+def _data_filter(item: Any) -> Any:
+    prefix = f"categories/{item.category}/data/"
+
+    def keep(info: tarfile.TarInfo) -> tarfile.TarInfo | None:
+        relative = info.name.removeprefix(prefix)
+        if item.exclude and excluded(relative, item.exclude):
+            return None  # saved as a KDE Store reference; a directory is skipped whole
+        return _anonymise(info)
+
+    return keep
 
 
 def _anonymise(info: tarfile.TarInfo) -> tarfile.TarInfo:
@@ -139,6 +157,7 @@ class Archive:
             if self.meta.get("format") != FORMAT:
                 raise ArchiveError(f"{path}: unsupported archive format {self.meta.get('format')}")
             self.defaults: dict[str, Any] = self._json(DEFAULTS_NAME, required=False) or {}
+            self.store: list[dict[str, Any]] = self._json(STORE_NAME, required=False) or []
             self.config: list[ConfigMember] = []
             self.data: list[DataMember] = []
             self.ignored: list[str] = []
@@ -177,7 +196,7 @@ class Archive:
     def _index(self) -> None:
         for info in self._tar.getmembers():
             parts = PurePosixPath(info.name).parts
-            if info.name in (METADATA_NAME, DEFAULTS_NAME):
+            if info.name in (METADATA_NAME, DEFAULTS_NAME, STORE_NAME):
                 continue
             if (
                 len(parts) < 4

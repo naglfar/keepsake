@@ -15,6 +15,7 @@ from keepsake.archive import Archive, DataMember
 from keepsake.kconfig import GroupPath, KConfigFile
 from keepsake.manifest import Category, ConfigEntry, Manifest
 from keepsake.selection import UnknownCategoryError, filter_document, wants_group, wants_key
+from keepsake.store import StoreItem
 
 Choice = Literal["keep", "adopt"]
 
@@ -78,6 +79,12 @@ class DataPlan:
 
 
 @dataclass
+class StoreEntry:
+    item: StoreItem
+    status: Literal["installed", "in-archive", "missing"]
+
+
+@dataclass
 class Skipped:
     category: str
     path: str
@@ -92,6 +99,11 @@ class Plan:
     skipped: list[Skipped] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     never_groups: tuple[str, ...] = ()
+    store: list[StoreEntry] = field(default_factory=list)
+
+    @property
+    def missing_store(self) -> list[StoreItem]:
+        return [e.item for e in self.store if e.status == "missing"]
 
     @property
     def open_decisions(self) -> list[DefaultDecision]:
@@ -120,11 +132,19 @@ class Plan:
                 )
         return changes
 
+    def writes_files(self) -> bool:
+        return bool(
+            any(c.changes for c in self.config)
+            or any(d.writes for d in self.data)
+            or self.decisions
+        )
+
     def is_empty(self) -> bool:
         return not (
             any(c.changes for c in self.config)
             or any(d.writes for d in self.data)
             or self.decisions
+            or self.missing_store
         )
 
 
@@ -138,6 +158,7 @@ def compute(
     home: Path | None = None,
     system: layout.System | None = None,
     missing_screens: layout.MissingScreens = "keep",
+    installed_store: list[StoreItem] | None = None,
 ) -> Plan:
     plan = Plan(never_groups=manifest.never_groups)
     system = system or layout.System(screens=None)
@@ -171,7 +192,39 @@ def compute(
             missing_screens,
         )
         _plan_data(plan, archive, category, data_home)
+    _plan_store(plan, archive, manifest, wanted, categories, installed_store or [])
     return plan
+
+
+def _plan_store(
+    plan: Plan,
+    archive: Archive,
+    manifest: Manifest,
+    wanted: list[str],
+    chosen: list[str] | None,
+    installed: list[StoreItem],
+) -> None:
+    """Store entries of the archive, and whether this system has them."""
+    have = {(i.knsrc, i.id) for i in installed}
+    roots = [path for c in manifest.categories if c.id in wanted for path in c.data]
+    bundled = {m.path for m in archive.data}
+    for raw in archive.store:
+        try:
+            item = StoreItem.from_json(raw)
+        except (KeyError, TypeError):
+            continue
+        data = [
+            p.removeprefix(".local/share/") for p in item.installed if p.startswith(".local/share/")
+        ]
+        if chosen and not any(p == r or p.startswith(r + "/") for p in data for r in roots):
+            continue  # only some categories are restored, and this belongs to none of them
+        if (item.knsrc, item.id) in have:
+            status = "installed"
+        elif data and all(p in bundled for p in data):
+            status = "in-archive"
+        else:
+            status = "missing"
+        plan.store.append(StoreEntry(item, status))
 
 
 # -- configuration ------------------------------------------------------------------------

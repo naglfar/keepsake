@@ -30,6 +30,17 @@ class DataSelection:
     source: Path
     files: int
     size: int
+    exclude: frozenset[str] = frozenset()
+    """Paths below it, relative to ``$XDG_DATA_HOME``, that are left out of the archive
+    because they were installed from the KDE Store and are saved as references."""
+    referenced: int = 0
+    """Files left out for that reason."""
+
+
+def excluded(path: str, exclude: frozenset[str]) -> bool:
+    """Whether ``path`` (relative to ``$XDG_DATA_HOME``) is or lies below an excluded one."""
+    parts = path.split("/")
+    return any("/".join(parts[:n]) in exclude for n in range(1, len(parts) + 1))
 
 
 @dataclass
@@ -64,13 +75,15 @@ def select(
     config_home: Path,
     data_home: Path,
     categories: list[str] | None = None,
+    store_paths: frozenset[str] = frozenset(),
 ) -> Selection:
+    """``store_paths`` (relative to ``$XDG_DATA_HOME``) are left out of the data."""
     selection = Selection(never_groups=manifest.never_groups)
     for category in _categories(manifest, categories):
         for entry in category.config:
             _select_config(selection, manifest, category, entry, config_home)
         for path in category.data:
-            _select_data(selection, category, path, data_home)
+            _select_data(selection, category, path, data_home, store_paths)
     return selection
 
 
@@ -145,23 +158,39 @@ def _select_config(
     selection.config.append(ConfigSelection(category.id, entry.file, document, groups))
 
 
-def _select_data(selection: Selection, category: Category, path: str, data_home: Path) -> None:
+def _select_data(
+    selection: Selection,
+    category: Category,
+    path: str,
+    data_home: Path,
+    store_paths: frozenset[str],
+) -> None:
     source = data_home / path
     if not source.exists() and not source.is_symlink():
         selection.skipped.append(Skipped(category.id, path, "not present"))
         return
-    files = size = 0
+    if excluded(path, store_paths):
+        selection.skipped.append(
+            Skipped(category.id, path, "from the KDE Store, saved as reference")
+        )
+        return
+    files = size = referenced = 0
     if source.is_dir() and not source.is_symlink():
         for item in source.rglob("*"):
-            if item.is_file() and not item.is_symlink():
-                files += 1
-                size += item.stat().st_size
-            elif item.is_symlink():
-                files += 1
+            if not (item.is_symlink() or item.is_file()):
+                continue
+            if excluded(item.relative_to(data_home).as_posix(), store_paths):
+                referenced += 1
+                continue
+            files += 1
+            size += 0 if item.is_symlink() else item.stat().st_size
     else:
         files = 1
         size = 0 if source.is_symlink() else source.stat().st_size
     if files == 0:
-        selection.skipped.append(Skipped(category.id, path, "empty"))
+        reason = "only KDE Store content, saved as references" if referenced else "empty"
+        selection.skipped.append(Skipped(category.id, path, reason))
         return
-    selection.data.append(DataSelection(category.id, path, source, files, size))
+    selection.data.append(
+        DataSelection(category.id, path, source, files, size, store_paths, referenced)
+    )
