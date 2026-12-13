@@ -42,8 +42,11 @@ def desktop_ids(data_dirs: list[Path]) -> dict[str, Path]:
     return ids
 
 
-def missing(document: KConfigFile, data_dirs: list[Path]) -> list[MissingApp]:
-    """Launchers of the layout whose application is not installed here."""
+def missing(
+    document: KConfigFile, data_dirs: list[Path], *, favourites: list[str] = ()
+) -> list[MissingApp]:
+    """Launchers of the layout, and launcher favourites, whose application is not
+    installed here."""
     installed = desktop_ids(data_dirs)
     kinds = {c.id: c.kind for c in containments(document)}
     found: dict[str, MissingApp] = {}
@@ -62,6 +65,11 @@ def missing(document: KConfigFile, data_dirs: list[Path]) -> list[MissingApp]:
                 entry = found.setdefault(app, MissingApp(app, reason=reason))
                 if place not in entry.places:
                     entry.places.append(place)
+    for app in _apps(",".join(favourites)):
+        reason = _problem(app, installed)
+        if reason is not None:
+            entry = found.setdefault(app, MissingApp(app, reason=reason))
+            entry.places.append("favourites")
     return list(found.values())
 
 
@@ -83,11 +91,30 @@ def _problem(app: str, installed: dict[str, Path]) -> str | None:
     """Why the launcher would not work here, or None if it would."""
     path = Path(app) if app.startswith("/") else installed.get(app)
     if path is None or not path.is_file():
-        return "not installed"
+        similar = _similar(app, installed)
+        return (
+            f"not installed; {', '.join(similar)} looks like the same app"
+            if similar
+            else ("not installed")
+        )
     program = _program(path)
     if program and not (os.access(program, os.X_OK) if "/" in program else shutil.which(program)):
         return f"its program {program} is missing"
     return None
+
+
+def _similar(app: str, installed: dict[str, Path]) -> list[str]:
+    """Installed ids with the same last name part: ``firefox.desktop`` is installed as
+    ``org.mozilla.firefox.desktop`` from Flathub, ``org.kde.kate.desktop`` may be
+    ``kate.desktop`` elsewhere."""
+    name = Path(app).name.removesuffix(".desktop").rsplit(".", 1)[-1].lower()
+    if not name:
+        return []
+    return sorted(
+        other
+        for other in installed
+        if other != app and other.removesuffix(".desktop").rsplit(".", 1)[-1].lower() == name
+    )
 
 
 def _program(path: Path) -> str | None:

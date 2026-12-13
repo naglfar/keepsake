@@ -65,3 +65,15 @@ def test_earlier_data_dirs_win(tmp_path):
     desktop(tmp_path / "system/applications/gone.desktop", "Exec=sh")
     ids = launchers.desktop_ids([tmp_path / "home", tmp_path / "system"])
     assert ids["gone.desktop"] == tmp_path / "home/applications/gone.desktop"
+
+
+def test_a_similar_installed_app_is_named(tmp_path):
+    desktop(tmp_path / "flatpak/applications/org.mozilla.firefox.desktop", "Exec=sh")
+    document = KConfigFile.parse(
+        b"[Containments][2]\nlocation=4\n\n[Containments][2][Applets][5]\n"
+        b"plugin=org.kde.plasma.taskmanager\n\n"
+        b"[Containments][2][Applets][5][Configuration][General]\n"
+        b"launchers=applications:firefox.desktop\n"
+    )
+    (found,) = launchers.missing(document, [tmp_path / "flatpak"])
+    assert found.reason == "not installed; org.mozilla.firefox.desktop looks like the same app"
