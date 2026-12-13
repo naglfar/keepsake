@@ -75,6 +75,7 @@ def adjust(
     if layout is None:
         return []
     notes = _map_activities(layout, meta.get("activities") or {}, system.activities)
+    notes += screen_notes(meta.get("screens") or [], system.screens)
     notes += _missing_screens(layout, documents.get(SHELL), meta, system, missing_screens)
     return notes
 
@@ -125,6 +126,41 @@ def _map_activities(layout: KConfigFile, old: dict[str, Any], new: dict[str, Any
     if not new_ids:
         notes.append("no activities known on this system yet; log in once before restoring")
     return notes
+
+
+def screen_notes(old: list[dict], new: list[dict] | None) -> list[str]:
+    """Explain how saved screens line up with this machine's, and warn when a monitor
+    model now sits at another position: desktops and panels follow the position (the order
+    in Display Settings), not the monitor."""
+    if not new or not old:
+        return []
+    notes = []
+    for index in range(min(len(old), len(new))):
+        before, now = old[index], new[index]
+        if before.get("name") != now.get("name") or before.get("model") != now.get("model"):
+            notes.append(f"screen {index}: {_describe(before)} -> {_describe(now)}")
+
+    def unique(screens: list[dict]) -> dict[str, int]:
+        models = [s.get("model") for s in screens]
+        return {m: i for i, m in enumerate(models) if m and models.count(m) == 1}
+
+    old_models, new_models = unique(old), unique(new)
+    for model, was in sorted(old_models.items(), key=lambda item: item[1]):
+        now_at = new_models.get(model)
+        if now_at is None or now_at == was:
+            continue
+        name = old[was].get("label") or model
+        role = "the primary screen" if was == 0 else f"screen {was}"
+        notes.append(
+            f"{name} was {role} and is screen {now_at} here; its desktop and panels follow the "
+            f"position, so set the screen order in Display Settings to move them back to it"
+        )
+    return notes
+
+
+def _describe(screen: dict) -> str:
+    label = screen.get("label") or screen.get("model")
+    return f"{screen.get('name')} ({label})" if label else str(screen.get("name"))
 
 
 def _missing_screens(

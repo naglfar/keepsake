@@ -266,3 +266,74 @@ def test_previous_layout_is_backed_up(setup):
 )
 def test_activity_map(old, new, expected):
     assert layout.activity_map(old, new) == expected
+
+
+# -- which monitor is which ---------------------------------------------------------------
+
+BENQ = {"name": "DP-1", "model": "BNQ 32740", "label": "BenQ EX321UX"}
+ASUS = {"name": "DP-2", "model": "AUS 10417", "label": "ASUS VP28U"}
+
+
+def at(screen: dict, connector: str) -> dict:
+    return {**screen, "name": connector}
+
+
+def test_new_connectors_same_order():
+    notes = layout.screen_notes([BENQ, ASUS], [at(BENQ, "HDMI-A-1"), at(ASUS, "HDMI-A-2")])
+    assert notes == [
+        "screen 0: DP-1 (BenQ EX321UX) -> HDMI-A-1 (BenQ EX321UX)",
+        "screen 1: DP-2 (ASUS VP28U) -> HDMI-A-2 (ASUS VP28U)",
+    ]
+
+
+def test_swapped_monitors_are_pointed_out():
+    notes = layout.screen_notes([BENQ, ASUS], [at(ASUS, "HDMI-A-1"), at(BENQ, "HDMI-A-2")])
+    assert any(
+        n.startswith("BenQ EX321UX was the primary screen and is screen 1 here") for n in notes
+    )
+    assert any(n.startswith("ASUS VP28U was screen 1 and is screen 0 here") for n in notes)
+
+
+def test_identical_setup_needs_no_note():
+    assert layout.screen_notes([BENQ, ASUS], [BENQ, ASUS]) == []
+
+
+def test_twin_monitors_cannot_be_told_apart():
+    twins_old = [BENQ, at(BENQ, "DP-2")]
+    twins_new = [at(BENQ, "HDMI-A-1"), at(BENQ, "HDMI-A-2")]
+    notes = layout.screen_notes(twins_old, twins_new)
+    assert not any("was the primary" in n for n in notes)
+
+
+def test_without_models_only_connectors_are_shown():
+    notes = layout.screen_notes([{"name": "DP-1"}], [{"name": "HDMI-A-1"}])
+    assert notes == ["screen 0: DP-1 -> HDMI-A-1"]
+
+
+def _edid(vendor: str, product: int, name: str | None) -> bytes:
+    data = bytearray(128)
+    data[:8] = bytes([0, 255, 255, 255, 255, 255, 255, 0])
+    packed = sum((ord(c) - 64) << shift for c, shift in zip(vendor, (10, 5, 0), strict=True))
+    data[8:10] = packed.to_bytes(2, "big")
+    data[10:12] = product.to_bytes(2, "little")
+    data[12:16] = (123456).to_bytes(4, "little")  # serial number: must not show up
+    if name:
+        data[72:77] = bytes([0, 0, 0, 0xFC, 0])
+        data[77:90] = (name + "\n").encode().ljust(13, b" ")
+    return bytes(data)
+
+
+def test_monitor_from_edid(tmp_path, monkeypatch):
+    monkeypatch.setattr(plasma, "SYSFS_DRM", tmp_path)
+    for connector, edid in (
+        ("DP-1", _edid("BNQ", 32740, "BenQ EX321UX")),
+        ("DP-2", _edid("AUS", 10417, None)),
+        ("DP-3", b"garbage"),
+    ):
+        (tmp_path / f"card1-{connector}").mkdir()
+        (tmp_path / f"card1-{connector}" / "edid").write_bytes(edid)
+    assert plasma.monitor("DP-1") == {"model": "BNQ 32740", "label": "BenQ EX321UX"}
+    assert plasma.monitor("DP-2") == {"model": "AUS 10417"}
+    assert plasma.monitor("DP-3") == {}
+    assert plasma.monitor("HDMI-A-9") == {}
+    assert "123456" not in json.dumps(plasma.monitor("DP-1"))

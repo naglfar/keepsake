@@ -9,6 +9,9 @@ from typing import Any
 
 from keepsake.kconfig import KConfigFile
 
+SYSFS_DRM = Path("/sys/class/drm")
+_EDID_HEADER = bytes([0, 255, 255, 255, 255, 255, 255, 0])
+
 
 def version() -> str | None:
     """The installed Plasma version, such as ``"6.8.4"``, or None if unknown."""
@@ -36,7 +39,8 @@ def screens() -> list[dict] | None:
     """Enabled screens in Plasma's order (by priority), or None if unknown.
 
     The position in this list is what ``lastScreen`` in the panel layout refers to.
-    Only the connector, size and scale are kept; serial numbers are left out on purpose.
+    Kept per screen: connector, size, scale and the monitor model from its EDID
+    (manufacturer, product code, name). Serial numbers are left out on purpose.
     """
     executable = shutil.which("kscreen-doctor")
     if executable is None:
@@ -56,9 +60,36 @@ def screens() -> list[dict] | None:
             "width": (o.get("size") or {}).get("width"),
             "height": (o.get("size") or {}).get("height"),
             "scale": o.get("scale"),
+            **monitor(o.get("name") or ""),
         }
         for o in enabled
     ]
+
+
+def monitor(connector: str) -> dict[str, str]:
+    """``{"model": "AUS 10417", "label": "ASUS VP28U"}`` from the connector's EDID, as far
+    as known. The EDID's serial number and manufacturing date are not read."""
+    if not connector:
+        return {}
+    for path in sorted(SYSFS_DRM.glob(f"card*-{connector}/edid")):
+        try:
+            data = path.read_bytes()
+        except OSError:
+            continue
+        if len(data) < 128 or data[:8] != _EDID_HEADER:
+            continue
+        packed = int.from_bytes(data[8:10], "big")
+        vendor = "".join(chr(((packed >> shift) & 0x1F) + 64) for shift in (10, 5, 0))
+        product = int.from_bytes(data[10:12], "little")
+        result = {"model": f"{vendor} {product}"}
+        for offset in (54, 72, 90, 108):  # display descriptors; 0xFC is the monitor name
+            block = data[offset : offset + 18]
+            if block[:3] == b"\0\0\0" and block[3] == 0xFC:
+                label = block[5:].split(b"\n")[0].decode("ascii", "replace").strip()
+                if label:
+                    result["label"] = label
+        return result
+    return {}
 
 
 def activities(config_home: Path) -> dict[str, Any]:
