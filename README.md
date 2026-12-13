@@ -54,8 +54,11 @@ without Discover, it gives the store's web page.
 `save --bundle-store` puts their files into the archive too, and the restore asks whether to
 install them from there (`--store=install` for scripts). The new system's `.knsrc` files
 decide where they go, and they are registered with KNewStuff, so Discover can update and
-remove them later. Entries with their own installer (KRunner plugins, Dolphin service menus,
-SDDM themes) stay references: installing them would run scripts from the archive.
+remove them later. Where KNewStuff runs an installer after copying (KRunner plugins, Dolphin
+service menus), the restore does too, showing the command and asking for each entry first.
+
+Only restore archives you made yourself: an archive is trusted like your own home directory,
+and bundled store entries can contain scripts.
 
 Every command accepts `--json` for scripting.
 

@@ -15,10 +15,16 @@ Collected along the way; not planned in any particular order.
   emits the entry it was asked for instead of the loaded content (regression from
   `698e8d64`, "make AtticaProvider reentrant"). Keepsake uses Discover instead, which looks
   entries up by search. Worth reporting or fixing upstream.
-- **Bundled entries with an installer.** KRunner plugins and service menus could be
-  installed from a bundle by running their `InstallationCommand` on the saved files, with
-  an explicit confirmation per entry; left out for now, as that runs scripts from the
-  archive.
+- **Store client.** Download entries directly through the store's OCS API
+  (`content/data/<id>` gives `downloadlink`, `downloadname`, `downloadmd5sum`), unpack them
+  by the `.knsrc` `Uncompress` rules and register them: a small KNewStuff in Python, for
+  archives without bundled files on systems without Discover. The MD5 sum only guards
+  against broken downloads, it comes from the same server.
+- **Compare install scripts with the store.** Before running a bundled entry's installer,
+  fetch the current store version and compare its install scripts with the saved ones;
+  show the script either way, with "identical to the installed version" when they match.
+  Install scripts often stay the same across versions, so this adds a check even when the
+  entry was updated since. Builds on the store client.
 
 ## Noted, not planned
 

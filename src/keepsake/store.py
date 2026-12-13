@@ -8,9 +8,9 @@ where installing is the user's click.
 
 ``save --bundle-store`` puts the files into the archive as well, and ``restore`` can then
 install them itself. Where they go is decided by the new system's ``.knsrc`` file, never
-by the archive. Entries whose ``.knsrc`` has an ``InstallationCommand`` (KRunner plugins,
-service menus, SDDM themes) are not installed by copying files: their installer would run
-scripts from the archive, so they always stay references.
+by the archive. Where the ``.knsrc`` has an ``InstallationCommand`` (KRunner plugins,
+service menus), KNewStuff runs it on the installed files; a restore does the same, with the
+command of the new system's ``.knsrc`` and after the user confirmed it for that entry.
 
 ``knewstuff-dialog6 --url`` is not used: since KNewStuff 6.6 its entry page shows an
 empty entry (``AtticaProvider::loadEntryDetails`` emits the request instead of the
@@ -18,6 +18,7 @@ loaded content). Discover looks entries up by search and is not affected.
 """
 
 import os
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -150,21 +151,14 @@ def install_root(
     """The folder this system installs entries of ``knsrc`` into, or None and why not.
 
     Taken from the system's ``.knsrc`` file, so an archive cannot choose where its files
-    go. Types with an installer command are left out (see the module documentation)."""
-    source = next(
-        (d / KNSRC_FOLDER / knsrc for d in data_dirs if (d / KNSRC_FOLDER / knsrc).is_file()),
-        None,
-    )
-    if source is None:
+    go."""
+    config = _knsrc(knsrc, data_dirs)
+    if config is None:
         return None, f"{knsrc} does not exist on this system (the application is missing)"
-    config = KConfigFile.read(source)
-    group = ("KNewStuff3",) if ("KNewStuff3",) in config.groups() else ("KNewStuff",)
 
     def value(key: str) -> str:
-        return (config.get(group, key) or "").strip()
+        return _value(config, key)
 
-    if value("InstallationCommand"):
-        return None, "installed by its own installer; install it from the store"
     if target := value("TargetDir") or value("XdgTargetDir"):
         root = data_home / target
     elif target := value("InstallPath"):
@@ -180,15 +174,47 @@ def install_root(
 
 def content_warning(knsrc: str, data_dirs: list[Path]) -> bool:
     """Whether the ``.knsrc`` warns that entries contain executable code."""
+    config = _knsrc(knsrc, data_dirs)
+    return config is not None and _value(config, "ContentWarning") == "Executables"
+
+
+def installer(item: StoreItem, data_dirs: list[Path], home: Path) -> list[str] | None:
+    """The command KNewStuff runs after installing the entry's files, as this system's
+    ``.knsrc`` defines it, with ``%f`` replaced by the first installed path as KNewStuff
+    does (``Installation::runPostInstallationCommand``). None if there is none."""
+    config = _knsrc(item.knsrc, data_dirs)
+    command = _value(config, "InstallationCommand") if config is not None else ""
+    if not command or not item.installed:
+        return None
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        return None
+    path = str(home / item.installed[0])
+    return [word.replace("%f", path) for word in words]
+
+
+def run_installer(command: list[str]) -> bool:
+    """Run an installer in the foreground; it may open a terminal or ask questions."""
+    try:
+        return subprocess.run(command, check=False).returncode == 0
+    except OSError:
+        return False
+
+
+def _knsrc(knsrc: str, data_dirs: list[Path]) -> KConfigFile | None:
     for folder in data_dirs:
         source = folder / KNSRC_FOLDER / knsrc
         if source.is_file():
-            config = KConfigFile.read(source)
-            return any(
-                (config.get((g,), "ContentWarning") or "").strip() == "Executables"
-                for g in ("KNewStuff3", "KNewStuff")
-            )
-    return False
+            return KConfigFile.read(source)
+    return None
+
+
+def _value(config: KConfigFile, key: str) -> str:
+    for group in (("KNewStuff3",), ("KNewStuff",)):
+        if (value := config.get(group, key)) is not None:
+            return value.strip()
+    return ""
 
 
 def bundle_sources(item: StoreItem, home: Path) -> list[Path]:

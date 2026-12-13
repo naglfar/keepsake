@@ -89,6 +89,8 @@ class StoreEntry:
     writes: list[DataFile] = field(default_factory=list)
     executables: bool = False
     """The .knsrc warns that entries of this kind contain code."""
+    command: list[str] | None = None
+    """The installer KNewStuff runs after copying the files, from this system's .knsrc."""
 
 
 @dataclass
@@ -269,7 +271,11 @@ def _plan_bundle(
         where = os.path.relpath(root, home)
         return StoreEntry(item, "missing", f"files outside ~/{where}, where it belongs")
     entry = StoreEntry(
-        item, "bundled", root=root, executables=store.content_warning(item.knsrc, data_dirs)
+        item,
+        "bundled",
+        root=root,
+        executables=store.content_warning(item.knsrc, data_dirs),
+        command=store.installer(item, data_dirs, home),
     )
     holder = DataPlan(f"store:{item.knsrc}", item.name, root)
     for member in members:

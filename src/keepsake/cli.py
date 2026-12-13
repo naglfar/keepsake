@@ -5,6 +5,7 @@ Exit codes: 0 success, 1 error, 2 invalid usage (argparse).
 
 import argparse
 import json
+import shlex
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -396,7 +397,7 @@ def _restore(args: argparse.Namespace) -> int:
                 return EXIT_ERROR
             _ask_decisions(plan)
         mode = args.store or ("ask" if interactive else "list")
-        install = _store_install(plan, mode, as_json=args.json)
+        install, declined = _store_install(plan, mode, as_json=args.json)
         if not args.yes and (plan.writes_files() or install):
             if not interactive:
                 print("keepsake: use --yes to restore without confirmation", file=sys.stderr)
@@ -423,31 +424,53 @@ def _restore(args: argparse.Namespace) -> int:
             print(json.dumps(_result_json(result), indent=2))
         else:
             _print_result(result)
-    _store_step(plan, mode, args.json)
+    _store_step(plan, mode, args.json, declined)
     return EXIT_OK
 
 
-def _store_install(plan: planning.Plan, mode: str, *, as_json: bool) -> list[planning.StoreEntry]:
-    """The bundled store entries to install. Store content is third-party code, so in a
-    terminal this is asked separately from the settings."""
+def _store_install(
+    plan: planning.Plan, mode: str, *, as_json: bool
+) -> tuple[list[planning.StoreEntry], list[store.StoreItem]]:
+    """The bundled store entries to install, and those the user declined. Store content is
+    third-party code, so in a terminal this is asked apart from the settings, and every
+    entry with an installer on its own, showing the command."""
     bundled = plan.bundled_store
     if not bundled or mode in ("skip", "list"):
-        return []
+        return [], []
     if mode == "install" or as_json:
-        return bundled if mode == "install" else []
-    print()
-    print("The archive contains these things from the KDE Store, missing here:")
-    for entry in bundled:
-        code = " (contains code)" if entry.executables else ""
-        print(f"  {entry.item.name}{code}")
-    answer = input("Install them from the archive? [y/N] ").strip().lower()
-    return bundled if answer in ("y", "yes") else []
+        return (bundled, []) if mode == "install" else ([], [])
+    plain = [e for e in bundled if e.command is None]
+    scripted = [e for e in bundled if e.command is not None]
+    chosen: list[planning.StoreEntry] = []
+    declined: list[store.StoreItem] = []
+    if plain:
+        print()
+        print("The archive contains these things from the KDE Store, missing here:")
+        for entry in plain:
+            code = " (contains code)" if entry.executables else ""
+            print(f"  {entry.item.name}{code}")
+        if input("Install them from the archive? [y/N] ").strip().lower() in ("y", "yes"):
+            chosen += plain
+        else:
+            declined += [e.item for e in plain]
+    for entry in scripted:
+        assert entry.command is not None
+        print()
+        print(f"{entry.item.name!r} is installed by running its installer on the saved files:")
+        print(f"  {shlex.join(entry.command)}")
+        if input("Install it this way? [y/N] ").strip().lower() in ("y", "yes"):
+            chosen.append(entry)
+        else:
+            declined.append(entry.item)
+    return chosen, declined
 
 
-def _store_step(plan: planning.Plan, mode: str, as_json: bool) -> None:
+def _store_step(
+    plan: planning.Plan, mode: str, as_json: bool, declined: list[store.StoreItem]
+) -> None:
     """Store entries without files in the archive are installed by the user in Discover,
     never by Keepsake."""
-    missing = plan.missing_store
+    missing = plan.missing_store + declined
     if mode == "list":
         missing += [e.item for e in plan.bundled_store]
     if not missing or mode == "skip" or as_json:
@@ -546,6 +569,7 @@ def _plan_json(plan: planning.Plan, source: archive.Archive, args: argparse.Name
                 "status": e.status,
                 "reason": e.reason,
                 "files": len(e.writes),
+                "installer": e.command,
             }
             for e in plan.store
         ],
@@ -599,6 +623,8 @@ def _print_plan(
                 "bundled": f"in the archive ({_plural(len(entry.writes), 'file')} to write)",
                 "missing": f"to install from {entry.item.url}",
             }[entry.status]
+            if entry.command:
+                state += f", then runs {Path(entry.command[0]).name}"
             print(f"  {entry.item.name}: {state}")
             if entry.reason:
                 print(f"    files in the archive not used: {entry.reason}")

@@ -28,6 +28,7 @@ class Result:
     config_files: list[str] = field(default_factory=list)
     data_files: int = 0
     store_installed: list[str] = field(default_factory=list)
+    incomplete: list[str] = field(default_factory=list)
     plasmashell_restarted: bool = False
     kwin_reconfigured: bool = False
     notified: list[str] = field(default_factory=list)
@@ -83,12 +84,25 @@ def execute(
                     continue
                 result.data_files += 1
         for entry in install:
-            _install(archive, entry, result, data_home or home / ".local/share", home)
+            if _write_entry(archive, entry, result, home) and entry.command is None:
+                _register(entry, result, data_home or home / ".local/share", home)
     finally:
         if stopped:
             result.plasmashell_restarted = session.start_plasmashell()
             if not result.plasmashell_restarted:
                 result.warnings.append("could not start the Plasma shell again")
+
+    # Installers run with the session back, as they do from KNewStuff: they may open a
+    # terminal or restart services. Only a successful one registers the entry.
+    for entry in install:
+        if entry.command is None or entry.item.name in result.incomplete:
+            continue
+        if store.run_installer(entry.command):
+            _register(entry, result, data_home or home / ".local/share", home)
+        else:
+            result.warnings.append(
+                f"{entry.item.name}: the installer failed ({' '.join(entry.command)})"
+            )
 
     if reload and config:
         if any(item.file == "kwinrc" for item, _ in config):
@@ -101,9 +115,8 @@ def execute(
     return result
 
 
-def _install(
-    archive: Archive, entry: StoreEntry, result: Result, data_home: Path, home: Path
-) -> None:
+def _write_entry(archive: Archive, entry: StoreEntry, result: Result, home: Path) -> bool:
+    """Write the files of a bundled store entry; False if some are missing afterwards."""
     assert entry.root is not None
     for write in entry.writes:
         try:
@@ -113,10 +126,15 @@ def _install(
             continue
         result.data_files += 1
     if all((home / p).exists() or (home / p).is_symlink() for p in entry.item.installed):
-        store.register(data_home, entry.item, home)
-        result.store_installed.append(entry.item.name)
-    else:
-        result.warnings.append(f"{entry.item.name}: incomplete, not registered as installed")
+        return True
+    result.incomplete.append(entry.item.name)
+    result.warnings.append(f"{entry.item.name}: incomplete, not installed")
+    return False
+
+
+def _register(entry: StoreEntry, result: Result, data_home: Path, home: Path) -> None:
+    store.register(data_home, entry.item, home)
+    result.store_installed.append(entry.item.name)
 
 
 def edit_files(

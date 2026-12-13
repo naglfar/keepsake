@@ -49,7 +49,7 @@ KNSRC = {
     "icons.knsrc": "[KNewStuff3]\nTargetDir=icons\nUncompress=true\n",
     "colorschemes.knsrc": "[KNewStuff3]\nTargetDir=color-schemes\n",
     "krunner.knsrc": "[KNewStuff3]\nContentWarning=Executables\nTargetDir=krunner-sources\n"
-    "InstallationCommand=krunner-plugininstaller install %f\n",
+    "InstallationCommand=keepsake-test-installer install %f\n",
 }
 
 COLORS = """\
@@ -130,8 +130,7 @@ def test_registry_is_read(old):
 def test_install_root_comes_from_the_knsrc_file(old):
     dirs, data = [old / "system"], old / ".local/share"
     assert store.install_root("icons.knsrc", dirs, data, old) == (data / "icons", "")
-    root, reason = store.install_root("krunner.knsrc", dirs, data, old)
-    assert root is None and "installer" in reason
+    assert store.install_root("krunner.knsrc", dirs, data, old) == (data / "krunner-sources", "")
     root, reason = store.install_root("yakuake.knsrc", dirs, data, old)
     assert root is None and "does not exist" in reason
 
@@ -157,10 +156,9 @@ def test_bundle_store_keeps_the_files_apart(old, tmp_path, capsys):
         names = tar.getnames()
     assert "store/icons.knsrc/1279924/.local/share/icons/Tela-green/index.theme" in names
     assert "store/colorschemes.knsrc/1294011/.local/share/color-schemes/Sweet.colors" in names
-    # Never in the category data, and an entry with an installer stays a reference.
+    assert "store/krunner.knsrc/777/.local/share/krunner-sources/runner/install.sh" in names
+    # Never in the category data.
     assert not any(n.startswith("categories/") and "Tela" in n for n in names)
-    assert not any("krunner" in n for n in names)
-    assert "Some runner: installed by its own installer" in capsys.readouterr().out
 
 
 def plan_store(capsys, archive: Path, *args: str) -> dict[str, str]:
@@ -186,29 +184,34 @@ def test_installed_entries_are_recognised(old, tmp_path, monkeypatch, capsys):
     assert set(plan_store(capsys, archive).values()) == {"installed"}
 
 
-def test_bundled_entries_are_installed(old, tmp_path, monkeypatch, capsys):
+def test_bundled_entries_are_installed(old, tmp_path, monkeypatch, capsys, programs):
     archive = save(tmp_path, "--bundle-store")
     new = make_home(tmp_path / "new", store_items=False)
     use(monkeypatch, new)
     assert plan_store(capsys, archive) == {
         "Sweet KDE": "bundled",
         "Tela-icon-theme": "bundled",
-        "Some runner": "missing",
+        "Some runner": "bundled",
     }
     args = ["restore", str(archive), "--yes", "--no-reload", "--store", "install"]
     assert cli.main(args) == cli.EXIT_OK
-    assert "Installed from the archive: Sweet KDE, Tela-icon-theme" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "Installed from the archive: Sweet KDE, Tela-icon-theme, Some runner" in out
     data = new / ".local/share"
     assert (data / "icons/Tela-green-dark/index.theme").read_text().endswith("Tela-green-dark\n")
     # Registered with the new home, so Discover can update and remove it.
     items = {i.id: i for i in store.installed(data, new)}
-    assert set(items) == {"1294011", "1279924"}
+    assert set(items) == {"1294011", "1279924", "777"}
+    # The installer of this system's .knsrc ran on the restored files, as KNewStuff does.
+    runner = data / "krunner-sources/runner"
+    assert programs == [["keepsake-test-installer", "install", str(runner)]]
+    assert (runner / "install.sh").exists()
     registry = (data / "knewstuff3/icons.knsregistry").read_text()
     assert f"{new}/.local/share/icons/Tela-green/*" in registry
     assert str(old) not in registry
     assert "<name>Tela-icon-theme</name>" in registry  # the rest of the record is kept
 
-    assert set(plan_store(capsys, archive).values()) == {"installed", "missing"}
+    assert set(plan_store(capsys, archive).values()) == {"installed"}
 
 
 def test_bundled_entries_need_a_knsrc_here(old, tmp_path, monkeypatch, capsys):
@@ -286,33 +289,49 @@ def test_register_ignores_installed_paths_of_the_record(tmp_path):
     assert f"{tmp_path}/.local/share/icons/X" in registry
 
 
-def test_ask_installs_bundled_and_opens_discover_for_the_rest(old, tmp_path, monkeypatch, capsys):
+def test_failed_installer_leaves_the_entry_unregistered(old, tmp_path, monkeypatch, capsys):
     archive = save(tmp_path, "--bundle-store")
     new = make_home(tmp_path / "new", store_items=False)
     use(monkeypatch, new)
-    opened = []
-    answers = iter(["y", ""])
-    monkeypatch.setattr("builtins.input", lambda _prompt: next(answers))
-    monkeypatch.setattr(store, "discover", lambda: "/usr/bin/plasma-discover")
-    monkeypatch.setattr(store, "open_in_discover", lambda item: opened.append(item.url) or True)
+    monkeypatch.setattr(store, "run_installer", lambda _command: False)
+    args = ["restore", str(archive), "--yes", "--no-reload", "--store", "install"]
+    assert cli.main(args) == cli.EXIT_OK
+    assert "Some runner: the installer failed" in capsys.readouterr().out
+    assert "777" not in {i.id for i in store.installed(new / ".local/share", new)}
+
+
+def answer(monkeypatch, *answers: str) -> None:
+    replies = iter(answers)
+    monkeypatch.setattr("builtins.input", lambda _prompt: next(replies))
     monkeypatch.setattr("sys.stdin.isatty", lambda: True)
+
+
+def test_ask_confirms_files_and_each_installer(old, tmp_path, monkeypatch, capsys, programs):
+    archive = save(tmp_path, "--bundle-store")
+    new = make_home(tmp_path / "new", store_items=False)
+    use(monkeypatch, new)
+    answer(monkeypatch, "y", "y")  # the files, then the runner's installer
     args = ["restore", str(archive), "--yes", "--no-reload", "--store", "ask"]
     assert cli.main(args) == cli.EXIT_OK
-    assert opened == ["kns://krunner.knsrc/777"]
+    out = capsys.readouterr().out
+    runner = new / ".local/share/krunner-sources/runner"
+    assert f"keepsake-test-installer install {runner}" in out
+    assert programs == [["keepsake-test-installer", "install", str(runner)]]
     assert (new / ".local/share/color-schemes/Sweet.colors").exists()
 
 
-def test_declining_leaves_bundled_entries_out(old, tmp_path, monkeypatch, capsys):
+def test_declined_entries_are_offered_in_discover(old, tmp_path, monkeypatch, capsys, programs):
     archive = save(tmp_path, "--bundle-store")
     new = make_home(tmp_path / "new", store_items=False)
     use(monkeypatch, new)
-    answers = iter(["n", "q"])
-    monkeypatch.setattr("builtins.input", lambda _prompt: next(answers))
     monkeypatch.setattr(store, "discover", lambda: "/usr/bin/plasma-discover")
-    monkeypatch.setattr("sys.stdin.isatty", lambda: True)
+    # Files: no; installer: no; then Discover for each declined entry: yes, no, quit.
+    answer(monkeypatch, "n", "n", "", "n", "q")
     args = ["restore", str(archive), "--yes", "--no-reload", "--store", "ask"]
     assert cli.main(args) == cli.EXIT_OK
     assert not (new / ".local/share/color-schemes/Sweet.colors").exists()
+    assert not (new / ".local/share/krunner-sources").exists()
+    assert programs == [["plasma-discover", "kns://colorschemes.knsrc/1294011"]]
 
 
 def test_skip_says_nothing(old, tmp_path, monkeypatch, capsys):
