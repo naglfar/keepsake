@@ -686,6 +686,7 @@ def _result_json(result: apply.Result) -> dict:
         "config_files": result.config_files,
         "data_files": result.data_files,
         "store_installed": result.store_installed,
+        "installers_started": result.installers_started,
         "favourites_changed": result.favourites_changed,
         "plasmashell_restarted": result.plasmashell_restarted,
         "kwin_reconfigured": result.kwin_reconfigured,
@@ -701,8 +702,15 @@ def _print_result(result: apply.Result) -> None:
     )
     if result.favourites_changed:
         print(f"Launcher favourites changed: {result.favourites_changed}")
-    if result.store_installed:
-        print(f"Installed from the archive: {', '.join(result.store_installed)}")
+    files_only = [n for n in result.store_installed if n not in result.installers_started]
+    if files_only:
+        print(f"Installed from the archive: {', '.join(files_only)}")
+    if result.installers_started:
+        print(f"Installers started for: {', '.join(result.installers_started)}")
+        print(
+            "  They run in windows of their own, which can take a moment to appear; "
+            "follow and close each one."
+        )
     print(f"Previous versions of changed files: {result.backup}")
     for warning in result.warnings:
         print(f"Warning: {warning}")

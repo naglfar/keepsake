@@ -28,6 +28,8 @@ class Result:
     config_files: list[str] = field(default_factory=list)
     data_files: int = 0
     store_installed: list[str] = field(default_factory=list)
+    installers_started: list[str] = field(default_factory=list)
+    """Entries whose installer ran; it may still be busy in a window of its own."""
     incomplete: list[str] = field(default_factory=list)
     favourites_changed: int = 0
     plasmashell_restarted: bool = False
@@ -102,7 +104,10 @@ def execute(
         if entry.command is None or entry.item.name in result.incomplete:
             continue
         if store.run_installer(entry.command):
+            # As KNewStuff does: registered once the installer returned, which for
+            # krunner-plugininstaller means its terminal opened, not that install.sh ended.
             _register(entry, result, data_home or home / ".local/share", home)
+            result.installers_started.append(entry.item.name)
         else:
             result.warnings.append(
                 f"{entry.item.name}: the installer failed ({' '.join(entry.command)})"

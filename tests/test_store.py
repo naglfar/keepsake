@@ -196,7 +196,8 @@ def test_bundled_entries_are_installed(old, tmp_path, monkeypatch, capsys, progr
     args = ["restore", str(archive), "--yes", "--no-reload", "--store", "install"]
     assert cli.main(args) == cli.EXIT_OK
     out = capsys.readouterr().out
-    assert "Installed from the archive: Sweet KDE, Tela-icon-theme, Some runner" in out
+    assert "Installed from the archive: Sweet KDE, Tela-icon-theme\n" in out
+    assert "Installers started for: Some runner" in out
     data = new / ".local/share"
     assert (data / "icons/Tela-green-dark/index.theme").read_text().endswith("Tela-green-dark\n")
     # Registered with the new home, so Discover can update and remove it.
