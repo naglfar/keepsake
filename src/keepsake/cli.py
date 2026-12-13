@@ -80,8 +80,8 @@ def _parser() -> argparse.ArgumentParser:
     cmd.add_argument(
         "--bundle-store",
         action="store_true",
-        help="also store the files of things installed from the KDE Store (by default they "
-        "are saved as references and installed again from the store)",
+        help="also store the files of things installed from the KDE Store, so a restore "
+        "can install them without the store (by default they are saved as references)",
     )
     cmd.set_defaults(handler=_save)
 
@@ -107,10 +107,11 @@ def _parser() -> argparse.ArgumentParser:
     _add_missing_screens(cmd)
     cmd.add_argument(
         "--store",
-        choices=["ask", "list", "skip"],
-        help="things from the KDE Store this system lacks: open the store page for each, "
-        "asking first (default in a terminal), only list them (default otherwise), "
-        "or leave them out",
+        choices=["ask", "install", "list", "skip"],
+        help="things from the KDE Store this system lacks: ask whether to install those "
+        "bundled in the archive and to open the others in Discover (default in a "
+        "terminal); install the bundled ones without asking; only list them (default "
+        "otherwise); or leave them out",
     )
     cmd.add_argument("-y", "--yes", action="store_true", help="apply without asking")
     cmd.add_argument(
@@ -190,11 +191,8 @@ def _save(args: argparse.Namespace) -> int:
     manifest_version = _manifest_version(args, detected)
     loaded = manifest.load_builtin(manifest_version)
     from_store = store.installed(paths.data_home(), Path.home())
-    store_paths = (
-        frozenset()
-        if args.bundle_store
-        else frozenset(store.data_paths(from_store, paths.data_home(), Path.home()))
-    )
+    store_paths = frozenset(store.data_paths(from_store, paths.data_home(), Path.home()))
+    bundles, unbundled = _bundles(from_store) if args.bundle_store else ([], [])
     selection = select(loaded, paths.config_home(), paths.data_home(), args.category, store_paths)
 
     target = Path(args.archive)
@@ -222,6 +220,7 @@ def _save(args: argparse.Namespace) -> int:
             meta,
             old_defaults,
             store=[item.to_json() for item in from_store],
+            bundles=bundles,
             force=args.force,
         )
 
@@ -233,24 +232,58 @@ def _save(args: argparse.Namespace) -> int:
             "plasma": detected,
             "manifest": manifest_version,
             "defaults": default_count,
-            "store": [{"name": i.name, "url": i.url} for i in from_store],
-            "store_files_left_out": sum(d.referenced for d in selection.data),
+            "store": [
+                {
+                    "name": i.name,
+                    "url": i.url,
+                    "web": i.web_url,
+                    "bundled": any(b is i for b, _ in bundles),
+                }
+                for i in from_store
+            ],
+            "store_not_bundled": {i.name: reason for i, reason in unbundled},
             "categories": report,
         }
         print(json.dumps(payload, indent=2))
     else:
         _print_save_report(report)
         print(f"Defaults recorded for {_plural(default_count, 'key')} in scope.")
-        if from_store:
+        if from_store and not args.bundle_store:
             left_out = sum(d.referenced for d in selection.data)
-            how = "with their files" if args.bundle_store else "as references"
             files = f" ({_plural(left_out, 'file')} left out)" if left_out else ""
-            print(f"KDE Store: {_plural(len(from_store), 'entry', 'entries')} saved {how}{files}.")
+            print(
+                f"KDE Store: {_plural(len(from_store), 'entry', 'entries')} "
+                f"saved as references{files}."
+            )
+        elif from_store:
+            print(
+                f"KDE Store: {_plural(len(bundles), 'entry', 'entries')} saved with their files"
+                + (f", {len(unbundled)} as references only:" if unbundled else ".")
+            )
+            for item, reason in unbundled:
+                print(f"  {item.name}: {reason}")
         if args.dry_run:
             print("Dry run: nothing was written.")
         else:
             print(f"Saved to {target} ({_size(target.stat().st_size)}).")
     return EXIT_OK
+
+
+def _bundles(
+    items: list[store.StoreItem],
+) -> tuple[list[tuple[store.StoreItem, list[Path]]], list[tuple[store.StoreItem, str]]]:
+    """Which store entries can be bundled: those a restore can install by copying."""
+    home, data_home, data_dirs = Path.home(), paths.data_home(), paths.data_dirs()
+    bundles, unbundled = [], []
+    for item in items:
+        root, reason = store.install_root(item.knsrc, data_dirs, data_home, home)
+        if root is not None and not all(store.inside(p, root, home) for p in item.installed):
+            reason = "installed outside its usual folder"
+        if root is None or reason:
+            unbundled.append((item, reason))
+        else:
+            bundles.append((item, store.bundle_sources(item, home)))
+    return bundles, unbundled
 
 
 def _save_report(selection: Selection) -> dict[str, Any]:
@@ -315,6 +348,7 @@ def _compute_plan(args: argparse.Namespace, source: archive.Archive) -> planning
         ),
         missing_screens=args.missing_screens,
         installed_store=store.installed(paths.data_home(), Path.home()),
+        data_dirs=paths.data_dirs(),
     )
     args.detected_plasma = detected
     return plan
@@ -361,7 +395,9 @@ def _restore(args: argparse.Namespace) -> int:
                 )
                 return EXIT_ERROR
             _ask_decisions(plan)
-        if not args.yes:
+        mode = args.store or ("ask" if interactive else "list")
+        install = _store_install(plan, mode, as_json=args.json)
+        if not args.yes and (plan.writes_files() or install):
             if not interactive:
                 print("keepsake: use --yes to restore without confirmation", file=sys.stderr)
                 return EXIT_ERROR
@@ -370,8 +406,15 @@ def _restore(args: argparse.Namespace) -> int:
                 return EXIT_OK
 
         result = (
-            apply.execute(plan, source, paths.state_home(), reload=not args.no_reload)
-            if plan.writes_files()
+            apply.execute(
+                plan,
+                source,
+                paths.state_home(),
+                reload=not args.no_reload,
+                install=install,
+                data_home=paths.data_home(),
+            )
+            if plan.writes_files() or install
             else None
         )
 
@@ -380,29 +423,53 @@ def _restore(args: argparse.Namespace) -> int:
             print(json.dumps(_result_json(result), indent=2))
         else:
             _print_result(result)
-    _store_step(plan, args.store or ("ask" if interactive else "list"), args.json)
+    _store_step(plan, mode, args.json)
     return EXIT_OK
 
 
+def _store_install(plan: planning.Plan, mode: str, *, as_json: bool) -> list[planning.StoreEntry]:
+    """The bundled store entries to install. Store content is third-party code, so in a
+    terminal this is asked separately from the settings."""
+    bundled = plan.bundled_store
+    if not bundled or mode in ("skip", "list"):
+        return []
+    if mode == "install" or as_json:
+        return bundled if mode == "install" else []
+    print()
+    print("The archive contains these things from the KDE Store, missing here:")
+    for entry in bundled:
+        code = " (contains code)" if entry.executables else ""
+        print(f"  {entry.item.name}{code}")
+    answer = input("Install them from the archive? [y/N] ").strip().lower()
+    return bundled if answer in ("y", "yes") else []
+
+
 def _store_step(plan: planning.Plan, mode: str, as_json: bool) -> None:
-    """Things from the KDE Store are installed by the user in the store dialog, never by
-    Keepsake: they are third-party code."""
+    """Store entries without files in the archive are installed by the user in Discover,
+    never by Keepsake."""
     missing = plan.missing_store
+    if mode == "list":
+        missing += [e.item for e in plan.bundled_store]
     if not missing or mode == "skip" or as_json:
         return
-    if mode == "list" or store.dialog() is None:
-        print("Install these from the KDE Store, for example with knewstuff-dialog6 --url <url>:")
-        for item in missing:
-            print(f"  {item.name}: {item.url}")
-        return
     print()
+    if mode != "ask" or store.discover() is None:
+        how = (
+            "in Discover (plasma-discover <url>) or on the web"
+            if store.discover()
+            else "on the web"
+        )
+        print(f"Install these from the KDE Store, {how}:")
+        for item in missing:
+            print(f"  {item.name}: {item.url}  {item.web_url}")
+        return
     print(f"{_plural(len(missing), 'entry', 'entries')} from the KDE Store not installed here.")
     for item in missing:
-        answer = input(f"Open the store page for {item.name!r}? [Y/n/q] ").strip().lower()
+        answer = input(f"Show {item.name!r} in Discover? [Y/n/q] ").strip().lower()
         if answer in ("q", "quit"):
             break
-        if answer in ("", "y", "yes") and not store.open_dialog(item):
-            print(f"  could not open it; install it from {item.url}")
+        if answer in ("", "y", "yes") and not store.open_in_discover(item):
+            print(f"  could not open Discover; install it from {item.web_url}")
 
 
 def _ask_decisions(plan: planning.Plan) -> None:
@@ -471,7 +538,17 @@ def _plan_json(plan: planning.Plan, source: archive.Archive, args: argparse.Name
             for d in plan.data
         ],
         "notes": plan.notes,
-        "store": [{"name": e.item.name, "url": e.item.url, "status": e.status} for e in plan.store],
+        "store": [
+            {
+                "name": e.item.name,
+                "url": e.item.url,
+                "web": e.item.web_url,
+                "status": e.status,
+                "reason": e.reason,
+                "files": len(e.writes),
+            }
+            for e in plan.store
+        ],
         "skipped": [
             {"category": s.category, "path": s.path, "reason": s.reason} for s in plan.skipped
         ],
@@ -519,10 +596,12 @@ def _print_plan(
         for entry in plan.store:
             state = {
                 "installed": "already installed",
-                "in-archive": "files in the archive",
+                "bundled": f"in the archive ({_plural(len(entry.writes), 'file')} to write)",
                 "missing": f"to install from {entry.item.url}",
             }[entry.status]
             print(f"  {entry.item.name}: {state}")
+            if entry.reason:
+                print(f"    files in the archive not used: {entry.reason}")
     if plan.notes:
         print("Layout:")
         for note in plan.notes:
@@ -542,6 +621,7 @@ def _result_json(result: apply.Result) -> dict:
         "backup": str(result.backup),
         "config_files": result.config_files,
         "data_files": result.data_files,
+        "store_installed": result.store_installed,
         "plasmashell_restarted": result.plasmashell_restarted,
         "kwin_reconfigured": result.kwin_reconfigured,
         "notified": result.notified,
@@ -554,6 +634,8 @@ def _print_result(result: apply.Result) -> None:
         f"Restored {_plural(len(result.config_files), 'config file')} and "
         f"{_plural(result.data_files, 'asset file')}."
     )
+    if result.store_installed:
+        print(f"Installed from the archive: {', '.join(result.store_installed)}")
     print(f"Previous versions of changed files: {result.backup}")
     for warning in result.warnings:
         print(f"Warning: {warning}")

@@ -47,9 +47,15 @@ An occupied edge is refused rather than covered; widgets put on a desktop keep t
 saved position, and Plasma moves them to the nearest free spot if it is taken.
 
 Themes, widgets and other things installed from the KDE Store are saved as references,
-not as files (`--bundle-store` keeps the files). A restore lists those the new system
-lacks and, in a terminal, offers to open the store page for each; installing stays a
-click in that dialog, as store content is third-party code.
+not as files. A restore lists those the new system lacks and, in a terminal, offers to show
+each in Discover (`plasma-discover kns://<knsrc>/<id>`), where installing stays your click;
+without Discover, it gives the store's web page.
+
+`save --bundle-store` puts their files into the archive too, and the restore asks whether to
+install them from there (`--store=install` for scripts). The new system's `.knsrc` files
+decide where they go, and they are registered with KNewStuff, so Discover can update and
+remove them later. Entries with their own installer (KRunner plugins, Dolphin service menus,
+SDDM themes) stay references: installing them would run scripts from the archive.
 
 Every command accepts `--json` for scripting.
 

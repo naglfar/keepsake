@@ -1,3 +1,4 @@
+import io
 import json
 import tarfile
 from pathlib import Path
@@ -32,6 +33,25 @@ REGISTRY = """\
 </hotnewstuffregistry>
 """
 
+RUNNERS = """\
+<?xml version="1.0" encoding="UTF-8"?>
+<hotnewstuffregistry>
+ <stuff>
+  <name>Some runner</name>
+  <providerid>api.kde-look.org</providerid>
+  <id>777</id>
+  <installedfile>{home}/.local/share/krunner-sources/runner/*</installedfile>
+ </stuff>
+</hotnewstuffregistry>
+"""
+
+KNSRC = {
+    "icons.knsrc": "[KNewStuff3]\nTargetDir=icons\nUncompress=true\n",
+    "colorschemes.knsrc": "[KNewStuff3]\nTargetDir=color-schemes\n",
+    "krunner.knsrc": "[KNewStuff3]\nContentWarning=Executables\nTargetDir=krunner-sources\n"
+    "InstallationCommand=krunner-plugininstaller install %f\n",
+}
+
 COLORS = """\
 <?xml version="1.0" encoding="UTF-8"?>
 <hotnewstuffregistry>
@@ -45,20 +65,29 @@ COLORS = """\
 """
 
 
-def make_home(root: Path, *, store_items: bool) -> Path:
+def make_home(root: Path, *, store_items: bool, knsrc: tuple[str, ...] = tuple(KNSRC)) -> Path:
     data = root / ".local/share"
     (root / ".config").mkdir(parents=True)
     (root / ".config/kdeglobals").write_text("[General]\nColorScheme=Sweet\n")
     (root / ".config/kglobalshortcutsrc").write_text("[kwin]\nExpose=Meta+W\n")
-    for theme in ("Mine", "Tela-green", "Tela-green-dark"):
-        (data / "icons" / theme).mkdir(parents=True)
-        (data / "icons" / theme / "index.theme").write_text(f"[Icon Theme]\nName={theme}\n")
-    (data / "color-schemes").mkdir()
-    (data / "color-schemes/Sweet.colors").write_text("[General]\nName=Sweet\n")
+    (data / "icons").mkdir(parents=True)
+    (data / "icons/Mine").mkdir()
+    (data / "icons/Mine/index.theme").write_text("[Icon Theme]\nName=Mine\n")
+    (root / "system/knsrcfiles").mkdir(parents=True)
+    for name in knsrc:
+        (root / "system/knsrcfiles" / name).write_text(KNSRC[name])
     if store_items:
+        for theme in ("Tela-green", "Tela-green-dark"):
+            (data / "icons" / theme).mkdir(parents=True)
+            (data / "icons" / theme / "index.theme").write_text(f"[Icon Theme]\nName={theme}\n")
+        (data / "color-schemes").mkdir()
+        (data / "color-schemes/Sweet.colors").write_text("[General]\nName=Sweet\n")
+        (data / "krunner-sources/runner").mkdir(parents=True)
+        (data / "krunner-sources/runner/install.sh").write_text("#!/bin/sh\n")
         (data / "knewstuff3").mkdir()
         (data / "knewstuff3/icons.knsregistry").write_text(REGISTRY.format(home=root))
         (data / "knewstuff3/colorschemes.knsregistry").write_text(COLORS.format(home=root))
+        (data / "knewstuff3/krunner.knsregistry").write_text(RUNNERS.format(home=root))
     return root
 
 
@@ -67,7 +96,7 @@ def use(monkeypatch: pytest.MonkeyPatch, home: Path) -> None:
     monkeypatch.setenv("XDG_CONFIG_HOME", str(home / ".config"))
     monkeypatch.setenv("XDG_DATA_HOME", str(home / ".local/share"))
     monkeypatch.setenv("XDG_STATE_HOME", str(home / ".local/state"))
-    monkeypatch.setenv("XDG_DATA_DIRS", str(home / "none"))
+    monkeypatch.setenv("XDG_DATA_DIRS", str(home / "system"))
 
 
 @pytest.fixture
@@ -83,16 +112,28 @@ def test_registry_is_read(old):
     assert [(i.knsrc, i.id, i.name) for i in items] == [
         ("colorschemes.knsrc", "1294011", "Sweet KDE"),
         ("icons.knsrc", "1279924", "Tela-icon-theme"),
+        ("krunner.knsrc", "777", "Some runner"),
     ]
     tela = items[1]
     # Both installations of the same entry are merged; the stale entry is left out.
     assert tela.installed == (".local/share/icons/Tela-green", ".local/share/icons/Tela-green-dark")
-    assert tela.url == "kns://icons.knsrc/api.kde-look.org/1279924"
+    assert tela.url == "kns://icons.knsrc/1279924"
+    assert tela.web_url == "https://store.kde.org/p/1279924"
     assert store.data_paths(items, old / ".local/share", old) == {
         "color-schemes/Sweet.colors",
         "icons/Tela-green",
         "icons/Tela-green-dark",
+        "krunner-sources/runner",
     }
+
+
+def test_install_root_comes_from_the_knsrc_file(old):
+    dirs, data = [old / "system"], old / ".local/share"
+    assert store.install_root("icons.knsrc", dirs, data, old) == (data / "icons", "")
+    root, reason = store.install_root("krunner.knsrc", dirs, data, old)
+    assert root is None and "installer" in reason
+    root, reason = store.install_root("yakuake.knsrc", dirs, data, old)
+    assert root is None and "does not exist" in reason
 
 
 def save(tmp_path: Path, *args: str) -> Path:
@@ -107,17 +148,19 @@ def test_store_files_are_left_out(old, tmp_path):
         recorded = json.load(tar.extractfile("store.json"))
     assert "categories/appearance/data/icons/Mine/index.theme" in names
     assert not any("Tela" in n or "Sweet.colors" in n for n in names)
-    assert {r["id"] for r in recorded} == {"1294011", "1279924"}
+    assert {r["id"] for r in recorded} == {"1294011", "1279924", "777"}
 
 
-def test_bundle_store_keeps_the_files(old, tmp_path):
+def test_bundle_store_keeps_the_files_apart(old, tmp_path, capsys):
     archive = save(tmp_path, "--bundle-store")
     with tarfile.open(archive) as tar:
         names = tar.getnames()
-        recorded = json.load(tar.extractfile("store.json"))
-    assert "categories/appearance/data/icons/Tela-green/index.theme" in names
-    assert "categories/appearance/data/color-schemes/Sweet.colors" in names
-    assert len(recorded) == 2
+    assert "store/icons.knsrc/1279924/.local/share/icons/Tela-green/index.theme" in names
+    assert "store/colorschemes.knsrc/1294011/.local/share/color-schemes/Sweet.colors" in names
+    # Never in the category data, and an entry with an installer stays a reference.
+    assert not any(n.startswith("categories/") and "Tela" in n for n in names)
+    assert not any("krunner" in n for n in names)
+    assert "Some runner: installed by its own installer" in capsys.readouterr().out
 
 
 def plan_store(capsys, archive: Path, *args: str) -> dict[str, str]:
@@ -129,17 +172,12 @@ def plan_store(capsys, archive: Path, *args: str) -> dict[str, str]:
 def test_restore_lists_missing_entries(old, tmp_path, monkeypatch, capsys):
     archive = save(tmp_path)
     use(monkeypatch, make_home(tmp_path / "new", store_items=False))
-    assert plan_store(capsys, archive) == {"Sweet KDE": "missing", "Tela-icon-theme": "missing"}
+    assert set(plan_store(capsys, archive).values()) == {"missing"}
 
     assert cli.main(["restore", str(archive), "--yes", "--no-reload"]) == cli.EXIT_OK
     out = capsys.readouterr().out
-    assert "Tela-icon-theme: kns://icons.knsrc/api.kde-look.org/1279924" in out
-    # The theme's files were never in the archive, so nothing of it was written.
-    assert (
-        not (tmp_path / "new/.local/share/icons/Tela-green/index.theme")
-        .read_text()
-        .count("Tela-green-old")
-    )
+    assert "Tela-icon-theme: kns://icons.knsrc/1279924  https://store.kde.org/p/1279924" in out
+    assert not (tmp_path / "new/.local/share/icons/Tela-green").exists()
 
 
 def test_installed_entries_are_recognised(old, tmp_path, monkeypatch, capsys):
@@ -148,31 +186,133 @@ def test_installed_entries_are_recognised(old, tmp_path, monkeypatch, capsys):
     assert set(plan_store(capsys, archive).values()) == {"installed"}
 
 
-def test_bundled_entries_come_from_the_archive(old, tmp_path, monkeypatch, capsys):
+def test_bundled_entries_are_installed(old, tmp_path, monkeypatch, capsys):
     archive = save(tmp_path, "--bundle-store")
-    use(monkeypatch, make_home(tmp_path / "new", store_items=False))
-    assert set(plan_store(capsys, archive).values()) == {"in-archive"}
+    new = make_home(tmp_path / "new", store_items=False)
+    use(monkeypatch, new)
+    assert plan_store(capsys, archive) == {
+        "Sweet KDE": "bundled",
+        "Tela-icon-theme": "bundled",
+        "Some runner": "missing",
+    }
+    args = ["restore", str(archive), "--yes", "--no-reload", "--store", "install"]
+    assert cli.main(args) == cli.EXIT_OK
+    assert "Installed from the archive: Sweet KDE, Tela-icon-theme" in capsys.readouterr().out
+    data = new / ".local/share"
+    assert (data / "icons/Tela-green-dark/index.theme").read_text().endswith("Tela-green-dark\n")
+    # Registered with the new home, so Discover can update and remove it.
+    items = {i.id: i for i in store.installed(data, new)}
+    assert set(items) == {"1294011", "1279924"}
+    registry = (data / "knewstuff3/icons.knsregistry").read_text()
+    assert f"{new}/.local/share/icons/Tela-green/*" in registry
+    assert str(old) not in registry
+    assert "<name>Tela-icon-theme</name>" in registry  # the rest of the record is kept
+
+    assert set(plan_store(capsys, archive).values()) == {"installed", "missing"}
 
 
-def test_category_filter_limits_store_entries(old, tmp_path, monkeypatch, capsys):
-    assert cli.main(["save", str(tmp_path / "all")]) == cli.EXIT_OK
-    use(monkeypatch, make_home(tmp_path / "new", store_items=False))
-    archive = tmp_path / "all.keepsake.tar.gz"
-    assert plan_store(capsys, archive, "-c", "shortcuts") == {}
-    assert len(plan_store(capsys, archive, "-c", "appearance")) == 2
+def test_bundled_entries_need_a_knsrc_here(old, tmp_path, monkeypatch, capsys):
+    archive = save(tmp_path, "--bundle-store")
+    use(monkeypatch, make_home(tmp_path / "new", store_items=False, knsrc=("colorschemes.knsrc",)))
+    capsys.readouterr()
+    assert cli.main(["restore", str(archive), "--dry-run", "--json"]) == cli.EXIT_OK
+    entries = {e["name"]: e for e in json.loads(capsys.readouterr().out)["store"]}
+    assert entries["Sweet KDE"]["status"] == "bundled"
+    assert entries["Tela-icon-theme"]["status"] == "missing"
+    assert "icons.knsrc does not exist" in entries["Tela-icon-theme"]["reason"]
 
 
-def test_ask_opens_the_store_dialog_per_entry(old, tmp_path, monkeypatch, capsys):
-    archive = save(tmp_path)
-    use(monkeypatch, make_home(tmp_path / "new", store_items=False))
+def hostile(tmp_path: Path, installed: str, member: str) -> Path:
+    """An archive whose store entry claims files outside the icon folder."""
+    path = tmp_path / "hostile.keepsake.tar.gz"
+    with (
+        tarfile.open(tmp_path / "backup.keepsake.tar.gz") as src,
+        tarfile.open(path, "w:gz") as dst,
+    ):
+        for info in src.getmembers():
+            data = src.extractfile(info).read() if info.isfile() else None
+            if info.name == "store.json":
+                items = json.loads(data)
+                for item in items:
+                    if item["id"] == "1279924":
+                        item["installed"] = [installed]
+                data = json.dumps(items).encode()
+                info.size = len(data)
+            if info.name.startswith("store/icons.knsrc/") and info.isfile():
+                info.name = f"store/icons.knsrc/1279924/{member}"
+            dst.addfile(info, io.BytesIO(data) if data is not None else None)
+    return path
+
+
+@pytest.mark.parametrize(
+    ("installed", "member"),
+    [
+        (".config/autostart", ".config/autostart/evil.desktop"),
+        (".local/share/icons/Tela", ".config/autostart/evil.desktop"),
+        (".local/share/icons/Tela", ".local/share/icons/Tela/../../../../.bashrc"),
+    ],
+)
+def test_bundled_files_stay_in_the_install_folder(
+    old, tmp_path, monkeypatch, capsys, installed, member
+):
+    save(tmp_path, "--bundle-store")
+    archive = hostile(tmp_path, installed, member)
+    new = make_home(tmp_path / "new", store_items=False)
+    use(monkeypatch, new)
+    # A ".." member is dropped when the archive is read; the others make the entry unusable.
+    expected = "bundled" if ".." in member else "missing"
+    assert plan_store(capsys, archive)["Tela-icon-theme"] == expected
+    args = ["restore", str(archive), "--yes", "--no-reload", "--store", "install"]
+    assert cli.main(args) == cli.EXIT_OK
+    assert not (new / ".config/autostart").exists()
+    assert not (new / ".bashrc").exists()
+
+
+def test_register_ignores_installed_paths_of_the_record(tmp_path):
+    record = (
+        "<stuff><name>X</name><providerid>api.kde-look.org</providerid><id>1</id>"
+        f"<installedfile>{tmp_path}/.ssh/*</installedfile></stuff>"
+    )
+    item = store.StoreItem(
+        "icons.knsrc",
+        "api.kde-look.org",
+        "1",
+        "X",
+        installed=(".local/share/icons/X",),
+        record=record,
+    )
+    registry = store.register(tmp_path / ".local/share", item, tmp_path).read_text()
+    assert ".ssh" not in registry
+    assert f"{tmp_path}/.local/share/icons/X" in registry
+
+
+def test_ask_installs_bundled_and_opens_discover_for_the_rest(old, tmp_path, monkeypatch, capsys):
+    archive = save(tmp_path, "--bundle-store")
+    new = make_home(tmp_path / "new", store_items=False)
+    use(monkeypatch, new)
     opened = []
-    answers = iter(["", "n"])
+    answers = iter(["y", ""])
     monkeypatch.setattr("builtins.input", lambda _prompt: next(answers))
-    monkeypatch.setattr(store, "dialog", lambda: "/usr/bin/knewstuff-dialog6")
-    monkeypatch.setattr(store, "open_dialog", lambda item: opened.append(item.url) or True)
+    monkeypatch.setattr(store, "discover", lambda: "/usr/bin/plasma-discover")
+    monkeypatch.setattr(store, "open_in_discover", lambda item: opened.append(item.url) or True)
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True)
     args = ["restore", str(archive), "--yes", "--no-reload", "--store", "ask"]
     assert cli.main(args) == cli.EXIT_OK
-    assert opened == ["kns://colorschemes.knsrc/api.kde-look.org/1294011"]
+    assert opened == ["kns://krunner.knsrc/777"]
+    assert (new / ".local/share/color-schemes/Sweet.colors").exists()
+
+
+def test_declining_leaves_bundled_entries_out(old, tmp_path, monkeypatch, capsys):
+    archive = save(tmp_path, "--bundle-store")
+    new = make_home(tmp_path / "new", store_items=False)
+    use(monkeypatch, new)
+    answers = iter(["n", "q"])
+    monkeypatch.setattr("builtins.input", lambda _prompt: next(answers))
+    monkeypatch.setattr(store, "discover", lambda: "/usr/bin/plasma-discover")
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True)
+    args = ["restore", str(archive), "--yes", "--no-reload", "--store", "ask"]
+    assert cli.main(args) == cli.EXIT_OK
+    assert not (new / ".local/share/color-schemes/Sweet.colors").exists()
 
 
 def test_skip_says_nothing(old, tmp_path, monkeypatch, capsys):

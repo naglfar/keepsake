@@ -1,23 +1,52 @@
-"""Things installed from the KDE Store, saved as references instead of files.
+"""Things installed from the KDE Store.
 
 KNewStuff records every installation in ``$XDG_DATA_HOME/knewstuff3/<name>.knsregistry``
-with the store id, the provider and the installed paths. Keepsake keeps those records,
-leaves the files out of the archive, and on restore offers to open the store dialog for
-each missing entry (``knewstuff-dialog6 --url kns://<name>.knsrc/<provider>/<id>``).
+with the store id, the provider and the installed paths. By default Keepsake keeps those
+records and leaves the files out of the archive; a restore lists what the new system
+lacks and offers to open each entry in Discover (``plasma-discover kns://<knsrc>/<id>``),
+where installing is the user's click.
 
-Installing is always the user's click in that dialog: store content is third-party code
-(KRunner plugins and service menus bring scripts), and KNewStuff has no headless
-installer anyway.
+``save --bundle-store`` puts the files into the archive as well, and ``restore`` can then
+install them itself. Where they go is decided by the new system's ``.knsrc`` file, never
+by the archive. Entries whose ``.knsrc`` has an ``InstallationCommand`` (KRunner plugins,
+service menus, SDDM themes) are not installed by copying files: their installer would run
+scripts from the archive, so they always stay references.
+
+``knewstuff-dialog6 --url`` is not used: since KNewStuff 6.6 its entry page shows an
+empty entry (``AtticaProvider::loadEntryDetails`` emits the request instead of the
+loaded content). Discover looks entries up by search and is not affected.
 """
 
 import os
 import shutil
 import subprocess
+import tempfile
 import xml.etree.ElementTree as ET
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
+
+from keepsake.kconfig import KConfigFile
+
+KNSRC_FOLDER = "knsrcfiles"
+REGISTRY_FOLDER = "knewstuff3"
+
+# KPackage based types install into the package type's folder, which the .knsrc file does
+# not name (``StandardResource=tmp``). These are the folders of the package types Plasma
+# ships; anything else is not installed from an archive.
+KPACKAGE_ROOTS = {
+    "aurorae.knsrc": "aurorae/themes",
+    "kwineffect.knsrc": "kwin/effects",
+    "kwinscripts.knsrc": "kwin/scripts",
+    "kwinswitcher.knsrc": "kwin/tabbox",
+    "lookandfeel.knsrc": "plasma/look-and-feel",
+    "ksplash.knsrc": "plasma/look-and-feel",
+    "plasma-themes.knsrc": "plasma/desktoptheme",
+    "plasmoids.knsrc": "plasma/plasmoids",
+    "wallpaperplugin.knsrc": "plasma/wallpapers",
+    "systemmonitor-faces.knsrc": "ksysguard/sensorfaces",
+}
 
 
 @dataclass(frozen=True)
@@ -31,10 +60,20 @@ class StoreItem:
     version: str = ""
     installed: tuple[str, ...] = field(default_factory=tuple)
     """Installed paths relative to the home directory, as recorded by KNewStuff."""
+    homepage: str = ""
+    record: str = ""
+    """The registry record as KNewStuff wrote it, to register a bundled entry again."""
 
     @property
     def url(self) -> str:
-        return f"kns://{self.knsrc}/{self.provider}/{self.id}"
+        """The entry in Discover."""
+        return f"kns://{self.knsrc}/{self.id}"
+
+    @property
+    def web_url(self) -> str:
+        if self.homepage.startswith("https://"):
+            return self.homepage
+        return f"https://store.kde.org/p/{self.id}"
 
     def to_json(self) -> dict[str, Any]:
         data = asdict(self)
@@ -50,12 +89,14 @@ class StoreItem:
             name=str(data.get("name", "")),
             version=str(data.get("version", "")),
             installed=tuple(str(p) for p in data.get("installed", [])),
+            homepage=str(data.get("homepage", "")),
+            record=str(data.get("record", "")),
         )
 
 
 def installed(data_home: Path, home: Path) -> list[StoreItem]:
     """Store entries whose files still exist, from all registries."""
-    folder = data_home / "knewstuff3"
+    folder = data_home / REGISTRY_FOLDER
     items: dict[tuple[str, str], StoreItem] = {}
     for registry in sorted(folder.glob("*.knsregistry")):
         knsrc = registry.name.removesuffix(".knsregistry") + ".knsrc"
@@ -77,6 +118,8 @@ def installed(data_home: Path, home: Path) -> list[StoreItem]:
                 name=(stuff.findtext("name") or item_id).strip(),
                 version=(stuff.findtext("version") or "").strip(),
                 installed=tuple(files),
+                homepage=(stuff.findtext("homepage") or "").strip(),
+                record=ET.tostring(stuff, encoding="unicode"),
             )
             key = (knsrc, item_id)
             if key in items:  # the same entry installed twice: merge the paths
@@ -98,22 +141,152 @@ def data_paths(items: list[StoreItem], data_home: Path, home: Path) -> set[str]:
     return paths
 
 
-def dialog() -> str | None:
-    for name in ("knewstuff-dialog6", "knewstuff-dialog"):
-        if found := shutil.which(name):
-            return found
-    return None
+# -- where an entry is installed --------------------------------------------------------
 
 
-def open_dialog(item: StoreItem) -> bool:
-    """Open the store dialog for one entry and wait until the user closes it."""
-    executable = dialog()
+def install_root(
+    knsrc: str, data_dirs: list[Path], data_home: Path, home: Path
+) -> tuple[Path | None, str]:
+    """The folder this system installs entries of ``knsrc`` into, or None and why not.
+
+    Taken from the system's ``.knsrc`` file, so an archive cannot choose where its files
+    go. Types with an installer command are left out (see the module documentation)."""
+    source = next(
+        (d / KNSRC_FOLDER / knsrc for d in data_dirs if (d / KNSRC_FOLDER / knsrc).is_file()),
+        None,
+    )
+    if source is None:
+        return None, f"{knsrc} does not exist on this system (the application is missing)"
+    config = KConfigFile.read(source)
+    group = ("KNewStuff3",) if ("KNewStuff3",) in config.groups() else ("KNewStuff",)
+
+    def value(key: str) -> str:
+        return (config.get(group, key) or "").strip()
+
+    if value("InstallationCommand"):
+        return None, "installed by its own installer; install it from the store"
+    if target := value("TargetDir") or value("XdgTargetDir"):
+        root = data_home / target
+    elif target := value("InstallPath"):
+        root = home / target
+    elif knsrc in KPACKAGE_ROOTS:
+        root = data_home / KPACKAGE_ROOTS[knsrc]
+    else:
+        return None, "Keepsake does not know where this kind of entry is installed"
+    if ".." in Path(target).parts or Path(target).is_absolute():
+        return None, f"{knsrc} names an unusual install path"
+    return root, ""
+
+
+def content_warning(knsrc: str, data_dirs: list[Path]) -> bool:
+    """Whether the ``.knsrc`` warns that entries contain executable code."""
+    for folder in data_dirs:
+        source = folder / KNSRC_FOLDER / knsrc
+        if source.is_file():
+            config = KConfigFile.read(source)
+            return any(
+                (config.get((g,), "ContentWarning") or "").strip() == "Executables"
+                for g in ("KNewStuff3", "KNewStuff")
+            )
+    return False
+
+
+def bundle_sources(item: StoreItem, home: Path) -> list[Path]:
+    """The installed files and folders of an entry that exist, for the archive."""
+    return [home / p for p in item.installed if (home / p).exists() or (home / p).is_symlink()]
+
+
+def inside(path: str, root: Path, home: Path) -> bool:
+    """Whether ``path`` (relative to the home directory) is ``root`` or lies below it."""
+    absolute = os.path.normpath(home / path)
+    base = os.path.normpath(root)
+    return absolute == base or absolute.startswith(base + os.sep)
+
+
+# -- registering bundled entries ----------------------------------------------------------
+
+
+def register(data_home: Path, item: StoreItem, home: Path) -> Path:
+    """Add the entry to this system's registry, so KNewStuff and Discover know it is
+    installed and can update or remove it. Returns the registry file.
+
+    The record comes from the archive, but its installed paths do not: KNewStuff deletes
+    them on uninstall, so they are rebuilt from ``item.installed``, which the restore
+    plan has checked against the install folder."""
+    path = data_home / REGISTRY_FOLDER / (item.knsrc.removesuffix(".knsrc") + ".knsregistry")
+    try:
+        root = ET.parse(path).getroot() if path.is_file() else None
+    except ET.ParseError:
+        root = None
+    if root is None or root.tag != "hotnewstuffregistry":
+        root = ET.Element("hotnewstuffregistry")
+    for stuff in root.findall("stuff"):
+        if (stuff.findtext("id") or "").strip() == item.id:
+            root.remove(stuff)
+
+    try:
+        record = ET.fromstring(item.record) if item.record else None
+    except ET.ParseError:
+        record = None
+    if record is None or record.tag != "stuff":
+        record = ET.Element("stuff")
+        for tag, text in (("name", item.name), ("providerid", item.provider), ("id", item.id)):
+            ET.SubElement(record, tag).text = text
+    # Keep the form KNewStuff used ("dir/*" for icons, "dir/" for packages).
+    suffixes: dict[str, str] = {}
+    for element in record.findall("installedfile"):
+        raw = (element.text or "").strip()
+        bare = raw.removesuffix("*").rstrip("/")
+        for relative in item.installed:
+            if bare.endswith("/" + relative):
+                suffixes[relative] = raw[len(bare) :]
+    for tag in ("installedfile", "uninstalledfile"):
+        for element in record.findall(tag):
+            record.remove(element)
+    for relative in item.installed:
+        target = home / relative
+        default = "/*" if target.is_dir() and not target.is_symlink() else ""
+        ET.SubElement(record, "installedfile").text = str(target) + suffixes.get(relative, default)
+    root.append(record)
+
+    text = ET.tostring(root, encoding="unicode")
+    data = f'<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE khotnewstuff3>\n{text}\n'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            handle.write(data)
+        os.chmod(temporary, 0o644)
+        os.replace(temporary, path)
+    except BaseException:
+        Path(temporary).unlink(missing_ok=True)
+        raise
+    return path
+
+
+# -- opening entries ----------------------------------------------------------------------
+
+
+def discover() -> str | None:
+    return shutil.which("plasma-discover")
+
+
+def open_in_discover(item: StoreItem) -> bool:
+    """Show the entry in Discover. Does not wait: a running Discover just switches page."""
+    executable = discover()
     if executable is None:
         return False
     try:
-        return subprocess.run([executable, "--url", item.url], check=False).returncode == 0
+        subprocess.Popen(
+            [executable, item.url],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
     except OSError:
         return False
+    return True
 
 
 def _host(provider: str) -> str:

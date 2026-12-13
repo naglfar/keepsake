@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Literal
 
-from keepsake import defaults, layout
+from keepsake import defaults, layout, store
 from keepsake.archive import Archive, DataMember
 from keepsake.kconfig import GroupPath, KConfigFile
 from keepsake.manifest import Category, ConfigEntry, Manifest
@@ -81,7 +81,14 @@ class DataPlan:
 @dataclass
 class StoreEntry:
     item: StoreItem
-    status: Literal["installed", "in-archive", "missing"]
+    status: Literal["installed", "bundled", "missing"]
+    """``bundled``: the archive has the files and this system knows where they go."""
+    reason: str = ""
+    """For a missing entry whose files are in the archive: why they cannot be used."""
+    root: Path | None = None
+    writes: list[DataFile] = field(default_factory=list)
+    executables: bool = False
+    """The .knsrc warns that entries of this kind contain code."""
 
 
 @dataclass
@@ -104,6 +111,10 @@ class Plan:
     @property
     def missing_store(self) -> list[StoreItem]:
         return [e.item for e in self.store if e.status == "missing"]
+
+    @property
+    def bundled_store(self) -> list[StoreEntry]:
+        return [e for e in self.store if e.status == "bundled"]
 
     @property
     def open_decisions(self) -> list[DefaultDecision]:
@@ -145,6 +156,7 @@ class Plan:
             or any(d.writes for d in self.data)
             or self.decisions
             or self.missing_store
+            or self.bundled_store
         )
 
 
@@ -159,6 +171,7 @@ def compute(
     system: layout.System | None = None,
     missing_screens: layout.MissingScreens = "keep",
     installed_store: list[StoreItem] | None = None,
+    data_dirs: list[Path] | None = None,
 ) -> Plan:
     plan = Plan(never_groups=manifest.never_groups)
     system = system or layout.System(screens=None)
@@ -192,7 +205,15 @@ def compute(
             missing_screens,
         )
         _plan_data(plan, archive, category, data_home)
-    _plan_store(plan, archive, manifest, wanted, categories, installed_store or [])
+    _plan_store(
+        plan,
+        archive,
+        manifest,
+        wanted,
+        categories,
+        installed_store or [],
+        (data_dirs or [data_home], data_home, Path(new_home)),
+    )
     return plan
 
 
@@ -203,15 +224,17 @@ def _plan_store(
     wanted: list[str],
     chosen: list[str] | None,
     installed: list[StoreItem],
+    system: tuple[list[Path], Path, Path],
 ) -> None:
-    """Store entries of the archive, and whether this system has them."""
+    """Store entries of the archive, whether this system has them, and for bundled ones
+    where their files would go."""
+    data_dirs, data_home, home = system
     have = {(i.knsrc, i.id) for i in installed}
     roots = [path for c in manifest.categories if c.id in wanted for path in c.data]
-    bundled = {m.path for m in archive.data}
     for raw in archive.store:
         try:
             item = StoreItem.from_json(raw)
-        except (KeyError, TypeError):
+        except (KeyError, TypeError, AttributeError):
             continue
         data = [
             p.removeprefix(".local/share/") for p in item.installed if p.startswith(".local/share/")
@@ -219,12 +242,40 @@ def _plan_store(
         if chosen and not any(p == r or p.startswith(r + "/") for p in data for r in roots):
             continue  # only some categories are restored, and this belongs to none of them
         if (item.knsrc, item.id) in have:
-            status = "installed"
-        elif data and all(p in bundled for p in data):
-            status = "in-archive"
-        else:
-            status = "missing"
-        plan.store.append(StoreEntry(item, status))
+            plan.store.append(StoreEntry(item, "installed"))
+            continue
+        members = archive.bundled.get((item.knsrc, item.id))
+        if not members:
+            plan.store.append(StoreEntry(item, "missing"))
+            continue
+        plan.store.append(_plan_bundle(plan, archive, item, members, data_dirs, data_home, home))
+
+
+def _plan_bundle(
+    plan: Plan,
+    archive: Archive,
+    item: StoreItem,
+    members: list[DataMember],
+    data_dirs: list[Path],
+    data_home: Path,
+    home: Path,
+) -> StoreEntry:
+    root, reason = store.install_root(item.knsrc, data_dirs, data_home, home)
+    if root is None:
+        return StoreEntry(item, "missing", reason)
+    outside = [p for p in item.installed if not store.inside(p, root, home)]
+    outside += [m.path for m in members if not store.inside(m.path, root, home)]
+    if outside or not item.installed:
+        where = os.path.relpath(root, home)
+        return StoreEntry(item, "missing", f"files outside ~/{where}, where it belongs")
+    entry = StoreEntry(
+        item, "bundled", root=root, executables=store.content_warning(item.knsrc, data_dirs)
+    )
+    holder = DataPlan(f"store:{item.knsrc}", item.name, root)
+    for member in members:
+        _plan_member(plan, archive, holder, member, home / member.path, root)
+    entry.writes = holder.writes
+    return entry
 
 
 # -- configuration ------------------------------------------------------------------------
@@ -400,7 +451,7 @@ def _plan_data(plan: Plan, archive: Archive, category: Category, data_home: Path
         root = data_home / path
         data = DataPlan(category.id, path, root)
         for member in mine:
-            _plan_member(plan, archive, data, member, data_home, root)
+            _plan_member(plan, archive, data, member, data_home / member.path, root)
         plan.data.append(data)
 
     for member in members:
@@ -409,10 +460,9 @@ def _plan_data(plan: Plan, archive: Archive, category: Category, data_home: Path
 
 
 def _plan_member(
-    plan: Plan, archive: Archive, data: DataPlan, member: DataMember, data_home: Path, root: Path
+    plan: Plan, archive: Archive, data: DataPlan, member: DataMember, target: Path, root: Path
 ) -> None:
     info = member.info
-    target = data_home / member.path
 
     def skip(reason: str) -> None:
         plan.skipped.append(Skipped(data.category, member.path, reason))

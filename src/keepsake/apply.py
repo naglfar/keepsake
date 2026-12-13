@@ -9,16 +9,16 @@ import json
 import os
 import shutil
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from keepsake import session
+from keepsake import session, store
 from keepsake.archive import Archive
 from keepsake.kconfig import KConfigFile, Line, LineKind
 from keepsake.manifest import ConfigEntry
-from keepsake.plan import ConfigPlan, DataFile, KeyChange, Plan
+from keepsake.plan import ConfigPlan, DataFile, KeyChange, Plan, StoreEntry
 from keepsake.selection import wants_group
 
 
@@ -27,25 +27,42 @@ class Result:
     backup: Path
     config_files: list[str] = field(default_factory=list)
     data_files: int = 0
+    store_installed: list[str] = field(default_factory=list)
     plasmashell_restarted: bool = False
     kwin_reconfigured: bool = False
     notified: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
 
-def execute(plan: Plan, archive: Archive, state_home: Path, *, reload: bool = True) -> Result:
+def execute(
+    plan: Plan,
+    archive: Archive,
+    state_home: Path,
+    *,
+    reload: bool = True,
+    install: Sequence[StoreEntry] = (),
+    data_home: Path | None = None,
+    home: Path | None = None,
+) -> Result:
+    """``install`` are bundled store entries of the plan the user chose to install."""
     if plan.open_decisions:
         raise ValueError("there are undecided changed defaults")
 
     config = [(c, plan.resolved_changes(c)) for c in plan.config]
     config = [(c, changes) for c, changes in config if changes]
     data = [w for d in plan.data for w in d.writes]
+    data += [w for e in install for w in e.writes]
+    home = home or Path.home()
+    registries = [
+        (data_home or home / ".local/share") / store.REGISTRY_FOLDER / (k + ".knsregistry")
+        for k in dict.fromkeys(e.item.knsrc.removesuffix(".knsrc") for e in install)
+    ]
 
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     result = Result(backup=state_home / "keepsake" / "backups" / stamp)
     _back_up(
         result.backup,
-        [c.path for c, _ in config],
+        [c.path for c, _ in config] + registries,
         [w.target for w in data if w.status == "changed"],
     )
 
@@ -65,6 +82,8 @@ def execute(plan: Plan, archive: Archive, state_home: Path, *, reload: bool = Tr
                     result.warnings.append(f"skipped {write.member.path}: {error}")
                     continue
                 result.data_files += 1
+        for entry in install:
+            _install(archive, entry, result, data_home or home / ".local/share", home)
     finally:
         if stopped:
             result.plasmashell_restarted = session.start_plasmashell()
@@ -80,6 +99,24 @@ def execute(plan: Plan, archive: Archive, state_home: Path, *, reload: bool = Tr
 
     _log(result, config)
     return result
+
+
+def _install(
+    archive: Archive, entry: StoreEntry, result: Result, data_home: Path, home: Path
+) -> None:
+    assert entry.root is not None
+    for write in entry.writes:
+        try:
+            _write_data(archive, write, entry.root)
+        except UnsafeMemberError as error:
+            result.warnings.append(f"{entry.item.name}: skipped {write.member.path}: {error}")
+            continue
+        result.data_files += 1
+    if all((home / p).exists() or (home / p).is_symlink() for p in entry.item.installed):
+        store.register(data_home, entry.item, home)
+        result.store_installed.append(entry.item.name)
+    else:
+        result.warnings.append(f"{entry.item.name}: incomplete, not registered as installed")
 
 
 def edit_files(

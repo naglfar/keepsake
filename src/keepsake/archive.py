@@ -7,6 +7,8 @@ Layout::
                                         old system: file → group → key → {value, type}
     store.json                          things installed from the KDE Store, saved as
                                         references; their files are left out (store.py)
+    store/<knsrc>/<id>/<path>           with --bundle-store: the files of such an entry,
+                                        <path> relative to the home directory
     categories/<id>/config/<file>       the selected groups of a KConfig file
     categories/<id>/data/<path>         assets from $XDG_DATA_HOME, symlinks kept as such
 
@@ -19,6 +21,7 @@ import json
 import os
 import tarfile
 import tempfile
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
@@ -73,9 +76,12 @@ def write(
     defaults: dict[str, Any],
     *,
     store: list[dict[str, Any]] | None = None,
+    bundles: Sequence[tuple[Any, list[Path]]] = (),
+    home: Path | None = None,
     force: bool = False,
 ) -> None:
-    """Write the archive atomically: a temporary file next to the target, then a rename."""
+    """``bundles`` pairs a store entry with its installed files (see store.py)."""
+    # Written atomically: a temporary file next to the target, then a rename.
     if path.exists() and not force:
         raise FileExistsError(f"{path} already exists (use --force to overwrite)")
 
@@ -92,6 +98,12 @@ def write(
             for item in selection.data:
                 name = f"categories/{item.category}/data/{item.path}"
                 tar.add(item.source, arcname=name, filter=_data_filter(item))
+            base = home or Path.home()
+            for entry, sources in bundles:
+                for source in sources:
+                    relative = source.relative_to(base).as_posix()
+                    name = f"store/{entry.knsrc}/{entry.id}/{relative}"
+                    tar.add(source, arcname=name, filter=_anonymise)
         os.chmod(temporary, 0o600)  # settings can be personal
         os.replace(temporary, path)
     except BaseException:
@@ -160,6 +172,8 @@ class Archive:
             self.store: list[dict[str, Any]] = self._json(STORE_NAME, required=False) or []
             self.config: list[ConfigMember] = []
             self.data: list[DataMember] = []
+            self.bundled: dict[tuple[str, str], list[DataMember]] = {}
+            """Files of bundled store entries by (knsrc, id); paths relative to home."""
             self.ignored: list[str] = []
             self._index()
         except BaseException:
@@ -198,6 +212,9 @@ class Archive:
             parts = PurePosixPath(info.name).parts
             if info.name in (METADATA_NAME, DEFAULTS_NAME, STORE_NAME):
                 continue
+            if parts and parts[0] == "store":
+                self._index_bundled(info, parts)
+                continue
             if (
                 len(parts) < 4
                 or parts[0] != "categories"
@@ -218,3 +235,16 @@ class Archive:
                 self.data.append(DataMember(category, rest, info))
             else:
                 self.ignored.append(info.name)
+
+    def _index_bundled(self, info: tarfile.TarInfo, parts: tuple[str, ...]) -> None:
+        if (
+            len(parts) < 4
+            or not parts[1].endswith(".knsrc")
+            or ".." in parts
+            or info.name.startswith("/")
+            or not (info.isfile() or info.isdir() or info.issym())
+        ):
+            self.ignored.append(info.name)
+            return
+        member = DataMember(f"store:{parts[1]}", "/".join(parts[3:]), info)
+        self.bundled.setdefault((parts[1], parts[2]), []).append(member)
