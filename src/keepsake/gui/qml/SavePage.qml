@@ -15,6 +15,9 @@ FormCard.FormCardPage {
     property bool previewing: false
     property bool saving: false
 
+    readonly property real columnWidth: Kirigami.Units.gridUnit * 32
+    readonly property bool wide: width > columnWidth * 2 + Kirigami.Units.gridUnit * 2
+
     actions: [
         Kirigami.Action {
             text: "Save…"
@@ -85,74 +88,99 @@ FormCard.FormCardPage {
         }
     }
 
-    // The last backup, which also answers "did it work?" after saving.
-    FormCard.FormCard {
-        Layout.topMargin: Kirigami.Units.largeSpacing * 2
-        visible: backend.lastSave !== null
+    // Two columns on wide windows, one below the other on narrow ones.
+    GridLayout {
+        Layout.alignment: Qt.AlignHCenter | Qt.AlignTop
+        Layout.fillWidth: !page.wide
+        columns: page.wide ? 2 : 1
+        columnSpacing: 0
+        rowSpacing: 0
 
-        FormCard.FormTextDelegate {
-            icon.name: "document-save"
-            text: backend.lastSave ? "Last backup: " + backend.lastSave.when : ""
-            description: backend.lastSave ? backend.lastSave.path + " (" + backend.lastSave.size + ")" : ""
-        }
-    }
+        ColumnLayout {
+            Layout.alignment: Qt.AlignTop
+            Layout.fillWidth: true
+            Layout.preferredWidth: page.wide ? page.columnWidth : -1
+            spacing: 0
 
-    FormCard.FormHeader {
-        title: "What to save"
-    }
-
-    FormCard.FormCard {
-        Repeater {
-            model: backend.categories
-
-            delegate: FormCard.FormCheckDelegate {
-                required property var modelData
-                text: modelData.title
-                description: page.summary(modelData.id)
-                checked: page.chosen.indexOf(modelData.id) >= 0
-                enabled: !page.saving
-                onToggled: page.toggle(modelData.id, checked)
+            FormCard.FormHeader {
+                title: "What to save"
             }
-        }
-    }
 
-    FormCard.FormHeader {
-        title: "Things from the KDE Store"
-    }
+            FormCard.FormCard {
+                Repeater {
+                    model: backend.categories
 
-    FormCard.FormCard {
-        FormCard.FormSwitchDelegate {
-            id: bundleSwitch
-            text: "Include their files"
-            description: "Without them, the backup notes what you installed, and you install it again from the store. With them, a restore can install them itself; the backup gets larger."
-            enabled: !page.saving
-            onToggled: refreshTimer.restart()
-        }
-
-        FormCard.FormTextDelegate {
-            visible: page.preview !== null
-            text: page.preview ? page.preview.store + " installed from the store" : ""
-            description: {
-                if (!page.preview || !bundleSwitch.checked) {
-                    return ""
+                    delegate: FormCard.FormCheckDelegate {
+                        required property var modelData
+                        text: modelData.title
+                        description: page.summary(modelData.id)
+                        checked: page.chosen.indexOf(modelData.id) >= 0
+                        enabled: !page.saving
+                        onToggled: page.toggle(modelData.id, checked)
+                    }
                 }
-                const lines = page.preview.storeNotBundled.map(s => s.name + ": " + s.reason)
-                return lines.length ? "Only noted:\n" + lines.join("\n") : "All included"
             }
+
         }
-    }
 
-    FormCard.FormSectionText {
-        visible: page.preview !== null
-        text: page.preview
-            ? "Also saved: " + page.preview.favourites + " launcher favourites, and the defaults of "
-              + page.preview.defaults + " settings, to spot defaults that a newer Plasma changes."
-            : ""
-    }
+        ColumnLayout {
+            Layout.alignment: Qt.AlignTop
+            Layout.fillWidth: true
+            Layout.preferredWidth: page.wide ? page.columnWidth : -1
+            spacing: 0
 
-    FormCard.FormSectionText {
-        visible: page.saving
-        text: backend.step + "…"
+            // The last backup, which also answers "did it work?" after saving.
+            FormCard.FormCard {
+                Layout.topMargin: Kirigami.Units.largeSpacing * 2
+                visible: backend.lastSave !== null
+
+                FormCard.FormTextDelegate {
+                    icon.name: "document-save"
+                    text: backend.lastSave ? "Last backup: " + backend.lastSave.when : ""
+                    description: backend.lastSave ? backend.lastSave.path + " (" + backend.lastSave.size + ")" : ""
+                }
+            }
+
+            FormCard.FormHeader {
+                title: "Things from the KDE Store"
+            }
+
+            FormCard.FormCard {
+                FormCard.FormSwitchDelegate {
+                    id: bundleSwitch
+                    text: "Include their files"
+                    description: "Without them, the backup notes what you installed, and you install it again from the store. With them, a restore can install them itself; the backup gets larger."
+                    enabled: !page.saving
+                    onToggled: refreshTimer.restart()
+                }
+
+                FormCard.FormTextDelegate {
+                    visible: page.preview !== null
+                    text: page.preview ? page.preview.store + " installed from the store" : ""
+                    description: {
+                        if (!page.preview || !bundleSwitch.checked) {
+                            return ""
+                        }
+                        const lines = page.preview.storeNotBundled.map(s => s.name + ": " + s.reason)
+                        return lines.length ? "Only noted:\n" + lines.join("\n") : "All included"
+                    }
+                }
+            }
+
+            FormCard.FormSectionText {
+                visible: page.preview !== null
+                text: page.preview
+                    ? "Also saved: " + page.preview.favourites + " launcher favourites, and the defaults of "
+                      + page.preview.defaults + " settings, to spot defaults that a newer Plasma changes."
+                    : ""
+            }
+
+            FormCard.FormSectionText {
+                visible: page.saving
+                text: backend.step + "…"
+            }
+
+        }
     }
 
     FileDialog {

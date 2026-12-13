@@ -15,6 +15,9 @@ FormCard.FormCardPage {
     property var choices: ({})
     property string phase: "reading"
 
+    readonly property real columnWidth: Kirigami.Units.gridUnit * 32
+    readonly property bool wide: width > columnWidth * 2 + Kirigami.Units.gridUnit * 2
+
     readonly property var decisions: plan ? plan.decisions : []
     readonly property int undecided: decisions.filter(d => !(d.index in choices)).length
     readonly property var bundled: plan ? plan.store.filter(e => e.status === "bundled") : []
@@ -105,9 +108,18 @@ FormCard.FormCardPage {
 
     // -- the plan ---------------------------------------------------------------------
 
-    ColumnLayout {
-        Layout.fillWidth: true
+    GridLayout {
+        Layout.alignment: Qt.AlignHCenter | Qt.AlignTop
+        Layout.fillWidth: !page.wide
         visible: page.phase === "review" && page.plan !== null
+        columns: page.wide ? 2 : 1
+        columnSpacing: 0
+        rowSpacing: 0
+
+      ColumnLayout {
+        Layout.alignment: Qt.AlignTop
+        Layout.fillWidth: true
+        Layout.preferredWidth: page.wide ? page.columnWidth : -1
         spacing: 0
 
         FormCard.FormCard {
@@ -186,11 +198,20 @@ FormCard.FormCardPage {
             }
         }
 
-        // -- KDE Store ----------------------------------------------------------------
+      }
+
+      // What else to do or know: store items, notes, launchers.
+      ColumnLayout {
+        Layout.alignment: Qt.AlignTop
+        Layout.fillWidth: true
+        Layout.preferredWidth: page.wide ? page.columnWidth : -1
+        spacing: 0
+
 
         FormCard.FormHeader {
             visible: page.bundled.length > 0
             title: "Install from the backup"
+            Layout.topMargin: page.wide ? Kirigami.Units.largeSpacing : 0
         }
 
         FormCard.FormCard {
@@ -280,6 +301,7 @@ FormCard.FormCardPage {
         FormCard.FormSectionText {
             text: "Restoring replaces your panels and restarts the Plasma shell. Every file it changes is backed up first."
         }
+      }
     }
 
     Kirigami.PromptDialog {
