@@ -310,6 +310,9 @@ def _plan_view(
         entry.setdefault("lines", []).append(
             f"{data['path']}: {data['new']} new, {_count(data['changed'], 'changed file')}"
         )
+    if report["favourites"] is not None:
+        favourites = next(c for c in operations.load_manifest().categories if c.favourites)
+        categories.setdefault(favourites.id, {"title": favourites.title})
     for category in categories.values():
         category.setdefault("lines", [])
     report["file"] = path.name

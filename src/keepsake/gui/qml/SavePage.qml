@@ -49,6 +49,9 @@ FormCard.FormCardPage {
         if (!preview) {
             return "…"
         }
+        if (id === "favourites") {
+            return preview.favourites + " favourites, and the order of each launcher"
+        }
         const found = preview.categories.find(c => c.id === id)
         if (!found) {
             return "Nothing to save on this system"
@@ -129,14 +132,19 @@ FormCard.FormCardPage {
             Layout.preferredWidth: page.wide ? page.columnWidth : -1
             spacing: 0
 
-            // The last backup, which also answers "did it work?" after saving.
+            // The last backup, which also answers "did it work?" after saving. Under a
+            // header like the left column, so both columns start at the same height.
+            FormCard.FormHeader {
+                visible: backend.lastSave !== null
+                title: "Last backup"
+            }
+
             FormCard.FormCard {
-                Layout.topMargin: Kirigami.Units.largeSpacing * 2
                 visible: backend.lastSave !== null
 
                 FormCard.FormTextDelegate {
                     icon.name: "document-save"
-                    text: backend.lastSave ? "Last backup: " + backend.lastSave.when : ""
+                    text: backend.lastSave ? backend.lastSave.when : ""
                     description: backend.lastSave ? backend.lastSave.path + " (" + backend.lastSave.size + ")" : ""
                 }
             }
@@ -170,8 +178,8 @@ FormCard.FormCardPage {
             FormCard.FormSectionText {
                 visible: page.preview !== null
                 text: page.preview
-                    ? "Also saved: " + page.preview.favourites + " launcher favourites, and the defaults of "
-                      + page.preview.defaults + " settings, to spot defaults that a newer Plasma changes."
+                    ? "Also saved: the defaults of " + page.preview.defaults
+                      + " settings, to spot defaults that a newer Plasma version changes."
                     : ""
             }
 

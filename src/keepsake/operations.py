@@ -72,8 +72,8 @@ def prepare_save(
     job = SaveJob(detected, version, selection, from_store, bundle_store)
     if bundle_store:
         job.bundles, job.unbundled = bundles(from_store)
-    # Launcher favourites go with the panels; None when there is no database to read.
-    if any(c.file == layout.LAYOUT for c in selection.config):
+    # Launcher favourites, if their category is chosen; None without a database to read.
+    if any(c.favourites and (not categories or c.id in categories) for c in loaded.categories):
         job.favourites = favourites.read(paths.data_home())
     job.defaults = defaults.relevant(defaults.load(paths.data_dirs()), selection)
     return job

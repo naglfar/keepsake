@@ -72,14 +72,14 @@ def adjust(
     missing_screens: MissingScreens,
 ) -> list[str]:
     """Adjust the saved layout documents in place; returns notes for the user."""
-    layout = documents.get(LAYOUT)
-    if layout is None:
-        return []
-    notes = _map_activities(layout, meta.get("activities") or {}, system.activities)
     stats = documents.get(STATS)
     if stats is not None:
         mapping = activity_map(meta.get("activities") or {}, system.activities)
         documents[STATS] = _rename_activity_groups(stats, mapping)
+    layout = documents.get(LAYOUT)
+    if layout is None:
+        return []
+    notes = _map_activities(layout, meta.get("activities") or {}, system.activities)
     notes += screen_notes(meta.get("screens") or [], system.screens)
     notes += _missing_screens(layout, documents.get(SHELL), meta, system, missing_screens)
     return notes

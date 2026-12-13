@@ -46,6 +46,9 @@ class Category:
     config: tuple[ConfigEntry, ...]
     data: tuple[str, ...]
     """Files or directories below ``$XDG_DATA_HOME`` (themes, icons, plasmoids, ...)."""
+    favourites: bool = False
+    """The category also carries the launcher favourites from kactivitymanagerd's
+    database (favourites.py), which are not a file."""
 
 
 @dataclass(frozen=True)
@@ -116,6 +119,7 @@ def _parse_category(raw: Any) -> Category:
         description=raw.get("description", ""),
         config=tuple(_parse_config(item, where) for item in raw.get("config", [])),
         data=tuple(_relative_path(p, where) for p in raw.get("data", [])),
+        favourites=bool(_optional(raw, "favourites", bool, False)),
     )
 
 

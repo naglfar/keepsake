@@ -203,6 +203,8 @@ def compute(
     old_home = archive.meta.get("home")
     new_home = str(home or Path.home())
     in_archive = dict.fromkeys(m.category for m in [*archive.config, *archive.data])
+    if archive.favourites is not None:  # not a file, so it has no member of its own
+        in_archive.update(dict.fromkeys(c.id for c in manifest.categories if c.favourites))
 
     if categories:
         unknown = [c for c in categories if c not in in_archive]
@@ -230,15 +232,20 @@ def compute(
             missing_screens,
         )
         _plan_data(plan, archive, category, data_home)
-    for config in plan.config:
-        if config.file == layout.LAYOUT and config.replacement is not None:
-            if archive.favourites is not None:
-                plan.favourites = _plan_favourites(archive, system, data_home)
-            target = plan.favourites
-            apps = favourites.apps(_target_links(target)) if target is not None else []
-            plan.missing_apps = launchers.missing(
-                config.replacement, data_dirs or [data_home], favourites=apps
-            )
+    if archive.favourites is not None and any(
+        c.favourites and c.id in wanted for c in manifest.categories
+    ):
+        plan.favourites = _plan_favourites(archive, system, data_home)
+    # Launchers in the restored layout, and favourites, whose application is missing here.
+    restored_layout = next(
+        (c.replacement for c in plan.config if c.file == layout.LAYOUT and c.replacement),
+        None,
+    )
+    apps = favourites.apps(plan.favourites.add) if plan.favourites is not None else []
+    if restored_layout is not None or apps:
+        plan.missing_apps = launchers.missing(
+            restored_layout or KConfigFile(), data_dirs or [data_home], favourites=apps
+        )
     _plan_store(
         plan,
         archive,
@@ -269,10 +276,6 @@ def _plan_favourites(archive: Archive, system: layout.System, data_home: Path) -
         remove=sorted(current - wanted),
         unchanged=len(wanted & current),
     )
-
-
-def _target_links(plan: FavouritesPlan) -> list[favourites.Link]:
-    return plan.add  # links already present here are known to work
 
 
 def _plan_store(

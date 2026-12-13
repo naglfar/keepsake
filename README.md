@@ -46,7 +46,7 @@ keepsake layout restore backup.keepsake.tar.gz --widget 69 --to-panel 2
 An occupied edge is refused rather than covered; widgets put on a desktop keep their
 saved position, and Plasma moves them to the nearest free spot if it is taken.
 
-Launcher favourites (Kickoff, Kicker) are kept with the panels: Plasma stores them in
+Launcher favourites (Kickoff, Kicker) are a category of their own: Plasma stores them in
 kactivitymanagerd's database, which Keepsake only reads; the restore changes them through
 kactivitymanagerd's DBus interface.
 

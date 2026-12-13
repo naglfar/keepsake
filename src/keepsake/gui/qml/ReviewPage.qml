@@ -16,7 +16,10 @@ FormCard.FormCardPage {
     property string phase: "reading"
 
     readonly property real columnWidth: Kirigami.Units.gridUnit * 32
-    readonly property bool wide: width > columnWidth * 2 + Kirigami.Units.gridUnit * 2
+    // Two columns only when the second has something to show besides the closing note.
+    readonly property bool sideContent: plan !== null && !plan.empty && (bundled.length > 0
+        || missing.length > 0 || plan.notes.length > 0 || plan.missing_apps.length > 0)
+    readonly property bool wide: sideContent && width > columnWidth * 2 + Kirigami.Units.gridUnit * 2
 
     readonly property var decisions: plan ? plan.decisions : []
     readonly property int undecided: decisions.filter(d => !(d.index in choices)).length
@@ -122,9 +125,11 @@ FormCard.FormCardPage {
         Layout.preferredWidth: page.wide ? page.columnWidth : -1
         spacing: 0
 
-        FormCard.FormCard {
-            Layout.topMargin: Kirigami.Units.largeSpacing * 2
+        FormCard.FormHeader {
+            title: "Backup"
+        }
 
+        FormCard.FormCard {
             FormCard.FormTextDelegate {
                 icon.name: "document-open-recent"
                 text: page.plan ? "Saved " + page.plan.archive.created.replace("T", " ").slice(0, 16) : ""
@@ -158,8 +163,8 @@ FormCard.FormCardPage {
                     }
 
                     FormCard.FormTextDelegate {
-                        visible: category.modelData.id === "panels" && page.plan.favourites !== null
-                        text: "Launcher favourites"
+                        visible: category.modelData.id === "favourites" && page.plan.favourites !== null
+                        text: "Favourites"
                         description: page.plan && page.plan.favourites
                             ? page.plan.favourites.add.length + " to add, " + page.plan.favourites.remove.length
                               + " to remove, " + page.plan.favourites.unchanged + " unchanged"
@@ -211,7 +216,6 @@ FormCard.FormCardPage {
         FormCard.FormHeader {
             visible: page.bundled.length > 0
             title: "Install from the backup"
-            Layout.topMargin: page.wide ? Kirigami.Units.largeSpacing : 0
         }
 
         FormCard.FormCard {
@@ -299,6 +303,7 @@ FormCard.FormCardPage {
         }
 
         FormCard.FormSectionText {
+            visible: page.plan !== null && !page.plan.empty
             text: "Restoring replaces your panels and restarts the Plasma shell. Every file it changes is backed up first."
         }
       }

@@ -90,12 +90,22 @@ config = [
     # Only the panel settings; the rest is window sizes per screen setup and migration
     # bookkeeping ([Updates]).
     { file = "plasmashellrc", groups = ["PlasmaViews"], replace = true },
-    # The order of each launcher's favourites; the favourites themselves are saved from
-    # kactivitymanagerd's database (see favourites.py). Group names end in an activity id.
-    { file = "kactivitymanagerd-statsrc", groups = ["Favorites-*"], replace = true },
 ]
 data = [
     "plasma/plasmoids",
+]
+
+[[category]]
+id = "favourites"
+title = "Launcher favourites"
+description = "Favourite applications in Kickoff and other application launchers"
+# The favourites themselves are links in kactivitymanagerd's database, shared by all
+# launchers (see favourites.py); this file only holds each launcher's order. Group names
+# end in an activity id, mapped on restore. Without panels, a launcher whose order is
+# missing takes another launcher's.
+favourites = true
+config = [
+    { file = "kactivitymanagerd-statsrc", groups = ["Favorites-*"], replace = true },
 ]
 
 [[category]]

@@ -80,7 +80,8 @@ def archive(tmp_path, monkeypatch) -> Path:
         ],
     )
     use(monkeypatch, old)
-    assert cli.main(["save", "-c", "panels", str(tmp_path / "backup")]) == cli.EXIT_OK
+    args = ["save", "-c", "panels", "-c", "favourites", str(tmp_path / "backup")]
+    assert cli.main(args) == cli.EXIT_OK
     return tmp_path / "backup.keepsake.tar.gz"
 
 
@@ -149,3 +150,19 @@ def test_missing_favourite_apps_are_listed(archive, tmp_path, monkeypatch, capsy
         "org.kde.kate.desktop": ["favourites"],
         "org.kde.konsole.desktop": ["favourites"],
     }
+
+
+def test_favourites_without_panels(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(plasma, "version", lambda: "6.8.4")
+    old = make_home(tmp_path / "old", OLD_ACTIVITY, [(":global", APPS, "applications:a.desktop")])
+    use(monkeypatch, old)
+    assert cli.main(["save", "-c", "favourites", str(tmp_path / "fav")]) == cli.EXIT_OK
+    use(monkeypatch, make_home(tmp_path / "new", NEW_ACTIVITY, []))
+    capsys.readouterr()
+    archive = str(tmp_path / "fav.keepsake.tar.gz")
+    assert cli.main(["restore", archive, "-n", "--json"]) == cli.EXIT_OK
+    report = json.loads(capsys.readouterr().out)
+    assert [x["resource"] for x in report["favourites"]["add"]] == ["applications:a.desktop"]
+    assert {c["file"] for c in report["config"]} == {"kactivitymanagerd-statsrc"}
+    # The layout is not restored, so the favourite is the only launcher checked.
+    assert [m["places"] for m in report["missing_apps"]] == [["favourites"]]
