@@ -1,0 +1,90 @@
+# Keepsake manifest for Plasma 6. DRAFT: categories and groups still need to be verified
+# against a current Plasma installation.
+#
+# config: KConfig files below $XDG_CONFIG_HOME.
+#   groups          only these top-level groups ([Tiling][abc] counts as "Tiling");
+#                   shell-style globs allowed ("Colors:*"); omitted = the whole file
+#   exclude_groups  top-level groups to leave out, e.g. ones bound to a screen
+# data:   files or directories below $XDG_DATA_HOME, restored as they are.
+
+format = 1
+plasma = 6
+
+# Machine state and bookkeeping. Restoring kconf_updaterc would mark migrations as done
+# that never ran on the new system.
+never = [
+    "kconf_updaterc",
+    "kscreenrc",
+    "kwinoutputconfig.json",
+]
+
+# Groups that are never restored in any file. [$Version] records which kconf_update
+# scripts already ran on that file; carrying it over would skip migrations.
+never_groups = ["$Version"]
+
+[[category]]
+id = "appearance"
+title = "Appearance"
+description = "Global theme, colors, fonts, icons, Plasma style, window decorations, cursors"
+config = [
+    # The active color scheme is copied into kdeglobals as [Colors:*] and [ColorEffects:*].
+    { file = "kdeglobals", groups = [
+        "General", "KDE", "Icons", "WM", "Sounds", "Colors:*", "ColorEffects:*",
+    ] },
+    { file = "plasmarc", groups = ["Theme"] },
+    { file = "kwinrc", groups = ["org.kde.kdecoration2"] },
+    # [Mouse] also holds pointer settings; split into keys once the parser exists.
+    { file = "kcminputrc", groups = ["Mouse"] },
+]
+data = [
+    "color-schemes",
+    "plasma/desktoptheme",
+    "plasma/look-and-feel",
+    "aurorae",
+    "icons",
+    "wallpapers",
+]
+
+[[category]]
+id = "window-management"
+title = "Window management"
+description = "KWin behaviour, effects, window rules and KWin scripts"
+config = [
+    # [Tiling] is stored per output; [Xwayland] holds the display-dependent scale.
+    { file = "kwinrc", exclude_groups = ["org.kde.kdecoration2", "Tiling", "Xwayland"] },
+    { file = "kwinrulesrc" },
+]
+data = [
+    "kwin/scripts",
+    "kwin/effects",
+]
+
+[[category]]
+id = "shortcuts"
+title = "Shortcuts"
+description = "Global keyboard shortcuts and standard application shortcuts"
+config = [
+    { file = "kglobalshortcutsrc" },
+    { file = "kdeglobals", groups = ["Shortcuts"] },
+]
+
+[[category]]
+id = "panels"
+title = "Panels and widgets"
+description = "Panel layout, desktop widgets and installed widgets"
+config = [
+    # TODO: containments are bound to screens; needs remapping instead of a plain copy.
+    { file = "plasma-org.kde.plasma.desktop-appletsrc" },
+    { file = "plasmashellrc" },
+]
+data = [
+    "plasma/plasmoids",
+]
+
+[[category]]
+id = "input"
+title = "Keyboard"
+description = "Keyboard layouts and options"
+config = [
+    { file = "kxkbrc", groups = ["Layout"] },
+]

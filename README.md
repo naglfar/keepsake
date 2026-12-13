@@ -1,0 +1,58 @@
+# Keepsake
+
+Keepsake backs up your KDE Plasma settings and restores them on a fresh install.
+
+The goal: you install the next LTS release from scratch and get your desktop back
+(appearance, panels, shortcuts, KWin behaviour, your list of apps) without carrying over
+stale or hardware-specific state.
+
+> **Status:** early scaffold. Most commands are stubs.
+
+## Principles
+
+- **CLI first.** Everything works from the command line and is scriptable
+  (`--json`, meaningful exit codes, `--dry-run`). A GUI will be built on the same core
+  later, not on top of the CLI output.
+- **Settings, not files.** Config files are read with a lossless KConfig-compatible
+  parser, so Keepsake can pick individual groups and keys instead of copying whole files.
+- **Safe restore.** A restore is first computed as a *plan* (what changes, what is
+  skipped and why), which can be shown as a diff, and only then executed with the
+  Plasma shell stopped.
+- **Portable by design.** Hardware-specific state (screen and output configuration,
+  screen-bound containments) and bookkeeping files such as `kconf_updaterc` are never
+  restored blindly.
+- **The manifest decides where files go.** An archive can never choose its own target
+  paths.
+
+## Layout
+
+```
+src/keepsake/
+  cli.py            command line interface
+  manifest.py       loading of the category manifest
+  paths.py          XDG directories
+  kconfig/          KConfig-compatible INI parser (to be written)
+  manifests/        manifests per Plasma major version
+tests/
+```
+
+## Development
+
+```bash
+uv run keepsake --help
+uv run pytest
+uv run ruff check
+```
+
+Without uv: `python -m venv .venv && .venv/bin/pip install -e . pytest`.
+
+## License
+
+Keepsake is free software, licensed under the GNU General Public License, version 3 or
+(at your option) any later version. See [LICENSE](LICENSE).
+
+## Reference
+
+The INI format is specified by KConfig's own implementation, `src/core/kconfigini.cpp`
+in [KConfig](https://invent.kde.org/frameworks/kconfig). Its autotests are the source for
+the parser's test cases.
