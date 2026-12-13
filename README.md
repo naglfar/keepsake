@@ -81,8 +81,8 @@ Two pages: *Save* (choose categories, see what goes in, save) and *Restore* (ope
 backup, see what changes, decide on changed defaults and store items, restore). It runs
 on the same core as the command line.
 
-It needs PySide6 from your distribution (`python-pyside6`, `python3-pyside6`), Kirigami
-and Kirigami Addons. PySide6 from PyPI does not work: it brings its own Qt, into which
+It needs PySide6 from your distribution (`python-pyside6`, `python3-pyside6`), Kirigami,
+Kirigami Addons and the desktop style (`qqc2-desktop-style`). PySide6 from PyPI does not work: it brings its own Qt, into which
 the system's Kirigami cannot be loaded. From a checkout without installing:
 `PYTHONPATH=src /usr/bin/python3 -m keepsake.gui`.
 

@@ -5,6 +5,7 @@ PyPI, which brings its own Qt that the system's Kirigami cannot be loaded into),
 Kirigami and Kirigami Addons.
 """
 
+import os
 import signal
 import sys
 from pathlib import Path
@@ -13,8 +14,10 @@ from pathlib import Path
 def main() -> int:
     try:
         from PySide6.QtCore import QUrl
-        from PySide6.QtGui import QGuiApplication, QIcon
+        from PySide6.QtGui import QIcon
         from PySide6.QtQml import QQmlApplicationEngine
+        from PySide6.QtQuickControls2 import QQuickStyle
+        from PySide6.QtWidgets import QApplication
     except ImportError:
         print(
             "keepsake-gui needs PySide6 from your distribution (python-pyside6, "
@@ -25,7 +28,12 @@ def main() -> int:
 
     from keepsake.gui.backend import Backend
 
-    app = QGuiApplication(sys.argv)
+    # A QApplication, not a QGuiApplication, as in KDE's own Kirigami applications: the KDE
+    # platform theme only offers its file dialog to one (KdePlatformTheme::
+    # usePlatformNativeDialog), and the desktop style draws with QStyle.
+    app = QApplication(sys.argv)
+    if not os.environ.get("QT_QUICK_CONTROLS_STYLE"):
+        QQuickStyle.setStyle("org.kde.desktop")
     app.setApplicationName("keepsake")
     app.setApplicationDisplayName("Keepsake")
     app.setOrganizationDomain("naglfar.de")
