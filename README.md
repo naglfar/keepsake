@@ -31,7 +31,7 @@ src/keepsake/
   cli.py            command line interface
   manifest.py       loading of the category manifest
   paths.py          XDG directories
-  kconfig/          KConfig-compatible INI parser (to be written)
+  kconfig/          lossless KConfig-compatible INI parser and writer
   manifests/        manifests per Plasma major version
 tests/
 ```
@@ -43,6 +43,10 @@ uv run keepsake --help
 uv run pytest
 uv run ruff check
 ```
+
+`KEEPSAKE_TEST_REAL_CONFIG=1 uv run pytest` additionally checks that every KConfig file in
+your `$XDG_CONFIG_HOME` round-trips and that each entry is formatted exactly as KConfig
+wrote it. The files are only read.
 
 Without uv: `python -m venv .venv && .venv/bin/pip install -e . pytest`.
 
