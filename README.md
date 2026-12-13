@@ -46,6 +46,10 @@ keepsake layout restore backup.keepsake.tar.gz --widget 69 --to-panel 2
 An occupied edge is refused rather than covered; widgets put on a desktop keep their
 saved position, and Plasma moves them to the nearest free spot if it is taken.
 
+The plan also lists launchers that will not work on the new system: task manager entries,
+Quicklaunch and icon widgets whose application is missing, or whose `.desktop` file points
+to a program that is not installed. Keepsake installs no applications.
+
 Themes, widgets and other things installed from the KDE Store are saved as references,
 not as files. A restore lists those the new system lacks and, in a terminal, offers to show
 each in Discover (`plasma-discover kns://<knsrc>/<id>`), where installing stays your click;

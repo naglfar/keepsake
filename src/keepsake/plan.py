@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Literal
 
-from keepsake import defaults, layout, store
+from keepsake import defaults, launchers, layout, store
 from keepsake.archive import Archive, DataMember
 from keepsake.kconfig import GroupPath, KConfigFile
 from keepsake.manifest import Category, ConfigEntry, Manifest
@@ -109,6 +109,8 @@ class Plan:
     notes: list[str] = field(default_factory=list)
     never_groups: tuple[str, ...] = ()
     store: list[StoreEntry] = field(default_factory=list)
+    missing_apps: list[launchers.MissingApp] = field(default_factory=list)
+    """Applications the restored layout launches that this system does not have."""
 
     @property
     def missing_store(self) -> list[StoreItem]:
@@ -207,6 +209,9 @@ def compute(
             missing_screens,
         )
         _plan_data(plan, archive, category, data_home)
+    for config in plan.config:
+        if config.file == layout.LAYOUT and config.replacement is not None:
+            plan.missing_apps = launchers.missing(config.replacement, data_dirs or [data_home])
     _plan_store(
         plan,
         archive,

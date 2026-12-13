@@ -6,10 +6,12 @@ Collected along the way; not planned in any particular order.
 
 - **Wallpapers outside the data directories.** A wallpaper in `~/Pictures` is only a path
   in the layout; it could be saved along with the layout.
-- **Apps behind launchers.** Pinned task manager entries, launcher widgets and favourites
-  name `.desktop` files (`applications:org.kde.kate.desktop`). After a restore onto a fresh
-  install, those whose app is missing show as broken entries. The restore could list them,
-  the same way it lists missing KDE Store entries (found in the live test).
+- **Kickoff and Kicker favourites are not saved.** Since Plasma 6 they live in
+  `kactivitymanagerd-statsrc` (`[Favorites-org.kde.plasma.kickoff.favorites.instance-<applet
+  id>-<activity id or global>] ordering=`), not in the layout file
+  (`favoritesPortedToKAstats=true`). Saving them means mapping the group names: applet ids
+  stay as in the restored layout, activity ids need the same mapping as the desktops. The
+  launcher check should then cover them too.
 - **KNewStuff bug: `knewstuff-dialog6 --url`.** Its entry page stays empty since
   KNewStuff 6.6: `AtticaProvider::loadEntryDetails` (`src/attica/atticaprovider.cpp`)
   emits the entry it was asked for instead of the loaded content (regression from

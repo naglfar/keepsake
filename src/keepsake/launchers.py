@@ -1,0 +1,106 @@
+"""Applications that the restored layout points to but this system does not have.
+
+Task manager launchers (``launchers=``), Quicklaunch (``launcherUrls=``) and icon widgets
+(``url=``) name applications by desktop file id (``applications:org.kde.kate.desktop``) or
+by path (``file:///…/foo.desktop``). On a fresh install some of them are missing and show
+as broken entries; the restore plan lists them, it installs nothing.
+"""
+
+import os
+import shlex
+import shutil
+from dataclasses import dataclass, field
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+from keepsake.kconfig import KConfigFile
+from keepsake.layout import containments
+
+KEYS = ("launchers", "launcherUrls", "url")
+
+
+@dataclass
+class MissingApp:
+    app: str
+    """The desktop file id, or the path of a ``.desktop`` file."""
+    places: list[str] = field(default_factory=list)
+    """Where it is used, such as ``taskmanager on panel #26``."""
+    reason: str = "not installed"
+
+
+def desktop_ids(data_dirs: list[Path]) -> dict[str, Path]:
+    """All desktop file ids of this system and the file that wins for each
+    (``applications/kde/foo.desktop`` has the id ``kde-foo.desktop``, as the desktop entry
+    specification says; earlier data directories take precedence)."""
+    ids: dict[str, Path] = {}
+    for folder in data_dirs:
+        root = folder / "applications"
+        if not root.is_dir():
+            continue
+        for path in sorted(root.rglob("*.desktop")):
+            ids.setdefault(path.relative_to(root).as_posix().replace("/", "-"), path)
+    return ids
+
+
+def missing(document: KConfigFile, data_dirs: list[Path]) -> list[MissingApp]:
+    """Launchers of the layout whose application is not installed here."""
+    installed = desktop_ids(data_dirs)
+    kinds = {c.id: c.kind for c in containments(document)}
+    found: dict[str, MissingApp] = {}
+    for group in document.groups():
+        if len(group) < 6 or group[0] != "Containments" or group[2] != "Applets":
+            continue
+        if group[4:6] != ("Configuration", "General"):
+            continue
+        plugin = document.get(group[:4], "plugin") or "widget"
+        place = f"{plugin.rsplit('.', 1)[-1]} on {kinds.get(group[1], 'panel')} #{group[1]}"
+        for key in KEYS:
+            for app in _apps(document.get(group, key) or ""):
+                reason = _problem(app, installed)
+                if reason is None:
+                    continue
+                entry = found.setdefault(app, MissingApp(app, reason=reason))
+                if place not in entry.places:
+                    entry.places.append(place)
+    return list(found.values())
+
+
+def _apps(value: str) -> list[str]:
+    apps = []
+    for item in value.split(","):
+        # Launchers bound to activities are written as "[id1,id2]\nURL".
+        item = item.rsplit("\n", 1)[-1].strip()
+        if item.startswith("applications:"):
+            apps.append(item.removeprefix("applications:"))
+        elif item.startswith("file://") and item.endswith(".desktop"):
+            apps.append(unquote(urlparse(item).path))
+        elif item.endswith(".desktop") and "/" not in item and ":" not in item:
+            apps.append(item)
+    return apps
+
+
+def _problem(app: str, installed: dict[str, Path]) -> str | None:
+    """Why the launcher would not work here, or None if it would."""
+    path = Path(app) if app.startswith("/") else installed.get(app)
+    if path is None or not path.is_file():
+        return "not installed"
+    program = _program(path)
+    if program and not (os.access(program, os.X_OK) if "/" in program else shutil.which(program)):
+        return f"its program {program} is missing"
+    return None
+
+
+def _program(path: Path) -> str | None:
+    """``TryExec``, or the first word of ``Exec``, of a desktop file."""
+    try:
+        document = KConfigFile.read(path)
+    except OSError:
+        return None
+    group = ("Desktop Entry",)
+    if try_exec := (document.get(group, "TryExec") or "").strip():
+        return try_exec
+    try:
+        words = shlex.split(document.get(group, "Exec") or "")
+    except ValueError:
+        return None
+    return words[0] if words else None

@@ -561,6 +561,9 @@ def _plan_json(plan: planning.Plan, source: archive.Archive, args: argparse.Name
             for d in plan.data
         ],
         "notes": plan.notes,
+        "missing_apps": [
+            {"app": m.app, "reason": m.reason, "places": m.places} for m in plan.missing_apps
+        ],
         "store": [
             {
                 "name": e.item.name,
@@ -632,6 +635,10 @@ def _print_plan(
         print("Layout:")
         for note in plan.notes:
             print(f"  {note}")
+    if plan.missing_apps:
+        print("Launchers that will not work here:")
+        for missing in plan.missing_apps:
+            print(f"  {missing.app} ({missing.reason}): {', '.join(missing.places)}")
     if plan.skipped:
         print("Skipped:")
         for s in plan.skipped:
