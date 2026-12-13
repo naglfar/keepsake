@@ -178,10 +178,17 @@ def content_warning(knsrc: str, data_dirs: list[Path]) -> bool:
     return config is not None and _value(config, "ContentWarning") == "Executables"
 
 
-def installer(item: StoreItem, data_dirs: list[Path], home: Path) -> list[str] | None:
+def installer(
+    item: StoreItem, data_dirs: list[Path], home: Path, *, folder: bool = False
+) -> list[str] | None:
     """The command KNewStuff runs after installing the entry's files, as this system's
     ``.knsrc`` defines it, with ``%f`` replaced by the first installed path as KNewStuff
-    does (``Installation::runPostInstallationCommand``). None if there is none."""
+    does (``Installation::runPostInstallationCommand``). None if there is none.
+
+    KNewStuff only strips the ``*`` of ``dir/*``, so a folder keeps its trailing slash,
+    and installers rely on it: ``krunner-plugininstaller`` looks for ``install.sh`` in
+    ``QFileInfo(path).absoluteDir()``, which is the parent without the slash. ``folder``
+    says whether the first path is a folder, for records that do not tell."""
     config = _knsrc(item.knsrc, data_dirs)
     command = _value(config, "InstallationCommand") if config is not None else ""
     if not command or not item.installed:
@@ -190,7 +197,9 @@ def installer(item: StoreItem, data_dirs: list[Path], home: Path) -> list[str] |
         words = shlex.split(command)
     except ValueError:
         return None
-    path = str(home / item.installed[0])
+    first = item.installed[0]
+    suffix = _suffixes(item).get(first, "/" if folder else "").removesuffix("*")
+    path = str(home / first) + suffix
     return [word.replace("%f", path) for word in words]
 
 
@@ -259,13 +268,7 @@ def register(data_home: Path, item: StoreItem, home: Path) -> Path:
         for tag, text in (("name", item.name), ("providerid", item.provider), ("id", item.id)):
             ET.SubElement(record, tag).text = text
     # Keep the form KNewStuff used ("dir/*" for icons, "dir/" for packages).
-    suffixes: dict[str, str] = {}
-    for element in record.findall("installedfile"):
-        raw = (element.text or "").strip()
-        bare = raw.removesuffix("*").rstrip("/")
-        for relative in item.installed:
-            if bare.endswith("/" + relative):
-                suffixes[relative] = raw[len(bare) :]
+    suffixes = _suffixes(item)
     for tag in ("installedfile", "uninstalledfile"):
         for element in record.findall(tag):
             record.remove(element)
@@ -313,6 +316,23 @@ def open_in_discover(item: StoreItem) -> bool:
     except OSError:
         return False
     return True
+
+
+def _suffixes(item: StoreItem) -> dict[str, str]:
+    """How the record wrote each installed path after the path itself: ``/*``, ``/`` or
+    nothing."""
+    try:
+        record = ET.fromstring(item.record) if item.record else None
+    except ET.ParseError:
+        return {}
+    suffixes: dict[str, str] = {}
+    for element in record.findall("installedfile") if record is not None else []:
+        raw = (element.text or "").strip()
+        bare = raw.removesuffix("*").rstrip("/")
+        for relative in item.installed:
+            if bare.endswith("/" + relative):
+                suffixes[relative] = raw[len(bare) :]
+    return suffixes
 
 
 def _host(provider: str) -> str:

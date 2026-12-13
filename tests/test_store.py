@@ -204,7 +204,7 @@ def test_bundled_entries_are_installed(old, tmp_path, monkeypatch, capsys, progr
     assert set(items) == {"1294011", "1279924", "777"}
     # The installer of this system's .knsrc ran on the restored files, as KNewStuff does.
     runner = data / "krunner-sources/runner"
-    assert programs == [["keepsake-test-installer", "install", str(runner)]]
+    assert programs == [["keepsake-test-installer", "install", f"{runner}/"]]
     assert (runner / "install.sh").exists()
     registry = (data / "knewstuff3/icons.knsregistry").read_text()
     assert f"{new}/.local/share/icons/Tela-green/*" in registry
@@ -315,8 +315,8 @@ def test_ask_confirms_files_and_each_installer(old, tmp_path, monkeypatch, capsy
     assert cli.main(args) == cli.EXIT_OK
     out = capsys.readouterr().out
     runner = new / ".local/share/krunner-sources/runner"
-    assert f"keepsake-test-installer install {runner}" in out
-    assert programs == [["keepsake-test-installer", "install", str(runner)]]
+    assert f"keepsake-test-installer install {runner}/" in out
+    assert programs == [["keepsake-test-installer", "install", f"{runner}/"]]
     assert (new / ".local/share/color-schemes/Sweet.colors").exists()
 
 
@@ -343,3 +343,12 @@ def test_skip_says_nothing(old, tmp_path, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "Install these from the KDE Store" not in out
     assert "Restored" not in out  # only store entries were missing: nothing to write
+
+
+def test_installer_gets_folders_with_a_trailing_slash(old):
+    dirs = [old / "system"]
+    bare = store.StoreItem(
+        "krunner.knsrc", "p", "1", "X", installed=(".local/share/krunner-sources/x",)
+    )
+    assert store.installer(bare, dirs, old, folder=True)[-1].endswith("krunner-sources/x/")
+    assert store.installer(bare, dirs, old)[-1].endswith("krunner-sources/x")

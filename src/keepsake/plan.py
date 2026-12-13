@@ -280,7 +280,12 @@ def _plan_bundle(
         "bundled",
         root=root,
         executables=store.content_warning(item.knsrc, data_dirs),
-        command=store.installer(item, data_dirs, home),
+        command=store.installer(
+            item,
+            data_dirs,
+            home,
+            folder=any(m.path.startswith(item.installed[0] + "/") for m in members),
+        ),
     )
     holder = DataPlan(f"store:{item.knsrc}", item.name, root)
     for member in members:
