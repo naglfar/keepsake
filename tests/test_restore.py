@@ -300,3 +300,88 @@ def test_missing_metadata(tmp_path, capsys):
         pass
     assert cli.main(["diff", str(path)]) == cli.EXIT_ERROR
     assert "not a Keepsake archive" in capsys.readouterr().err
+
+
+def test_hard_links_are_never_restored(machines, tmp_path, capsys):
+    # Learned from a libarchive-based extractor (libremerge PR #30): a hard link entry with
+    # an absolute or "../" target turned an extracted file into a link to a user file.
+    _old, new, _ = machines
+    victim = tmp_path / "victim.txt"
+    victim.write_text("precious")
+    evil = _archive(
+        tmp_path / "hardlinks.keepsake.tar.gz",
+        [
+            _member("categories/appearance/data/icons/T/abs", tarfile.LNKTYPE, str(victim)),
+            _member(
+                "categories/appearance/data/icons/T/up", tarfile.LNKTYPE, "../../../../victim.txt"
+            ),
+            _member("categories/appearance/config/kdeglobals", tarfile.LNKTYPE, str(victim)),
+        ],
+        {},
+    )
+    plan = run_json(capsys, "restore", str(evil), "--dry-run")
+    assert plan["config"] == [] and plan["data"] == []
+    assert restore(evil) == cli.EXIT_OK
+    assert not (new.data / "icons").exists()
+    assert not (new.config / "kdeglobals").exists()
+    assert victim.read_text() == "precious"
+    assert victim.stat().st_nlink == 1
+
+
+def test_hard_link_with_payload_cannot_reach_its_target(machines, tmp_path, capsys):
+    # The PAX variant from the same report: a hard link entry that carries data.
+    _old, _new, _ = machines
+    victim = tmp_path / "victim.txt"
+    victim.write_text("precious")
+    path = tmp_path / "payload.keepsake.tar.gz"
+    meta = json.dumps({"format": 1, "home": "/home/x"}).encode()
+    with tarfile.open(path, "w:gz", format=tarfile.PAX_FORMAT) as tar:
+        info = tarfile.TarInfo("keepsake.json")
+        info.size = len(meta)
+        tar.addfile(info, io.BytesIO(meta))
+        link = _member("categories/appearance/config/kdeglobals", tarfile.LNKTYPE, str(victim))
+        link.size = 4
+        tar.addfile(link, io.BytesIO(b"evil"))
+    # Reading such an archive may fail or ignore the entry; it must never write.
+    cli.main(["restore", str(path), "--yes", "--no-reload"])
+    assert victim.read_text() == "precious"
+    assert victim.stat().st_nlink == 1
+
+
+def test_symlink_chain_cannot_escape(machines, tmp_path, capsys):
+    # "up -> ." passes a lexical check, and so does "up/up2 -> ../..", but on disk up2
+    # would point above icons/.
+    _old, new, _ = machines
+    evil = _archive(
+        tmp_path / "chain.keepsake.tar.gz",
+        [
+            _member("categories/appearance/data/icons/T/up", tarfile.SYMTYPE, "."),
+            _member("categories/appearance/data/icons/T/up/up2", tarfile.SYMTYPE, "../.."),
+            _member("categories/appearance/data/icons/T/up/up2/evil"),
+        ],
+        {"categories/appearance/data/icons/T/up/up2/evil": b"evil"},
+    )
+    assert restore(evil) == cli.EXIT_OK
+    assert "leads outside" in capsys.readouterr().out
+    assert (new.data / "icons/T/up").is_symlink()
+    assert not (new.data / "icons/T/up2").is_symlink()
+    assert not (new.data / "evil").exists()
+    assert not (new.home / ".local" / "evil").exists()
+
+
+def test_existing_symlink_out_is_not_followed(machines, tmp_path, capsys):
+    _old, new, _ = machines
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (new.data / "icons/T").mkdir(parents=True)
+    (new.data / "icons/T/sub").symlink_to(outside)
+    evil = _archive(
+        tmp_path / "existing.keepsake.tar.gz",
+        [
+            _member("categories/appearance/data/icons/T/sub/made", tarfile.DIRTYPE),
+            _member("categories/appearance/data/icons/T/sub/made/file"),
+        ],
+        {"categories/appearance/data/icons/T/sub/made/file": b"x"},
+    )
+    assert restore(evil) == cli.EXIT_OK
+    assert list(outside.iterdir()) == []

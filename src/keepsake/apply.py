@@ -56,7 +56,11 @@ def execute(plan: Plan, archive: Archive, state_home: Path, *, reload: bool = Tr
             result.config_files.append(item.file)
         for data_plan in plan.data:
             for write in data_plan.writes:
-                _write_data(archive, write, data_plan.root)
+                try:
+                    _write_data(archive, write, data_plan.root)
+                except UnsafeMemberError as error:
+                    result.warnings.append(f"skipped {write.member.path}: {error}")
+                    continue
                 result.data_files += 1
     finally:
         if stopped:
@@ -103,28 +107,54 @@ def _write_config(path: Path, changes: list[KeyChange]) -> None:
     _atomic_write(path, document.dump(), mode)
 
 
+class UnsafeMemberError(Exception):
+    """An archive member would be written, or point, outside its asset directory."""
+
+
 def _write_data(archive: Archive, write: DataFile, root: Path) -> None:
+    """Write one asset. Only regular files, directories and symlinks get here; hard links
+    and special files are never taken from an archive (see ``Archive``)."""
     info = write.member.info
     target = write.target
+    root.mkdir(parents=True, exist_ok=True)
     if info.isdir():
-        target.mkdir(parents=True, exist_ok=True)
-        _check_inside(target, root)
+        _make_dirs(target, root)
         return
-    target.parent.mkdir(parents=True, exist_ok=True)
-    _check_inside(target.parent, root)
+    _make_dirs(target.parent, root)
     if info.issym():
+        # Resolve against what is on disk now, including symlinks restored just before:
+        # a lexical check alone lets a chain such as "up -> ." plus "up/x -> .." escape.
+        _check_inside(Path(os.path.join(target.parent, info.linkname)), root)
         if target.is_symlink():
             target.unlink()
         os.symlink(info.linkname, target)
         return
-    _atomic_write(target, archive.read(info), info.mode & 0o777 or 0o644)
+    if target.is_symlink() or (target.exists() and not target.is_file()):
+        raise UnsafeMemberError("exists and is not a regular file")
+    # Group and world write bits are dropped, special bits are never taken over.
+    _atomic_write(target, archive.read(info), (info.mode & 0o755) or 0o644)
+
+
+def _make_dirs(path: Path, root: Path) -> None:
+    """Create ``path`` below ``root`` one level at a time, checking every existing level
+    before anything is created beneath it, so no directory appears outside ``root``."""
+    relative = path.relative_to(root)
+    current = root
+    for part in relative.parts:
+        current = current / part
+        if current.exists() or current.is_symlink():
+            _check_inside(current, root)
+            if not current.is_dir():
+                raise UnsafeMemberError(f"{current} is not a directory")
+        else:
+            current.mkdir()
 
 
 def _check_inside(path: Path, root: Path) -> None:
-    """Refuse to write through a symlink that leads out of the asset's directory."""
+    """Refuse a path whose real location is outside the asset's directory."""
     real, real_root = os.path.realpath(path), os.path.realpath(root)
     if real != real_root and not real.startswith(real_root + os.sep):
-        raise OSError(f"{path} resolves outside {root}; not writing there")
+        raise UnsafeMemberError(f"{path} leads outside {root}")
 
 
 def _atomic_write(path: Path, data: bytes, mode: int) -> None:
