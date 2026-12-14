@@ -4,6 +4,18 @@ Collected along the way; not planned in any particular order.
 
 ## Open
 
+- **Supported versions.** Keepsake is meant for moving away from old LTS releases, so it
+  has to run there, at least for saving.
+  - Core and CLI need Python 3.11 and nothing else, which every current distribution has.
+    But there is no manifest for Plasma 5 yet, so Kubuntu 24.04 LTS (Plasma 5.27) cannot
+    save. Needed before a first release.
+  - The GUI depends on Kirigami, Kirigami Addons and PySide6 of the system. As a Flatpak
+    it brings its own (KDE runtime), independent of the distribution's age; that should
+    be the main way to ship it. For distribution packages, set a floor (for example what
+    Debian 13 ships) and use only what exists there: `Kirigami.Badge` (Kirigami 6.26)
+    and `FormCard.FormDelegateCollapsible` (Kirigami Addons 1.14) already had to go.
+  - A CI job in a container of the oldest supported distribution that loads the GUI
+    offscreen would catch such things before a user does.
 - **Wallpapers outside the data directories.** A wallpaper in `~/Pictures` is only a path
   in the layout; it could be saved along with the layout.
 - **GUI, next steps.** The prototype has a save and a restore page. Open: a layout page

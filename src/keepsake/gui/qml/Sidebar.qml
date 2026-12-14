@@ -34,7 +34,7 @@ Kirigami.GlobalDrawer {
 
         property string subtitle
         property string badge
-        property int badgeType: Kirigami.Badge.Type.Information
+        property bool badgeWarning: false
         property bool dimmed: false
 
         Layout.fillWidth: true
@@ -68,10 +68,10 @@ Kirigami.GlobalDrawer {
                     color: entry.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
                 }
             }
-            Kirigami.Badge {
+            CountBadge {
                 visible: entry.badge !== ""
                 text: entry.badge
-                type: entry.badgeType
+                warning: entry.badgeWarning
             }
         }
         onClicked: {
@@ -114,7 +114,7 @@ Kirigami.GlobalDrawer {
             icon.name: root.backupMode ? "document-revert" : "computer"
             highlighted: root.current === "general"
             badge: root.backupMode && root.undecided > 0 ? String(root.undecided) : ""
-            badgeType: Kirigami.Badge.Type.Warning
+            badgeWarning: true
             onClicked: root.show("general")
         },
         Kirigami.Separator {
@@ -151,7 +151,7 @@ Kirigami.GlobalDrawer {
                         }
                         return ""
                     }
-                    badgeType: open > 0 ? Kirigami.Badge.Type.Warning : Kirigami.Badge.Type.Information
+                    badgeWarning: open > 0
                     onClicked: root.show(modelData.id)
                 }
             }
@@ -170,7 +170,6 @@ Kirigami.GlobalDrawer {
             highlighted: root.current === "store"
             badge: root.backupMode ? (missing > 0 ? String(missing) : "")
                 : (root.system && root.system.store.length > 0 ? String(root.system.store.length) : "")
-            badgeType: Kirigami.Badge.Type.Information
             onClicked: root.show("store")
         }
     ]

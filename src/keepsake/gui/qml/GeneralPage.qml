@@ -197,18 +197,24 @@ FormCard.FormCardPage {
                 text: modelData
             }
         }
+        // Collapsed by hand: FormCard.FormDelegateCollapsible only exists since Kirigami
+        // Addons 1.14.
         FormCard.FormCard {
+            id: launchers
+            property bool expanded: false
             visible: root.plan !== null && root.plan.missing_apps.length > 0
-            FormCard.FormDelegateCollapsible {
+
+            FormCard.FormButtonDelegate {
                 text: root.plan ? root.plan.missing_apps.length + " launchers will not work here" : ""
                 description: "Their applications are not installed on this system."
-                Repeater {
-                    model: root.plan ? root.plan.missing_apps : []
-                    delegate: FormCard.FormTextDelegate {
-                        required property var modelData
-                        text: modelData.app
-                        description: modelData.reason + "\nUsed in: " + modelData.places.join(", ")
-                    }
+                onClicked: launchers.expanded = !launchers.expanded
+            }
+            Repeater {
+                model: launchers.expanded && root.plan ? root.plan.missing_apps : []
+                delegate: FormCard.FormTextDelegate {
+                    required property var modelData
+                    text: modelData.app
+                    description: modelData.reason + "\nUsed in: " + modelData.places.join(", ")
                 }
             }
         }
