@@ -237,6 +237,7 @@ class Backend(QObject):
                 paths.state_home(),
                 data_home=paths.data_home(),
                 progress=lambda step, done, total: self._progress.emit(step, done, total),
+                installer_pause=2.0,
             )
             self.restored.emit(operations.result_report(result))
 

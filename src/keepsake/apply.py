@@ -9,6 +9,7 @@ import json
 import os
 import shutil
 import tempfile
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -55,6 +56,7 @@ def execute(
     data_home: Path | None = None,
     home: Path | None = None,
     progress: Progress = _quiet,
+    installer_pause: float = 0.0,
 ) -> Result:
     """``install`` are the bundled store entries to install; by default those the plan
     marks with ``install``. ``progress`` is told what is being done, for a progress
@@ -124,6 +126,9 @@ def execute(
         if entry.command is None or entry.item.name in result.incomplete:
             continue
         progress(f"Starting the installer of {entry.item.name}", 0, 0)
+        # Installers open their own windows on top; a moment first lets the user read
+        # which one comes next.
+        time.sleep(installer_pause)
         if store.run_installer(entry.command):
             # As KNewStuff does: registered once the installer returned, which for
             # krunner-plugininstaller means its terminal opened, not that install.sh ended.
