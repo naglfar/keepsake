@@ -1,0 +1,167 @@
+"""Where a saved value comes from: a change of the user's, a default, or derived.
+
+Config files hold far more than what the user changed: KGlobalAccel writes every action
+it knows to ``kglobalshortcutsrc``, and applying a colour scheme copies all its colours
+into ``kdeglobals``. Everything is saved anyway (a restore needs it); this is for showing
+the user their own changes and leaving the rest one click away.
+
+- ``changed``: differs from a known default, or exists only because the user made it
+  (window rules, a shortcut whose active key differs from its default).
+- ``default``: equal to the KConfigXT default, or a shortcut set to its default.
+- ``derived``: copied from the colour scheme or computed from the accent colour, or
+  bookkeeping (a shortcut component's display name, KWin's inverse actions).
+- ``unknown``: nothing to compare with.
+"""
+
+import hashlib
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Literal
+
+from keepsake.kconfig import GroupPath, KConfigFile
+
+Origin = Literal["changed", "default", "derived", "unknown"]
+
+SHORTCUTS = "kglobalshortcutsrc"
+GLOBALS = "kdeglobals"
+RULES = "kwinrulesrc"
+COLOUR_GROUPS = ("Colors:", "ColorEffects:")
+WM_COLOURS = {
+    "activeBackground", "activeBlend", "activeForeground",
+    "inactiveBackground", "inactiveBlend", "inactiveForeground",
+}  # fmt: skip
+
+
+@dataclass(frozen=True)
+class Verdict:
+    origin: Origin
+    note: str = ""
+
+
+class Classifier:
+    """Classifies the values of one system (this one, or the one a backup came from).
+
+    ``defaults`` is in the archive's ``defaults.json`` form: file → group → key →
+    {value, type}. ``scheme`` finds a colour scheme file by name or by the SHA-1 that
+    Plasma records as ``ColorSchemeHash``."""
+
+    def __init__(
+        self,
+        defaults: dict[str, Any],
+        globals_document: KConfigFile | None,
+        scheme: Callable[[str | None, str | None], tuple[str, KConfigFile] | None],
+    ) -> None:
+        self.defaults = defaults
+        general = ("General",)
+        self.accent = bool(globals_document and globals_document.get(general, "AccentColor"))
+        found = None
+        if globals_document is not None:
+            found = scheme(
+                globals_document.get(general, "ColorScheme"),
+                globals_document.get(general, "ColorSchemeHash"),
+            )
+        self.scheme_name, self.scheme = found if found else (None, None)
+
+    def classify(
+        self, file: str, group: GroupPath, key: str, locale: str | None, value: str | None
+    ) -> Verdict:
+        if file == SHORTCUTS:
+            return _shortcut(group, key, value)
+        if file == RULES:
+            return (
+                Verdict("derived", "bookkeeping") if group == ("General",) else Verdict("changed")
+            )
+        if file == GLOBALS and group == ("General",) and key == "ColorSchemeHash":
+            return Verdict("derived", "identifies the colour scheme")
+        if file == GLOBALS and value is not None and self._is_colour(group, key):
+            return self._colour(group, key, value)
+        if locale is not None:
+            return Verdict("unknown")
+        known = self.defaults.get(file, {}).get("][".join(group), {}).get(key)
+        if known is None:
+            return Verdict("unknown")
+        if same(value, str(known["value"]), str(known.get("type", ""))):
+            return Verdict("default")
+        return Verdict("changed", f"default: {known['value']}")
+
+    def _is_colour(self, group: GroupPath, key: str) -> bool:
+        name = group[0] if group else ""
+        return name.startswith(COLOUR_GROUPS) or (name == "WM" and key in WM_COLOURS)
+
+    def _colour(self, group: GroupPath, key: str, value: str) -> Verdict:
+        if self.scheme is None:
+            return Verdict("unknown")
+        expected = self.scheme.get(group, key)
+        if expected is None and group == ("Colors:Header",):  # Plasma falls back to Window
+            expected = self.scheme.get(("Colors:Window",), key)
+        if expected is None:  # the scheme does not have it: nothing to compare with
+            return Verdict("derived", "empty") if not value.strip() else Verdict("unknown")
+        if expected.strip() == value.strip():
+            return Verdict("derived", f"from the colour scheme {self.scheme_name}")
+        if self.accent:
+            return Verdict("derived", "from the accent colour")
+        return Verdict("changed", f"the colour scheme {self.scheme_name} has {expected}")
+
+
+def _shortcut(group: GroupPath, key: str, value: str | None) -> Verdict:
+    """``kglobalshortcutsrc`` stores ``active,default,display name`` for every action."""
+    if key == "_k_friendly_name":
+        return Verdict("derived", "display name")
+    if any(part.startswith("$") for part in group):  # KWin's $InverseAction and the like
+        return Verdict("derived", "bookkeeping")
+    if group and group[0] == "services":  # shortcuts the user gave applications and scripts
+        if (value or "").strip() in ("", "none"):
+            return Verdict("default", "no shortcut")
+        return Verdict("changed", "added by you")
+    parts = (value or "").split(",", 2)
+    if len(parts) < 3:
+        return Verdict("unknown")
+    active, default = parts[0], parts[1]
+    if active == default:
+        return Verdict("default")
+    return Verdict("changed", f"default: {(default or 'none').replace(chr(9), ' / ')}")
+
+
+def same(a: str | None, b: str | None, kind: str) -> bool:
+    """Whether two KConfig values are equal for their KConfigXT type."""
+    if a is None or b is None:
+        return a is b
+    a, b = a.strip(), b.strip()
+    if kind == "Bool":
+        return a.lower() == b.lower()
+    if kind in ("Int", "UInt", "Int64", "UInt64", "Double"):
+        try:
+            return float(a) == float(b)
+        except ValueError:
+            return a == b
+    return a == b
+
+
+def scheme_finder(
+    folders: list[Path], extra: dict[str, bytes] | None = None
+) -> Callable[[str | None, str | None], tuple[str, KConfigFile] | None]:
+    """Finds colour schemes in ``<folder>/color-schemes`` and, for a backup, among its own
+    files (``extra``: file name → content), by name first, then by hash."""
+
+    def candidates() -> list[tuple[str, bytes]]:
+        found = list((extra or {}).items())
+        for folder in folders:
+            for path in sorted((folder / "color-schemes").glob("*.colors")):
+                try:
+                    found.append((path.name, path.read_bytes()))
+                except OSError:
+                    continue
+        return found
+
+    def find(name: str | None, digest: str | None) -> tuple[str, KConfigFile] | None:
+        files = candidates()
+        for file_name, data in files:
+            if name and file_name == f"{name}.colors":
+                return name, KConfigFile.parse(data)
+        for file_name, data in files:
+            if digest and hashlib.sha1(data).hexdigest() == digest:
+                return file_name.removesuffix(".colors"), KConfigFile.parse(data)
+        return None
+
+    return find

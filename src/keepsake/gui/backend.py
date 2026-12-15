@@ -14,7 +14,7 @@ from typing import Any
 
 from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 
-from keepsake import apply, archive, operations, paths, store
+from keepsake import apply, archive, operations, origin, paths, store
 from keepsake import plan as planning
 
 # Where each restore step sits in one progress across the whole restore; writing files is
@@ -56,6 +56,7 @@ class Backend(QObject):
         self._plan: planning.Plan | None = None
         self._overall = False
         self._system: operations.SaveJob | None = None
+        self._classifier: origin.Classifier | None = None
         self._excluded: set[str] = set()
         self._progress.connect(self._on_progress)
         self._done.connect(self._on_done)
@@ -112,8 +113,9 @@ class Backend(QObject):
 
         def work() -> None:
             job = operations.prepare_save(None)
-            self._system = job
-            self.systemReady.emit(_system_view(job))
+            classifier = _classifier(job)
+            self._system, self._classifier = job, classifier
+            self.systemReady.emit(_system_view(job, classifier))
 
         self._run("Reading your settings", work)
 
@@ -130,12 +132,19 @@ class Backend(QObject):
                 for (key, locale), entry in item.document.entries(group).items():
                     if entry.deleted:
                         continue
+                    verdict = (
+                        self._classifier.classify(item.file, group, key, locale, entry.value)
+                        if self._classifier
+                        else origin.Verdict("unknown")
+                    )
                     keys.append(
                         {
                             "file": item.file,
                             "group": "][".join(group) or "(top)",
                             "key": key + (f"[{locale}]" if locale else ""),
-                            "value": entry.value,
+                            "value": _display(item.file, entry.value),
+                            "origin": verdict.origin,
+                            "note": verdict.note,
                         }
                     )
         data = [
@@ -304,7 +313,34 @@ def _leave_out(plan: planning.Plan, excluded: set[str]) -> None:
         plan.favourites = None
 
 
-def _system_view(job: operations.SaveJob) -> dict[str, Any]:
+def _display(file: str, value: str) -> str:
+    """Shortcuts are stored as "active,default,name"; the active keys are what matters."""
+    if file == origin.SHORTCUTS:
+        parts = value.split(",", 2)
+        if len(parts) == 3:
+            return parts[0]
+    return value
+
+
+def _classifier(job: operations.SaveJob) -> origin.Classifier:
+    """Origins of this system's values: its defaults, its kdeglobals, its colour schemes."""
+    from keepsake import defaults
+    from keepsake.kconfig import KConfigFile
+
+    path = paths.config_home() / origin.GLOBALS
+    current = KConfigFile.read(path) if path.is_file() else None
+    every_default = defaults.load(paths.data_dirs())
+    known = {
+        file: {
+            group: {key: {"value": d.value, "type": d.type} for key, d in keys.items() if d}
+            for group, keys in groups.items()
+        }
+        for file, groups in every_default.items()
+    }
+    return origin.Classifier(known, current, origin.scheme_finder(paths.data_dirs()))
+
+
+def _system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict[str, Any]:
     """This system at a glance, for the sidebar and the overview."""
     from keepsake import favourites, paths, plasma
 
@@ -313,11 +349,16 @@ def _system_view(job: operations.SaveJob) -> dict[str, Any]:
     categories = []
     for category in loaded.categories:
         content = summary["categories"].get(category.id, {"config": {}, "data": {}})
-        keys = sum(
-            len([e for g in c.document.groups() for e in c.document.entries(g)])
-            for c in job.selection.config
-            if c.category == category.id
-        )
+        origins: dict[str, int] = {}
+        for c in job.selection.config:
+            if c.category != category.id:
+                continue
+            for group in c.document.groups():
+                for (key, locale), entry in c.document.entries(group).items():
+                    if not entry.deleted:
+                        kind = classifier.classify(c.file, group, key, locale, entry.value).origin
+                        origins[kind] = origins.get(kind, 0) + 1
+        keys = sum(origins.values())
         files = sum(info["files"] for info in content["data"].values())
         size = sum(info["size"] for info in content["data"].values())
         count = len(job.favourites or []) if category.favourites else keys
@@ -327,6 +368,10 @@ def _system_view(job: operations.SaveJob) -> dict[str, Any]:
                 "title": category.title,
                 "description": category.description,
                 "keys": count,
+                "changed": len(job.favourites or [])
+                if category.favourites
+                else origins.get("changed", 0),
+                "unknown": 0 if category.favourites else origins.get("unknown", 0),
                 "configFiles": list(content["config"]),
                 "files": files,
                 "size": _size(size),

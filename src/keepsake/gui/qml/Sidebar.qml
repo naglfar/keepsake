@@ -147,9 +147,10 @@ Kirigami.GlobalDrawer {
                             return found > 0 ? String(found) : ""
                         }
                         if (root.backupMode) {
-                            return open > 0 ? "?" : (changes > 0 && root.isRestored(modelData.id) ? String(changes) : "")
+                            const shown = root.rowsFor(modelData.id, true).length
+                            return open > 0 ? "?" : (shown > 0 && root.isRestored(modelData.id) ? String(shown) : "")
                         }
-                        return ""
+                        return modelData.changed > 0 ? String(modelData.changed) : ""
                     }
                     badgeWarning: open > 0
                     onClicked: root.show(modelData.id)

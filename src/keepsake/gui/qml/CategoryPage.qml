@@ -37,6 +37,19 @@ Kirigami.ScrollablePage {
         return result
     }
 
+    function originText(row) {
+        switch (row.origin) {
+        case "default":
+            return row.note || "default"
+        case "derived":
+            return row.note || "derived"
+        case "unknown":
+            return "no default known"
+        default:
+            return row.note || ""
+        }
+    }
+
     function shown(value) {
         // Shortcuts keep several keys apart with tabs.
         if (value === null || value === undefined) {
@@ -64,6 +77,17 @@ Kirigami.ScrollablePage {
                 text: page.category.description
                 wrapMode: Text.Wrap
                 opacity: 0.8
+            }
+
+            FormCard.FormCard {
+                Layout.bottomMargin: Kirigami.Units.largeSpacing
+                visible: page.categoryId !== "favourites"
+                FormCard.FormSwitchDelegate {
+                    text: "Show all settings"
+                    description: "Also those at their default, and colours that come with the colour scheme"
+                    checked: root.showAll
+                    onToggled: root.showAll = checked
+                }
             }
 
             FormCard.FormCard {
@@ -164,7 +188,14 @@ Kirigami.ScrollablePage {
                             Layout.fillWidth: true
                             text: page.shown(modelData.value)
                             elide: Text.ElideRight
-                            opacity: root.backupMode ? 1 : 0.8
+                            opacity: modelData.origin === "default" || modelData.origin === "derived" ? 0.5 : 1
+                        }
+                        QQC2.Label {
+                            Layout.maximumWidth: Math.round(parent.width * 0.3)
+                            text: page.originText(modelData)
+                            elide: Text.ElideRight
+                            font: Kirigami.Theme.smallFont
+                            opacity: 0.6
                         }
                     }
                 }
@@ -176,9 +207,9 @@ Kirigami.ScrollablePage {
             width: parent.width - Kirigami.Units.gridUnit * 4
             visible: list.count === 0 && page.dataRows.length === 0 && page.decisions.length === 0
             icon.name: root.searchText && !root.backupMode ? "edit-find" : "checkmark"
-            text: root.backupMode
-                ? "Nothing changes here"
-                : (root.searchText ? "No settings match “" + root.searchText + "”" : "Nothing set in this category")
+            text: root.searchText ? "No settings match “" + root.searchText + "”"
+                : (root.backupMode ? "Nothing changes here" : "Nothing changed by you here")
+            explanation: !root.showAll && !root.searchText ? "Settings at their default are hidden; “Show all settings” shows them." : ""
         }
     }
 }

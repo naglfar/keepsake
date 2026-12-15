@@ -242,6 +242,8 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
                         "locale": k.locale,
                         "from": k.current,
                         "to": k.target,
+                        "origin": k.origin,
+                        "note": k.note,
                     }
                     for k in c.changes
                 ],

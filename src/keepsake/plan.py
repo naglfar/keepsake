@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Literal
 
-from keepsake import defaults, favourites, launchers, layout, store
+from keepsake import defaults, favourites, launchers, layout, origin, store
 from keepsake.archive import Archive, DataMember
 from keepsake.kconfig import GroupPath, KConfigFile
 from keepsake.manifest import Category, ConfigEntry, Manifest
@@ -31,6 +31,9 @@ class KeyChange:
     """The value to write; None removes the key."""
     reason: Literal["backup", "keep-old-default"]
     expand: bool = False
+    origin: origin.Origin = "unknown"
+    """Where the value in the backup came from on the old system (see origin.py)."""
+    note: str = ""
 
 
 @dataclass
@@ -148,7 +151,7 @@ class Plan:
                 continue
             if decision.choice is None:
                 raise ValueError(f"undecided: {decision.file} [{decision.group}] {decision.key}")
-            if decision.choice == "keep" and not _same(
+            if decision.choice == "keep" and not origin.same(
                 decision.current, decision.old_default, decision.type
             ):
                 changes.append(
@@ -246,6 +249,7 @@ def compute(
         plan.missing_apps = launchers.missing(
             restored_layout or KConfigFile(), data_dirs or [data_home], favourites=apps
         )
+    _classify(plan, archive, data_dirs or [data_home])
     _plan_store(
         plan,
         archive,
@@ -256,6 +260,35 @@ def compute(
         (data_dirs or [data_home], data_home, Path(new_home)),
     )
     return plan
+
+
+def _classify(plan: Plan, archive: Archive, data_dirs: list[Path]) -> None:
+    """Mark each change with the origin of the backup's value on the system it came from:
+    its defaults are in the archive, and so is its colour scheme if it was a custom one."""
+    saved_globals = KConfigFile()
+    for member in archive.config:
+        if member.file == origin.GLOBALS:
+            for group in member.document.groups():
+                for (key, locale), entry in member.document.entries(group).items():
+                    if not entry.deleted:
+                        saved_globals.set(group, key, entry.value, locale)
+    schemes = {
+        PurePosixPath(m.path).name: archive.read(m.info)
+        for m in archive.data
+        if m.path.startswith("color-schemes/") and m.info.isfile()
+    }
+    classifier = origin.Classifier(
+        archive.defaults, saved_globals, origin.scheme_finder(data_dirs, schemes)
+    )
+    for config in plan.config:
+        for change in config.changes:
+            if change.target is None:
+                change.origin, change.note = "changed", "not in the backup; removed"
+                continue
+            verdict = classifier.classify(
+                config.file, change.group, change.key, change.locale, change.target
+            )
+            change.origin, change.note = verdict.origin, verdict.note
 
 
 def _plan_favourites(archive: Archive, system: layout.System, data_home: Path) -> FavouritesPlan:
@@ -467,10 +500,10 @@ def _decisions(
             if not wants_key(entry, key):
                 continue
             new = new_defaults.get(entry.file, {}).get(group, {}).get(key)
-            if new is None or _same(old["value"], new.value, new.type):
+            if new is None or origin.same(old["value"], new.value, new.type):
                 continue
             value = backed.get((group,), key)
-            if value is not None and not _same(value, old["value"], old["type"]):
+            if value is not None and not origin.same(value, old["value"], old["type"]):
                 continue  # a deliberate setting, restored as it is
             found.append(
                 DefaultDecision(
@@ -485,20 +518,6 @@ def _decisions(
                 )
             )
     return found
-
-
-def _same(a: str | None, b: str | None, kind: str) -> bool:
-    if a is None or b is None:
-        return a is b
-    a, b = a.strip(), b.strip()
-    if kind == "Bool":
-        return a.lower() == b.lower()
-    if kind in ("Int", "UInt", "Int64", "UInt64", "Double"):
-        try:
-            return float(a) == float(b)
-        except ValueError:
-            return a == b
-    return a == b
 
 
 def _rewrite_home(value: str, old_home: str, new_home: str) -> str:

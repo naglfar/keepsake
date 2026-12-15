@@ -20,6 +20,8 @@ Kirigami.ApplicationWindow {
     property bool saving: false
     property string current: "general"
     property string searchText: ""
+    // Only what the user changed (and what cannot be compared), or everything.
+    property bool showAll: false
     property var choices: ({})
     property var restored: ({})
 
@@ -83,8 +85,12 @@ Kirigami.ApplicationWindow {
 
     // The rows of a category, as on this system or as a restore would change them,
     // filtered by the search. Shared by the category page and the sidebar's counts.
-    function rowsFor(id) {
-        const needle = searchText.toLowerCase()
+    function hidden(origin) {
+        return !showAll && (origin === "default" || origin === "derived")
+    }
+
+    function rowsFor(id, ignoreSearch) {
+        const needle = ignoreSearch ? "" : searchText.toLowerCase()
         const hit = (...parts) => !needle || parts.join(" ").toLowerCase().indexOf(needle) >= 0
         const items = []
         if (plan) {
@@ -92,33 +98,34 @@ Kirigami.ApplicationWindow {
                 for (const k of c.changes) {
                     const group = k.group.join("][")
                     const key = k.key + (k.locale ? "[" + k.locale + "]" : "")
-                    if (hit(key, k.to, k.from, group)) {
-                        items.push({ section: c.file + "  [" + group + "]", key: key, value: k.to, old: k.from, diff: true })
+                    if (!hidden(k.origin) && hit(key, k.to, k.from, group)) {
+                        const brief = v => c.file === "kglobalshortcutsrc" && v ? v.split(",")[0] : v
+                        items.push({ section: c.file + "  [" + group + "]", key: key, value: brief(k.to), old: brief(k.from), diff: true, origin: k.origin, note: k.note })
                     }
                 }
             }
             if (id === "favourites" && plan.favourites) {
                 for (const f of plan.favourites.add) {
                     if (hit(f.resource)) {
-                        items.push({ section: "Favourites", key: f.resource, value: "added", diff: false })
+                        items.push({ section: "Favourites", key: f.resource, value: "added", diff: false, origin: "changed", note: "" })
                     }
                 }
                 for (const f of plan.favourites.remove) {
                     if (hit(f.resource)) {
-                        items.push({ section: "Favourites", key: f.resource, value: "removed", diff: false })
+                        items.push({ section: "Favourites", key: f.resource, value: "removed", diff: false, origin: "changed", note: "" })
                     }
                 }
             }
         } else if (system) {
             for (const e of backend.systemEntries(id).keys) {
-                if (hit(e.key, e.value, e.group)) {
-                    items.push({ section: e.file + "  [" + e.group + "]", key: e.key, value: e.value, diff: false })
+                if (!hidden(e.origin) && hit(e.key, e.value, e.group)) {
+                    items.push({ section: e.file + "  [" + e.group + "]", key: e.key, value: e.value, diff: false, origin: e.origin, note: e.note })
                 }
             }
             if (id === "favourites") {
                 for (const app of system.favourites) {
                     if (hit(app)) {
-                        items.push({ section: "Favourites", key: app, value: "", diff: false })
+                        items.push({ section: "Favourites", key: app, value: "", diff: false, origin: "changed", note: "" })
                     }
                 }
             }
