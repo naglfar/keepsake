@@ -11,6 +11,7 @@ from keepsake import (
     archive,
     defaults,
     favourites,
+    known,
     layout,
     manifest,
     paths,
@@ -95,6 +96,7 @@ def write_save(job: SaveJob, target: Path, *, force: bool = False) -> None:
         screens=plasma.screens(),
         activities=plasma.activities(paths.config_home()),
         input_devices=plasma.input_devices(),
+        components=known.installed(),
     )
     archive.write(
         target,

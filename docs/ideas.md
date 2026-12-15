@@ -43,6 +43,15 @@ Collected along the way; not planned in any particular order.
 - **Installed applications.** The original request also asked for "your apps": a list of
   installed packages and Flatpaks, offered for installation on restore (Flatpak directly,
   distribution packages through PackageKit or as a list). Ties in with the launcher check.
+- **More defaults for "changed by you".** A value's origin is known from KConfigXT
+  defaults, from how its writer writes (KConfigXT and KMainWindow only store what
+  differs), and for KTextEditor from a table generated from its sources per version.
+  Still unknown: settings an application writes from its own code (Kate's `[General]`,
+  Konsole, Gwenview). Possible ways: more generated tables for frequent cases, or
+  measured baselines: a CI job starts each application once with an empty profile in a
+  fresh container per distribution and keeps what it wrote, which works for any
+  application without reading its sources. Doing that on the user's machine instead
+  would be version-exact but too risky (services started, sessions restored).
 - **Konsave import.** Read `.knsv` archives as a migration path.
 - **Input settings for another device.** Mouse and touchpad settings are per device
   (`[Libinput][<vendor>][<product>][<name>]`) and come back for the same device. A backup
@@ -72,6 +81,17 @@ should not block it:
 - **Secrets.** Dotfiles carry tokens and keys far more often than Plasma settings
   (`~/.ssh`, `.netrc`, credentials in rc files). Hard exclusions and a warning before
   saving such files are needed before this is opened up.
+- **Test case: KDE applications without Plasma.** Kate or Dolphin under GNOME (or any
+  other desktop) should be saved and restored too. To check on such a system:
+  - With no `plasmashell`, the Plasma version is unknown and the Plasma 6 manifest is
+    taken; its categories are mostly empty and should not get in the way (or be hidden
+    when there is no Plasma session).
+  - Stopping the shell, reconfiguring KWin, DBus notifications and kactivitymanagerd must
+    all be skipped without errors or warnings that alarm.
+  - The GUI runs outside Plasma (Kirigami, desktop style, file dialog via the portal).
+  - KDE applications from Flathub keep their settings under
+    `~/.var/app/<app id>/config` and `.../data`, not in `~/.config`; a manifest entry
+    would need to know both places, and which one the installed application uses.
 - **Name and scope.** Keepsake would stay the tool; Plasma remains the first and best
   supported desktop.
 

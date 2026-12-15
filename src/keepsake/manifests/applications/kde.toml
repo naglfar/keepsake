@@ -11,13 +11,15 @@
 format = 1
 
 [applications]
+# [MainWindow] stays: KMainWindow keeps the hidden menu bar, status bar and toolbar
+# settings there, next to the window geometry the keys below leave out.
 exclude_groups = [
-    "MainWindow", "KFileDialog Settings", "KPropertiesDialog", "Recent Files", "Recent URLs",
+    "KFileDialog Settings", "KPropertiesDialog", "Recent Files", "Recent URLs",
     "ExtractDialog", "Baloo KEditCommentDialog", "ViewerWindow",
 ]
 exclude_keys = [
     "* screens: *", "* screen: *", "* Height *x*", "* Width *x*",
-    "*XPosition*", "*YPosition*", "*Window-Maximized*", "State", "*SplitterSizes",
+    "*XPosition*", "*YPosition*", "*Window-Maximized*", "State", "*plitterSizes",
     "DirHistory", "Recent Files", "Recent URLs", "Last Session", "LastUsedVersion",
     "last*Location", "window-position",
     # KWindowConfig remembers the screen setup a window was last on, keyed by connectors.

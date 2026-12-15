@@ -15,6 +15,7 @@ from typing import Any
 from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 
 from keepsake import apply, archive, kxmlgui, launchers, operations, origin, paths, store
+from keepsake import known as components
 from keepsake import plan as planning
 
 # Where each restore step sits in one progress across the whole restore; writing files is
@@ -349,7 +350,12 @@ def _classifier(job: operations.SaveJob) -> origin.Classifier:
         }
         for file, groups in every_default.items()
     }
-    return origin.Classifier(known, current, origin.scheme_finder(paths.data_dirs()))
+    return origin.Classifier(
+        known,
+        current,
+        origin.scheme_finder(paths.data_dirs()),
+        components.defaults(components.installed()),
+    )
 
 
 def _system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict[str, Any]:

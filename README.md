@@ -134,6 +134,11 @@ wrote it. The files are only read.
 
 Without uv: `python -m venv .venv && .venv/bin/pip install -e . pytest`.
 
+KTextEditor (Kate, KWrite, Ark) writes all its settings and keeps their defaults in C++.
+Keepsake ships a table of them per version, generated from a KTextEditor checkout:
+`python3 tools/ktexteditor_defaults.py <path to ktexteditor>`. Run it again for a new KF
+release.
+
 ## License
 
 Keepsake is free software, licensed under the GNU General Public License, version 3 or

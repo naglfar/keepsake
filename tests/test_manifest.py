@@ -128,7 +128,8 @@ def test_applications_leave_out_window_state_and_recent_files(tmp_path):
     (config / "dolphinrc").write_text(
         "MenuBar=Disabled\nDisplayPort-0 HDMI-A-0=HDMI-A-0\n\n"
         "[General]\nShowFullPath=true\n2 screens: Width=900\nViewPropsTimestamp=2024\n\n"
-        "[MainWindow]\nState=AAA\n\n[Recent Files]\nFile1=/home/me/secret.pdf\n"
+        "[MainWindow]\nState=AAA\nMenuBar=Disabled\nsplitterSizes=1,2\n\n"
+        "[Recent Files]\nFile1=/home/me/secret.pdf\n"
     )
     loaded = load_builtin(6)
     assert loaded.category("dolphin").section == "applications"
@@ -136,11 +137,13 @@ def test_applications_leave_out_window_state_and_recent_files(tmp_path):
     (item,) = select(loaded, config, tmp_path / "data", ["dolphin"]).config
     assert item.document.get((), "MenuBar") == "Disabled"
     assert item.document.get(("General",), "ShowFullPath") == "true"
+    assert item.document.get(("MainWindow",), "MenuBar") == "Disabled"
     for group, key in (
         ((), "DisplayPort-0 HDMI-A-0"),
         (("General",), "2 screens: Width"),
         (("General",), "ViewPropsTimestamp"),
         (("MainWindow",), "State"),
+        (("MainWindow",), "splitterSizes"),
         (("Recent Files",), "File1"),
     ):
         assert item.document.get(group, key) is None

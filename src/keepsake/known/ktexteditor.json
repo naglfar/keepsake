@@ -1,0 +1,690 @@
+{
+ "component": "KTextEditor",
+ "library": "KF6TextEditor",
+ "source": "src/utils/kateconfig.cpp, KF 6.0.0 to 6.32.0",
+ "groups": {
+  "KTextEditor Document": {
+   "Tab Width": [
+    [
+     "6.0.0",
+     "4",
+     "Int"
+    ]
+   ],
+   "Indentation Width": [
+    [
+     "6.0.0",
+     "4",
+     "Int"
+    ]
+   ],
+   "On-The-Fly Spellcheck": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Indent On Text Paste": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "ReplaceTabsDyn": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Backup Local": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Backup Remote": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Backup Prefix": [
+    [
+     "6.0.0",
+     "",
+     "String"
+    ]
+   ],
+   "Backup Suffix": [
+    [
+     "6.0.0",
+     "~",
+     "String"
+    ]
+   ],
+   "Indentation Mode": [
+    [
+     "6.0.0",
+     "normal",
+     "String"
+    ]
+   ],
+   "Word Wrap": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Word Wrap Column": [
+    [
+     "6.0.0",
+     "80",
+     "Int"
+    ]
+   ],
+   "PageUp/PageDown Moves Cursor": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Smart Home": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Show Tabs": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Indent On Tab": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Keep Extra Spaces": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Indent On Backspace": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Trailing Marker Size": [
+    [
+     "6.0.0",
+     "1",
+     "Int"
+    ]
+   ],
+   "Newline at End of File": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Overwrite Mode": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "End of Line": [
+    [
+     "6.0.0",
+     "0",
+     "Int"
+    ]
+   ],
+   "Allow End of Line Detection": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "BOM": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Swap Directory": [
+    [
+     "6.0.0",
+     "",
+     "String"
+    ]
+   ],
+   "Swap Sync Interval": [
+    [
+     "6.0.0",
+     "15",
+     "Int"
+    ]
+   ],
+   "Line Length Limit": [
+    [
+     "6.0.0",
+     "10000",
+     "Int"
+    ]
+   ],
+   "Camel Cursor": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ],
+    [
+     "6.23.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Auto Detect Indent": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Auto Save": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Auto Save On Focus Out": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Auto Save Interval": [
+    [
+     "6.0.0",
+     "0",
+     "Int"
+    ]
+   ],
+   "Auto Reload If State Is In Version Control": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Use Editor Config": [
+    [
+     "6.8.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Use First Line As Doc Name": [
+    [
+     "6.27.0",
+     "true",
+     "Bool"
+    ]
+   ]
+  },
+  "KTextEditor View": {
+   "Allow Mark Menu": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Auto Brackets": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Auto Center Lines": [
+    [
+     "6.0.0",
+     "0",
+     "Int"
+    ]
+   ],
+   "Auto Completion": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Auto Completion Preselect First Entry": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Backspace Remove Composed Characters": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Bookmark Menu Sorting": [
+    [
+     "6.0.0",
+     "0",
+     "Int"
+    ]
+   ],
+   "Chars To Enclose Selection": [
+    [
+     "6.0.0",
+     "<>(){}[]'\"",
+     "String"
+    ]
+   ],
+   "Max Clipboard History Entries": [
+    [
+     "6.0.0",
+     "20",
+     "Int"
+    ]
+   ],
+   "Dynamic Word Wrap Align Indent": [
+    [
+     "6.0.0",
+     "80",
+     "Int"
+    ]
+   ],
+   "Dynamic Word Wrap Indicators": [
+    [
+     "6.0.0",
+     "1",
+     "Int"
+    ]
+   ],
+   "Dynamic Wrap not at word boundaries": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Dynamic Word Wrap At Static Marker": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Dynamic Word Wrap": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Enter To Insert Completion": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Fold First Line": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Input Mode": [
+    [
+     "6.0.0",
+     "0",
+     "Int"
+    ]
+   ],
+   "Keyword Completion": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Maximum Search History Size": [
+    [
+     "6.0.0",
+     "100",
+     "Int"
+    ]
+   ],
+   "Mouse Paste At Cursor Position": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Persistent Selection": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Scroll Bar Mini Map Width": [
+    [
+     "6.0.0",
+     "60",
+     "Int"
+    ]
+   ],
+   "Scroll Past End": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Enable Tab completion": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Bracket Match Preview": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Folding Bar": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Folding Preview": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Icon Bar": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Show Line Count": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Line Modification": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Line Numbers": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Scroll Bar Marks": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Scroll Bar MiniMap": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Scroll Bar Mini Map All": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Scroll Bar Preview": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Show Word Count": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Text Drag And Drop": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Smart Copy Cut": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Vi Input Mode Steal Keys": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Vi Relative Line Numbers": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Word Completion": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Word Completion Minimal Word Length": [
+    [
+     "6.0.0",
+     "3",
+     "Int"
+    ]
+   ],
+   "Word Completion Remove Tail": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Show Focus Frame Around Editor": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Show Documentation With Completion": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Show Folding Icons On Hover Only": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Show Statusbar Line Column": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Show Statusbar Dictionary": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Show Statusbar Input Mode": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Show Statusbar Highlighting Mode": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Show Statusbar Tab Settings": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Show File Encoding": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Statusbar Line Column Compact Mode": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Shoe Line Ending Type in Statusbar": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Enable Accessibility": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Cycle Through Bookmarks": [
+    [
+     "6.11.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Disable current line highlight if inactive": [
+    [
+     "6.20.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Hide cursor if inactive": [
+    [
+     "6.20.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Disable bracket match highlight if inactive": [
+    [
+     "6.23.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Show Line Ending Type in Statusbar": [
+    [
+     "6.28.0",
+     "false",
+     "Bool"
+    ]
+   ]
+  },
+  "KTextEditor Renderer": {
+   "Auto Color Theme Selection": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ]
+  }
+ }
+}

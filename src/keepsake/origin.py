@@ -27,6 +27,11 @@ SHORTCUTS = "kglobalshortcutsrc"
 GLOBALS = "kdeglobals"
 RULES = "kwinrulesrc"
 COLOUR_GROUPS = ("Colors:", "ColorEffects:")
+MAIN_WINDOW = {
+    "MenuBar": "menu bar shown or hidden by you",
+    "StatusBar": "status bar shown or hidden by you",
+    "ToolBarsMovable": "toolbars locked or unlocked by you",
+}
 WM_COLOURS = {
     "activeBackground", "activeBlend", "activeForeground",
     "inactiveBackground", "inactiveBlend", "inactiveForeground",
@@ -51,8 +56,11 @@ class Classifier:
         defaults: dict[str, Any],
         globals_document: KConfigFile | None,
         scheme: Callable[[str | None, str | None], tuple[str, KConfigFile] | None],
+        components: dict[str, dict[str, dict[str, str]]] | None = None,
     ) -> None:
         self.defaults = defaults
+        self.components = components or {}
+        """Group → key → default of components that write everything (known/)."""
         general = ("General",)
         self.accent = bool(globals_document and globals_document.get(general, "AccentColor"))
         found = None
@@ -68,6 +76,10 @@ class Classifier:
     ) -> Verdict:
         if file == SHORTCUTS:
             return _shortcut(group, key, value)
+        if key in MAIN_WINDOW:
+            # KMainWindow writes these only when they differ from the default, and
+            # reverts them otherwise: being there is the user's choice.
+            return Verdict("changed", MAIN_WINDOW[key])
         if file == RULES:
             return (
                 Verdict("derived", "bookkeeping") if group == ("General",) else Verdict("changed")
@@ -79,10 +91,16 @@ class Classifier:
         if locale is not None:
             return Verdict("unknown")
         known = self.defaults.get(file, {}).get("][".join(group), {}).get(key)
+        if known is None and len(group) == 1:
+            known = self.components.get(group[0], {}).get(key)
         if known is None:
             return Verdict("unknown")
-        if same(value, str(known["value"]), str(known.get("type", ""))):
+        kind = str(known.get("type", ""))
+        if same(value, str(known["value"]), kind):
             return Verdict("default")
+        for old, until in (known.get("earlier") or {}).items():
+            if same(value, old, kind):
+                return Verdict("default", f"the default before version {until}")
         return Verdict("changed", f"default: {known['value']}")
 
     def _is_colour(self, group: GroupPath, key: str) -> bool:

@@ -49,6 +49,7 @@ def metadata(
     screens: list[dict] | None = None,
     activities: dict[str, Any] | None = None,
     input_devices: list[dict] | None = None,
+    components: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     categories: dict[str, dict[str, Any]] = {}
     for item in selection.config:
@@ -72,6 +73,8 @@ def metadata(
         # Input settings are per device; which devices were there, and what they were
         # (virtual, a keyboard's pointer interface), is needed to offer them to others.
         "input_devices": input_devices,
+        # Versions of components whose defaults Keepsake knows per version (known/).
+        "components": components or {},
         "categories": categories,
     }
 

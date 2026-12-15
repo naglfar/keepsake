@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Literal
 
-from keepsake import defaults, favourites, launchers, layout, origin, store
+from keepsake import defaults, favourites, known, launchers, layout, origin, store
 from keepsake.archive import Archive, DataMember
 from keepsake.kconfig import GroupPath, KConfigFile
 from keepsake.manifest import Category, ConfigEntry, Manifest
@@ -278,7 +278,10 @@ def _classify(plan: Plan, archive: Archive, data_dirs: list[Path]) -> None:
         if m.path.startswith("color-schemes/") and m.info.isfile()
     }
     classifier = origin.Classifier(
-        archive.defaults, saved_globals, origin.scheme_finder(data_dirs, schemes)
+        archive.defaults,
+        saved_globals,
+        origin.scheme_finder(data_dirs, schemes),
+        known.defaults(archive.meta.get("components") or {}),
     )
     for config in plan.config:
         for change in config.changes:
