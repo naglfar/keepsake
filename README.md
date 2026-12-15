@@ -9,6 +9,11 @@ stale or hardware-specific state.
 > **Status:** early development. `save`, `diff`, `restore` and `layout` work and have been
 > tried on a live Plasma session (KDE Linux, Plasma 6.8.80).
 
+Supported: Plasma 5.27 and Plasma 6, plus settings of KDE applications (Dolphin,
+Konsole, Kate, KWrite, Okular, Gwenview, Spectacle, Ark). A backup from an older Plasma
+can be restored on a newer one: the migrations Plasma applies to old settings, which on
+a fresh system ran before the restore, are run again on the restored ones.
+
 ## Usage
 
 ```bash

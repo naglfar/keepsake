@@ -55,6 +55,11 @@ class Category:
     """``plasma`` for the desktop itself, ``applications`` for an application's settings."""
     apps: tuple[str, ...] = ()
     """Desktop file ids of the application, to tell whether it is installed."""
+    migrations: tuple[str, ...] = ()
+    """kconf_update files (``*.upd``, globs allowed) that migrate this category's
+    settings. When an older backup is restored, the ones it missed are run again on it
+    (migrations.py); only those of restored categories, as many are written for old
+    settings and would change fresh ones."""
 
 
 @dataclass(frozen=True)
@@ -197,6 +202,7 @@ def _parse_category(raw: Any, shared: dict[str, Any], section: str) -> Category:
         favourites=bool(_optional(raw, "favourites", bool, False)),
         section=section,
         apps=tuple(raw.get("apps", [])),
+        migrations=tuple(raw.get("migrations", [])),
     )
 
 

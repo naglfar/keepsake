@@ -200,8 +200,21 @@ FormCard.FormCardPage {
         }
 
         FormCard.FormHeader {
-            visible: root.plan !== null && (root.plan.notes.length > 0 || root.plan.missing_apps.length > 0)
+            visible: root.plan !== null && (root.plan.notes.length > 0 || root.plan.missing_apps.length > 0
+                || (root.plan.migrations !== null && root.plan.migrations.count > 0))
             title: "Good to know"
+        }
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 30
+            Layout.alignment: Qt.AlignHCenter
+            Layout.bottomMargin: Kirigami.Units.smallSpacing
+            visible: root.plan !== null && root.plan.migrations !== null && root.plan.migrations.count > 0
+            type: Kirigami.MessageType.Information
+            text: visible
+                ? "The backup comes from an older setup: " + root.plan.migrations.count
+                  + " updates that Plasma applies to old settings are run again on the restored ones."
+                : ""
         }
         Repeater {
             model: root.plan ? root.plan.notes : []

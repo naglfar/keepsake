@@ -1,0 +1,179 @@
+"""Migrations a restored backup missed, run again.
+
+Plasma brings old settings up to date in two ways, each run once per user:
+
+- kconf_update scripts (``$XDG_DATA_DIRS/kconf_update/*.upd``), recorded per file in
+  ``kconf_updaterc`` as ``[<file>.upd] done=<id>,<id>``;
+- the Plasma shell's layout scripts (``…/contents/updates/*.js``), recorded in
+  ``plasmashellrc`` as ``[Updates] performed=<path>,<path>``.
+
+On a fresh system they have already run, on its default settings, by the time a backup
+is restored. Settings from an older system then never get them: a Plasma 5 panel would
+turn floating, because the migration that keeps it as it was ran before it arrived. So a
+backup records what its system had done, and a restore runs again what the backup
+missed: it takes those ids out of the records and runs ``kconf_update`` on their files
+while the shell is stopped; the shell runs its layout scripts itself when it starts.
+
+Only migrations of restored categories are run (the manifest names their files), as
+many are written for old settings and would change fresh ones.
+"""
+
+import glob
+import os
+import shutil
+import subprocess
+from dataclasses import dataclass, field
+from fnmatch import fnmatchcase
+from pathlib import Path
+from typing import Any
+
+from keepsake.kconfig import KConfigFile
+
+KCONF_UPDATERC = "kconf_updaterc"
+SHELL = "plasmashellrc"
+SHELL_UPDATES = ("Updates",)
+BINARIES = (
+    "/usr/lib/kf6/kconf_update",
+    "/usr/lib64/kf6/kconf_update",
+    "/usr/libexec/kf6/kconf_update",
+    "/usr/lib/*/libexec/kf6/kconf_update",
+    "/usr/lib/kf5/kconf_update",
+    "/usr/lib64/kf5/kconf_update",
+    "/usr/libexec/kf5/kconf_update",
+    "/usr/lib/*/libexec/kf5/kconf_update",
+)
+
+
+def record(config_home: Path) -> dict[str, Any]:
+    """What this system's migrations have done, for a backup's metadata."""
+    done: dict[str, list[str]] = {}
+    path = config_home / KCONF_UPDATERC
+    if path.is_file():
+        document = KConfigFile.read(path)
+        for group in document.groups():
+            if len(group) == 1 and group[0].endswith(".upd"):
+                ids = _list(document.get(group, "done"))
+                if ids:
+                    done[group[0]] = ids
+    shell = config_home / SHELL
+    performed = []
+    if shell.is_file():
+        performed = [
+            os.path.basename(p)
+            for p in _list(KConfigFile.read(shell).get(SHELL_UPDATES, "performed"))
+        ]
+    return {"kconf_update": done, "shell": performed}
+
+
+@dataclass
+class Missed:
+    """Migrations a backup did not go through, among those of restored categories."""
+
+    kconf_update: dict[str, list[str]] = field(default_factory=dict)
+    """``.upd`` file name → ids."""
+    files: dict[str, Path] = field(default_factory=dict)
+    """``.upd`` file name → where it is installed."""
+    shell: list[str] = field(default_factory=list)
+    """File names of the shell's layout scripts."""
+    unknown: bool = False
+    """The backup does not say what it went through (made by an older Keepsake)."""
+    owners: dict[str, set[str]] = field(default_factory=dict)
+    """``.upd`` file name → the categories it migrates, to drop it with them."""
+    kconf_updaterc: Path | None = None
+    plasmashellrc: Path | None = None
+
+    @property
+    def count(self) -> int:
+        return sum(len(ids) for ids in self.kconf_update.values()) + len(self.shell)
+
+
+def missed(
+    saved: dict[str, Any] | None,
+    config_home: Path,
+    data_dirs: list[Path],
+    patterns: dict[str, tuple[str, ...]],
+    layout_restored: bool,
+) -> Missed:
+    """``patterns``: restored category → the ``.upd`` files its manifest names."""
+    if saved is None:
+        return Missed(unknown=True)
+    now = record(config_home)
+    installed = {}
+    for folder in reversed(data_dirs):  # earlier folders take precedence
+        for path in sorted((folder / "kconf_update").glob("*.upd")):
+            installed[path.name] = path
+    result = Missed(kconf_updaterc=config_home / KCONF_UPDATERC, plasmashellrc=config_home / SHELL)
+    old_done = saved.get("kconf_update") or {}
+    for name, ids in now["kconf_update"].items():
+        owners = {c for c, globs in patterns.items() if any(fnmatchcase(name, g) for g in globs)}
+        if name not in installed or not owners:
+            continue
+        before = set(old_done.get(name) or [])
+        missing = [i for i in ids if i not in before]
+        if missing:
+            result.kconf_update[name] = missing
+            result.files[name] = installed[name]
+            result.owners[name] = owners
+    if layout_restored:
+        before = set(saved.get("shell") or [])
+        result.shell = [s for s in now["shell"] if s not in before]
+    return result
+
+
+def leave_out(plan: Missed, excluded: set[str], layout_category: str | None) -> None:
+    """Drop migrations of categories that are not restored after all."""
+    for name in [n for n, owners in plan.owners.items() if owners <= excluded]:
+        plan.kconf_update.pop(name, None)
+        plan.files.pop(name, None)
+    if layout_category in excluded:
+        plan.shell = []
+
+
+def binary() -> str | None:
+    for pattern in BINARIES:
+        for found in sorted(glob.glob(pattern)):
+            if os.access(found, os.X_OK):
+                return found
+    return shutil.which("kconf_update")
+
+
+def replay(plan: Missed) -> list[str]:
+    """Take the missed migrations out of the records and run kconf_update on their
+    files; the shell runs its layout scripts when it starts. Returns warnings."""
+    warnings = []
+    if plan.kconf_update and plan.kconf_updaterc is not None:
+        document = KConfigFile.read(plan.kconf_updaterc)
+        for name, ids in plan.kconf_update.items():
+            remaining = [i for i in _list(document.get((name,), "done")) if i not in ids]
+            document.set((name,), "done", ",".join(remaining))
+        _write(plan.kconf_updaterc, document)
+        executable = binary()
+        if executable is None:
+            warnings.append("kconf_update not found; the migrations run at the next login")
+        else:
+            files = [str(plan.files[name]) for name in plan.kconf_update]
+            try:
+                done = subprocess.run([executable, *files], capture_output=True, timeout=120)
+                if done.returncode != 0:
+                    warnings.append("kconf_update failed; the migrations run at the next login")
+            except (OSError, subprocess.SubprocessError):
+                warnings.append("kconf_update failed; the migrations run at the next login")
+    if plan.shell and plan.plasmashellrc is not None and plan.plasmashellrc.is_file():
+        document = KConfigFile.read(plan.plasmashellrc)
+        performed = _list(document.get(SHELL_UPDATES, "performed"))
+        kept = [p for p in performed if os.path.basename(p) not in plan.shell]
+        document.set(SHELL_UPDATES, "performed", ",".join(kept))
+        _write(plan.plasmashellrc, document)
+    return warnings
+
+
+def _list(value: str | None) -> list[str]:
+    """A KConfig string list; the ids and paths here contain no commas."""
+    return [item.strip() for item in (value or "").split(",") if item.strip()]
+
+
+def _write(path: Path, document: KConfigFile) -> None:
+    temporary = path.with_name(f".{path.name}.keepsake")
+    temporary.write_bytes(document.dump())
+    os.chmod(temporary, path.stat().st_mode & 0o777 if path.exists() else 0o600)
+    os.replace(temporary, path)

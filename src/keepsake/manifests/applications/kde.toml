@@ -31,6 +31,7 @@ id = "dolphin"
 title = "Dolphin"
 description = "File manager: views, context menu, previews, shortcuts and toolbar"
 apps = ["org.kde.dolphin.desktop"]
+migrations = ["dolphin_*.upd"]
 config = [{ file = "dolphinrc", exclude_keys = ["ViewPropsTimestamp"] }]
 data = ["kxmlgui5/dolphin"]
 
@@ -89,6 +90,7 @@ id = "spectacle"
 title = "Spectacle"
 description = "Screenshots: capture, save and annotation settings"
 apps = ["org.kde.spectacle.desktop"]
+migrations = ["spectacle.upd"]
 config = [{ file = "spectaclerc" }]
 
 [[category]]
@@ -96,5 +98,6 @@ id = "ark"
 title = "Ark"
 description = "Archive manager: extraction settings, shortcuts and toolbar"
 apps = ["org.kde.ark.desktop"]
+migrations = ["ark_*.upd"]
 config = [{ file = "arkrc" }]
 data = ["kxmlgui5/ark"]

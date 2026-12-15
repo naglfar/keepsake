@@ -174,3 +174,12 @@ def test_shared_excludes_stay_in_their_file(tmp_path):
     (category,) = load_applications(other)
     assert category.section == "applications"
     assert category.config[0].exclude_groups == ()  # kde.toml's [applications] not applied
+
+
+def test_plasma5_and_plasma6_share_their_categories():
+    five, six = manifest.load_builtin(5), manifest.load_builtin(6)
+    assert (five.plasma, six.plasma) == (5, 6)
+    # A Plasma 5 backup restored on Plasma 6 finds every category again.
+    assert [c.id for c in five.categories] == [c.id for c in six.categories]
+    files = {e.file for c in five.categories for e in c.config}
+    assert {"touchpadxlibinputrc", "kcminputrc", "dolphinrc"} <= files

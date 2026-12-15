@@ -1,6 +1,6 @@
 import pytest
 
-from keepsake import plasma, session, store
+from keepsake import migrations, plasma, session, store
 
 
 @pytest.fixture(autouse=True)
@@ -24,6 +24,7 @@ def no_real_session(monkeypatch):
     monkeypatch.setattr(session, "reconfigure_kwin", lambda: False)
     monkeypatch.setattr(session, "notify", lambda *_args: False)
     monkeypatch.setattr(session, "call", lambda *_args: False)
+    monkeypatch.setattr(migrations, "binary", lambda: None)  # never the real kconf_update
 
 
 @pytest.fixture(autouse=True)

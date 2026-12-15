@@ -4,16 +4,29 @@ Collected along the way; not planned in any particular order.
 
 ## Open
 
+- **Migrations across versions.** A restore runs again the kconf_update scripts and the
+  shell's layout scripts that the backup missed, for the restored categories; which
+  `.upd` files belong to a category is listed in the manifests and needs keeping up to
+  date as Plasma and applications add new ones.
 - **Supported versions.** Keepsake is meant for moving away from old LTS releases, so it
   has to run there, at least for saving.
   - Core and CLI need Python 3.11 and nothing else, which every current distribution has.
-    But there is no manifest for Plasma 5 yet, so Kubuntu 24.04 LTS (Plasma 5.27) cannot
-    save. Needed before a first release.
+    There is a manifest for Plasma 5.27 (Kubuntu 24.04 LTS) and Plasma 6. The GUI needs
+    KF6, so on a Plasma 5 system saving is done with the CLI (or a Flatpak later).
+  - KTextEditor's defaults are only known for KF6; KF5 values are judged by them too.
+    The generator could read the KF5 tags as well.
   - The GUI depends on Kirigami, Kirigami Addons and PySide6 of the system. As a Flatpak
     it brings its own (KDE runtime), independent of the distribution's age; that should
     be the main way to ship it. For distribution packages, set a floor (for example what
     Debian 13 ships) and use only what exists there: `Kirigami.Badge` (Kirigami 6.26)
     and `FormCard.FormDelegateCollapsible` (Kirigami Addons 1.14) already had to go.
+  - In a Flatpak, `/usr` is the runtime: .kcfg files, .knsrc files, kconf_update
+    scripts, colour schemes and .desktop files have to be read from the host
+    (`--filesystem=host-os:ro`, seen at `/run/host/usr/share`), and kscreen-doctor,
+    systemctl, busctl, plasmashell and kconf_update run on the host through
+    `flatpak-spawn --host`. The Flatpak brings its own Qt 6 and KF6, so it also runs on a
+    Plasma 5 system. Plan B if it turns out too unwieldy: a small save window with
+    QtWidgets and PySide6 from PyPI, which needs no Kirigami from the system.
   - A CI job in a container of the oldest supported distribution that loads the GUI
     offscreen would catch such things before a user does.
 - **Wallpapers outside the data directories.** A wallpaper in `~/Pictures` is only a path

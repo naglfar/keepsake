@@ -1,0 +1,143 @@
+# Keepsake manifest for Plasma 5 (5.27, the last release). Applications have manifests of
+# their own (applications/*.toml), loaded with this one.
+#
+# The files and groups are those of Plasma 6: 5.27 already keeps panels, favourites,
+# shortcuts and input settings where 6 does. What differs is the format of some values,
+# and Plasma 6 migrates those itself (kconf_update and the shell's layout scripts); a
+# restore runs again the migrations a backup missed (migrations.py), so a Plasma 5
+# backup restored on Plasma 6 gets them too. Plasma 5 starts in the X11 session by
+# default; its mouse and touchpad settings are in [Mouse] and touchpadxlibinputrc.
+#
+# config: KConfig files below $XDG_CONFIG_HOME.
+#   groups          only these top-level groups ([Tiling][abc] counts as "Tiling");
+#                   shell-style globs allowed ("Colors:*"); omitted = the whole file
+#   exclude_groups  top-level groups to leave out, e.g. ones bound to a screen
+#   keys            only these key names, in every selected group and subgroup
+#   exclude_keys    key names to leave out, typically state such as dialog sizes
+#   replace         restore the selected part as a whole, not key by key (default false)
+# data:   files or directories below $XDG_DATA_HOME, restored as they are.
+
+format = 1
+plasma = 5
+
+# Machine state and bookkeeping. Restoring kconf_updaterc would mark migrations as done
+# that never ran on the new system.
+never = [
+    "kconf_updaterc",
+    "kscreenrc",
+    "kwinoutputconfig.json",
+]
+
+# Groups that are never restored in any file. [$Version] records which kconf_update
+# scripts already ran on that file; carrying it over would skip migrations.
+never_groups = ["$Version"]
+
+[[category]]
+id = "appearance"
+title = "Appearance"
+description = "Global theme, colors, fonts, icons, Plasma style, window decorations, cursors"
+migrations = ["plasma6.0-remove-dpi-settings.upd", "breath2tobreath.upd"]
+config = [
+    # The active color scheme is copied into kdeglobals as [Colors:*] and [ColorEffects:*].
+    { file = "kdeglobals", groups = [
+        "General", "KDE", "Icons", "WM", "Sounds", "Colors:*", "ColorEffects:*",
+    ] },
+    { file = "plasmarc", groups = ["Theme"] },
+    { file = "kwinrc", groups = ["org.kde.kdecoration2"] },
+    { file = "kcminputrc", groups = ["Mouse"], keys = ["cursorTheme", "cursorSize"] },
+]
+data = [
+    "color-schemes",
+    "plasma/desktoptheme",
+    "plasma/look-and-feel",
+    "aurorae",
+    "icons",
+    "wallpapers",
+]
+
+[[category]]
+id = "window-management"
+title = "Window management"
+description = "KWin behaviour, effects, window rules and KWin scripts"
+migrations = ["kwin.upd"]
+config = [
+    # [Tiling] is stored per output; [Xwayland] holds the display-dependent scale and
+    # [Windows_HDR] the luminance of the current monitor.
+    { file = "kwinrc", exclude_groups = [
+        "org.kde.kdecoration2", "Tiling", "Xwayland", "Windows_HDR",
+    ] },
+    { file = "kwinrulesrc" },
+]
+data = [
+    "kwin/scripts",
+    "kwin/effects",
+]
+
+[[category]]
+id = "shortcuts"
+title = "Shortcuts"
+description = "Global keyboard shortcuts and standard application shortcuts"
+migrations = [
+    "kwin.upd", "plasma6.0-remove-old-shortcuts.upd", "plasmashell-*-remove-*-shortcut.upd",
+    "plasma6.8-remove-action-menu-shortcut.upd",
+]
+config = [
+    { file = "kglobalshortcutsrc" },
+    { file = "kdeglobals", groups = ["Shortcuts"] },
+]
+
+[[category]]
+id = "panels"
+title = "Panels and widgets"
+description = "Panel layout, desktop widgets and installed widgets"
+# The Plasma shell also runs its own layout scripts (contents/updates/*.js) once; the
+# ones a restored layout missed are run again when panels are restored.
+migrations = ["plasmashell-*.upd", "migrate-calendar-to-plugin-id.upd"]
+config = [
+    # Replaced as a whole: containments and applets are numbered, and a fresh system has
+    # its own default panel under the same numbers. Screens and activities are mapped on
+    # restore (see layout.py).
+    # Kept: desktop widget positions (ItemGeometries-<resolution>, one set per resolution)
+    # and popup sizes set by the user. Left out: sizes of configuration dialogs, launcher
+    # usage statistics and the screen mapping.
+    { file = "plasma-org.kde.plasma.desktop-appletsrc", replace = true, exclude_groups = ["ScreenMapping"], exclude_keys = [
+        "DialogHeight", "DialogWidth", "PreloadWeight",
+    ] },
+    # Only the panel settings; the rest is window sizes per screen setup and migration
+    # bookkeeping ([Updates]).
+    { file = "plasmashellrc", groups = ["PlasmaViews"], replace = true },
+]
+data = [
+    "plasma/plasmoids",
+]
+
+[[category]]
+id = "favourites"
+title = "Launcher favourites"
+description = "Favourite applications in Kickoff and other application launchers"
+# The favourites themselves are links in kactivitymanagerd's database, shared by all
+# launchers (see favourites.py); this file only holds each launcher's order. Group names
+# end in an activity id, mapped on restore. Without panels, a launcher whose order is
+# missing takes another launcher's.
+favourites = true
+config = [
+    { file = "kactivitymanagerd-statsrc", groups = ["Favorites-*"], replace = true },
+]
+
+[[category]]
+id = "input"
+title = "Keyboard and mouse"
+description = "Keyboard layouts and options, key repeat, mouse and touchpad settings, extra buttons"
+config = [
+    { file = "kxkbrc", groups = ["Layout"] },
+    # Pointer speed, acceleration, scrolling and the like are per device on Wayland,
+    # in [Libinput][<vendor id>][<product id>][<name>]. The ids are the device's own, so
+    # the same mouse finds its settings on a new machine; other devices leave them unused.
+    # [ButtonRebinds] holds the extra buttons (for all mice, and per tablet). [Mouse] is
+    # what the X11 session reads. The cursor theme belongs to appearance.
+    { file = "kcminputrc", groups = ["Keyboard", "Mouse", "Libinput", "ButtonRebinds"], exclude_keys = [
+        "cursorTheme", "cursorSize",
+    ] },
+    # The touchpad in the X11 session, one group per device name.
+    { file = "touchpadxlibinputrc" },
+]

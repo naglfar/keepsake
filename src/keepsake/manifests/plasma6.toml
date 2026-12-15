@@ -1,5 +1,5 @@
-# Keepsake manifest for Plasma 6. DRAFT: categories and groups still need to be verified
-# against a current Plasma installation.
+# Keepsake manifest for Plasma 6. Applications have manifests of their own
+# (applications/*.toml), loaded with this one.
 #
 # config: KConfig files below $XDG_CONFIG_HOME.
 #   groups          only these top-level groups ([Tiling][abc] counts as "Tiling");
@@ -29,6 +29,7 @@ never_groups = ["$Version"]
 id = "appearance"
 title = "Appearance"
 description = "Global theme, colors, fonts, icons, Plasma style, window decorations, cursors"
+migrations = ["plasma6.0-remove-dpi-settings.upd", "breath2tobreath.upd"]
 config = [
     # The active color scheme is copied into kdeglobals as [Colors:*] and [ColorEffects:*].
     { file = "kdeglobals", groups = [
@@ -51,6 +52,7 @@ data = [
 id = "window-management"
 title = "Window management"
 description = "KWin behaviour, effects, window rules and KWin scripts"
+migrations = ["kwin.upd"]
 config = [
     # [Tiling] is stored per output; [Xwayland] holds the display-dependent scale and
     # [Windows_HDR] the luminance of the current monitor.
@@ -68,6 +70,10 @@ data = [
 id = "shortcuts"
 title = "Shortcuts"
 description = "Global keyboard shortcuts and standard application shortcuts"
+migrations = [
+    "kwin.upd", "plasma6.0-remove-old-shortcuts.upd", "plasmashell-*-remove-*-shortcut.upd",
+    "plasma6.8-remove-action-menu-shortcut.upd",
+]
 config = [
     { file = "kglobalshortcutsrc" },
     { file = "kdeglobals", groups = ["Shortcuts"] },
@@ -77,6 +83,9 @@ config = [
 id = "panels"
 title = "Panels and widgets"
 description = "Panel layout, desktop widgets and installed widgets"
+# The Plasma shell also runs its own layout scripts (contents/updates/*.js) once; the
+# ones a restored layout missed are run again when panels are restored.
+migrations = ["plasmashell-*.upd", "migrate-calendar-to-plugin-id.upd"]
 config = [
     # Replaced as a whole: containments and applets are numbered, and a fresh system has
     # its own default panel under the same numbers. Screens and activities are mapped on
@@ -122,4 +131,6 @@ config = [
     { file = "kcminputrc", groups = ["Keyboard", "Mouse", "Libinput", "ButtonRebinds"], exclude_keys = [
         "cursorTheme", "cursorSize",
     ] },
+    # The touchpad in the X11 session, one group per device name.
+    { file = "touchpadxlibinputrc" },
 ]

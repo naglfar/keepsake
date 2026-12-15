@@ -14,7 +14,17 @@ from typing import Any
 
 from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 
-from keepsake import apply, archive, kxmlgui, launchers, operations, origin, paths, store
+from keepsake import (
+    apply,
+    archive,
+    kxmlgui,
+    launchers,
+    migrations,
+    operations,
+    origin,
+    paths,
+    store,
+)
 from keepsake import known as components
 from keepsake import plan as planning
 
@@ -324,6 +334,8 @@ def _leave_out(plan: planning.Plan, excluded: set[str]) -> None:
     favourites = {c.id for c in operations.load_manifest().categories if c.favourites}
     if favourites & excluded:
         plan.favourites = None
+    if plan.migrations is not None:
+        migrations.leave_out(plan.migrations, excluded, "panels")
 
 
 def _display(file: str, value: str) -> str:

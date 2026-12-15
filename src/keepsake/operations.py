@@ -14,6 +14,7 @@ from keepsake import (
     known,
     layout,
     manifest,
+    migrations,
     paths,
     plasma,
     store,
@@ -97,6 +98,7 @@ def write_save(job: SaveJob, target: Path, *, force: bool = False) -> None:
         activities=plasma.activities(paths.config_home()),
         input_devices=plasma.input_devices(),
         components=known.installed(),
+        migrations=migrations.record(paths.config_home()),
     )
     archive.write(
         target,
@@ -277,6 +279,14 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
             for d in plan.data
         ],
         "notes": plan.notes,
+        "migrations": None
+        if plan.migrations is None
+        else {
+            "unknown": plan.migrations.unknown,
+            "kconf_update": plan.migrations.kconf_update,
+            "shell": plan.migrations.shell,
+            "count": plan.migrations.count,
+        },
         "favourites": None
         if plan.favourites is None
         else {
@@ -317,6 +327,7 @@ def result_report(result: apply.Result) -> dict:
         "store_installed": result.store_installed,
         "installers_started": result.installers_started,
         "favourites_changed": result.favourites_changed,
+        "migrations_run": result.migrations_run,
         "plasmashell_restarted": result.plasmashell_restarted,
         "kwin_reconfigured": result.kwin_reconfigured,
         "notified": result.notified,

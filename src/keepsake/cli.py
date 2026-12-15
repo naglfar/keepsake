@@ -507,6 +507,12 @@ def _print_plan(
             print(f"  {entry.item.name}: {state}")
             if entry.reason:
                 print(f"    files in the archive not used: {entry.reason}")
+    if plan.migrations is not None and plan.migrations.count:
+        m = plan.migrations
+        parts = [f"{len(ids)} from {name}" for name, ids in m.kconf_update.items()]
+        if m.shell:
+            parts.append(f"{len(m.shell)} layout scripts of the Plasma shell")
+        print(f"Migrations the backup missed, run again: {', '.join(parts)}")
     if plan.notes:
         print("Layout:")
         for note in plan.notes:
@@ -530,6 +536,8 @@ def _print_result(result: apply.Result) -> None:
         f"Restored {_plural(len(result.config_files), 'config file')} and "
         f"{_plural(result.data_files, 'asset file')}."
     )
+    if result.migrations_run:
+        print(f"Migrations run again on the restored settings: {result.migrations_run}")
     if result.favourites_changed:
         print(f"Launcher favourites changed: {result.favourites_changed}")
     files_only = [n for n in result.store_installed if n not in result.installers_started]

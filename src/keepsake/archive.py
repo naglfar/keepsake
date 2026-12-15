@@ -50,6 +50,7 @@ def metadata(
     activities: dict[str, Any] | None = None,
     input_devices: list[dict] | None = None,
     components: dict[str, str] | None = None,
+    migrations: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     categories: dict[str, dict[str, Any]] = {}
     for item in selection.config:
@@ -75,6 +76,8 @@ def metadata(
         "input_devices": input_devices,
         # Versions of components whose defaults Keepsake knows per version (known/).
         "components": components or {},
+        # Migrations this system went through, to run those a restore elsewhere missed.
+        "migrations": migrations,
         "categories": categories,
     }
 

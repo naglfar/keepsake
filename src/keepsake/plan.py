@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Literal
 
-from keepsake import defaults, favourites, known, launchers, layout, origin, store
+from keepsake import defaults, favourites, known, launchers, layout, migrations, origin, store
 from keepsake.archive import Archive, DataMember
 from keepsake.kconfig import GroupPath, KConfigFile
 from keepsake.manifest import Category, ConfigEntry, Manifest
@@ -124,6 +124,8 @@ class Plan:
     never_groups: tuple[str, ...] = ()
     store: list[StoreEntry] = field(default_factory=list)
     favourites: FavouritesPlan | None = None
+    migrations: migrations.Missed | None = None
+    """Migrations of restored categories that the backup missed (migrations.py)."""
     missing_apps: list[launchers.MissingApp] = field(default_factory=list)
     """Applications the restored layout launches that this system does not have."""
 
@@ -250,6 +252,7 @@ def compute(
             restored_layout or KConfigFile(), data_dirs or [data_home], favourites=apps
         )
     _classify(plan, archive, data_dirs or [data_home])
+    _plan_migrations(plan, archive, manifest, wanted, config_home, data_dirs or [data_home])
     _plan_store(
         plan,
         archive,
@@ -260,6 +263,29 @@ def compute(
         (data_dirs or [data_home], data_home, Path(new_home)),
     )
     return plan
+
+
+def _plan_migrations(
+    plan: Plan,
+    archive: Archive,
+    manifest: Manifest,
+    wanted: list[str],
+    config_home: Path,
+    data_dirs: list[Path],
+) -> None:
+    restored = {c.category for c in plan.config if c.changes} | {d.category for d in plan.data}
+    patterns = {
+        c.id: c.migrations for c in manifest.categories if c.id in wanted and c.id in restored
+    }
+    layout_restored = any(c.file == layout.LAYOUT and c.changes for c in plan.config)
+    plan.migrations = migrations.missed(
+        archive.meta.get("migrations"), config_home, data_dirs, patterns, layout_restored
+    )
+    if plan.migrations.unknown and restored:
+        plan.notes.append(
+            "this backup does not record which migrations it went through; settings from "
+            "an older Plasma may miss some"
+        )
 
 
 def _classify(plan: Plan, archive: Archive, data_dirs: list[Path]) -> None:

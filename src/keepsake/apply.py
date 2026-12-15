@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from keepsake import favourites, session, store
+from keepsake import favourites, migrations, session, store
 from keepsake.archive import Archive
 from keepsake.kconfig import KConfigFile, Line, LineKind
 from keepsake.manifest import ConfigEntry
@@ -40,6 +40,7 @@ class Result:
     """Entries whose installer ran; it may still be busy in a window of its own."""
     incomplete: list[str] = field(default_factory=list)
     favourites_changed: int = 0
+    migrations_run: int = 0
     plasmashell_restarted: bool = False
     kwin_reconfigured: bool = False
     notified: list[str] = field(default_factory=list)
@@ -79,9 +80,11 @@ def execute(
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     result = Result(backup=state_home / "keepsake" / "backups" / stamp)
     progress("Backing up the files that change", 0, 0)
+    missed = plan.migrations if plan.migrations and plan.migrations.count else None
+    records = [p for p in (missed.kconf_updaterc, missed.plasmashellrc) if p] if missed else []
     _back_up(
         result.backup,
-        [c.path for c, _ in config] + registries,
+        [c.path for c, _ in config] + registries + records,
         [w.target for w in data if w.status == "changed"],
     )
 
@@ -110,6 +113,11 @@ def execute(
         if changes_favourites:
             progress("Updating launcher favourites", 0, 0)
             _apply_favourites(plan, result)
+        if missed is not None:
+            # With the shell stopped, so it runs its layout scripts when it starts.
+            progress("Bringing the restored settings up to date", 0, 0)
+            result.warnings += migrations.replay(missed)
+            result.migrations_run = missed.count
         for entry in install:
             if _write_entry(archive, entry, result, home, counter) and entry.command is None:
                 _register(entry, result, data_home or home / ".local/share", home)
