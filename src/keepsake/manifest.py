@@ -1,8 +1,10 @@
 """The manifest: which settings and assets Keepsake knows about, grouped into categories.
 
-There is one built-in manifest per Plasma major version (``manifests/plasma<N>.toml``).
-Target locations always come from the manifest, never from an archive, so every path in
-it must be relative and must not leave its base directory.
+There is one built-in manifest per Plasma major version (``manifests/plasma<N>.toml``)
+for the desktop, and manifests for applications (``manifests/applications/*.toml``),
+which are loaded with it: application settings depend on the application, not on the
+Plasma version. Target locations always come from the manifests, never from an archive,
+so every path in them must be relative and must not leave its base directory.
 """
 
 import tomllib
@@ -49,6 +51,10 @@ class Category:
     favourites: bool = False
     """The category also carries the launcher favourites from kactivitymanagerd's
     database (favourites.py), which are not a file."""
+    section: str = "plasma"
+    """``plasma`` for the desktop itself, ``applications`` for an application's settings."""
+    apps: tuple[str, ...] = ()
+    """Desktop file ids of the application, to tell whether it is installed."""
 
 
 @dataclass(frozen=True)
@@ -81,11 +87,63 @@ def load(path: Path) -> Manifest:
 
 
 def load_builtin(plasma: int) -> Manifest:
-    resource = resources.files("keepsake.manifests") / f"plasma{plasma}.toml"
+    """The desktop manifest of a Plasma major version, with all application manifests."""
+    folder = resources.files("keepsake.manifests")
+    resource = folder / f"plasma{plasma}.toml"
     if not resource.is_file():
         raise ManifestError(f"no built-in manifest for Plasma {plasma}")
     with resources.as_file(resource) as path:
-        return load(path)
+        desktop = load(path)
+    applications = folder / "applications"
+    extra: list[Category] = []
+    if applications.is_dir():
+        for item in sorted(applications.iterdir(), key=lambda i: i.name):
+            if item.name.endswith(".toml"):
+                with resources.as_file(item) as path:
+                    extra += load_applications(path)
+    return with_categories(desktop, extra)
+
+
+def load_applications(path: Path) -> list[Category]:
+    """The categories of an application manifest: no Plasma version, and an
+    [applications] table of what all its categories leave out."""
+    with path.open("rb") as file:
+        try:
+            raw = tomllib.load(file)
+        except tomllib.TOMLDecodeError as error:
+            raise ManifestError(f"{path}: {error}") from error
+    try:
+        format_ = _require(raw, "format", int)
+        if format_ != SUPPORTED_FORMAT:
+            raise ManifestError(f"unsupported manifest format {format_}")
+        shared = raw.get("applications", {})
+        if not isinstance(shared, dict):
+            raise ManifestError("[applications] must be a table")
+        return [
+            _parse_category(item, shared, "applications")
+            for item in _require(raw, "category", list)
+        ]
+    except ManifestError as error:
+        raise ManifestError(f"{path}: {error}") from error
+
+
+def with_categories(manifest: Manifest, extra: list[Category]) -> Manifest:
+    categories = (*manifest.categories, *extra)
+    _check_ids(categories)
+    return Manifest(
+        format=manifest.format,
+        plasma=manifest.plasma,
+        categories=categories,
+        never=manifest.never,
+        never_groups=manifest.never_groups,
+    )
+
+
+def _check_ids(categories: tuple[Category, ...]) -> None:
+    ids = [category.id for category in categories]
+    duplicates = sorted({i for i in ids if ids.count(i) > 1})
+    if duplicates:
+        raise ManifestError(f"duplicate category ids: {', '.join(duplicates)}")
 
 
 def _parse(raw: dict[str, Any]) -> Manifest:
@@ -93,11 +151,10 @@ def _parse(raw: dict[str, Any]) -> Manifest:
     if format_ != SUPPORTED_FORMAT:
         raise ManifestError(f"unsupported manifest format {format_}")
 
-    categories = tuple(_parse_category(item) for item in _require(raw, "category", list))
-    ids = [category.id for category in categories]
-    duplicates = sorted({i for i in ids if ids.count(i) > 1})
-    if duplicates:
-        raise ManifestError(f"duplicate category ids: {', '.join(duplicates)}")
+    categories = tuple(
+        _parse_category(item, {}, "plasma") for item in _require(raw, "category", list)
+    )
+    _check_ids(categories)
 
     return Manifest(
         format=format_,
@@ -108,18 +165,38 @@ def _parse(raw: dict[str, Any]) -> Manifest:
     )
 
 
-def _parse_category(raw: Any) -> Category:
+def _parse_category(raw: Any, shared: dict[str, Any], section: str) -> Category:
+    """``section`` follows from the file; ``shared`` is an application manifest's
+    [applications] table: groups and keys every category of it leaves out (window
+    geometry, recent files, dialog state)."""
     if not isinstance(raw, dict):
         raise ManifestError("each [[category]] must be a table")
     category_id = _require(raw, "id", str)
     where = f"category {category_id!r}"
+    config = tuple(_parse_config(item, where) for item in raw.get("config", []))
+    if section == "applications":
+        extra_groups = tuple(shared.get("exclude_groups", []))
+        extra_keys = tuple(shared.get("exclude_keys", []))
+        config = tuple(
+            ConfigEntry(
+                file=e.file,
+                groups=e.groups,
+                exclude_groups=e.exclude_groups + extra_groups,
+                keys=e.keys,
+                exclude_keys=e.exclude_keys + extra_keys,
+                replace=e.replace,
+            )
+            for e in config
+        )
     return Category(
         id=category_id,
         title=_require(raw, "title", str),
         description=raw.get("description", ""),
-        config=tuple(_parse_config(item, where) for item in raw.get("config", [])),
+        config=config,
         data=tuple(_relative_path(p, where) for p in raw.get("data", [])),
         favourites=bool(_optional(raw, "favourites", bool, False)),
+        section=section,
+        apps=tuple(raw.get("apps", [])),
     )
 
 

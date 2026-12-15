@@ -64,9 +64,11 @@ should not block it:
 - **Roots.** Targets are relative to `$XDG_CONFIG_HOME` or `$XDG_DATA_HOME`; dotfiles need
   a third root, the home directory. The archive layout (`categories/<id>/config|data/`)
   would get a matching `home/`.
-- **Manifests from several places.** Besides the built-in Plasma manifest: manifests for
-  other desktops or applications, and the user's own (`~/.config/keepsake/*.toml`). A
-  user's manifest is trusted like the user; archives still never choose targets.
+- **Manifests from several places.** Built in: the Plasma manifest per major version and
+  application manifests (`manifests/applications/*.toml`, each with its own shared
+  excludes), loaded together. Still to come: manifests for other desktops, and the
+  user's own (`~/.config/keepsake/*.toml`). A user's manifest is trusted like the user;
+  archives still never choose targets.
 - **Secrets.** Dotfiles carry tokens and keys far more often than Plasma settings
   (`~/.ssh`, `.netrc`, credentials in rc files). Hard exclusions and a warning before
   saving such files are needed before this is opened up.

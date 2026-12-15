@@ -67,7 +67,7 @@ FormCard.FormCardPage {
         }
         FormCard.FormCard {
             Repeater {
-                model: root.categories
+                model: root.categories.filter(c => (c.section || "plasma") === "plasma")
                 delegate: FormCard.FormButtonDelegate {
                     required property var modelData
                     text: modelData.title
@@ -88,6 +88,25 @@ FormCard.FormCardPage {
                 description: root.system ? root.system.store.length + " things installed from the store" : ""
                 icon.name: "get-hot-new-stuff"
                 onClicked: root.show("store")
+            }
+        }
+
+        FormCard.FormHeader {
+            visible: root.globalDrawer.apps.length > 0
+            title: "Applications"
+        }
+        FormCard.FormCard {
+            visible: root.globalDrawer.apps.length > 0
+            Repeater {
+                model: root.globalDrawer.apps
+                delegate: FormCard.FormButtonDelegate {
+                    required property var modelData
+                    text: modelData.title
+                    description: (modelData.installed ? "" : "Not installed; ")
+                        + modelData.changed + " changed by you, of " + modelData.keys + " settings"
+                    icon.name: root.globalDrawer.icons[modelData.id] || "configure"
+                    onClicked: root.show(modelData.id)
+                }
             }
         }
 
@@ -137,7 +156,7 @@ FormCard.FormCardPage {
         }
         FormCard.FormCard {
             Repeater {
-                model: root.categories
+                model: root.categories.filter(c => (c.section || "plasma") === "plasma" || root.changeCount(c.id) + root.fileCount(c.id) > 0)
                 delegate: FormCard.FormSwitchDelegate {
                     required property var modelData
                     readonly property int changes: root.changeCount(modelData.id)

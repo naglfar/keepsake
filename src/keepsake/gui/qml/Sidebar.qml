@@ -14,8 +14,52 @@ Kirigami.GlobalDrawer {
         "shortcuts": "preferences-desktop-keyboard-shortcut",
         "panels": "preferences-desktop-plasma",
         "favourites": "bookmarks",
-        "input": "preferences-desktop-keyboard"
+        "input": "preferences-desktop-keyboard",
+        "dolphin": "system-file-manager",
+        "konsole": "utilities-terminal",
+        "kate": "kate",
+        "kwrite": "accessories-text-editor",
+        "okular": "okular",
+        "gwenview": "gwenview",
+        "spectacle": "spectacle",
+        "ark": "ark"
     })
+
+    // Applications that are installed or have settings here; with a backup open, those
+    // a restore would change.
+    readonly property var apps: root.categories.filter(c => c.section === "applications"
+        && (root.backupMode ? root.changeCount(c.id) + root.fileCount(c.id) > 0
+                            : (c.installed || c.keys > 0 || c.files > 0)))
+
+    Component {
+        id: categoryEntry
+
+        Entry {
+            required property var modelData
+            readonly property int changes: root.changeCount(modelData.id)
+            readonly property int open: root.decisionsIn(modelData.id)
+            readonly property int found: drawer.matches[modelData.id] || 0
+
+            Layout.fillWidth: true
+            text: modelData.title
+            icon.name: drawer.icons[modelData.id] || "configure"
+            highlighted: root.current === modelData.id
+            dimmed: root.searchText ? found === 0
+                : root.backupMode && (!root.isRestored(modelData.id) || changes + root.fileCount(modelData.id) === 0)
+            badge: {
+                if (root.searchText) {
+                    return found > 0 ? String(found) : ""
+                }
+                if (root.backupMode) {
+                    const shown = root.rowsFor(modelData.id, true).length
+                    return open > 0 ? "?" : (shown > 0 && root.isRestored(modelData.id) ? String(shown) : "")
+                }
+                return modelData.changed > 0 ? String(modelData.changed) : ""
+            }
+            badgeWarning: open > 0
+            onClicked: root.show(modelData.id)
+        }
+    }
 
     // Matches of the search per category, computed only while searching.
     readonly property var matches: {
@@ -129,32 +173,22 @@ Kirigami.GlobalDrawer {
             spacing: 0
 
             Repeater {
-                model: root.categories
+                model: root.categories.filter(c => (c.section || "plasma") === "plasma")
+                delegate: categoryEntry
+            }
+        },
+        Kirigami.ListSectionHeader {
+            Layout.fillWidth: true
+            visible: drawer.apps.length > 0
+            text: "Applications"
+        },
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 0
 
-                delegate: Entry {
-                    required property var modelData
-                    readonly property int changes: root.changeCount(modelData.id)
-                    readonly property int open: root.decisionsIn(modelData.id)
-
-                    text: modelData.title
-                    icon.name: drawer.icons[modelData.id] || "configure"
-                    highlighted: root.current === modelData.id
-                    readonly property int found: drawer.matches[modelData.id] || 0
-                    dimmed: root.searchText ? found === 0
-                        : root.backupMode && (!root.isRestored(modelData.id) || changes + root.fileCount(modelData.id) === 0)
-                    badge: {
-                        if (root.searchText) {
-                            return found > 0 ? String(found) : ""
-                        }
-                        if (root.backupMode) {
-                            const shown = root.rowsFor(modelData.id, true).length
-                            return open > 0 ? "?" : (shown > 0 && root.isRestored(modelData.id) ? String(shown) : "")
-                        }
-                        return modelData.changed > 0 ? String(modelData.changed) : ""
-                    }
-                    badgeWarning: open > 0
-                    onClicked: root.show(modelData.id)
-                }
+            Repeater {
+                model: drawer.apps
+                delegate: categoryEntry
             }
         },
         Kirigami.Separator {

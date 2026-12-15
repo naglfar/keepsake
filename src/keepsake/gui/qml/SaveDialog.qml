@@ -18,14 +18,14 @@ Kirigami.Dialog {
 
     property var chosen: []
 
-    onOpened: chosen = root.categories.map(c => c.id)
+    onOpened: chosen = root.categories.filter(c => c.section !== "applications" || c.keys > 0 || c.files > 0).map(c => c.id)
     onAccepted: fileDialog.open()
 
     ColumnLayout {
         spacing: 0
 
         Repeater {
-            model: root.categories
+            model: root.categories.filter(c => c.section !== "applications" || c.keys > 0 || c.files > 0)
             delegate: FormCard.FormCheckDelegate {
                 required property var modelData
                 Layout.fillWidth: true

@@ -14,7 +14,7 @@ from typing import Any
 
 from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 
-from keepsake import apply, archive, operations, origin, paths, store
+from keepsake import apply, archive, kxmlgui, launchers, operations, origin, paths, store
 from keepsake import plan as planning
 
 # Where each restore step sits in one progress across the whole restore; writing files is
@@ -93,9 +93,9 @@ class Backend(QObject):
         }
 
     @Property("QVariant", constant=True)
-    def categories(self) -> list[dict[str, str]]:
+    def categories(self) -> list[dict[str, Any]]:
         return [
-            {"id": c.id, "title": c.title, "description": c.description}
+            {"id": c.id, "title": c.title, "description": c.description, "section": c.section}
             for c in operations.load_manifest().categories
         ]
 
@@ -147,6 +147,18 @@ class Backend(QObject):
                             "note": verdict.note,
                         }
                     )
+        folders = [d.path for d in self._system.selection.data if d.category == category]
+        for shortcut in kxmlgui.in_folders(paths.data_home(), folders):
+            keys.append(
+                {
+                    "file": shortcut.file,
+                    "group": "Shortcuts",
+                    "key": shortcut.action,
+                    "value": shortcut.shortcut.replace(";", " /").strip(" /") or "none",
+                    "origin": "changed",
+                    "note": "shortcut in the application",
+                }
+            )
         data = [
             {"path": d.path, "files": d.files, "size": _size(d.size)}
             for d in self._system.selection.data
@@ -347,8 +359,15 @@ def _system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict
     summary = operations.save_summary(job)
     loaded = operations.load_manifest()
     categories = []
+    installed = launchers.desktop_ids(paths.data_dirs())
     for category in loaded.categories:
         content = summary["categories"].get(category.id, {"config": {}, "data": {}})
+        app_shortcuts = len(
+            kxmlgui.in_folders(
+                paths.data_home(),
+                [d.path for d in job.selection.data if d.category == category.id],
+            )
+        )
         origins: dict[str, int] = {}
         for c in job.selection.config:
             if c.category != category.id:
@@ -361,7 +380,7 @@ def _system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict
         keys = sum(origins.values())
         files = sum(info["files"] for info in content["data"].values())
         size = sum(info["size"] for info in content["data"].values())
-        count = len(job.favourites or []) if category.favourites else keys
+        count = len(job.favourites or []) if category.favourites else keys + app_shortcuts
         categories.append(
             {
                 "id": category.id,
@@ -370,8 +389,10 @@ def _system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict
                 "keys": count,
                 "changed": len(job.favourites or [])
                 if category.favourites
-                else origins.get("changed", 0),
+                else origins.get("changed", 0) + app_shortcuts,
                 "unknown": 0 if category.favourites else origins.get("unknown", 0),
+                "section": category.section,
+                "installed": not category.apps or any(a in installed for a in category.apps),
                 "configFiles": list(content["config"]),
                 "files": files,
                 "size": _size(size),

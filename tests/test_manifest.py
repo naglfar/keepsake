@@ -117,3 +117,57 @@ def test_input_keeps_per_device_settings_and_extra_buttons(tmp_path):
     assert item.document.get(("ButtonRebinds", "Mouse"), "ExtraButton1") == "Key,Pause"
     assert item.document.get(("Mouse",), "cursorTheme") is None  # belongs to appearance
     assert ("Tmp",) not in item.document.groups()
+
+
+def test_applications_leave_out_window_state_and_recent_files(tmp_path):
+    from keepsake.manifest import load_builtin
+    from keepsake.selection import select
+
+    config = tmp_path / "config"
+    config.mkdir()
+    (config / "dolphinrc").write_text(
+        "MenuBar=Disabled\nDisplayPort-0 HDMI-A-0=HDMI-A-0\n\n"
+        "[General]\nShowFullPath=true\n2 screens: Width=900\nViewPropsTimestamp=2024\n\n"
+        "[MainWindow]\nState=AAA\n\n[Recent Files]\nFile1=/home/me/secret.pdf\n"
+    )
+    loaded = load_builtin(6)
+    assert loaded.category("dolphin").section == "applications"
+    assert loaded.category("dolphin").apps == ("org.kde.dolphin.desktop",)
+    (item,) = select(loaded, config, tmp_path / "data", ["dolphin"]).config
+    assert item.document.get((), "MenuBar") == "Disabled"
+    assert item.document.get(("General",), "ShowFullPath") == "true"
+    for group, key in (
+        ((), "DisplayPort-0 HDMI-A-0"),
+        (("General",), "2 screens: Width"),
+        (("General",), "ViewPropsTimestamp"),
+        (("MainWindow",), "State"),
+        (("Recent Files",), "File1"),
+    ):
+        assert item.document.get(group, key) is None
+
+
+def test_application_manifests_are_loaded_with_the_desktop(tmp_path):
+    from keepsake.manifest import ManifestError, load_applications, with_categories
+
+    loaded = manifest.load_builtin(6)
+    sections = {c.id: c.section for c in loaded.categories}
+    assert sections["appearance"] == "plasma"
+    assert sections["dolphin"] == "applications"
+
+    clash = tmp_path / "clash.toml"
+    clash.write_text('format = 1\n[[category]]\nid = "appearance"\ntitle = "Mine"\n')
+    with pytest.raises(ManifestError, match="duplicate category ids: appearance"):
+        with_categories(loaded, load_applications(clash))
+
+
+def test_shared_excludes_stay_in_their_file(tmp_path):
+    from keepsake.manifest import load_applications
+
+    other = tmp_path / "other.toml"
+    other.write_text(
+        'format = 1\n[[category]]\nid = "editor"\ntitle = "Editor"\n'
+        'config = [{ file = "editorrc" }]\n'
+    )
+    (category,) = load_applications(other)
+    assert category.section == "applications"
+    assert category.config[0].exclude_groups == ()  # kde.toml's [applications] not applied

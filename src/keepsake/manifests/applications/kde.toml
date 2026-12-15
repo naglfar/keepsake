@@ -1,0 +1,98 @@
+# KDE applications. Loaded with every Plasma manifest: their settings depend on the
+# application and KDE Frameworks, not on the Plasma version, and they are used outside
+# Plasma too. Each file in this folder has its own [applications] table of things all of
+# its categories leave out; category ids must be unique across all manifests.
+#
+# KDE applications keep their settings in <app>rc, and customised shortcuts and toolbars
+# in $XDG_DATA_HOME/kxmlgui5/<component>/ (also with KF6), which KXMLGUI merges into newer
+# versions of the application's own UI file. What every application leaves out: window
+# geometry and state (per screen setup), recent files and dialog state.
+
+format = 1
+
+[applications]
+exclude_groups = [
+    "MainWindow", "KFileDialog Settings", "KPropertiesDialog", "Recent Files", "Recent URLs",
+    "ExtractDialog", "Baloo KEditCommentDialog", "ViewerWindow",
+]
+exclude_keys = [
+    "* screens: *", "* screen: *", "* Height *x*", "* Width *x*",
+    "*XPosition*", "*YPosition*", "*Window-Maximized*", "State", "*SplitterSizes",
+    "DirHistory", "Recent Files", "Recent URLs", "Last Session", "LastUsedVersion",
+    "last*Location", "window-position",
+    # KWindowConfig remembers the screen setup a window was last on, keyed by connectors.
+    "DisplayPort-*", "HDMI-*", "DP-*", "eDP-*", "DVI-*", "VGA-*", "LVDS-*", "Virtual-*",
+]
+
+[[category]]
+id = "dolphin"
+title = "Dolphin"
+description = "File manager: views, context menu, previews, shortcuts and toolbar"
+apps = ["org.kde.dolphin.desktop"]
+config = [{ file = "dolphinrc", exclude_keys = ["ViewPropsTimestamp"] }]
+data = ["kxmlgui5/dolphin"]
+
+[[category]]
+id = "konsole"
+title = "Konsole"
+description = "Terminal: profiles, colour schemes, bookmarks, shortcuts and toolbar"
+apps = ["org.kde.konsole.desktop"]
+config = [{ file = "konsolerc" }]
+data = ["konsole", "kxmlgui5/konsole"]
+
+[[category]]
+id = "kate"
+title = "Kate"
+description = "Text editor: editor settings, plugins, colour schemes, shortcuts and toolbars"
+apps = ["org.kde.kate.desktop"]
+config = [
+    { file = "katerc" },
+    { file = "kateschemarc" },
+    { file = "katevirc" },
+    { file = "kate-externaltoolspluginrc" },
+]
+data = [
+    "kxmlgui5/kate", "kxmlgui5/katepart", "kxmlgui5/katefiletree", "kxmlgui5/katekonsole",
+    "kxmlgui5/katesearch", "kxmlgui5/kateproject", "kxmlgui5/lspclient",
+    "kxmlgui5/externaltools", "kxmlgui5/tabswitcher", "kxmlgui5/textfilter",
+    "kxmlgui5/kate_diagnosticsview",
+]
+
+[[category]]
+id = "kwrite"
+title = "KWrite"
+description = "Simple text editor: editor settings, shortcuts and toolbar"
+apps = ["org.kde.kwrite.desktop"]
+config = [{ file = "kwriterc" }]
+data = ["kxmlgui5/kwrite"]
+
+[[category]]
+id = "okular"
+title = "Okular"
+description = "Document viewer: view and annotation settings, shortcuts and toolbar"
+apps = ["org.kde.okular.desktop"]
+config = [{ file = "okularrc" }, { file = "okularpartrc" }]
+data = ["kxmlgui5/okular"]
+
+[[category]]
+id = "gwenview"
+title = "Gwenview"
+description = "Image viewer: view settings, shortcuts and toolbar"
+apps = ["org.kde.gwenview.desktop"]
+config = [{ file = "gwenviewrc" }]
+data = ["kxmlgui5/gwenview"]
+
+[[category]]
+id = "spectacle"
+title = "Spectacle"
+description = "Screenshots: capture, save and annotation settings"
+apps = ["org.kde.spectacle.desktop"]
+config = [{ file = "spectaclerc" }]
+
+[[category]]
+id = "ark"
+title = "Ark"
+description = "Archive manager: extraction settings, shortcuts and toolbar"
+apps = ["org.kde.ark.desktop"]
+config = [{ file = "arkrc" }]
+data = ["kxmlgui5/ark"]
