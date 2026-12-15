@@ -18,12 +18,35 @@ the user's session uses.
 import gettext
 import os
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
 LOCALE_DIRS = ("/usr/share/locale", "/usr/local/share/locale")
 # Modules that repeat settings of others under labels of their own (Quick Settings).
 REPEATING = {"kcm_landingpage"}
+
+# Title bar buttons, as KWin stores them (kwinrc [org.kde.kdecoration2] ButtonsOnLeft),
+# with their names in the decoration module (kwin/src/kcms/decoration, buttonsmodel.cpp).
+DECORATION = "kcm_kwindecoration"
+TITLE_BAR_BUTTONS = {
+    "M": "Window menu",
+    "N": "Application menu",
+    "S": "On all desktops",
+    "H": "Context help",
+    "I": "Minimize",
+    "A": "Maximize",
+    "X": "Close",
+    "F": "Keep above other windows",
+    "B": "Keep below other windows",
+    "E": "Hide from screenshots and screen recordings",
+    "L": "Shade",
+    "_": "Spacer",
+}
+TITLE_BAR_KEYS = {
+    "buttonsonleft": "Title bar buttons on the left",
+    "buttonsonright": "Title bar buttons on the right",
+}
 
 
 @dataclass(frozen=True)
@@ -57,10 +80,14 @@ class Label:
     section: str
     values: dict[str, str] = field(default_factory=dict)
     """Normalised choice (see _words) → its text."""
+    decode: "Callable[[str], str] | None" = None
+    """For values made of parts, such as title bar buttons."""
 
     def value(self, value: str | None) -> str | None:
         if value is None:
             return None
+        if self.decode is not None:
+            return self.decode(value)
         return self.values.get(_words(value))
 
     @property
@@ -233,6 +260,25 @@ def _choices(control: _Node, plain: str, text: str) -> dict[str, Text]:
     return choices
 
 
+def _radio_value(setting: str, control: _Node, plain: str, text: str) -> str | None:
+    """The value a radio button sets: from ``onToggled: … .setting = false``, or from
+    ``checked: !….setting`` / ``checked: ….setting === 2``."""
+    name = rf"\.(?i:{re.escape(setting[0])}){re.escape(setting[1:])}\b"
+    toggled = _property(control, plain, text, "onToggled") or ""
+    assigned = re.search(rf"{name}\s*=\s*(true|false|-?\d+(?:\.\d+)?|\"[^\"]*\")", toggled)
+    if assigned:
+        return assigned.group(1).strip('"')
+    checked = _property(control, plain, text, "checked") or ""
+    compared = re.search(rf"{name}\s*===?\s*(-?\d+(?:\.\d+)?|\"[^\"]*\"|true|false)", checked)
+    if compared:
+        return compared.group(1).strip('"')
+    if re.search(rf"!\s*[\w.]*{name}", checked):
+        return "false"
+    if re.search(name, checked):
+        return "true"
+    return None
+
+
 def parse(text: str) -> list[Binding]:
     """The settings a KCM's QML file binds, with their labels."""
     root, plain = _tree(text)
@@ -279,6 +325,10 @@ def parse(text: str) -> list[Binding]:
         binding.section = section
         binding.page = control.parent is root
         binding.choices = _choices(control, plain, text)
+        if control.type.endswith("RadioButton") and caption:
+            value = _radio_value(setting, control, plain, text)
+            if value is not None:
+                binding.choices[value] = caption
         return binding
 
     walk(root)
@@ -378,12 +428,16 @@ class Labels:
         translate = translate or Translator()
         names = names or {}
         found: dict[str, Label | None] = {}
+        values: dict[str, dict[str, str]] = {}  # also from controls without a label
         for path, source in sorted(sources.items()):
             module = path.split("/")[2] if path.startswith(":/kcm/") else ""
             if module in REPEATING:
                 continue
             domains = _domains(module)
             for binding in parse(source):
+                values.setdefault(binding.setting.lower(), {}).update(
+                    {_words(c): translate(t, domains) for c, t in binding.choices.items()}
+                )
                 shown = (": " if binding.joined else " ").join(
                     translate(t, domains) for t in binding.label
                 )
@@ -406,6 +460,22 @@ class Labels:
                 else:
                     found[key] = label
         self._labels = {k: v for k, v in found.items() if v is not None}
+        for key, label in self._labels.items():
+            label.values = {**values.get(key, {}), **label.values}
+        self._title_bar(names.get(DECORATION, ""), translate)
+
+    def _title_bar(self, module: str, translate: "Translator") -> None:
+        names = {c: translate(Text(n, None, DECORATION), []) for c, n in TITLE_BAR_BUTTONS.items()}
+
+        def decode(value: str) -> str:
+            return ", ".join(names.get(c, c) for c in value) or "none"
+
+        for key, text in TITLE_BAR_KEYS.items():
+            label = self._labels.get(key) or Label(
+                text, module, translate(Text("Titlebar", None, DECORATION), [])
+            )
+            label.decode = decode
+            self._labels[key] = label
 
     def __len__(self) -> int:
         return len(self._labels)

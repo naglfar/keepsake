@@ -104,6 +104,21 @@ Kirigami.ScrollablePage {
             }
 
             // Changed defaults, to decide before restoring.
+            FormCard.FormHeader {
+                visible: page.decisions.length > 0
+                title: "New defaults in this Plasma version"
+            }
+            QQC2.Label {
+                visible: page.decisions.length > 0
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                Layout.bottomMargin: Kirigami.Units.largeSpacing
+                wrapMode: Text.WordWrap
+                opacity: 0.8
+                text: "Plasma has changed these defaults since the backup was made. You had left "
+                    + "them at the old default: keep them as they were, or take the new default."
+            }
             Repeater {
                 model: page.decisions
                 delegate: FormCard.FormCard {
@@ -111,20 +126,29 @@ Kirigami.ScrollablePage {
                     required property var modelData
                     Layout.bottomMargin: Kirigami.Units.largeSpacing
 
+                    function shown(value, named) {
+                        if (named) return named
+                        return value === "true" ? "on" : value === "false" ? "off" : value
+                    }
+
                     FormCard.FormTextDelegate {
-                        icon.name: "dialog-question"
-                        text: "Default changed: " + (decision.modelData.label || decision.modelData.key)
-                        description: "You used the default. "
-                            + (decision.modelData.where ? decision.modelData.where + " · " : "")
-                            + decision.modelData.file + " [" + decision.modelData.group + "] " + decision.modelData.key
+                        text: decision.modelData.label || decision.modelData.key
+                        description: decision.modelData.where
+                            || decision.modelData.file + " [" + decision.modelData.group + "]"
+                        hoverEnabled: true
+                        QQC2.ToolTip.visible: hovered
+                        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                        QQC2.ToolTip.text: decision.modelData.file + " [" + decision.modelData.group + "] "
+                            + decision.modelData.key + ": " + decision.modelData.old_default
+                            + " → " + decision.modelData.new_default
                     }
                     FormCard.FormRadioDelegate {
-                        text: "Keep the old behaviour (" + (decision.modelData.oldText || decision.modelData.old_default) + ")"
+                        text: "As before: " + decision.shown(decision.modelData.old_default, decision.modelData.oldText)
                         checked: root.choices[decision.modelData.index] === "keep"
                         onToggled: if (checked) root.choose(decision.modelData.index, "keep")
                     }
                     FormCard.FormRadioDelegate {
-                        text: "Take the new default (" + (decision.modelData.newText || decision.modelData.new_default) + ")"
+                        text: "New default: " + decision.shown(decision.modelData.new_default, decision.modelData.newText)
                         checked: root.choices[decision.modelData.index] === "adopt"
                         onToggled: if (checked) root.choose(decision.modelData.index, "adopt")
                     }

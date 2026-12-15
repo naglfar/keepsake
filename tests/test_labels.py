@@ -53,10 +53,12 @@ Kirigami.Form {
         QQC2.RadioButton {
             Kirigami.FormData.label: i18n("Clicking files or folders:")
             text: i18n("Opens them")
+            checked: kcm.globalsSettings.singleClick
             KCM.SettingStateBinding { settingName: "singleClick" }
         }
         QQC2.RadioButton {
             text: i18n("Selects them")
+            onToggled: kcm.globalsSettings.singleClick = false
             KCM.SettingStateBinding { settingName: "singleClick" }
         }
         QQC2.ComboBox {
@@ -104,7 +106,10 @@ def test_labels_match_keys_and_values():
     assert found.get("CommandAll3").value("Activate, raise and move") == "Focus, raise, and move"
     assert found.get("BounceKeys").text == "Bounce keys: Enable"
     assert found.get("FocusPolicy").value("ClickToFocus") == "Click to focus"
-    assert found.get("SingleClick").text == "Clicking files or folders"
+    single = found.get("SingleClick")
+    assert single.text == "Clicking files or folders"
+    # Radio buttons name the values they set; the second one has no label of its own.
+    assert (single.value("true"), single.value("false")) == ("Opens them", "Selects them")
 
 
 def test_the_same_setting_with_two_labels_gets_none():
@@ -186,3 +191,16 @@ def test_a_page_binding_takes_the_module_name_and_quick_settings_are_skipped():
     )
     assert found.get("CursorTheme").text == "Cursors"
     assert found.get("BounceKeys").text == "Bounce keys: Enable"
+
+
+def test_title_bar_buttons_are_named():
+    found = labels.Labels({}, {"kcm_kwindecoration": "Window Decorations"}, labels.Translator([]))
+    left = found.get("ButtonsOnLeft")
+    assert (left.text, left.where) == (
+        "Title bar buttons on the left",
+        "Window Decorations › Titlebar",  # noqa: RUF001
+    )
+    assert left.value("MSE") == (
+        "Window menu, On all desktops, Hide from screenshots and screen recordings"
+    )
+    assert left.value("") == "none"

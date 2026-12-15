@@ -39,8 +39,14 @@ Collected along the way; not planned in any particular order.
   - A setting is found by its key name alone (the binding does not say which file), so a
     generic name like `delay` could name an unrelated key of another Plasma file. Names
     with two different labels are left out already.
-  - Values are named for combo boxes; radio buttons and checkboxes for booleans are not
-    yet ("Selects them" for `SingleClick=false`).
+  - Values are named for combo boxes, radio buttons and title bar buttons; a checkbox's
+    true and false show as "on" and "off", and theme ids (cursor theme `breeze_cursors`)
+    are not yet looked up by their theme's name.
+- **Translating Keepsake itself.** Setting names already come in the session's language
+  (from System Settings' catalogues), Keepsake's own texts are English only, so a German
+  Plasma shows a mix ("Default changed: Linksklick"). Make CLI and QML translatable with
+  a gettext domain of its own (`keepsake`; `qsTr` or KI18n's `i18n` in QML), once the
+  GUI's texts settle.
 - **Wallpapers outside the data directories.** A wallpaper in `~/Pictures` is only a path
   in the layout; it could be saved along with the layout.
 - **GUI, next steps.** The prototype has a save and a restore page. Open: a layout page
