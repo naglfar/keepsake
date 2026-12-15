@@ -22,6 +22,8 @@ exclude_keys = [
     "*XPosition*", "*YPosition*", "*Window-Maximized*", "State", "*plitterSizes",
     "DirHistory", "Recent Files", "Recent URLs", "Last Session", "LastUsedVersion",
     "last*Location", "window-position",
+    # KMainWindow's note that the first window has placed itself; removed again later.
+    "RestorePositionForNextInstance",
     # KWindowConfig remembers the screen setup a window was last on, keyed by connectors.
     "DisplayPort-*", "HDMI-*", "DP-*", "eDP-*", "DVI-*", "VGA-*", "LVDS-*", "Virtual-*",
 ]

@@ -128,7 +128,8 @@ def test_applications_leave_out_window_state_and_recent_files(tmp_path):
     (config / "dolphinrc").write_text(
         "MenuBar=Disabled\nDisplayPort-0 HDMI-A-0=HDMI-A-0\n\n"
         "[General]\nShowFullPath=true\n2 screens: Width=900\nViewPropsTimestamp=2024\n\n"
-        "[MainWindow]\nState=AAA\nMenuBar=Disabled\nsplitterSizes=1,2\n\n"
+        "[MainWindow]\nState=AAA\nMenuBar=Disabled\nsplitterSizes=1,2\n"
+        "RestorePositionForNextInstance=false\n\n"
         "[Recent Files]\nFile1=/home/me/secret.pdf\n"
     )
     loaded = load_builtin(6)
@@ -144,6 +145,7 @@ def test_applications_leave_out_window_state_and_recent_files(tmp_path):
         (("General",), "ViewPropsTimestamp"),
         (("MainWindow",), "State"),
         (("MainWindow",), "splitterSizes"),
+        (("MainWindow",), "RestorePositionForNextInstance"),
         (("Recent Files",), "File1"),
     ):
         assert item.document.get(group, key) is None

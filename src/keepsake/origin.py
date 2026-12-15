@@ -28,10 +28,11 @@ GLOBALS = "kdeglobals"
 RULES = "kwinrulesrc"
 COLOUR_GROUPS = ("Colors:", "ColorEffects:")
 MAIN_WINDOW = {
-    "MenuBar": "menu bar shown or hidden by you",
-    "StatusBar": "status bar shown or hidden by you",
-    "ToolBarsMovable": "toolbars locked or unlocked by you",
+    "MenuBar": ("Enabled", "menu bar hidden by you"),
+    "StatusBar": ("Enabled", "status bar hidden by you"),
+    "ToolBarsMovable": ("Disabled", "toolbars unlocked by you"),
 }
+"""KMainWindow's keys → (the value it assumes when the key is missing, note)."""
 WM_COLOURS = {
     "activeBackground", "activeBlend", "activeForeground",
     "inactiveBackground", "inactiveBlend", "inactiveForeground",
@@ -77,9 +78,13 @@ class Classifier:
         if file == SHORTCUTS:
             return _shortcut(group, key, value)
         if key in MAIN_WINDOW:
-            # KMainWindow writes these only when they differ from the default, and
-            # reverts them otherwise: being there is the user's choice.
-            return Verdict("changed", MAIN_WINDOW[key])
+            # KMainWindow mostly removes these at their default, but writes the default
+            # too: when the system sets one (MenuBar on Kubuntu), and KF5 always wrote
+            # ToolBarsMovable=Disabled. So only the other value is the user's choice.
+            default, note = MAIN_WINDOW[key]
+            if value == default:
+                return Verdict("default")
+            return Verdict("changed", note)
         if file == RULES:
             return (
                 Verdict("derived", "bookkeeping") if group == ("General",) else Verdict("changed")

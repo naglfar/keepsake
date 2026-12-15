@@ -69,3 +69,16 @@ def test_left_over_defaults_and_main_window_choices():
     assert c.classify("katerc", group, "Tab Width", None, "8").origin == "changed"
     menu = c.classify("konsolerc", ("MainWindow",), "MenuBar", None, "Disabled")
     assert menu.origin == "changed"
+
+
+def test_main_window_keys_at_their_default_are_defaults():
+    # KF5 wrote ToolBarsMovable=Disabled always; MenuBar=Enabled appears when the
+    # system sets a default for it.
+    c = origin.Classifier({}, KConfigFile(), lambda *_: None)
+    group = ("MainWindow",)
+    assert c.classify("konsolerc", group, "MenuBar", None, "Enabled").origin == "default"
+    assert c.classify("konsolerc", group, "StatusBar", None, "Enabled").origin == "default"
+    movable = c.classify("konsolerc", group, "ToolBarsMovable", None, "Disabled")
+    assert movable.origin == "default"
+    unlocked = c.classify("konsolerc", group, "ToolBarsMovable", None, "Enabled")
+    assert (unlocked.origin, unlocked.note) == ("changed", "toolbars unlocked by you")
