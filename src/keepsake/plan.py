@@ -464,7 +464,12 @@ def _plan_config(
                 if (group, key) in decided and locale is None:
                     continue
                 now = current.get(group, key, locale)
-                if now == item.value:  # also covers a deleted entry that is not set here
+                if now == item.value or (  # also covers a deleted entry that is not set here
+                    file == origin.SHORTCUTS
+                    and item.value is not None
+                    and not item.deleted
+                    and origin.same_shortcut(now, item.value)
+                ):
                     config.unchanged += 1
                 else:
                     target = None if item.deleted else item.value

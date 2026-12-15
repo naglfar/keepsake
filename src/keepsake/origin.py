@@ -140,10 +140,29 @@ def _shortcut(group: GroupPath, key: str, value: str | None) -> Verdict:
     parts = (value or "").split(",", 2)
     if len(parts) < 3:
         return Verdict("unknown")
-    active, default = parts[0], parts[1]
+    active, default = _keys(parts[0]), _keys(parts[1])
     if active == default:
         return Verdict("default")
-    return Verdict("changed", f"default: {(default or 'none').replace(chr(9), ' / ')}")
+    return Verdict("changed", f"default: {default.replace(chr(9), ' / ')}")
+
+
+def _keys(field: str) -> str:
+    """One field of a shortcut entry; Plasma 5 writes no shortcut as "", 6 as "none"."""
+    field = field.strip()
+    return "none" if field in ("", "none") else field
+
+
+def same_shortcut(current: str | None, saved: str) -> bool:
+    """Whether restoring a ``kglobalshortcutsrc`` entry would change nothing that counts:
+    the shortcut in use. Its default and display name come from the application, which
+    writes them again (translated, and in its version's format) when it registers."""
+    parts = saved.split(",", 2)
+    if len(parts) < 3:
+        return current == saved
+    if current is None:  # not registered here: only "no shortcut, none by default" is moot
+        return _keys(parts[0]) == "none" and _keys(parts[1]) == "none"
+    now = current.split(",", 2)
+    return len(now) == 3 and _keys(now[0]) == _keys(parts[0])
 
 
 def same(a: str | None, b: str | None, kind: str) -> bool:

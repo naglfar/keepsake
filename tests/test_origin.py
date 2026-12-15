@@ -33,6 +33,25 @@ def test_shortcuts(tmp_path):
     assert verdict(c, *service, "_launch", "none").origin == "default"
 
 
+def test_plasma5_shortcuts_without_a_default():
+    c = origin.Classifier({}, KConfigFile(), lambda *_: None)
+    shortcut = ("kglobalshortcutsrc", ("kwin",))
+    assert verdict(c, *shortcut, "Decrease Opacity", "none,,Deckkraft").origin == "default"
+    assert verdict(c, *shortcut, "{d036}", ",none,Suchen").origin == "default"
+    added = verdict(c, *shortcut, "Layout", "Meta+Alt+K,none,Umschalten")
+    assert (added.origin, added.note) == ("changed", "default: none")
+
+
+def test_same_shortcut_compares_the_shortcut_in_use():
+    assert origin.same_shortcut("none,none,Decrease Opacity", "none,,Deckkraft verringern")
+    assert origin.same_shortcut("Meta+Alt+K,Meta+Alt+K,Switch", "Meta+Alt+K,none,Umschalten")
+    assert not origin.same_shortcut("Meta+W,Meta+W,Overview", "Meta+Tab,Meta+W,Overview")
+    # Not registered here: only an entry without any shortcut is moot.
+    assert origin.same_shortcut(None, ",none,Suchen")
+    assert not origin.same_shortcut(None, "none,Meta+E,Removed by the user")
+    assert not origin.same_shortcut(None, "Meta+E,none,Added by the user")
+
+
 def test_kconfigxt_defaults(tmp_path):
     c = classifier(tmp_path, "")
     assert verdict(c, "kwinrc", ("Windows",), "FocusPolicy", "ClickToFocus").origin == "default"
