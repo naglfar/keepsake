@@ -20,6 +20,7 @@ from keepsake import (
     store,
 )
 from keepsake import plan as planning
+from keepsake.favourites import Link
 from keepsake.selection import Selection, select
 
 DEFAULT_PLASMA = 6
@@ -47,7 +48,7 @@ class SaveJob:
     bundle_store: bool
     bundles: list[tuple[store.StoreItem, list[Path]]] = field(default_factory=list)
     unbundled: list[tuple[store.StoreItem, str]] = field(default_factory=list)
-    favourites: list[favourites.Link] | None = None
+    favourites: list[Link] | None = None
     defaults: dict[str, Any] = field(default_factory=dict)
 
     @property

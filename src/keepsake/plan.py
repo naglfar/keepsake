@@ -14,6 +14,8 @@ from keepsake import defaults, favourites, known, launchers, layout, migrations,
 from keepsake.archive import Archive, DataMember
 from keepsake.kconfig import GroupPath, KConfigFile
 from keepsake.manifest import Category, ConfigEntry, Manifest
+from keepsake.migrations import Missed
+from keepsake.origin import Origin
 from keepsake.selection import UnknownCategoryError, filter_document, wants_group, wants_key
 from keepsake.store import StoreItem
 
@@ -31,7 +33,7 @@ class KeyChange:
     """The value to write; None removes the key."""
     reason: Literal["backup", "keep-old-default"]
     expand: bool = False
-    origin: origin.Origin = "unknown"
+    origin: Origin = "unknown"
     """Where the value in the backup came from on the old system (see origin.py)."""
     note: str = ""
 
@@ -124,7 +126,7 @@ class Plan:
     never_groups: tuple[str, ...] = ()
     store: list[StoreEntry] = field(default_factory=list)
     favourites: FavouritesPlan | None = None
-    migrations: migrations.Missed | None = None
+    migrations: Missed | None = None
     """Migrations of restored categories that the backup missed (migrations.py)."""
     missing_apps: list[launchers.MissingApp] = field(default_factory=list)
     """Applications the restored layout launches that this system does not have."""
