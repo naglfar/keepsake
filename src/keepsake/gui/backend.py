@@ -17,7 +17,9 @@ from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 from keepsake import (
     apply,
     archive,
+    kcm_sources,
     kxmlgui,
+    labels,
     launchers,
     migrations,
     operations,
@@ -69,6 +71,7 @@ class Backend(QObject):
         self._system: operations.SaveJob | None = None
         self._classifier: origin.Classifier | None = None
         self._excluded: set[str] = set()
+        self._labels: labels.Labels | None = None
         self._progress.connect(self._on_progress)
         self._done.connect(self._on_done)
 
@@ -125,6 +128,7 @@ class Backend(QObject):
         def work() -> None:
             job = operations.prepare_save(None)
             classifier = _classifier(job)
+            self._load_labels()
             self._system, self._classifier = job, classifier
             self.systemReady.emit(_system_view(job, classifier))
 
@@ -135,6 +139,7 @@ class Backend(QObject):
         """The settings of a category on this system: one row per key, and its folders."""
         if self._system is None:
             return {"keys": [], "data": []}
+        sections = {c.id: c.section for c in operations.load_manifest().categories}
         keys = []
         for item in self._system.selection.config:
             if item.category != category:
@@ -148,16 +153,19 @@ class Backend(QObject):
                         if self._classifier
                         else origin.Verdict("unknown")
                     )
-                    keys.append(
-                        {
-                            "file": item.file,
-                            "group": "][".join(group) or "(top)",
-                            "key": key + (f"[{locale}]" if locale else ""),
-                            "value": _display(item.file, entry.value),
-                            "origin": verdict.origin,
-                            "note": verdict.note,
-                        }
-                    )
+                    row = {
+                        "file": item.file,
+                        "group": "][".join(group) or "(top)",
+                        "key": key + (f"[{locale}]" if locale else ""),
+                        "value": _display(item.file, entry.value),
+                        "origin": verdict.origin,
+                        "note": verdict.note,
+                    }
+                    found = _label(self._labels, sections, item.category, item.file, key)
+                    if found is not None:
+                        row["label"], row["where"] = found.text, found.where
+                        row["valueText"] = found.value(entry.value)
+                    keys.append(row)
         folders = [d.path for d in self._system.selection.data if d.category == category]
         for shortcut in kxmlgui.in_folders(paths.data_home(), folders):
             keys.append(
@@ -220,7 +228,9 @@ class Backend(QObject):
                 opened.close()
                 raise
             self._archive, self._plan = opened, plan
-            self.planReady.emit(_plan_view(plan, opened, detected, path))
+            view = _plan_view(plan, opened, detected, path)
+            _label_plan(view, self._load_labels())
+            self.planReady.emit(view)
 
         self._run("Reading the backup", work)
 
@@ -317,6 +327,19 @@ class Backend(QObject):
         self._busy = busy
         self.busyChanged.emit()
 
+    def _load_labels(self) -> labels.Labels:
+        """Names of settings as this system's System Settings shows them; read once."""
+        if self._labels is None:
+            found = kcm_sources.read()
+            translate = labels.Translator()
+            names = {
+                module: kcm_sources.name(entry, translate.languages)
+                for module, entry in (found.get("names") or {}).items()
+                if isinstance(entry, dict)
+            }
+            self._labels = labels.Labels(found.get("qml") or {}, names, translate)
+        return self._labels
+
     def _close(self) -> None:
         if self._archive is not None:
             self._archive.close()
@@ -336,6 +359,36 @@ def _leave_out(plan: planning.Plan, excluded: set[str]) -> None:
         plan.favourites = None
     if plan.migrations is not None:
         migrations.leave_out(plan.migrations, excluded, "panels")
+
+
+def _label(
+    found: labels.Labels | None, sections: dict[str, str], category: str, file: str, key: str
+) -> labels.Label | None:
+    """System Settings' name for a Plasma setting; applications have their own dialogs,
+    and shortcuts are named by their actions."""
+    if found is None or sections.get(category) != "plasma" or file == origin.SHORTCUTS:
+        return None
+    return found.get(key)
+
+
+def _label_plan(view: dict[str, Any], found: labels.Labels) -> None:
+    """Add System Settings' names to the plan's changes and decisions."""
+    sections = {c.id: c.section for c in operations.load_manifest().categories}
+    for config in view["config"]:
+        for change in config["changes"]:
+            label = _label(found, sections, config["category"], config["file"], change["key"])
+            if label is not None:
+                change["label"], change["where"] = label.text, label.where
+                change["toText"], change["fromText"] = (
+                    label.value(change["to"]),
+                    label.value(change["from"]),
+                )
+    for decision in view["decisions"]:
+        label = _label(found, sections, decision["category"], decision["file"], decision["key"])
+        if label is not None:
+            decision["label"], decision["where"] = label.text, label.where
+            decision["oldText"] = label.value(decision["old_default"])
+            decision["newText"] = label.value(decision["new_default"])
 
 
 def _display(file: str, value: str) -> str:

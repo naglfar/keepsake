@@ -88,6 +88,13 @@ backup switches the same pages to what a restore would change here: per category
 a switch to leave it out, the changed defaults to decide on, and the store items to
 install. It runs on the same core as the command line.
 
+Plasma settings are shown by the names System Settings gives them on the system the
+GUI runs on, in the session's language ("Left click" under "Window Behavior › Unfocused
+Inner Window Actions" rather than `CommandWindow1`). They are read from the QML of the
+installed System Settings modules, by loading the plugins in a separate process
+(`python3 -m keepsake.kcm_sources`), and translated with the system's gettext
+catalogues. Settings no module shows keep their config key.
+
 It needs PySide6 from your distribution (`python-pyside6`, `python3-pyside6`), Kirigami,
 Kirigami Addons and the desktop style (`qqc2-desktop-style`). PySide6 from PyPI does not work: it brings its own Qt, into which
 the system's Kirigami cannot be loaded. From a checkout without installing:

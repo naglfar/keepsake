@@ -98,9 +98,9 @@ Kirigami.ApplicationWindow {
                 for (const k of c.changes) {
                     const group = k.group.join("][")
                     const key = k.key + (k.locale ? "[" + k.locale + "]" : "")
-                    if (!hidden(k.origin) && hit(key, k.to, k.from, group)) {
+                    if (!hidden(k.origin) && hit(key, k.label || "", k.to, k.from, k.toText || "", k.fromText || "", group)) {
                         const brief = v => c.file === "kglobalshortcutsrc" && v ? v.split(",")[0] : v
-                        items.push({ section: c.file + "  [" + group + "]", key: key, value: brief(k.to), old: brief(k.from), diff: true, origin: k.origin, note: k.note })
+                        items.push({ section: c.file + "  [" + group + "]", key: k.label || key, raw: key, where: k.where || "", value: k.toText || brief(k.to), old: k.fromText || brief(k.from), diff: true, origin: k.origin, note: k.note })
                     }
                 }
             }
@@ -118,8 +118,8 @@ Kirigami.ApplicationWindow {
             }
         } else if (system) {
             for (const e of backend.systemEntries(id).keys) {
-                if (!hidden(e.origin) && hit(e.key, e.value, e.group)) {
-                    items.push({ section: e.file + "  [" + e.group + "]", key: e.key, value: e.value, diff: false, origin: e.origin, note: e.note })
+                if (!hidden(e.origin) && hit(e.key, e.label || "", e.value, e.valueText || "", e.group)) {
+                    items.push({ section: e.file + "  [" + e.group + "]", key: e.label || e.key, raw: e.key, where: e.where || "", value: e.valueText || e.value, diff: false, origin: e.origin, note: e.note })
                 }
             }
             if (id === "favourites") {

@@ -1,0 +1,414 @@
+"""Names of settings as System Settings shows them on this system.
+
+Config keys like ``CommandWindow1`` mean little to a user. The modules of System Settings
+(KCMs) bind each control to its setting, with its label and, for a choice, the names of
+the values::
+
+    QQC2.ComboBox {
+        Kirigami.FormData.label: i18nd("kcmkwm", "&Left click:")
+        model: [{text: i18nd("kcmkwm", "Focus and raise"), value: X.CommandWindow1_ActivateRaise}]
+        KCM.SettingStateBinding { configObject: …; settingName: "CommandWindow1" }
+    }
+
+The QML comes from the modules installed on the current platform (see kcm_sources.py),
+and the texts are translated with this system's gettext catalogues, into the language
+the user's session uses.
+"""
+
+import gettext
+import os
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+LOCALE_DIRS = ("/usr/share/locale", "/usr/local/share/locale")
+# Modules that repeat settings of others under labels of their own (Quick Settings).
+REPEATING = {"kcm_landingpage"}
+
+
+@dataclass(frozen=True)
+class Text:
+    """A translatable string from QML: i18n(), i18nc(), i18nd(), i18ndc()."""
+
+    msgid: str
+    context: str | None = None
+    domain: str | None = None
+
+
+@dataclass
+class Binding:
+    setting: str
+    label: list[Text] = field(default_factory=list)
+    """Parts of the label, joined with a space (a form label and a checkbox text)."""
+    section: Text | None = None
+    choices: dict[str, Text] = field(default_factory=dict)
+    """Choice name (the enum value after its prefix) → its text."""
+    joined: bool = False
+    """The label is a form label and a checkbox text: "Bounce keys: Enable"."""
+    page: bool = False
+    """Bound by the page itself (a theme picker): the module's name is its label."""
+
+
+@dataclass
+class Label:
+    text: str
+    module: str
+    """The System Settings page, e.g. "Window Actions"."""
+    section: str
+    values: dict[str, str] = field(default_factory=dict)
+    """Normalised choice (see _words) → its text."""
+
+    def value(self, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return self.values.get(_words(value))
+
+    @property
+    def where(self) -> str:
+        return " › ".join(p for p in (self.module, self.section) if p)  # noqa: RUF001
+
+
+# -- QML ---------------------------------------------------------------------------------
+
+
+@dataclass
+class _Node:
+    type: str
+    start: int
+    end: int = -1
+    parent: "_Node | None" = None
+    children: list["_Node"] = field(default_factory=list)
+
+
+_TYPE_BEFORE_BRACE = re.compile(r"([A-Z][\w]*(?:\.[A-Z]?[\w]*)*)\s*$")
+
+
+def _skip_string(text: str, i: int) -> int:
+    quote = text[i]
+    i += 1
+    while i < len(text) and text[i] != quote:
+        i += 2 if text[i] == "\\" else 1
+    return i + 1
+
+
+def _tree(text: str) -> tuple[_Node, str]:
+    """QML object declarations (``Type {`` … ``}``) as a tree, and the text with strings
+    and comments blanked out, so that braces and colons in them do not count."""
+    root = _Node("", 0, len(text))
+    plain = list(text)
+    stack: list[_Node | None] = [root]  # None: a JavaScript block or object literal
+    i = 0
+    while i < len(text):
+        char = text[i]
+        if char in "\"'`":
+            end = _skip_string(text, i)
+            for j in range(i + 1, min(end - 1, len(text))):
+                plain[j] = " "
+            i = end
+            continue
+        if text.startswith("//", i):
+            end = text.find("\n", i)
+            end = len(text) if end < 0 else end
+            plain[i:end] = " " * (end - i)
+            i = end
+            continue
+        if text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            end = len(text) if end < 0 else end + 2
+            plain[i:end] = " " * (end - i)
+            i = end
+            continue
+        if char == "{":
+            before = "".join(plain[max(0, i - 120) : i])
+            match = _TYPE_BEFORE_BRACE.search(before)
+            parent = next(n for n in reversed(stack) if n is not None)
+            if match and stack[-1] is not None:
+                node = _Node(match.group(1), i, parent=parent)
+                parent.children.append(node)
+                stack.append(node)
+            else:
+                stack.append(None)
+        elif char == "}" and len(stack) > 1:
+            node = stack.pop()
+            if node is not None:
+                node.end = i
+        i += 1
+    return root, "".join(plain)
+
+
+def _property(node: _Node, plain: str, text: str, name: str) -> str | None:
+    """The raw value of a property set on this node itself, not in a child object or in a
+    nested block or list (up to the end of its line, or its balanced brackets)."""
+    begin, end = node.start + 1, node.end if node.end >= 0 else len(plain)
+    level = list(plain[begin:end])
+    depth = 0
+    for i, char in enumerate(level):
+        if char in "([{":
+            depth += 1
+        if depth > 0:
+            level[i] = " "
+        if char in ")]}":
+            depth -= 1
+    # Up to the colon only: what follows is blanked when it opens a list or block.
+    match = re.search(rf"(?m)(?:^|[;\s]){re.escape(name)}\s*:", "".join(level))
+    if match is None:
+        return None
+    offset = begin + match.end()
+    while offset < len(plain) and plain[offset] in " \t":
+        offset += 1
+    return text[offset : _value_end(plain, offset)].strip()
+
+
+def _value_end(plain: str, i: int) -> int:
+    depth = 0
+    while i < len(plain):
+        char = plain[i]
+        if char in "([{":
+            depth += 1
+        elif char in ")]}":
+            if depth == 0:
+                return i
+            depth -= 1
+        elif char in "\n;" and depth == 0:
+            return i
+        i += 1
+    return i
+
+
+_I18N = re.compile(r"\bi18n(d?)(c?)\s*\(")
+
+
+def _string(text: str, i: int) -> tuple[str | None, int]:
+    while i < len(text) and text[i] in " \t\n,":
+        i += 1
+    if i >= len(text) or text[i] not in "\"'":
+        return None, i
+    end = _skip_string(text, i)
+    raw = text[i + 1 : end - 1]
+    return re.sub(r"\\(.)", lambda m: {"n": "\n", "t": "\t"}.get(m[1], m[1]), raw), end
+
+
+def _text(expression: str | None) -> Text | None:
+    """The first i18n call in an expression."""
+    if not expression:
+        return None
+    match = _I18N.search(expression)
+    if match is None:
+        return None
+    position = match.end()
+    domain = context = None
+    if match.group(1):
+        domain, position = _string(expression, position)
+    if match.group(2):
+        context, position = _string(expression, position)
+    msgid, _ = _string(expression, position)
+    if msgid is None:
+        return None
+    return Text(msgid, context, domain)
+
+
+def _choices(control: _Node, plain: str, text: str) -> dict[str, Text]:
+    """A combo box's choices: enum value name → its text, from an inline model or a list
+    property of the file (``model: root.commandAllModel``)."""
+    model = _property(control, plain, text, "model")
+    if not model:
+        return {}
+    role = _string(_property(control, plain, text, "textRole") or "", 0)[0] or "text"
+    reference = re.fullmatch(r"(?:\w+\.)?(\w+)", model)
+    if reference:
+        found = re.search(rf"\b{reference.group(1)}\s*:\s*\[", plain)
+        if found is None:
+            return {}
+        start = found.end() - 1
+        model = text[start : _value_end(plain, start) + 1]
+    choices = {}
+    for entry in re.finditer(r"\{([^{}]*)\}", model):
+        body = entry.group(1)
+        value = re.search(r"\bvalue\s*:\s*\w+\.(\w+)", body)
+        own = re.search(rf"\b{re.escape(role)}\s*:\s*(i18n\w*\s*\((?:[^()]|\([^()]*\))*\))", body)
+        label = _text(own.group(1)) if own else None
+        if value and label:
+            name = value.group(1)
+            choices[name.split("_", 1)[1] if "_" in name else name] = label
+    return choices
+
+
+def parse(text: str) -> list[Binding]:
+    """The settings a KCM's QML file binds, with their labels."""
+    root, plain = _tree(text)
+    found = []
+
+    def label_of(node: _Node) -> Text | None:
+        for name in ("Kirigami.FormData.label", "FormData.label"):
+            value = _text(_property(node, plain, text, name))
+            if value:
+                return value
+        if node.type.endswith("FormEntry"):
+            return _text(_property(node, plain, text, "title"))
+        return None
+
+    def walk(node: _Node) -> None:
+        for child in node.children:
+            if child.type.endswith("SettingStateBinding"):
+                name = re.search(r'settingName\s*:\s*"(\w+)"', text[child.start : child.end])
+                if name:
+                    found.append(_binding(name.group(1), node))
+            walk(child)
+
+    def _binding(setting: str, control: _Node) -> Binding:
+        binding = Binding(setting)
+        own = label_of(control)
+        caption = _text(_property(control, plain, text, "text"))
+        outer, section = None, None
+        ancestor = control.parent
+        while ancestor is not None:
+            if outer is None:
+                outer = label_of(ancestor)
+            if section is None and ancestor.type.endswith("FormGroup"):
+                section = _text(_property(ancestor, plain, text, "title"))
+            ancestor = ancestor.parent
+        if own:
+            binding.label = [own]
+        elif control.type.endswith("RadioButton"):
+            # A radio button's text names a value; without a label for its group, another
+            # button of the group carries it.
+            binding.label = [outer] if outer else []
+        else:
+            binding.label = [t for t in (outer, caption) if t]
+            binding.joined = bool(outer and caption)
+        binding.section = section
+        binding.page = control.parent is root
+        binding.choices = _choices(control, plain, text)
+        return binding
+
+    walk(root)
+    return found
+
+
+# -- lookup ------------------------------------------------------------------------------
+
+
+def _words(value: str) -> str:
+    """A choice name or value as a comparable key: ``ActivateRaiseOnReleaseAndPassClick``
+    and ``Activate, pass click and raise on release`` both become the same words."""
+    spaced = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", value)
+    words = [w for w in re.findall(r"[a-z0-9]+", spaced.lower()) if w not in _FILLER]
+    return " ".join(sorted(words))
+
+
+_FILLER = {"and", "on", "the", "a", "an", "to", "of"}
+
+
+def _clean(text: str) -> str:
+    text = re.sub(r"&(.)", r"\1", text).replace("&&", "&")
+    return text.strip().rstrip(":").strip()
+
+
+class Translator:
+    """gettext over this system's catalogues, in the session's language."""
+
+    def __init__(self, locale_dirs: list[Path] | None = None) -> None:
+        self.dirs = locale_dirs if locale_dirs is not None else _locale_dirs()
+        self.languages = _languages()
+        self._catalogues: dict[str, gettext.NullTranslations | None] = {}
+
+    def _catalogue(self, domain: str) -> gettext.NullTranslations | None:
+        if domain not in self._catalogues:
+            found = None
+            for folder in self.dirs:
+                try:
+                    found = gettext.translation(domain, str(folder), self.languages)
+                    break
+                except OSError:
+                    continue
+            self._catalogues[domain] = found
+        return self._catalogues[domain]
+
+    def __call__(self, text: Text, domains: list[str]) -> str:
+        for domain in ([text.domain] if text.domain else []) + domains:
+            catalogue = self._catalogue(domain)
+            if catalogue is None:
+                continue
+            translated = (
+                catalogue.pgettext(text.context, text.msgid)
+                if text.context
+                else catalogue.gettext(text.msgid)
+            )
+            if translated != text.msgid:
+                return _clean(translated)
+        return _clean(text.msgid)
+
+
+def _languages() -> list[str]:
+    for name in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
+        value = os.environ.get(name)
+        if value:
+            return [v.split(".")[0] for v in value.split(":") if v]
+    return ["en"]
+
+
+def _locale_dirs() -> list[Path]:
+    folders = [Path(d) / "locale" for d in os.environ.get("XDG_DATA_DIRS", "").split(":") if d]
+    folders += [Path(d) for d in LOCALE_DIRS]
+    seen, result = set(), []
+    for folder in folders:
+        if folder.is_dir() and folder not in seen:
+            seen.add(folder)
+            result.append(folder)
+    return result
+
+
+def _domains(module: str) -> list[str]:
+    """Likely translation domains of a KCM whose QML uses i18n() without one."""
+    stem = module.removeprefix("kcm_")
+    return [module, f"kcm{stem}", f"kcm_{stem}", stem]
+
+
+class Labels:
+    """Setting name → label, from the QML and metadata of this system's KCMs."""
+
+    def __init__(
+        self,
+        sources: dict[str, str],
+        names: dict[str, str] | None = None,
+        translate: Translator | None = None,
+    ) -> None:
+        """``sources``: resource path (``:/kcm/<module>/<file>.qml``) → QML text;
+        ``names``: module → its translated name."""
+        translate = translate or Translator()
+        names = names or {}
+        found: dict[str, Label | None] = {}
+        for path, source in sorted(sources.items()):
+            module = path.split("/")[2] if path.startswith(":/kcm/") else ""
+            if module in REPEATING:
+                continue
+            domains = _domains(module)
+            for binding in parse(source):
+                shown = (": " if binding.joined else " ").join(
+                    translate(t, domains) for t in binding.label
+                )
+                if not shown and binding.page:
+                    shown = names.get(module, "")
+                if not shown:
+                    continue
+                label = Label(
+                    shown,
+                    names.get(module, ""),
+                    translate(binding.section, domains) if binding.section else "",
+                    {_words(c): translate(t, domains) for c, t in binding.choices.items()},
+                )
+                key = binding.setting.lower()
+                previous = found.get(key, label)
+                if previous is None or previous.text != label.text:
+                    found[key] = None  # the same name with two labels: do not guess
+                elif previous is not label:
+                    previous.values.update(label.values)
+                else:
+                    found[key] = label
+        self._labels = {k: v for k, v in found.items() if v is not None}
+
+    def __len__(self) -> int:
+        return len(self._labels)
+
+    def get(self, key: str) -> Label | None:
+        return self._labels.get(key.lower())

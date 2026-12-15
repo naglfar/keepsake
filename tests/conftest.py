@@ -1,6 +1,6 @@
 import pytest
 
-from keepsake import migrations, plasma, session, store
+from keepsake import kcm_sources, migrations, plasma, session, store
 
 
 @pytest.fixture(autouse=True)
@@ -25,6 +25,8 @@ def no_real_session(monkeypatch):
     monkeypatch.setattr(session, "notify", lambda *_args: False)
     monkeypatch.setattr(session, "call", lambda *_args: False)
     monkeypatch.setattr(migrations, "binary", lambda: None)  # never the real kconf_update
+    # Never load the system's System Settings plugins.
+    monkeypatch.setattr(kcm_sources, "read", lambda: {})
 
 
 @pytest.fixture(autouse=True)

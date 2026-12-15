@@ -113,16 +113,18 @@ Kirigami.ScrollablePage {
 
                     FormCard.FormTextDelegate {
                         icon.name: "dialog-question"
-                        text: "Default changed: " + decision.modelData.key
-                        description: "You used the default. " + decision.modelData.file + " [" + decision.modelData.group + "]"
+                        text: "Default changed: " + (decision.modelData.label || decision.modelData.key)
+                        description: "You used the default. "
+                            + (decision.modelData.where ? decision.modelData.where + " · " : "")
+                            + decision.modelData.file + " [" + decision.modelData.group + "] " + decision.modelData.key
                     }
                     FormCard.FormRadioDelegate {
-                        text: "Keep the old behaviour (" + decision.modelData.old_default + ")"
+                        text: "Keep the old behaviour (" + (decision.modelData.oldText || decision.modelData.old_default) + ")"
                         checked: root.choices[decision.modelData.index] === "keep"
                         onToggled: if (checked) root.choose(decision.modelData.index, "keep")
                     }
                     FormCard.FormRadioDelegate {
-                        text: "Take the new default (" + decision.modelData.new_default + ")"
+                        text: "Take the new default (" + (decision.modelData.newText || decision.modelData.new_default) + ")"
                         checked: root.choices[decision.modelData.index] === "adopt"
                         onToggled: if (checked) root.choose(decision.modelData.index, "adopt")
                     }
@@ -168,6 +170,13 @@ Kirigami.ScrollablePage {
                             Layout.preferredWidth: Math.round(parent.width * 0.35)
                             text: modelData.key
                             elide: Text.ElideRight
+
+                            // The config key and where System Settings shows it, for a
+                            // named setting.
+                            HoverHandler { id: keyHover }
+                            QQC2.ToolTip.visible: keyHover.hovered && modelData.raw !== undefined && modelData.raw !== modelData.key
+                            QQC2.ToolTip.text: (modelData.where ? modelData.where + "\n" : "") + modelData.raw
+                            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                         }
                         QQC2.Label {
                             visible: modelData.diff === true

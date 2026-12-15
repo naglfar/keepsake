@@ -29,6 +29,18 @@ Collected along the way; not planned in any particular order.
     QtWidgets and PySide6 from PyPI, which needs no Kirigami from the system.
   - A CI job in a container of the oldest supported distribution that loads the GUI
     offscreen would catch such things before a user does.
+- **Names of settings.** The GUI names Plasma settings as System Settings does, from the
+  QML of the installed modules (`labels.py`, `kcm_sources.py`). Gaps:
+  - Modules still written with QtWidgets (screen edges, some of KWin's) compile their
+    `.ui` files into code: no labels there. The same holds for a Plasma 5 system as a
+    whole. A table generated from the KCM sources (as for KTextEditor) could fill it.
+  - In a Flatpak, the host's plugins cannot be loaded (another Qt); it would need such a
+    table too, or the QML read from the plugin files without loading them.
+  - A setting is found by its key name alone (the binding does not say which file), so a
+    generic name like `delay` could name an unrelated key of another Plasma file. Names
+    with two different labels are left out already.
+  - Values are named for combo boxes; radio buttons and checkboxes for booleans are not
+    yet ("Selects them" for `SingleClick=false`).
 - **Wallpapers outside the data directories.** A wallpaper in `~/Pictures` is only a path
   in the layout; it could be saved along with the layout.
 - **GUI, next steps.** The prototype has a save and a restore page. Open: a layout page
