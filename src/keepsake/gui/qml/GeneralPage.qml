@@ -16,7 +16,33 @@ FormCard.FormCardPage {
 
     header: ColumnLayout {
         spacing: 0
-        visible: root.backupMode && (root.undecided > 0 || root.plan.empty)
+        visible: root.backupMode && (root.undecided > 0 || root.plan.empty
+            || (!root.comparing && (root.plan.version === "older" || root.plan.version === "newer")))
+
+        // Which Plasma the backup comes from, when it is not this system's version. An older
+        // one is the usual case (moving on from an old release) and is brought up to date; a
+        // newer one cannot be.
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            position: Kirigami.InlineMessage.Position.Header
+            visible: root.backupMode && !root.comparing && root.plan.version === "older"
+            type: Kirigami.MessageType.Information
+            text: !visible ? "" : "This backup comes from Plasma " + root.plan.archive.plasma
+                + "; this system has Plasma " + root.plan.plasma + ". Its settings are brought up to date while restoring"
+                + (root.plan.migrations && root.plan.migrations.count > 0
+                    ? ": " + root.plan.migrations.count + " updates that Plasma applies to old settings are run again on them."
+                    : ".")
+        }
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            position: Kirigami.InlineMessage.Position.Header
+            visible: root.backupMode && !root.comparing && root.plan.version === "newer"
+            type: Kirigami.MessageType.Warning
+            text: !visible ? "" : "This backup comes from a newer Plasma (" + root.plan.archive.plasma
+                + ") than this system (" + root.plan.plasma + "). Plasma cannot convert settings back, "
+                + "so panels and some settings may not come back as saved."
+                + (root.plan.major_step ? " Settings of another major version may not work at all." : "")
+        }
 
         Kirigami.InlineMessage {
             Layout.fillWidth: true
@@ -234,7 +260,7 @@ FormCard.FormCardPage {
 
         FormCard.FormHeader {
             visible: root.plan !== null && (root.plan.notes.length > 0 || root.plan.missing_apps.length > 0
-                || !!(root.plan.migrations && root.plan.migrations.count > 0))
+                || (root.plan.version !== "older" && !!root.plan.migrations && root.plan.migrations.count > 0))
             title: "Good to know"
         }
         Kirigami.InlineMessage {
@@ -242,7 +268,8 @@ FormCard.FormCardPage {
             Layout.maximumWidth: Kirigami.Units.gridUnit * 30
             Layout.alignment: Qt.AlignHCenter
             Layout.bottomMargin: Kirigami.Units.smallSpacing
-            visible: !!(root.plan && root.plan.migrations && root.plan.migrations.count > 0)
+            // An older Plasma says so at the top; this is for updates of applications.
+            visible: !!(root.plan && root.plan.version !== "older" && root.plan.migrations && root.plan.migrations.count > 0)
             type: Kirigami.MessageType.Information
             text: visible
                 ? "The backup comes from an older setup: " + root.plan.migrations.count

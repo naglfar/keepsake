@@ -5,7 +5,7 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from keepsake.kconfig import KConfigFile
 
@@ -33,6 +33,27 @@ def major(full_version: str | None) -> int | None:
         return None
     head = full_version.split(".", 1)[0]
     return int(head) if head.isdigit() else None
+
+
+Relation = Literal["older", "same", "newer", "unknown"]
+
+
+def feature(full_version: str | None) -> tuple[int, int] | None:
+    """Major and minor version: bugfix releases change no settings format."""
+    parts = (full_version or "").split(".")
+    if len(parts) < 2 or not parts[0].isdigit() or not parts[1].isdigit():
+        return None
+    return int(parts[0]), int(parts[1])
+
+
+def relation(saved: str | None, current: str | None) -> Relation:
+    """How the Plasma a backup was saved with relates to this system's. An older one is
+    brought up to date by the migrations; a newer one cannot be: Plasma has no way to
+    convert settings back."""
+    old, new = feature(saved), feature(current)
+    if old is None or new is None:
+        return "unknown"
+    return "older" if old < new else "newer" if old > new else "same"
 
 
 def screens() -> list[dict] | None:

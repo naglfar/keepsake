@@ -369,7 +369,10 @@ Kirigami.ApplicationWindow {
     Kirigami.PromptDialog {
         id: confirm
         title: "Restore now?"
-        subtitle: "Keepsake stops the Plasma shell while it writes, so panels and the desktop disappear for a moment. Every file it changes is backed up first."
+        subtitle: (root.plan && root.plan.version === "newer"
+                ? "This backup comes from a newer Plasma than this system; some settings may not come back as saved. "
+                : "")
+            + "Keepsake stops the Plasma shell while it writes, so panels and the desktop disappear for a moment. Every file it changes is backed up first."
         standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
         onAccepted: {
             root.restoring = true

@@ -235,6 +235,8 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
             "created": source.meta.get("created"),
         },
         "plasma": detected,
+        "version": plasma.relation(source.meta.get("plasma"), detected),
+        "major_step": plasma.major(source.meta.get("plasma")) != plasma.major(detected),
         "config": [
             {
                 "category": c.category,

@@ -156,7 +156,8 @@ Kirigami.GlobalDrawer {
             subtitle: root.comparing
                 ? "Compared with " + root.plan.base.file
                 : root.backupMode
-                ? "Backup of " + root.plan.archive.created.slice(0, 10)
+                ? root.plan.archive.created.slice(0, 10)
+                    + (root.plan.archive.plasma ? " · Plasma " + root.plan.archive.plasma : "")
                 : (root.system ? "Plasma " + root.system.plasma : "Reading…")
             icon.name: root.comparing ? "document-compare" : root.backupMode ? "document-revert" : "computer"
             highlighted: root.current === "general"

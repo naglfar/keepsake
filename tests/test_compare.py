@@ -136,3 +136,11 @@ def test_cli_diff_with_a_base(backups, capsys):
     assert report["only_in_base"] == ["konsole"]
     assert report["base"]["plasma"] == "6.8.4"
     assert report["migrations"] is None
+
+
+def test_comparing_says_nothing_about_this_systems_plasma(backups, monkeypatch, capsys):
+    first, second = backups  # both saved with 6.8.4
+    monkeypatch.setattr(plasma, "version", lambda: "5.27.12")
+    assert cli.main(["diff", str(second), "--base", str(first)]) == cli.EXIT_OK
+    out = capsys.readouterr().out
+    assert "newer Plasma" not in out and "older Plasma" not in out

@@ -123,6 +123,12 @@ def _parser() -> argparse.ArgumentParser:
     )
     cmd.add_argument("-y", "--yes", action="store_true", help="apply without asking")
     cmd.add_argument(
+        "--allow-newer",
+        action="store_true",
+        help="with --yes: restore a backup from a newer Plasma than this system's, whose "
+        "settings Plasma cannot convert back",
+    )
+    cmd.add_argument(
         "--no-reload",
         action="store_true",
         help="only write files; do not stop the Plasma shell or notify running applications",
@@ -328,6 +334,14 @@ def _restore(args: argparse.Namespace) -> int:
 
         if not args.json:
             _print_plan(plan, source, args, detail=False)
+        newer = plasma.relation(source.meta.get("plasma"), args.detected_plasma) == "newer"
+        if newer and args.yes and not args.allow_newer:
+            print(
+                "keepsake: the backup comes from a newer Plasma than this system; "
+                "use --allow-newer to restore it anyway",
+                file=sys.stderr,
+            )
+            return EXIT_ERROR
         if plan.open_decisions:
             if not interactive:
                 print(
@@ -488,6 +502,9 @@ def _print_plan(
         else f"this system: Plasma {args.detected_plasma or 'unknown'}"
     )
     print(f"Archive from {source.meta.get('created', '?')}, Plasma {saved}; {other}")
+    # Which Plasma the archive comes from only matters for restoring it on this system.
+    if base is None and (note := _version_note(source.meta.get("plasma"), args.detected_plasma)):
+        print(note)
     categories = dict.fromkeys([c.category for c in plan.config] + [d.category for d in plan.data])
     for category in categories:
         print(category)
@@ -568,6 +585,27 @@ def _print_plan(
         print("Skipped:")
         for s in plan.skipped:
             print(f"  {s.category}: {s.path or '(all)'}: {s.reason}")
+
+
+def _version_note(saved: str | None, current: str | None) -> str:
+    relation = plasma.relation(saved, current)
+    if relation == "older":
+        return (
+            f"Saved with an older Plasma ({saved}): its settings are brought up to date for "
+            f"Plasma {current} while restoring."
+        )
+    if relation == "newer":
+        step = (
+            " Settings of another major version may not work at all."
+            if plasma.major(saved) != plasma.major(current)
+            else ""
+        )
+        return (
+            f"Warning: this backup comes from a newer Plasma ({saved}) than this system "
+            f"({current}). Plasma cannot convert settings back: panels and some settings may "
+            f"not come back as saved.{step}"
+        )
+    return ""
 
 
 def _show(value: str | None) -> str:
