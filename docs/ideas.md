@@ -84,6 +84,10 @@ Collected along the way; not planned in any particular order.
   application without reading its sources. Doing that on the user's machine instead
   would be version-exact but too risky (services started, sessions restored).
 - **Konsave import.** Read `.knsv` archives as a migration path.
+- **Compare two archives.** Show what differs between two backups: categories, files and
+  keys added, removed or changed, with settings and values named as in the GUI. Close to
+  the per-key diff planned for the GUI (archive against the running system), so the two
+  could share their code.
 - **Input settings for another device.** Mouse and touchpad settings are per device
   (`[Libinput][<vendor>][<product>][<name>]`) and come back for the same device. A backup
   records the devices KWin reported when saving (virtual or not, pointer, keyboard,
