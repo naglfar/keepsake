@@ -16,7 +16,10 @@ Kirigami.ScrollablePage {
     readonly property var dataRows: {
         if (root.backupMode) {
             return root.plan.data.filter(d => d.category === categoryId)
-                .map(d => d.path + ": " + d.new + " new, " + d.changed + " changed files")
+                .map(d => root.comparing
+                    ? d.path + ": " + d.new + " files only in this backup, " + d.changed + " changed, "
+                        + d.removed + " only in " + root.plan.base.file
+                    : d.path + ": " + d.new + " new, " + d.changed + " changed files")
         }
         return systemData.data.map(d => d.path + ": " + d.files + " files, " + d.size)
     }
@@ -91,7 +94,7 @@ Kirigami.ScrollablePage {
             }
 
             FormCard.FormCard {
-                visible: root.backupMode
+                visible: root.backupMode && !root.comparing
                 Layout.bottomMargin: Kirigami.Units.largeSpacing
                 FormCard.FormSwitchDelegate {
                     text: "Restore this category"
@@ -106,7 +109,7 @@ Kirigami.ScrollablePage {
             // Changed defaults, to decide before restoring.
             FormCard.FormHeader {
                 visible: page.decisions.length > 0
-                title: "New defaults in this Plasma version"
+                title: root.comparing ? "Defaults that differ" : "New defaults in this Plasma version"
             }
             QQC2.Label {
                 visible: page.decisions.length > 0
@@ -116,8 +119,11 @@ Kirigami.ScrollablePage {
                 Layout.bottomMargin: Kirigami.Units.largeSpacing
                 wrapMode: Text.WordWrap
                 opacity: 0.8
-                text: "Plasma has changed these defaults since the backup was made. You had left "
-                    + "them at the old default: keep them as they were, or take the new default."
+                text: root.comparing
+                    ? "These were left at their default in this backup, and the base backup's Plasma "
+                        + "has another default for them."
+                    : "Plasma has changed these defaults since the backup was made. You had left "
+                        + "them at the old default: keep them as they were, or take the new default."
             }
             Repeater {
                 model: page.decisions
@@ -142,12 +148,20 @@ Kirigami.ScrollablePage {
                             + decision.modelData.key + ": " + decision.modelData.old_default
                             + " → " + decision.modelData.new_default
                     }
+                    FormCard.FormTextDelegate {
+                        visible: root.comparing
+                        text: "Here: " + decision.shown(decision.modelData.old_default, decision.modelData.oldText)
+                        description: "Default in the base: "
+                            + decision.shown(decision.modelData.new_default, decision.modelData.newText)
+                    }
                     FormCard.FormRadioDelegate {
+                        visible: !root.comparing
                         text: "As before: " + decision.shown(decision.modelData.old_default, decision.modelData.oldText)
                         checked: root.choices[decision.modelData.index] === "keep"
                         onToggled: if (checked) root.choose(decision.modelData.index, "keep")
                     }
                     FormCard.FormRadioDelegate {
+                        visible: !root.comparing
                         text: "New default: " + decision.shown(decision.modelData.new_default, decision.modelData.newText)
                         checked: root.choices[decision.modelData.index] === "adopt"
                         onToggled: if (checked) root.choose(decision.modelData.index, "adopt")
@@ -241,7 +255,8 @@ Kirigami.ScrollablePage {
             visible: list.count === 0 && page.dataRows.length === 0 && page.decisions.length === 0
             icon.name: root.searchText && !root.backupMode ? "edit-find" : "checkmark"
             text: root.searchText ? "No settings match “" + root.searchText + "”"
-                : (root.backupMode ? "Nothing changes here" : "Nothing changed by you here")
+                : (root.comparing ? "No differences here"
+                    : root.backupMode ? "Nothing changes here" : "Nothing changed by you here")
             explanation: !root.showAll && !root.searchText ? "Settings at their default are hidden; “Show all settings” shows them." : ""
         }
     }

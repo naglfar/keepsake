@@ -27,6 +27,7 @@ from keepsake import (
     paths,
     store,
 )
+from keepsake import compare as comparing
 from keepsake import known as components
 from keepsake import plan as planning
 
@@ -72,6 +73,8 @@ class Backend(QObject):
         self._classifier: origin.Classifier | None = None
         self._excluded: set[str] = set()
         self._labels: labels.Labels | None = None
+        self._path: Path | None = None
+        self._comparing = False
         self._progress.connect(self._on_progress)
         self._done.connect(self._on_done)
 
@@ -227,12 +230,43 @@ class Backend(QObject):
             except BaseException:
                 opened.close()
                 raise
-            self._archive, self._plan = opened, plan
+            self._archive, self._plan, self._path = opened, plan, path
             view = _plan_view(plan, opened, detected, path)
             _label_plan(view, self._load_labels())
             self.planReady.emit(view)
 
         self._run("Reading the backup", work)
+
+    @Slot(str)
+    def compareWith(self, source: str) -> None:
+        """Show the open backup against another one instead of this system: read only."""
+        path = Path(_local(source))
+        opened, own = self._archive, self._path
+        if opened is None or own is None:
+            return
+
+        def work() -> None:
+            with archive.Archive(path) as base:
+                found = comparing.compare(opened, base)
+                self._plan, self._comparing = found.plan, True
+                view = _plan_view(found.plan, opened, base.meta.get("plasma"), own)
+                view["base"] = {
+                    "file": path.name,
+                    "created": base.meta.get("created") or "",
+                    "plasma": base.meta.get("plasma") or "unknown",
+                    "onlyIn": [_title(c) for c in found.only_in_base],
+                    "store": [i.name for i in found.store_only_in_base],
+                }
+            _label_plan(view, self._load_labels())
+            self.planReady.emit(view)
+
+        self._run("Comparing the backups", work)
+
+    @Slot()
+    def stopComparing(self) -> None:
+        """Back to the open backup against this system."""
+        if self._path is not None:
+            self.openArchive(str(self._path))
 
     @Slot(str, bool)
     def setCategoryRestored(self, category: str, restored: bool) -> None:
@@ -267,7 +301,7 @@ class Backend(QObject):
     @Slot()
     def restore(self) -> None:
         plan, opened = self._plan, self._archive
-        if plan is None or opened is None:
+        if plan is None or opened is None or self._comparing:
             return
 
         _leave_out(plan, self._excluded)
@@ -344,6 +378,7 @@ class Backend(QObject):
         if self._archive is not None:
             self._archive.close()
         self._archive = self._plan = None
+        self._comparing = False
         self._excluded = set()
 
 
@@ -359,6 +394,11 @@ def _leave_out(plan: planning.Plan, excluded: set[str]) -> None:
         plan.favourites = None
     if plan.migrations is not None:
         migrations.leave_out(plan.migrations, excluded, "panels")
+
+
+def _title(category: str) -> str:
+    titles = {c.id: c.title for c in operations.load_manifest().categories}
+    return titles.get(category, category)
 
 
 def _label(
@@ -567,6 +607,7 @@ def _plan_view(
     for category in categories.values():
         category.setdefault("lines", [])
     report["file"] = path.name
+    report["path"] = str(path)
     report["categoryList"] = [{"id": k, **v} for k, v in categories.items()]
     report["empty"] = plan.is_empty()
     return report

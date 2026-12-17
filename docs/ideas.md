@@ -97,10 +97,14 @@ Collected along the way; not planned in any particular order.
   application without reading its sources. Doing that on the user's machine instead
   would be version-exact but too risky (services started, sessions restored).
 - **Konsave import.** Read `.knsv` archives as a migration path.
-- **Compare two archives.** Show what differs between two backups: categories, files and
-  keys added, removed or changed, with settings and values named as in the GUI. Close to
-  the per-key diff planned for the GUI (archive against the running system), so the two
-  could share their code.
+- **Compare two archives.** Done as `diff --base` and "Compare with…" in the GUI: the
+  restore plan with another backup as its base (`compare.py`). Open: a side by side view
+  of both values instead of "from → to", and comparing a backup with an older one of
+  the same machine over time (a history of saves).
+- **Opening large archives.** Reading the member list of a backup with an icon theme
+  (about 120,000 entries) takes over ten seconds, all in Python's `tarfile` parsing the
+  headers, with gzip or without. Options: an index of the members written into the
+  archive when saving, or data folders of many small files stored as one inner archive.
 - **Input settings for another device.** Mouse and touchpad settings are per device
   (`[Libinput][<vendor>][<product>][<name>]`) and come back for the same device. A backup
   records the devices KWin reported when saving (virtual or not, pointer, keyboard,

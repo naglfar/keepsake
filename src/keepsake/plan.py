@@ -81,6 +81,8 @@ class DataPlan:
     root: Path
     writes: list[DataFile] = field(default_factory=list)
     unchanged: int = 0
+    removed: list[str] = field(default_factory=list)
+    """Comparing backups only: paths the base backup has here and this one has not."""
 
 
 @dataclass
@@ -204,7 +206,11 @@ def compute(
     missing_screens: layout.MissingScreens = "keep",
     installed_store: list[StoreItem] | None = None,
     data_dirs: list[Path] | None = None,
+    baseline: Archive | None = None,
 ) -> Plan:
+    """``baseline``: compare with another backup instead of this system (compare.py); its
+    settings are in ``config_home``, its favourites and data files are read from it, and
+    what only concerns this system (launchers, migrations) is left out."""
     plan = Plan(never_groups=manifest.never_groups)
     system = system or layout.System(screens=None)
     old_home = archive.meta.get("home")
@@ -237,24 +243,26 @@ def compute(
             (old_home, new_home),
             system,
             missing_screens,
+            comparing=baseline is not None,
         )
-        _plan_data(plan, archive, category, data_home)
+        _plan_data(plan, archive, category, data_home, baseline)
     if archive.favourites is not None and any(
         c.favourites and c.id in wanted for c in manifest.categories
     ):
-        plan.favourites = _plan_favourites(archive, system, data_home)
+        plan.favourites = _plan_favourites(archive, system, data_home, baseline)
     # Launchers in the restored layout, and favourites, whose application is missing here.
     restored_layout = next(
         (c.replacement for c in plan.config if c.file == layout.LAYOUT and c.replacement),
         None,
     )
     apps = favourites.apps(plan.favourites.add) if plan.favourites is not None else []
-    if restored_layout is not None or apps:
+    if baseline is None and (restored_layout is not None or apps):
         plan.missing_apps = launchers.missing(
             restored_layout or KConfigFile(), data_dirs or [data_home], favourites=apps
         )
     _classify(plan, archive, data_dirs or [data_home])
-    _plan_migrations(plan, archive, manifest, wanted, config_home, data_dirs or [data_home])
+    if baseline is None:
+        _plan_migrations(plan, archive, manifest, wanted, config_home, data_dirs or [data_home])
     _plan_store(
         plan,
         archive,
@@ -322,8 +330,7 @@ def _classify(plan: Plan, archive: Archive, data_dirs: list[Path]) -> None:
             change.origin, change.note = verdict.origin, verdict.note
 
 
-def _plan_favourites(archive: Archive, system: layout.System, data_home: Path) -> FavouritesPlan:
-    """The saved favourites, with activity ids mapped like the desktops'."""
+def _saved_favourites(archive: Archive) -> list[favourites.Link]:
     saved = []
     for raw in archive.favourites or []:
         try:
@@ -332,9 +339,19 @@ def _plan_favourites(archive: Archive, system: layout.System, data_home: Path) -
             continue
         if link.agent.startswith(favourites.AGENT_PREFIX):
             saved.append(link)
+    return saved
+
+
+def _plan_favourites(
+    archive: Archive, system: layout.System, data_home: Path, baseline: Archive | None
+) -> FavouritesPlan:
+    """The saved favourites, with activity ids mapped like the desktops'."""
     mapping = layout.activity_map(archive.meta.get("activities") or {}, system.activities)
-    wanted = set(favourites.map_activities(saved, mapping))
-    current = set(favourites.read(data_home) or [])
+    wanted = set(favourites.map_activities(_saved_favourites(archive), mapping))
+    if baseline is not None:
+        current = set(_saved_favourites(baseline))
+    else:
+        current = set(favourites.read(data_home) or [])
     return FavouritesPlan(
         add=sorted(wanted - current),
         remove=sorted(current - wanted),
@@ -425,7 +442,11 @@ def _plan_config(
     homes: tuple[str | None, str],
     system: layout.System,
     missing_screens: layout.MissingScreens,
+    *,
+    comparing: bool = False,
 ) -> None:
+    """``comparing``: the current files are another backup's, so keys only they have are
+    differences too (a restore leaves them alone unless it replaces the scope)."""
     entries = {e.file: e for e in category.config if e.file not in manifest.never}
     members = {m.file: m for m in archive.config if m.category == category.id}
 
@@ -453,7 +474,7 @@ def _plan_config(
             archive, category.id, entry, manifest, saved or KConfigFile(), current, new_defaults
         )
         plan.decisions.extend(decisions)
-        if saved is None and not decisions:
+        if saved is None and not decisions and not (comparing and path.is_file()):
             continue
         saved = saved or KConfigFile()
         decided = {((d.group,), d.key) for d in decisions}
@@ -478,6 +499,7 @@ def _plan_config(
                     )
         if entry.replace:
             config.replacement = saved
+        if entry.replace or comparing:
             config.changes += _removed(current, saved, entry, manifest, decided)
         plan.config.append(config)
 
@@ -564,19 +586,32 @@ def _rewrite_home(value: str, old_home: str, new_home: str) -> str:
 # -- data ---------------------------------------------------------------------------------
 
 
-def _plan_data(plan: Plan, archive: Archive, category: Category, data_home: Path) -> None:
+def _plan_data(
+    plan: Plan, archive: Archive, category: Category, data_home: Path, baseline: Archive | None
+) -> None:
     members = [m for m in archive.data if m.category == category.id]
     claimed: set[str] = set()
+    theirs = {m.path: m for m in baseline.data} if baseline is not None else {}
+
+    def under(m: DataMember, path: str) -> bool:
+        return m.path == path or m.path.startswith(path + "/")
 
     for path in category.data:
-        mine = [m for m in members if m.path == path or m.path.startswith(path + "/")]
-        if not mine:
+        mine = [m for m in members if under(m, path)]
+        others = [m for m in theirs.values() if under(m, path)] if baseline is not None else []
+        if not mine and not others:
             continue
         claimed.update(m.path for m in mine)
         root = data_home / path
         data = DataPlan(category.id, path, root)
         for member in mine:
-            _plan_member(plan, archive, data, member, data_home / member.path, root)
+            if baseline is not None:
+                _compare_member(archive, baseline, data, member, theirs.get(member.path))
+            else:
+                _plan_member(plan, archive, data, member, data_home / member.path, root)
+        if baseline is not None:
+            ours = {m.path for m in mine}
+            data.removed = sorted(m.path for m in others if m.path not in ours)
         plan.data.append(data)
 
     for member in members:
@@ -624,6 +659,39 @@ def _plan_member(
     else:
         data.writes.append(DataFile(member, target, "changed"))
     return None
+
+
+def _compare_member(
+    archive: Archive,
+    baseline: Archive,
+    data: DataPlan,
+    member: DataMember,
+    other: DataMember | None,
+) -> None:
+    """A data file of one backup against the same path in another: by kind, link target
+    and content."""
+    target = Path(member.path)  # nothing is written: the path only names the file
+    info = member.info
+    if other is None:
+        data.writes.append(DataFile(member, target, "new"))
+        return
+    theirs = other.info
+    if info.isdir() and theirs.isdir():
+        same = True
+    elif info.issym() and theirs.issym():
+        same = info.linkname == theirs.linkname
+    elif info.isfile() and theirs.isfile():
+        # Same size and time is taken as the same file, as rsync does; only files whose
+        # time differs are read.
+        same = info.size == theirs.size and (
+            info.mtime == theirs.mtime or archive.digest(info) == baseline.digest(theirs)
+        )
+    else:
+        same = False
+    if same:
+        data.unchanged += 1
+    else:
+        data.writes.append(DataFile(member, target, "changed"))
 
 
 def _inside(path: str, root: Path) -> bool:

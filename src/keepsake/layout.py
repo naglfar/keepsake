@@ -28,6 +28,9 @@ STATS = "kactivitymanagerd-statsrc"
 MissingScreens = Literal["keep", "drop"]
 
 
+SCREENS_UNKNOWN = "the screens of this system are unknown"
+
+
 @dataclass
 class System:
     """What the current machine has; ``screens`` is None when it cannot be determined."""
@@ -193,7 +196,7 @@ def _missing_screens(
     policy: MissingScreens,
 ) -> list[str]:
     if system.screens is None:
-        return ["the screens of this system are unknown; all desktops and panels are kept"]
+        return [SCREENS_UNKNOWN + "; all desktops and panels are kept"]
     count = len(system.screens)
     old_screens = meta.get("screens") or []
     lost = [c for c in containments(layout) if c.screen is not None and c.screen >= count]

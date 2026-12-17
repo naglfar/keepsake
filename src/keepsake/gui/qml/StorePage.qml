@@ -14,6 +14,7 @@ FormCard.FormCardPage {
     readonly property var bundled: root.plan ? root.plan.store.filter(e => e.status === "bundled") : []
     readonly property var missing: root.plan ? root.plan.store.filter(e => e.status === "missing") : []
     readonly property var present: root.plan ? root.plan.store.filter(e => e.status === "installed") : []
+    readonly property var onlyInBase: root.comparing ? root.plan.base.store : []
 
     // -- this system --------------------------------------------------------------------
 
@@ -40,11 +41,11 @@ FormCard.FormCardPage {
     // -- an opened backup ---------------------------------------------------------------
 
     FormCard.FormHeader {
-        visible: page.bundled.length > 0
+        visible: page.bundled.length > 0 && !root.comparing
         title: "Install from the backup"
     }
     FormCard.FormCard {
-        visible: page.bundled.length > 0
+        visible: page.bundled.length > 0 && !root.comparing
         Repeater {
             model: page.bundled
             delegate: FormCard.FormCheckDelegate {
@@ -66,26 +67,42 @@ FormCard.FormCardPage {
     }
 
     FormCard.FormHeader {
-        visible: page.missing.length > 0
-        title: "Install from the KDE Store"
+        visible: page.missing.length > 0 || (root.comparing && page.bundled.length > 0)
+        title: root.comparing ? "Only in this backup" : "Install from the KDE Store"
     }
     FormCard.FormCard {
-        visible: page.missing.length > 0
+        visible: page.missing.length > 0 || (root.comparing && page.bundled.length > 0)
         Repeater {
-            model: page.missing
+            // Comparing, nothing is installed: entries only in this backup are just listed.
+            model: root.comparing ? page.bundled.concat(page.missing) : page.missing
             delegate: FormCard.FormButtonDelegate {
                 required property var modelData
                 text: modelData.name
                 description: modelData.kind + (modelData.reason ? "; " + modelData.reason : "")
-                icon.name: "plasmadiscover"
-                onClicked: backend.showInDiscover(modelData.index)
+                icon.name: root.comparing ? "" : "plasmadiscover"
+                onClicked: if (!root.comparing) backend.showInDiscover(modelData.index)
+            }
+        }
+    }
+
+    FormCard.FormHeader {
+        visible: page.onlyInBase.length > 0
+        title: "Only in " + (root.comparing ? root.plan.base.file : "")
+    }
+    FormCard.FormCard {
+        visible: page.onlyInBase.length > 0
+        Repeater {
+            model: page.onlyInBase
+            delegate: FormCard.FormTextDelegate {
+                required property var modelData
+                text: modelData
             }
         }
     }
 
     FormCard.FormHeader {
         visible: page.present.length > 0
-        title: "Already installed here"
+        title: root.comparing ? "In both backups" : "Already installed here"
     }
     FormCard.FormCard {
         visible: page.present.length > 0

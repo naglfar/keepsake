@@ -27,12 +27,14 @@ Kirigami.ApplicationWindow {
     property var restored: ({})
 
     readonly property bool backupMode: plan !== null
+    // The open backup against another one instead of this system: only to look at.
+    readonly property bool comparing: plan !== null && plan.base !== undefined
     // While reading, opening, saving or restoring, the window shows only that: navigating
     // the old state in the meantime would be confusing.
     readonly property bool blocked: system === null || opening || saving || restoring
     property bool restoring: false
     readonly property var categories: system ? system.categories : backend.categories
-    readonly property int undecided: plan
+    readonly property int undecided: plan && !comparing
         ? plan.decisions.filter(d => isRestored(d.category) && !(d.index in choices)).length : 0
     readonly property bool anythingToRestore: plan !== null && !plan.empty
         && categories.some(c => isRestored(c.id) && changeCount(c.id) + fileCount(c.id) > 0)
@@ -78,7 +80,7 @@ Kirigami.ApplicationWindow {
         let count = 0
         for (const d of (plan ? plan.data : [])) {
             if (d.category === id) {
-                count += d.new + d.changed
+                count += d.new + d.changed + (d.removed || 0)
             }
         }
         return count
@@ -135,7 +137,8 @@ Kirigami.ApplicationWindow {
     }
 
     function decisionsIn(id) {
-        return plan ? plan.decisions.filter(d => d.category === id && !(d.index in choices)).length : 0
+        // Comparing, the differing defaults are only shown: nothing to decide.
+        return plan && !comparing ? plan.decisions.filter(d => d.category === id && !(d.index in choices)).length : 0
     }
 
     function show(id) {
@@ -165,6 +168,18 @@ Kirigami.ApplicationWindow {
         saving = true
         wait()
         backend.save(file, chosen, bundle)
+    }
+
+    function compareWith(file) {
+        opening = true
+        wait()
+        backend.compareWith(file)
+    }
+
+    function stopComparing() {
+        opening = true
+        wait()
+        backend.stopComparing()
     }
 
     function closeBackup() {
@@ -202,9 +217,24 @@ Kirigami.ApplicationWindow {
             onTriggered: openDialog.open()
         },
         Kirigami.Action {
+            text: "Compare with…"
+            icon.name: "document-compare"
+            visible: root.backupMode && !root.comparing
+            enabled: !root.blocked
+            tooltip: "Show what differs from another backup instead of this system"
+            onTriggered: compareDialog.open()
+        },
+        Kirigami.Action {
+            text: "Stop comparing"
+            icon.name: "go-previous"
+            visible: root.comparing
+            enabled: !root.blocked
+            onTriggered: root.stopComparing()
+        },
+        Kirigami.Action {
             text: "Restore…"
             icon.name: "document-revert"
-            visible: root.backupMode
+            visible: root.backupMode && !root.comparing
             enabled: root.anythingToRestore && root.undecided === 0 && !root.blocked
             tooltip: root.undecided > 0 ? "Decide on the changed defaults first" : ""
             onTriggered: confirm.open()
@@ -283,7 +313,7 @@ Kirigami.ApplicationWindow {
         id: busyPage
         Kirigami.Page {
             objectName: "busy"
-            title: root.opening ? "Opening the backup" : (root.saving ? "Saving a backup" : "Keepsake")
+            title: root.opening ? (backend.step || "Opening the backup") : (root.saving ? "Saving a backup" : "Keepsake")
 
             ColumnLayout {
                 anchors.centerIn: parent
@@ -356,5 +386,14 @@ Kirigami.ApplicationWindow {
         currentFolder: backend.lastSave ? "file://" + backend.lastSave.folder : ""
         nameFilters: ["Keepsake backups (*.keepsake.tar.gz)", "All files (*)"]
         onAccepted: root.openBackup(selectedFile.toString())
+    }
+
+    FileDialog {
+        id: compareDialog
+        title: "Compare with backup"
+        fileMode: FileDialog.OpenFile
+        currentFolder: openDialog.currentFolder
+        nameFilters: openDialog.nameFilters
+        onAccepted: root.compareWith(selectedFile.toString())
     }
 }

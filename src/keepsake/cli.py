@@ -23,6 +23,7 @@ from keepsake import (
     plasma,
     store,
 )
+from keepsake import compare as comparing
 from keepsake import plan as planning
 from keepsake.kconfig import KConfigFile
 from keepsake.selection import UnknownCategoryError
@@ -90,6 +91,12 @@ def _parser() -> argparse.ArgumentParser:
         "diff", parents=[common], help="show key by key what a restore would change"
     )
     cmd.add_argument("archive", help="archive file to compare against")
+    cmd.add_argument(
+        "--base",
+        metavar="ARCHIVE",
+        help="compare with this other backup instead of the running system: what differs "
+        "from it in ARCHIVE",
+    )
     cmd.add_argument("-c", "--category", action="append", help="only this category (repeatable)")
     _add_missing_screens(cmd)
     cmd.set_defaults(handler=_diff)
@@ -271,12 +278,29 @@ def _compute_plan(args: argparse.Namespace, source: archive.Archive) -> planning
 
 
 def _diff(args: argparse.Namespace) -> int:
+    if args.base:
+        return _diff_archives(args)
     with archive.Archive(Path(args.archive)) as source:
         plan = _compute_plan(args, source)
         if args.json:
             print(json.dumps(operations.plan_report(plan, source, args.detected_plasma), indent=2))
         else:
             _print_plan(plan, source, args, detail=True)
+    return EXIT_OK
+
+
+def _diff_archives(args: argparse.Namespace) -> int:
+    with archive.Archive(Path(args.archive)) as source, archive.Archive(Path(args.base)) as base:
+        found = comparing.compare(source, base, args.category)
+        if args.json:
+            print(json.dumps(operations.comparison_report(found, source, base), indent=2))
+            return EXIT_OK
+        _print_plan(found.plan, source, args, detail=True, base=base)
+        if found.only_in_base:
+            print(f"Only in the base backup: {', '.join(found.only_in_base)}")
+        if found.store_only_in_base:
+            names = ", ".join(i.name for i in found.store_only_in_base)
+            print(f"KDE Store, only in the base backup: {names}")
     return EXIT_OK
 
 
@@ -448,13 +472,22 @@ def _ask_decisions(plan: planning.Plan) -> None:
 
 
 def _print_plan(
-    plan: planning.Plan, source: archive.Archive, args: argparse.Namespace, *, detail: bool
+    plan: planning.Plan,
+    source: archive.Archive,
+    args: argparse.Namespace,
+    *,
+    detail: bool,
+    base: archive.Archive | None = None,
 ) -> None:
+    """A restore plan, or with ``base`` the comparison of two backups."""
     saved = source.meta.get("plasma") or "unknown"
-    print(
-        f"Archive from {source.meta.get('created', '?')}, Plasma {saved}; "
-        f"this system: Plasma {args.detected_plasma or 'unknown'}"
+    other = (
+        f"base: archive from {base.meta.get('created', '?')}, "
+        f"Plasma {base.meta.get('plasma') or 'unknown'}"
+        if base is not None
+        else f"this system: Plasma {args.detected_plasma or 'unknown'}"
     )
+    print(f"Archive from {source.meta.get('created', '?')}, Plasma {saved}; {other}")
     categories = dict.fromkeys([c.category for c in plan.config] + [d.category for d in plan.data])
     for category in categories:
         print(category)
@@ -475,10 +508,16 @@ def _print_plan(
         for data in (d for d in plan.data if d.category == category):
             new = sum(w.status == "new" for w in data.writes)
             changed = len(data.writes) - new
+            removed = f", {len(data.removed)} only in the base" if base is not None else ""
             print(
-                f"  data    {data.path}: {new} new, {changed} changed, {data.unchanged} unchanged"
+                f"  data    {data.path}: {new} new, {changed} changed, "
+                f"{data.unchanged} unchanged{removed}"
             )
-    if plan.decisions:
+    if plan.decisions and base is not None:
+        print("Left at the default in this archive; the base has another default:")
+        for d in plan.decisions:
+            print(f"  {d.file} [{d.group}] {d.key}: {d.old_default!r} (base: {d.new_default!r})")
+    elif plan.decisions:
         print("Changed defaults (you used the default before):")
         for d in plan.decisions:
             choice = f"  -> {d.choice}" if d.choice else ""
@@ -497,6 +536,10 @@ def _print_plan(
     if plan.store:
         print("KDE Store:")
         for entry in plan.store:
+            if base is not None:
+                state = "in both" if entry.status == "installed" else "only in this archive"
+                print(f"  {entry.item.name}: {state}")
+                continue
             state = {
                 "installed": "already installed",
                 "bundled": f"in the archive ({_plural(len(entry.writes), 'file')} to write)",

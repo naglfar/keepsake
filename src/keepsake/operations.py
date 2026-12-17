@@ -19,6 +19,7 @@ from keepsake import (
     plasma,
     store,
 )
+from keepsake import compare as comparing
 from keepsake import plan as planning
 from keepsake.favourites import Link
 from keepsake.selection import Selection, select
@@ -276,6 +277,7 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
                 "new": sum(w.status == "new" for w in d.writes),
                 "changed": sum(w.status == "changed" for w in d.writes),
                 "unchanged": d.unchanged,
+                "removed": len(d.removed),
             }
             for d in plan.data
         ],
@@ -318,6 +320,20 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
             {"category": s.category, "path": s.path, "reason": s.reason} for s in plan.skipped
         ],
     }
+
+
+def comparison_report(
+    found: comparing.Comparison, source: archive.Archive, base: archive.Archive
+) -> dict:
+    """Two backups compared, as JSON-ready data: a plan report whose "from" side is the
+    base backup."""
+    report = plan_report(found.plan, source, base.meta.get("plasma"))
+    report["base"] = {"plasma": base.meta.get("plasma"), "created": base.meta.get("created")}
+    report["only_in_base"] = found.only_in_base
+    report["store_only_in_base"] = [
+        {"name": i.name, "url": i.url, "kind": i.kind} for i in found.store_only_in_base
+    ]
+    return report
 
 
 def result_report(result: apply.Result) -> dict:

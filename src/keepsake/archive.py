@@ -18,6 +18,7 @@ Paths inside the archive only identify what an item is. Where it is restored to 
 by the manifest at restore time, never by the archive.
 """
 
+import hashlib
 import io
 import json
 import os
@@ -153,6 +154,17 @@ def _anonymise(info: tarfile.TarInfo) -> tarfile.TarInfo:
     return info
 
 
+def _offset(info: tarfile.TarInfo) -> int:
+    return info.offset_data
+
+
+def _sha256(tar: tarfile.TarFile, info: tarfile.TarInfo) -> str:
+    handle = tar.extractfile(info)
+    if handle is None:
+        raise ArchiveError(f"{info.name}: not a regular file")
+    return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
 class ArchiveError(ValueError):
     """Not a Keepsake archive, or one this version cannot read."""
 
@@ -194,6 +206,7 @@ class Archive:
             self.bundled: dict[tuple[str, str], list[DataMember]] = {}
             """Files of bundled store entries by (knsrc, id); paths relative to home."""
             self.ignored: list[str] = []
+            self._digests: dict[str, str] | None = None
             self._index()
         except BaseException:
             self._tar.close()
@@ -213,6 +226,19 @@ class Archive:
         if handle is None:
             raise ArchiveError(f"{info.name}: not a regular file")
         return handle.read()
+
+    def digest(self, info: tarfile.TarInfo) -> str:
+        """SHA-256 of a regular file in the archive, for comparing backups. The first call
+        hashes all data files in the order they are stored: a gzip stream can only be
+        read forwards cheaply."""
+        if self._digests is None:
+            self._digests = {}
+            files = sorted((m.info for m in self.data if m.info.isfile()), key=_offset)
+            for member in files:
+                self._digests[member.name] = _sha256(self._tar, member)
+        if info.name not in self._digests:
+            self._digests[info.name] = _sha256(self._tar, info)
+        return self._digests[info.name]
 
     def _json(self, name: str, *, required: bool) -> Any:
         try:

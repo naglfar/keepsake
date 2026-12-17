@@ -143,7 +143,8 @@ Kirigami.GlobalDrawer {
             anchors.right: parent.right
             anchors.margins: Kirigami.Units.smallSpacing
             enabled: !root.blocked
-            placeholderText: root.backupMode ? "Search the changes…" : "Search settings…"
+            placeholderText: root.comparing ? "Search the differences…"
+                : root.backupMode ? "Search the changes…" : "Search settings…"
             onTextChanged: root.searchText = text
         }
     }
@@ -152,10 +153,12 @@ Kirigami.GlobalDrawer {
         Entry {
             // The source: this system, or the opened backup.
             text: root.backupMode ? root.plan.file : "This system"
-            subtitle: root.backupMode
+            subtitle: root.comparing
+                ? "Compared with " + root.plan.base.file
+                : root.backupMode
                 ? "Backup of " + root.plan.archive.created.slice(0, 10)
                 : (root.system ? "Plasma " + root.system.plasma : "Reading…")
-            icon.name: root.backupMode ? "document-revert" : "computer"
+            icon.name: root.comparing ? "document-compare" : root.backupMode ? "document-revert" : "computer"
             highlighted: root.current === "general"
             badge: root.backupMode && root.undecided > 0 ? String(root.undecided) : ""
             badgeWarning: true

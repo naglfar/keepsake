@@ -8,7 +8,8 @@ import org.kde.kirigamiaddons.formcard as FormCard
 FormCard.FormCardPage {
     id: page
 
-    title: root.backupMode ? "Restore from this backup" : "This system"
+    title: root.comparing ? "Compared with " + root.plan.base.file
+        : root.backupMode ? "Restore from this backup" : "This system"
     actions: root.pageActions
 
     readonly property bool loading: false  // the window shows its own busy page meanwhile
@@ -31,7 +32,8 @@ FormCard.FormCardPage {
             position: Kirigami.InlineMessage.Position.Header
             visible: root.backupMode && root.plan.empty
             type: Kirigami.MessageType.Positive
-            text: "This system already matches the backup; there is nothing to restore."
+            text: root.comparing ? "The two backups do not differ."
+                : "This system already matches the backup; there is nothing to restore."
         }
     }
 
@@ -145,18 +147,49 @@ FormCard.FormCardPage {
             FormCard.FormTextDelegate {
                 icon.name: "document-open-recent"
                 text: root.plan ? "Saved " + root.plan.archive.created.replace("T", " ").slice(0, 16) : ""
-                description: root.plan
-                    ? "With Plasma " + root.plan.archive.plasma + "; this system has Plasma " + root.plan.plasma
+                description: !root.plan ? ""
+                    : root.comparing
+                    ? "With Plasma " + root.plan.archive.plasma + "; " + root.plan.base.file + " has Plasma "
+                        + root.plan.base.plasma + ", saved " + root.plan.base.created.replace("T", " ").slice(0, 16)
+                    : "With Plasma " + root.plan.archive.plasma + "; this system has Plasma " + root.plan.plasma
+            }
+            FormCard.FormTextDelegate {
+                visible: root.comparing
+                icon.name: "document-compare"
+                text: "Changes read from " + (root.comparing ? root.plan.base.file : "") + " to this backup"
+                description: "Restoring is off while comparing; stop comparing to restore this backup here."
+            }
+            FormCard.FormTextDelegate {
+                visible: root.comparing && (root.plan.base.onlyIn.length + root.plan.base.store.length) > 0
+                icon.name: "dialog-information"
+                text: "Only in " + (root.comparing ? root.plan.base.file : "")
+                description: root.comparing
+                    ? root.plan.base.onlyIn.concat(root.plan.base.store.map(s => s + " (KDE Store)")).join(", ")
                     : ""
             }
         }
 
         FormCard.FormHeader {
-            title: "What to restore"
+            title: root.comparing ? "What differs" : "What to restore"
         }
         FormCard.FormCard {
+            // Comparing: each category leads to its differences.
             Repeater {
-                model: root.categories.filter(c => (c.section || "plasma") === "plasma" || root.changeCount(c.id) + root.fileCount(c.id) > 0)
+                model: root.comparing
+                    ? root.categories.filter(c => root.changeCount(c.id) + root.fileCount(c.id) > 0) : []
+                delegate: FormCard.FormButtonDelegate {
+                    required property var modelData
+                    readonly property int changes: root.changeCount(modelData.id)
+                    readonly property int files: root.fileCount(modelData.id)
+                    text: modelData.title
+                    description: [changes > 0 ? changes + (changes === 1 ? " setting" : " settings") : "",
+                                  files > 0 ? files + (files === 1 ? " file" : " files") : ""]
+                        .filter(s => s).join(", ")
+                    onClicked: root.show(modelData.id)
+                }
+            }
+            Repeater {
+                model: root.comparing ? [] : root.categories.filter(c => (c.section || "plasma") === "plasma" || root.changeCount(c.id) + root.fileCount(c.id) > 0)
                 delegate: FormCard.FormSwitchDelegate {
                     required property var modelData
                     readonly property int changes: root.changeCount(modelData.id)
@@ -201,7 +234,7 @@ FormCard.FormCardPage {
 
         FormCard.FormHeader {
             visible: root.plan !== null && (root.plan.notes.length > 0 || root.plan.missing_apps.length > 0
-                || (root.plan.migrations !== null && root.plan.migrations.count > 0))
+                || !!(root.plan.migrations && root.plan.migrations.count > 0))
             title: "Good to know"
         }
         Kirigami.InlineMessage {
@@ -209,7 +242,7 @@ FormCard.FormCardPage {
             Layout.maximumWidth: Kirigami.Units.gridUnit * 30
             Layout.alignment: Qt.AlignHCenter
             Layout.bottomMargin: Kirigami.Units.smallSpacing
-            visible: root.plan !== null && root.plan.migrations !== null && root.plan.migrations.count > 0
+            visible: !!(root.plan && root.plan.migrations && root.plan.migrations.count > 0)
             type: Kirigami.MessageType.Information
             text: visible
                 ? "The backup comes from an older setup: " + root.plan.migrations.count

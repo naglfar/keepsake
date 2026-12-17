@@ -23,6 +23,7 @@ keepsake save backup                # write backup.keepsake.tar.gz
 keepsake save -c appearance backup  # only some categories
 
 keepsake diff backup.keepsake.tar.gz            # key by key, what a restore would change
+keepsake diff new.keepsake.tar.gz --base old.keepsake.tar.gz   # two backups compared
 keepsake restore -n backup.keepsake.tar.gz      # the restore plan, nothing is changed
 keepsake restore backup.keepsake.tar.gz         # restore, asking before it writes
 ```
@@ -87,6 +88,10 @@ each, key by key. It starts on this system, which can be searched and saved. Ope
 backup switches the same pages to what a restore would change here: per category, with
 a switch to leave it out, the changed defaults to decide on, and the store items to
 install. It runs on the same core as the command line.
+
+With a backup open, "Compare with…" shows it against another backup instead of this
+system, on the same pages and only to look at: what changed from the other one, files and
+store entries only in one of them, and defaults that differ between their Plasma versions.
 
 Plasma settings are shown by the names System Settings gives them on the system the
 GUI runs on, in the session's language ("Left click" under "Window Behavior › Unfocused
