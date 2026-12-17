@@ -307,6 +307,36 @@ Kirigami.ApplicationWindow {
         StorePage {}
     }
 
+    // While Keepsake works: the keepsake box over what is being done and how far it got.
+    component BusyView: ColumnLayout {
+        property alias text: placeholder.text
+        property alias explanation: placeholder.explanation
+        property alias determinate: placeholder.determinate
+
+        anchors.centerIn: parent
+        width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 22)
+        spacing: Kirigami.Units.largeSpacing
+
+        Image {
+            readonly property int side: Math.min(Kirigami.Units.gridUnit * 12, parent.width)
+            Layout.alignment: Qt.AlignHCenter
+            Layout.preferredWidth: side
+            Layout.preferredHeight: side
+            source: Qt.resolvedUrl("../icons/keepsake-isometric.svg")
+            sourceSize.width: side
+            sourceSize.height: side
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+        }
+        Kirigami.LoadingPlaceholder {
+            id: placeholder
+            Layout.fillWidth: true
+            determinate: backend.fraction >= 0
+            progressBar.to: 1  // the backend counts from 0 to 1
+            progressBar.value: Math.max(0, backend.fraction)
+        }
+    }
+
     // Reading this system, opening a backup, saving: one page that only shows what is
     // being done, with the sidebar disabled.
     Component {
@@ -315,31 +345,8 @@ Kirigami.ApplicationWindow {
             objectName: "busy"
             title: root.opening ? (backend.step || "Opening the backup") : (root.saving ? "Saving a backup" : "Keepsake")
 
-            ColumnLayout {
-                anchors.centerIn: parent
-                width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 22)
-                spacing: Kirigami.Units.largeSpacing
-
-                // The start screen: the keepsake box, while this system is read.
-                Image {
-                    readonly property int side: Math.min(Kirigami.Units.gridUnit * 12, parent.width)
-                    visible: root.system === null && !root.opening && !root.saving
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: side
-                    Layout.preferredHeight: side
-                    source: Qt.resolvedUrl("../icons/keepsake-isometric.svg")
-                    sourceSize.width: side
-                    sourceSize.height: side
-                    fillMode: Image.PreserveAspectFit
-                    smooth: true
-                }
-                Kirigami.LoadingPlaceholder {
-                    Layout.fillWidth: true
-                    determinate: backend.fraction >= 0
-                    progressBar.to: 1  // the backend counts from 0 to 1
-                    progressBar.value: Math.max(0, backend.fraction)
-                    text: (backend.busy ? backend.step : "Reading your settings") + "…"
-                }
+            BusyView {
+                text: (backend.busy ? backend.step : "Reading your settings") + "…"
             }
         }
     }
@@ -350,12 +357,8 @@ Kirigami.ApplicationWindow {
             objectName: "restoring"
             title: "Restoring"
 
-            Kirigami.LoadingPlaceholder {
-                anchors.centerIn: parent
-                width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 22)
+            BusyView {
                 determinate: true
-                progressBar.to: 1  // the backend counts from 0 to 1
-                progressBar.value: Math.max(0, backend.fraction)
                 text: backend.step + "…"
                 explanation: "Panels and the desktop disappear for a moment while they are restored."
             }
