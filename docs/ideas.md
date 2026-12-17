@@ -70,6 +70,19 @@ Collected along the way; not planned in any particular order.
   show the script either way, with "identical to the installed version" when they match.
   Install scripts often stay the same across versions, so this adds a check even when the
   entry was updated since. Builds on the store client.
+- **Settings of store entries.** Some entries write a config of their own outside the
+  manifests (krunner-keepassxc: `~/.config/krunner-keepassxc/config`). No metadata names
+  it, and taking all of `~/.config` would also take caches, machine-specific files and
+  secrets. Instead, offer files found per entry on the store page, to tick:
+  - KRunner C++ plugins keep theirs in `~/.config/krunnerplugins/<plugin id>rc` (KF6
+    convention), with the id from the installed files: an exact match, ticked by default.
+  - A folder or `…rc` named like the entry's plugin file or program
+    (`de.naglfar.krunner-keepassxc.desktop` → `krunner-keepassxc/`): a candidate.
+  - `.config/` and `$XDG_CONFIG_HOME` paths in a bundled entry's install scripts: a
+    candidate, except what the installer creates itself again (systemd units,
+    autostart entries).
+  Restored after the entry is installed. As a fallback, single files from `~/.config`
+  added by hand, which also serves the "other Linux settings" later.
 
 - **Installed applications.** The original request also asked for "your apps": a list of
   installed packages and Flatpaks, offered for installation on restore (Flatpak directly,
