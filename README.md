@@ -151,6 +151,11 @@ Keepsake ships a table of them per version, generated from a KTextEditor checkou
 `python3 tools/ktexteditor_defaults.py <path to ktexteditor>`. Run it again for a new KF
 release.
 
+The icon, a keepsake box holding Plasma desktops, is in `src/keepsake/gui/icons/`: the
+full drawing (`keepsake.svg`, 48 px grid) and simpler ones for 22 and 16 px, as Breeze
+icons have. Next to them, `keepsake-isometric.svg` is a version for larger places (the
+start screen, a project page), made by `tools/isometric_icon.py`.
+
 ## License
 
 Keepsake is free software, licensed under the GNU General Public License, version 3 or

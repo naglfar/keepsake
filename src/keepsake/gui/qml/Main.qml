@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Dialogs
+import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 // One browser for two sources: "this system" (what is set now, and saving it) and an
@@ -284,12 +285,31 @@ Kirigami.ApplicationWindow {
             objectName: "busy"
             title: root.opening ? "Opening the backup" : (root.saving ? "Saving a backup" : "Keepsake")
 
-            Kirigami.LoadingPlaceholder {
+            ColumnLayout {
                 anchors.centerIn: parent
                 width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 22)
-                determinate: backend.fraction >= 0
-                progressBar.value: Math.max(0, backend.fraction)
-                text: (backend.busy ? backend.step : "Reading your settings") + "…"
+                spacing: Kirigami.Units.largeSpacing
+
+                // The start screen: the keepsake box, while this system is read.
+                Image {
+                    readonly property int side: Math.min(Kirigami.Units.gridUnit * 12, parent.width)
+                    visible: root.system === null && !root.opening && !root.saving
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.preferredWidth: side
+                    Layout.preferredHeight: side
+                    source: Qt.resolvedUrl("../icons/keepsake-isometric.svg")
+                    sourceSize.width: side
+                    sourceSize.height: side
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                }
+                Kirigami.LoadingPlaceholder {
+                    Layout.fillWidth: true
+                    determinate: backend.fraction >= 0
+                    progressBar.to: 1  // the backend counts from 0 to 1
+                    progressBar.value: Math.max(0, backend.fraction)
+                    text: (backend.busy ? backend.step : "Reading your settings") + "…"
+                }
             }
         }
     }
@@ -304,6 +324,7 @@ Kirigami.ApplicationWindow {
                 anchors.centerIn: parent
                 width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 22)
                 determinate: true
+                progressBar.to: 1  // the backend counts from 0 to 1
                 progressBar.value: Math.max(0, backend.fraction)
                 text: backend.step + "…"
                 explanation: "Panels and the desktop disappear for a moment while they are restored."

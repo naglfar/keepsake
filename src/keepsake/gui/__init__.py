@@ -40,7 +40,7 @@ def main() -> int:
     # No setDesktopFileName() yet: without an installed desktop file, the portal refuses
     # the app id ("App info not found"). Comes with the desktop file.
     QIcon.setFallbackThemeName("breeze")
-    app.setWindowIcon(QIcon.fromTheme("document-save-all"))
+    app.setWindowIcon(_icon())
     signal.signal(signal.SIGINT, signal.SIG_DFL)  # Ctrl+C in the terminal quits
 
     backend = Backend()
@@ -51,3 +51,24 @@ def main() -> int:
     if not engine.rootObjects():
         return 1
     return app.exec()
+
+
+def _icon():
+    """The application icon: a keepsake box holding Plasma desktops. Small sizes have
+    their own simpler drawings, as Breeze icons do; Qt does not pick an SVG by size, so
+    every size is drawn here."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QIcon, QPainter, QPixmap
+    from PySide6.QtSvg import QSvgRenderer
+
+    folder = Path(__file__).with_name("icons")
+    icon = QIcon()
+    for size in (16, 22, 32, 48, 64, 128, 256):
+        name = {16: "keepsake-16.svg", 22: "keepsake-22.svg"}.get(size, "keepsake.svg")
+        pixmap = QPixmap(size, size)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        QSvgRenderer(str(folder / name)).render(painter)
+        painter.end()
+        icon.addPixmap(pixmap)
+    return icon
