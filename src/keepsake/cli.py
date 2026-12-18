@@ -39,6 +39,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         return args.handler(args)
+    except apply.RestoreError as error:
+        if getattr(args, "json", False):
+            print(json.dumps(operations.result_report(error.result), indent=2))
+        _print_stopped(error)
+        return EXIT_INTERRUPTED if error.interrupted else EXIT_ERROR
     except (
         manifest.ManifestError,
         archive.ArchiveError,
@@ -638,6 +643,32 @@ def _print_result(result: apply.Result) -> None:
     for warning in result.warnings:
         print(f"Warning: {warning}")
     print("Some changes only take effect after logging out and back in.")
+
+
+def _print_stopped(error: apply.RestoreError) -> None:
+    """A restore that stopped part-way: what it changed by then, and where the earlier
+    versions are. On stderr, as an error."""
+    result = error.result
+
+    def say(line: str) -> None:
+        print(line, file=sys.stderr)
+
+    say(f"keepsake: the restore stopped: {error}")
+    written = result.config_files
+    if not written and not result.data_files:
+        say("Nothing was changed.")
+    else:
+        files = f", {result.data_files} of {result.planned_data_files} other files"
+        say(
+            f"Written until then: {len(written)} of {result.planned_config_files} config files"
+            + (f" ({', '.join(written)})" if written else "")
+            + (files if result.planned_data_files else "")
+            + "."
+        )
+        say(f"Their previous versions: {result.backup}")
+        say("  (restore.json lists each changed key; stopped.json what was written)")
+    for warning in result.warnings:
+        say(f"Warning: {warning}")
 
 
 # -- layout -------------------------------------------------------------------------------

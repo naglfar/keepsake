@@ -313,14 +313,20 @@ class Backend(QObject):
         _leave_out(plan, self._excluded)
 
         def work() -> None:
-            result = apply.execute(
-                plan,
-                opened,
-                paths.state_home(),
-                data_home=paths.data_home(),
-                progress=lambda step, done, total: self._progress.emit(step, done, total),
-                installer_pause=2.0,
-            )
+            try:
+                result = apply.execute(
+                    plan,
+                    opened,
+                    paths.state_home(),
+                    data_home=paths.data_home(),
+                    progress=lambda step, done, total: self._progress.emit(step, done, total),
+                    installer_pause=2.0,
+                )
+            except apply.RestoreError as error:
+                # The restore stopped with only some files written. The relevant information
+                # is shown on the result page (which files, and where their earlier versions are)
+                traceback.print_exc()
+                result = error.result
             self.restored.emit(operations.result_report(result))
 
         self._overall = True

@@ -87,6 +87,20 @@ class Result:
     kwin_reconfigured: bool = False
     notified: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    planned_config_files: int = 0
+    planned_data_files: int = 0
+    error: str | None = None
+    """Why the restore stopped part-way; None when it ran to the end."""
+
+
+class RestoreError(Exception):
+    """A restore that stopped part-way. ``result`` says what was written until then; the
+    previous versions of those files are in ``result.backup``."""
+
+    def __init__(self, result: Result, cause: BaseException) -> None:
+        self.result = result
+        self.interrupted = isinstance(cause, KeyboardInterrupt)
+        super().__init__("interrupted" if self.interrupted else str(cause) or type(cause).__name__)
 
 
 @_finish_on_quit
@@ -122,82 +136,86 @@ def execute(
 
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     result = Result(backup=state_home / "keepsake" / "backups" / stamp)
-    progress("Backing up the files that change", 0, 0)
-    missed = plan.migrations if plan.migrations and plan.migrations.count else None
-    records = [p for p in (missed.kconf_updaterc, missed.plasmashellrc) if p] if missed else []
-    _back_up(
-        result.backup,
-        [c.path for c, _ in config] + registries + records,
-        [w.target for w in data if w.status == "changed"],
-    )
-
-    changes_favourites = plan.changes_favourites()
-    stopped = reload and (bool(config) or changes_favourites) and session.plasmashell_running()
-    if stopped:
-        progress("Stopping the Plasma shell", 0, 0)
-    if stopped and not session.stop_plasmashell():
-        stopped = False
-        result.warnings.append("could not stop the Plasma shell; panels may need a re-login")
-    counter = _Counter(progress, len(data))
+    result.planned_config_files, result.planned_data_files = len(config), len(data)
     try:
-        for index, (item, changes) in enumerate(config):
-            progress("Writing settings", index, len(config))
-            _write_config(item, changes, plan.never_groups)
-            result.config_files.append(item.file)
-        for data_plan in plan.data:
-            for write in data_plan.writes:
-                counter.tick()
-                try:
-                    _write_data(archive, write, data_plan.root)
-                except UnsafeMemberError as error:
-                    result.warnings.append(f"skipped {write.member.path}: {error}")
-                    continue
-                result.data_files += 1
-        if changes_favourites:
-            progress("Updating launcher favourites", 0, 0)
-            _apply_favourites(plan, result)
-        if missed is not None:
-            # With the shell stopped, so it runs its layout scripts when it starts.
-            progress("Bringing the restored settings up to date", 0, 0)
-            result.warnings += migrations.replay(missed)
-            result.migrations_run = missed.count
-        for entry in install:
-            if _write_entry(archive, entry, result, home, counter) and entry.command is None:
-                _register(entry, result, data_home or home / ".local/share", home)
-    finally:
+        progress("Backing up the files that change", 0, 0)
+        missed = plan.migrations if plan.migrations and plan.migrations.count else None
+        records = [p for p in (missed.kconf_updaterc, missed.plasmashellrc) if p] if missed else []
+        _back_up(
+            result.backup,
+            [c.path for c, _ in config] + registries + records,
+            [w.target for w in data if w.status == "changed"],
+        )
+
+        changes_favourites = plan.changes_favourites()
+        stopped = reload and (bool(config) or changes_favourites) and session.plasmashell_running()
         if stopped:
-            progress("Starting the Plasma shell", 0, 0)
-            result.plasmashell_restarted = session.start_plasmashell()
-            if not result.plasmashell_restarted:
-                result.warnings.append("could not start the Plasma shell again")
+            progress("Stopping the Plasma shell", 0, 0)
+        if stopped and not session.stop_plasmashell():
+            stopped = False
+            result.warnings.append("could not stop the Plasma shell; panels may need a re-login")
+        counter = _Counter(progress, len(data))
+        try:
+            for index, (item, changes) in enumerate(config):
+                progress("Writing settings", index, len(config))
+                _write_config(item, changes, plan.never_groups)
+                result.config_files.append(item.file)
+            for data_plan in plan.data:
+                for write in data_plan.writes:
+                    counter.tick()
+                    try:
+                        _write_data(archive, write, data_plan.root)
+                    except UnsafeMemberError as error:
+                        result.warnings.append(f"skipped {write.member.path}: {error}")
+                        continue
+                    result.data_files += 1
+            if changes_favourites:
+                progress("Updating launcher favourites", 0, 0)
+                _apply_favourites(plan, result)
+            if missed is not None:
+                # With the shell stopped, so it runs its layout scripts when it starts.
+                progress("Bringing the restored settings up to date", 0, 0)
+                result.warnings += migrations.replay(missed)
+                result.migrations_run = missed.count
+            for entry in install:
+                if _write_entry(archive, entry, result, home, counter) and entry.command is None:
+                    _register(entry, result, data_home or home / ".local/share", home)
+        finally:
+            if stopped:
+                progress("Starting the Plasma shell", 0, 0)
+                result.plasmashell_restarted = session.start_plasmashell()
+                if not result.plasmashell_restarted:
+                    result.warnings.append("could not start the Plasma shell again")
 
-    # Installers run with the session back, as they do from KNewStuff: they may open a
-    # terminal or restart services. Only a successful one registers the entry.
-    for entry in install:
-        if entry.command is None or entry.item.name in result.incomplete:
-            continue
-        progress(f"Starting the installer of {entry.item.name}", 0, 0)
-        # Installers open their own windows on top; a moment first lets the user read
-        # which one comes next.
-        time.sleep(installer_pause)
-        if store.run_installer(entry.command):
-            # As KNewStuff does: registered once the installer returned, which for
-            # krunner-plugininstaller means its terminal opened, not that install.sh ended.
-            _register(entry, result, data_home or home / ".local/share", home)
-            result.installers_started.append(entry.item.name)
-        else:
-            result.warnings.append(
-                f"{entry.item.name}: the installer failed ({' '.join(entry.command)})"
-            )
+        # Installers run with the session back, as they do from KNewStuff: they may open a
+        # terminal or restart services. Only a successful one registers the entry.
+        for entry in install:
+            if entry.command is None or entry.item.name in result.incomplete:
+                continue
+            progress(f"Starting the installer of {entry.item.name}", 0, 0)
+            # Installers open their own windows on top; a moment first lets the user read
+            # which one comes next.
+            time.sleep(installer_pause)
+            if store.run_installer(entry.command):
+                # As KNewStuff does: registered once the installer returned, which for
+                # krunner-plugininstaller means its terminal opened, not that install.sh ended.
+                _register(entry, result, data_home or home / ".local/share", home)
+                result.installers_started.append(entry.item.name)
+            else:
+                result.warnings.append(
+                    f"{entry.item.name}: the installer failed ({' '.join(entry.command)})"
+                )
 
-    if reload and config:
-        progress("Telling running applications", 0, 0)
-        if any(item.file == "kwinrc" for item, _ in config):
-            result.kwin_reconfigured = session.reconfigure_kwin()
-        for item, changes in config:
-            if session.notify(item.file, _groups(changes)):
-                result.notified.append(item.file)
+        if reload and config:
+            progress("Telling running applications", 0, 0)
+            if any(item.file == "kwinrc" for item, _ in config):
+                result.kwin_reconfigured = session.reconfigure_kwin()
+            for item, changes in config:
+                if session.notify(item.file, _groups(changes)):
+                    result.notified.append(item.file)
 
+    except BaseException as error:
+        raise _stopped(result, config, error) from error
     _log(result, config)
     return result
 
@@ -277,24 +295,51 @@ def edit_files(
     read the files afresh and return their new content, write it, start the shell."""
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     result = Result(backup=state_home / "keepsake" / "backups" / stamp)
-    _back_up(result.backup, paths, [])
-    stopped = reload and session.plasmashell_running()
-    if stopped and not session.stop_plasmashell():
-        stopped = False
-        result.warnings.append("could not stop the Plasma shell; the change may be overwritten")
+    result.planned_config_files = len(paths)
     try:
-        for path, data in build().items():
-            mode = path.stat().st_mode & 0o777 if path.exists() else _default_mode()
-            path.parent.mkdir(parents=True, exist_ok=True)
-            _atomic_write(path, data, mode)
-            result.config_files.append(path.name)
-    finally:
-        if stopped:
-            result.plasmashell_restarted = session.start_plasmashell()
-            if not result.plasmashell_restarted:
-                result.warnings.append("could not start the Plasma shell again")
+        _back_up(result.backup, paths, [])
+        stopped = reload and session.plasmashell_running()
+        if stopped and not session.stop_plasmashell():
+            stopped = False
+            result.warnings.append("could not stop the Plasma shell; the change may be overwritten")
+        try:
+            for path, data in build().items():
+                mode = path.stat().st_mode & 0o777 if path.exists() else _default_mode()
+                path.parent.mkdir(parents=True, exist_ok=True)
+                _atomic_write(path, data, mode)
+                result.config_files.append(path.name)
+        finally:
+            if stopped:
+                result.plasmashell_restarted = session.start_plasmashell()
+                if not result.plasmashell_restarted:
+                    result.warnings.append("could not start the Plasma shell again")
+    except BaseException as error:
+        raise _stopped(result, [], error) from error
     (result.backup / "edit.json").write_text(json.dumps(log or {}, indent=2) + "\n")
     return result
+
+
+def _stopped(result: Result, config: list, error: BaseException) -> RestoreError:
+    """The error for a restore that stopped part-way. Before returning it, writes to the
+    restore's backup folder which files were written (``restore.json``, ``stopped.json``).
+    The same folder holds the previous file versions under ``files/``, so together they
+    document how to undo the restore by hand."""
+    stopped = RestoreError(result, error)
+    result.error = str(stopped)
+    try:
+        if result.backup.is_dir():
+            _log(result, config)
+            summary = {
+                "error": result.error,
+                "config_files_written": result.config_files,
+                "config_files_planned": result.planned_config_files,
+                "data_files_written": result.data_files,
+                "data_files_planned": result.planned_data_files,
+            }
+            (result.backup / "stopped.json").write_text(json.dumps(summary, indent=2) + "\n")
+    except OSError:  # if the actual disk failed; the error still reaches the user
+        pass
+    return stopped
 
 
 def _back_up(folder: Path, config: list[Path], data: list[Path]) -> None:
@@ -418,6 +463,8 @@ def _groups(changes: list[KeyChange]) -> dict[str, list[str]]:
 
 
 def _log(result: Result, config: list) -> None:
+    """``restore.json``: each changed key of the config files that were written."""
+    written = set(result.config_files)
     entries = [
         {
             "file": item.file,
@@ -434,5 +481,6 @@ def _log(result: Result, config: list) -> None:
             ],
         }
         for item, changes in config
+        if item.file in written
     ]
     (result.backup / "restore.json").write_text(json.dumps(entries, indent=2) + "\n")

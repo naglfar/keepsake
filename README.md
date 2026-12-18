@@ -31,7 +31,9 @@ keepsake restore backup.keepsake.tar.gz         # restore, asking before it writ
 A restore backs up every file it touches to `~/.local/state/keepsake/backups/<time>/`
 first, together with a `restore.json` listing each changed key. It stops the Plasma shell
 while writing, so the shell cannot overwrite the restored layout with its old state, and
-starts it again afterwards. `--no-reload` only writes the files.
+starts it again afterwards, also when the restore fails or is interrupted. If it stops
+part-way, it says how much was written, and `stopped.json` in the backup folder records
+it. `--no-reload` only writes the files.
 
 Where you used a default that is different on the new system, the restore asks whether to
 keep the old behaviour or take the new default; `--changed-defaults=keep|adopt` answers

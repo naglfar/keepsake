@@ -8,10 +8,13 @@ import org.kde.kirigamiaddons.formcard as FormCard
 FormCard.FormCardPage {
     id: page
 
-    title: "Restored"
+    title: stopped ? "Restore stopped" : "Restored"
 
     property var result
     property var plan
+    // Stopped part-way: some files are written, the rest not.
+    readonly property bool stopped: !!result.error
+    readonly property bool changedAny: result.config_files.length > 0 || result.data_files > 0
 
     readonly property var storeLeft: plan ? plan.store.filter(
         e => e.status === "missing" || (e.status === "bundled" && result.store_installed.indexOf(e.name) < 0)) : []
@@ -27,10 +30,16 @@ FormCard.FormCardPage {
     Kirigami.PlaceholderMessage {
         Layout.fillWidth: true
         Layout.topMargin: Kirigami.Units.gridUnit * 2
-        icon.name: page.result.warnings.length ? "data-warning" : "data-success"
-        text: "Your settings are back"
-        explanation: "Restored " + page.result.config_files.length + " settings files and "
-            + page.result.data_files + " other files. Some changes only take effect after logging out and back in."
+        icon.name: page.stopped ? "data-error" : page.result.warnings.length ? "data-warning" : "data-success"
+        text: page.stopped ? "The restore stopped part-way" : "Your settings are back"
+        explanation: !page.stopped
+            ? "Restored " + page.result.config_files.length + " settings files and "
+                + page.result.data_files + " other files. Some changes only take effect after logging out and back in."
+            : page.result.error + "\n\n" + (!page.changedAny ? "Nothing was changed."
+                : "Written until then: " + page.result.config_files.length + " of " + page.result.planned_config_files
+                    + " settings files" + (page.result.planned_data_files
+                        ? " and " + page.result.data_files + " of " + page.result.planned_data_files + " other files" : "")
+                    + ". Their earlier versions are kept below.")
     }
 
     Repeater {
@@ -48,12 +57,12 @@ FormCard.FormCardPage {
     }
 
     FormCard.FormHeader {
-        visible: page.result.installers_started.length > 0 || page.storeLeft.length > 0
+        visible: !page.stopped && (page.result.installers_started.length > 0 || page.storeLeft.length > 0)
         title: "Still to do"
     }
 
     FormCard.FormCard {
-        visible: page.result.installers_started.length > 0 || page.storeLeft.length > 0
+        visible: !page.stopped && (page.result.installers_started.length > 0 || page.storeLeft.length > 0)
 
         FormCard.FormTextDelegate {
             visible: page.result.installers_started.length > 0
@@ -84,6 +93,7 @@ FormCard.FormCardPage {
             icon.name: "folder-open"
             text: "Show the files as they were before"
             description: page.result.backup
+                + (page.stopped ? "\nrestore.json lists each changed setting, stopped.json what was written." : "")
             onClicked: Qt.openUrlExternally("file://" + page.result.backup)
         }
     }

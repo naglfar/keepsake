@@ -22,30 +22,17 @@ def test_relation(saved, current, expected):
     assert plasma.relation(saved, current) == expected
 
 
-def use(monkeypatch: pytest.MonkeyPatch, home: Path) -> None:
-    for folder in (".config", ".local/share", ".local/state"):
-        (home / folder).mkdir(parents=True, exist_ok=True)
-    for key, value in (
-        ("HOME", home),
-        ("XDG_CONFIG_HOME", home / ".config"),
-        ("XDG_DATA_HOME", home / ".local/share"),
-        ("XDG_STATE_HOME", home / ".local/state"),
-        ("XDG_DATA_DIRS", home / "system"),
-    ):
-        monkeypatch.setenv(key, str(value))
-
-
 @pytest.fixture
-def backup_from(tmp_path, monkeypatch):
+def backup_from(tmp_path, monkeypatch, activate):
     """A backup saved with the given Plasma, and a fresh home made the active one."""
 
     def make(version: str) -> Path:
         monkeypatch.setattr(plasma, "version", lambda: version)
         old = tmp_path / "old"
-        use(monkeypatch, old)
+        activate(old)
         (old / ".config/kwinrc").write_text("[Windows]\nFocusPolicy=FocusFollowsMouse\n")
         assert cli.main(["save", "-c", "window-management", str(tmp_path / "b")]) == cli.EXIT_OK
-        use(monkeypatch, tmp_path / "new")
+        activate(tmp_path / "new")
         return tmp_path / "b.keepsake.tar.gz"
 
     return make

@@ -351,4 +351,8 @@ def result_report(result: apply.Result) -> dict:
         "kwin_reconfigured": result.kwin_reconfigured,
         "notified": result.notified,
         "warnings": result.warnings,
+        "incomplete": result.incomplete,
+        "planned_config_files": result.planned_config_files,
+        "planned_data_files": result.planned_data_files,
+        "error": result.error,
     }

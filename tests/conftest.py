@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from keepsake import kcm_sources, migrations, plasma, session, store
@@ -46,3 +48,33 @@ def programs(monkeypatch):
     monkeypatch.setattr(store, "open_in_discover", open_in_discover)
     monkeypatch.setattr(store, "discover", lambda: None)
     return calls
+
+
+@pytest.fixture
+def activate(monkeypatch):
+    """Make a home (with its own XDG folders) the active one: ``activate(path)``."""
+
+    def use(home: Path) -> Path:
+        for folder in (".config", ".local/share", ".local/state"):
+            (home / folder).mkdir(parents=True, exist_ok=True)
+        for key, value in (
+            ("HOME", home),
+            ("XDG_CONFIG_HOME", home / ".config"),
+            ("XDG_DATA_HOME", home / ".local/share"),
+            ("XDG_STATE_HOME", home / ".local/state"),
+            ("XDG_DATA_DIRS", home / "system"),
+        ):
+            monkeypatch.setenv(key, str(value))
+        return home
+
+    return use
+
+
+@pytest.fixture
+def shell(monkeypatch) -> list[str]:
+    """A stand-in Plasma shell that runs, stops and starts; what happens is recorded."""
+    events: list[str] = []
+    monkeypatch.setattr(session, "plasmashell_running", lambda: True)
+    monkeypatch.setattr(session, "stop_plasmashell", lambda: events.append("stop") or True)
+    monkeypatch.setattr(session, "start_plasmashell", lambda: events.append("start") or True)
+    return events
