@@ -5,15 +5,19 @@ state on exit), re-read and change the config files, write the assets, then brin
 session back and tell running applications about the changes.
 """
 
+import functools
 import json
 import os
 import shutil
+import signal
 import tempfile
+import threading
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
+from typing import ParamSpec, TypeVar
 
 from keepsake import favourites, migrations, session, store
 from keepsake.archive import Archive
@@ -26,8 +30,46 @@ Progress = Callable[[str, int, int], None]
 """``(step, done, total)``; ``total`` is 0 when a step cannot be counted."""
 
 
+# Ways to be asked to quit: Ctrl+C, a plain kill, the terminal closing.
+QUIT_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+
+
 def _quiet(_step: str, _done: int, _total: int) -> None:
     pass
+
+
+P = ParamSpec("P")
+R = TypeVar("R")
+
+
+def _finish_on_quit(function: Callable[P, R]) -> Callable[P, R]:
+    """A request to quit while files are written stops the work as Ctrl+C does, so the
+    ``finally`` that starts the Plasma shell again still runs; by default SIGTERM and
+    SIGHUP end the process on the spot and leave the shell stopped. Requests after the
+    first are ignored until the work is over, so a second Ctrl+C cannot skip the restart.
+
+    Only the main thread receives signals; the GUI runs this in a worker and keeps
+    itself open until it is done."""
+
+    @functools.wraps(function)
+    def guarded(*args: P.args, **kwargs: P.kwargs) -> R:
+        if threading.current_thread() is not threading.main_thread():
+            return function(*args, **kwargs)
+        asked: list[int] = []
+
+        def quit_requested(number: int, _frame: object) -> None:
+            if not asked:
+                asked.append(number)
+                raise KeyboardInterrupt
+
+        before = {number: signal.signal(number, quit_requested) for number in QUIT_SIGNALS}
+        try:
+            return function(*args, **kwargs)
+        finally:
+            for number, handler in before.items():
+                signal.signal(number, signal.SIG_DFL if handler is None else handler)
+
+    return guarded
 
 
 @dataclass
@@ -47,6 +89,7 @@ class Result:
     warnings: list[str] = field(default_factory=list)
 
 
+@_finish_on_quit
 def execute(
     plan: Plan,
     archive: Archive,
@@ -221,6 +264,7 @@ def _register(entry: StoreEntry, result: Result, data_home: Path, home: Path) ->
     result.store_installed.append(entry.item.name)
 
 
+@_finish_on_quit
 def edit_files(
     paths: list[Path],
     build: Callable[[], dict[Path, bytes]],

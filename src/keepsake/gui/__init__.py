@@ -41,9 +41,8 @@ def main() -> int:
     # the app id ("App info not found"). Comes with the desktop file.
     QIcon.setFallbackThemeName("breeze")
     app.setWindowIcon(_icon())
-    signal.signal(signal.SIGINT, signal.SIG_DFL)  # Ctrl+C in the terminal quits
-
     backend = Backend()
+    _quit_on_signals(app, backend)
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty("backend", backend)
     # Loaded from a file: Kirigami does not load into QML given as data without a URL.
@@ -51,6 +50,34 @@ def main() -> int:
     if not engine.rootObjects():
         return 1
     return app.exec()
+
+
+def _quit_on_signals(app, backend) -> None:
+    """Ctrl+C in the terminal, a plain kill or the terminal closing quit Keepsake, but
+    not in the middle of a restore: then it quits once the restore is over and the Plasma
+    shell runs again."""
+    from PySide6.QtCore import QTimer
+
+    from keepsake import apply
+
+    asked: list[int] = []
+
+    def quit_requested(number: int, _frame: object) -> None:
+        if backend.restoring:
+            if not asked:
+                print("keepsake-gui: quitting once the restore is done", file=sys.stderr)
+            asked.append(number)
+        else:
+            app.quit()
+
+    for number in apply.QUIT_SIGNALS:
+        signal.signal(number, quit_requested)
+    backend.busyChanged.connect(lambda: app.quit() if asked and not backend.busy else None)
+    # Python runs signal handlers only when it gets control; the Qt event loop alone would
+    # hold them until the next event.
+    timer = QTimer(app)
+    timer.timeout.connect(lambda: None)
+    timer.start(250)
 
 
 def _icon():

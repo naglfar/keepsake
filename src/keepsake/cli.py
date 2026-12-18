@@ -30,6 +30,7 @@ from keepsake.selection import UnknownCategoryError
 
 EXIT_OK = 0
 EXIT_ERROR = 1
+EXIT_INTERRUPTED = 130  # as shells report Ctrl+C
 
 DEFAULT_PLASMA = 6
 
@@ -47,6 +48,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     ) as error:
         print(f"keepsake: {error}", file=sys.stderr)
         return EXIT_ERROR
+    except KeyboardInterrupt:
+        print("keepsake: interrupted", file=sys.stderr)
+        return EXIT_INTERRUPTED
 
 
 def _parser() -> argparse.ArgumentParser:

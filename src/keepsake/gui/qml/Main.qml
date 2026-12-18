@@ -27,6 +27,14 @@ Kirigami.ApplicationWindow {
     property var restored: ({})
 
     readonly property bool backupMode: plan !== null
+
+    // Closing mid-restore would end up with the Plasma shell stopped and files half written.
+    onClosing: close => {
+        if (restoring) {
+            close.accepted = false
+            showPassiveNotification("Restore is in progress: stopping now could leave your system in a broken state.", "long")
+        }
+    }
     // The open backup against another one instead of this system: only to look at.
     readonly property bool comparing: plan !== null && plan.base !== undefined
     // While reading, opening, saving or restoring, the window shows only that: navigating

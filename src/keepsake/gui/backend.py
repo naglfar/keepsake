@@ -78,6 +78,12 @@ class Backend(QObject):
         self._progress.connect(self._on_progress)
         self._done.connect(self._on_done)
 
+    @property
+    def restoring(self) -> bool:
+        """A restore is under way: the Plasma shell may be stopped and files half written,
+        so Keepsake must not quit before it's done."""
+        return self._busy and self._overall
+
     # -- state shown in the pages -------------------------------------------------------
 
     @Property(bool, notify=busyChanged)
@@ -318,11 +324,13 @@ class Backend(QObject):
             self.restored.emit(operations.result_report(result))
 
         self._overall = True
-        self._run("Restoring", work)
+        self._run("Restoring", work, finish=True)
 
     # -- plumbing -----------------------------------------------------------------------
 
-    def _run(self, step: str, work: Callable[[], None]) -> None:
+    def _run(self, step: str, work: Callable[[], None], *, finish: bool = False) -> None:
+        """``work`` in a worker thread. With ``finish``, quitting Python waits for it
+        rather than ending it halfway (a daemon thread is simply dropped)."""
         if self._busy:
             return
         self._set_busy(True)
@@ -338,7 +346,7 @@ class Backend(QObject):
             finally:
                 self._done.emit()
 
-        threading.Thread(target=guarded, daemon=True).start()
+        threading.Thread(target=guarded, daemon=not finish).start()
 
     def _on_progress(self, step: str, done: int, total: int) -> None:
         self._step = step
