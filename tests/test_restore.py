@@ -1,5 +1,6 @@
 import io
 import json
+import os
 import tarfile
 from pathlib import Path
 
@@ -385,3 +386,23 @@ def test_existing_symlink_out_is_not_followed(machines, tmp_path, capsys):
     )
     assert restore(evil) == cli.EXIT_OK
     assert list(outside.iterdir()) == []
+
+
+def test_folders_are_checked_once_not_for_each_file(tmp_path, monkeypatch):
+    """An icon theme has a hundred thousand files in a few hundred folders."""
+    from keepsake import apply
+
+    resolved: list[str] = []
+    real = os.path.realpath
+    monkeypatch.setattr(apply.os.path, "realpath", lambda p: resolved.append(p) or real(p))
+    root = tmp_path / "icons"
+    (root / "T/scalable").mkdir(parents=True)
+    folders = apply._Folders()
+    for n in range(100):
+        folders.make(root / "T/scalable/apps" / str(n % 2), root)
+    assert sorted((root / "T/scalable/apps").iterdir()) == [
+        root / "T/scalable/apps/0",
+        root / "T/scalable/apps/1",
+    ]
+    # The root once, and the two folders that existed already; created ones need none.
+    assert len(resolved) <= 4

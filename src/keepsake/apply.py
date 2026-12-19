@@ -155,6 +155,7 @@ def execute(
             stopped = False
             result.warnings.append("could not stop the Plasma shell; panels may need a re-login")
         counter = _Counter(progress, len(data))
+        folders = _Folders()
         try:
             # Settings once the shell is stopped: it writes its state as it exits.
             settings = [c.path for c, _ in config] + registries + records
@@ -170,7 +171,7 @@ def execute(
                 for write in data_plan.writes:
                     counter.tick()
                     try:
-                        _write_data(archive, write, data_plan.root)
+                        _write_data(archive, write, data_plan.root, folders)
                     except UnsafeMemberError as error:
                         result.warnings.append(f"skipped {write.member.path}: {error}")
                         continue
@@ -184,7 +185,8 @@ def execute(
                 result.warnings += migrations.replay(missed)
                 result.migrations_run = missed.count
             for entry in install:
-                if _write_entry(archive, entry, result, home, counter) and entry.command is None:
+                complete = _write_entry(archive, entry, result, home, counter, folders)
+                if complete and entry.command is None:
                     _register(entry, result, data_home or home / ".local/share", home)
         finally:
             if stopped:
@@ -264,14 +266,19 @@ class _Counter:
 
 
 def _write_entry(
-    archive: Archive, entry: StoreEntry, result: Result, home: Path, counter: _Counter
+    archive: Archive,
+    entry: StoreEntry,
+    result: Result,
+    home: Path,
+    counter: _Counter,
+    folders: "_Folders",
 ) -> bool:
     """Write the files of a bundled store entry; False if some are missing afterwards."""
     assert entry.root is not None
     for write in entry.writes:
         counter.tick()
         try:
-            _write_data(archive, write, entry.root)
+            _write_data(archive, write, entry.root, folders)
         except UnsafeMemberError as error:
             result.warnings.append(f"{entry.item.name}: skipped {write.member.path}: {error}")
             continue
@@ -444,22 +451,22 @@ class UnsafeMemberError(Exception):
     """An archive member would be written, or point, outside its asset directory."""
 
 
-def _write_data(archive: Archive, write: DataFile, root: Path) -> None:
+def _write_data(archive: Archive, write: DataFile, root: Path, folders: "_Folders") -> None:
     """Write one asset. Only regular files, directories and symlinks get here; hard links
     and special files are never taken from an archive (see ``Archive``)."""
     info = write.member.info
     target = write.target
-    root.mkdir(parents=True, exist_ok=True)
     if info.isdir():
-        _make_dirs(target, root)
+        folders.make(target, root)
         return
-    _make_dirs(target.parent, root)
+    folders.make(target.parent, root)
     if info.issym():
         # Resolve against what is on disk now, including symlinks restored just before:
         # a lexical check alone lets a chain such as "up -> ." plus "up/x -> .." escape.
-        _check_inside(Path(os.path.join(target.parent, info.linkname)), root)
+        folders.check_inside(Path(os.path.join(target.parent, info.linkname)), root)
         if target.is_symlink():
             target.unlink()
+            folders.forget()  # what was checked through the old link may lead elsewhere
         os.symlink(info.linkname, target)
         return
     if target.is_symlink() or (target.exists() and not target.is_file()):
@@ -469,26 +476,52 @@ def _write_data(archive: Archive, write: DataFile, root: Path) -> None:
         _atomic_write(target, content, (info.mode & 0o755) or 0o644)
 
 
-def _make_dirs(path: Path, root: Path) -> None:
-    """Create ``path`` below ``root`` one level at a time, checking every existing level
-    before anything is created beneath it, so no directory appears outside ``root``."""
-    relative = path.relative_to(root)
-    current = root
-    for part in relative.parts:
-        current = current / part
-        if current.exists() or current.is_symlink():
-            _check_inside(current, root)
-            if not current.is_dir():
-                raise UnsafeMemberError(f"{current} is not a directory")
-        else:
-            current.mkdir()
+class _Folders:
+    """Creates the folders of the files a restore writes, so that none appears outside
+    the asset's folder (its root), and remembers the folders already checked: an icon
+    theme has a hundred thousand files in a few hundred folders, and resolving every
+    level of every path again took most of the restore's time.
 
+    A folder once checked stays where it is: a restore never removes a folder or turns
+    one into a link (that would fail, or be refused by the plan). Only replacing a
+    symbolic link changes where paths through it lead; then everything is checked anew."""
 
-def _check_inside(path: Path, root: Path) -> None:
-    """Refuse a path whose real location is outside the asset's directory."""
-    real, real_root = os.path.realpath(path), os.path.realpath(root)
-    if real != real_root and not real.startswith(real_root + os.sep):
-        raise UnsafeMemberError(f"{path} leads outside {root}")
+    def __init__(self) -> None:
+        self.checked: set[Path] = set()
+        self.real_roots: dict[Path, str] = {}
+
+    def make(self, path: Path, root: Path) -> None:
+        """Create ``path`` below ``root`` one level at a time, checking every existing
+        level before anything is created beneath it."""
+        if path in self.checked:
+            return
+        if root not in self.checked:
+            root.mkdir(parents=True, exist_ok=True)
+            self.checked.add(root)
+        current = root
+        for part in path.relative_to(root).parts:
+            current = current / part
+            if current in self.checked:
+                continue
+            if current.exists() or current.is_symlink():
+                self.check_inside(current, root)
+                if not current.is_dir():
+                    raise UnsafeMemberError(f"{current} is not a directory")
+            else:
+                current.mkdir()
+            self.checked.add(current)
+
+    def check_inside(self, path: Path, root: Path) -> None:
+        """Refuse a path whose real location is outside the asset's folder."""
+        real_root = self.real_roots.get(root)
+        if real_root is None:
+            real_root = self.real_roots[root] = os.path.realpath(root)
+        real = os.path.realpath(path)
+        if real != real_root and not real.startswith(real_root + os.sep):
+            raise UnsafeMemberError(f"{path} leads outside {root}")
+
+    def forget(self) -> None:
+        self.checked.clear()
 
 
 def _atomic_write(path: Path, data: bytes | IO[bytes], mode: int) -> None:
