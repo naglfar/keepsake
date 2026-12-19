@@ -102,6 +102,12 @@ installed System Settings modules, by loading the plugins in a separate process
 (`python3 -m keepsake.kcm_sources`), and translated with the system's gettext
 catalogues. Settings no module shows keep their config key.
 
+`tools/install_desktop.sh` adds it to the application launcher: it installs the desktop
+file from `data/` and the icon into `~/.local/share` (or `tools/install_desktop.sh /usr`
+for a system-wide install, with `DESTDIR` for packaging; `--uninstall` removes them). The
+icon is installed as `org.amilias.keepsake`, the application id, so an icon theme with an
+icon of that name replaces it.
+
 It needs PySide6 from your distribution (`python-pyside6`, `python3-pyside6`), Kirigami,
 Kirigami Addons and the desktop style (`qqc2-desktop-style`). PySide6 from PyPI does not work: it brings its own Qt, into which
 the system's Kirigami cannot be loaded. From a checkout without installing:

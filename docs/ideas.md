@@ -51,9 +51,11 @@ Collected along the way; not planned in any particular order.
   in the layout; it could be saved along with the layout.
 - **GUI, next steps.** The prototype has a save and a restore page. Open: a layout page
   to place panels and widgets of missing screens (the base is `layout show/restore`),
-  the per-key diff, choosing categories on restore, a desktop file and an icon, and
-  packaging (a Flatpak would bring its own PySide6 and Kirigami; KDE Linux and other
-  image-based systems have no distribution package to install).
+  the per-key diff, choosing categories on restore, and packaging (a Flatpak would bring
+  its own PySide6 and Kirigami; KDE Linux and other image-based systems have no
+  distribution package to install). With packaging comes an AppStream metainfo file
+  under the app id (`org.amilias.keepsake`), for Discover and Flathub; Flathub verifies
+  the id with `https://amilias.org/.well-known/org.flathub.VerifiedApps.txt`.
 - **KNewStuff bug: `knewstuff-dialog6 --url`.** Its entry page stays empty since
   KNewStuff 6.6: `AtticaProvider::loadEntryDetails` (`src/attica/atticaprovider.cpp`)
   emits the entry it was asked for instead of the loaded content (regression from

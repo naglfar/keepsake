@@ -13,7 +13,7 @@ from pathlib import Path
 
 def main() -> int:
     try:
-        from PySide6.QtCore import QUrl
+        from PySide6.QtCore import QStandardPaths, QUrl
         from PySide6.QtGui import QIcon
         from PySide6.QtQml import QQmlApplicationEngine
         from PySide6.QtQuickControls2 import QQuickStyle
@@ -26,6 +26,7 @@ def main() -> int:
         )
         return 1
 
+    from keepsake import APP_ID
     from keepsake.gui.backend import Backend
 
     # A QApplication, not a QGuiApplication, as in KDE's own Kirigami applications: the KDE
@@ -36,11 +37,16 @@ def main() -> int:
         QQuickStyle.setStyle("org.kde.desktop")
     app.setApplicationName("keepsake")
     app.setApplicationDisplayName("Keepsake")
-    app.setOrganizationDomain("naglfar.de")
-    # No setDesktopFileName() yet: without an installed desktop file, the portal refuses
-    # the app id ("App info not found"). Comes with the desktop file.
+    app.setOrganizationDomain("amilias.org")
+    # The desktop file ties the window to its entry (on Wayland, the taskbar finds name
+    # and icon only this way). Without one installed, as when run from a checkout, the
+    # portal refuses the app id ("App info not found"), so it is only set when there is.
+    if QStandardPaths.locate(QStandardPaths.ApplicationsLocation, f"{APP_ID}.desktop"):
+        app.setDesktopFileName(APP_ID)
     QIcon.setFallbackThemeName("breeze")
-    app.setWindowIcon(_icon())
+    # An icon theme that has one of the same name replaces Keepsake's own; installed,
+    # Keepsake's own comes from hicolor, the theme every other one falls back to.
+    app.setWindowIcon(QIcon.fromTheme(APP_ID) if QIcon.hasThemeIcon(APP_ID) else _icon())
     backend = Backend()
     _quit_on_signals(app, backend)
     engine = QQmlApplicationEngine()
@@ -81,9 +87,9 @@ def _quit_on_signals(app, backend) -> None:
 
 
 def _icon():
-    """The application icon: a keepsake box holding Plasma desktops. Small sizes have
-    their own simpler drawings, as Breeze icons do; Qt does not pick an SVG by size, so
-    every size is drawn here."""
+    """The application icon when none is installed: a keepsake box holding Plasma
+    desktops. Small sizes have their own simpler drawings, as Breeze icons do; Qt does
+    not pick an SVG by size, so every size is drawn here."""
     from PySide6.QtCore import Qt
     from PySide6.QtGui import QIcon, QPainter, QPixmap
     from PySide6.QtSvg import QSvgRenderer

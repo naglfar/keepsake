@@ -2,6 +2,10 @@
 
 from importlib.metadata import PackageNotFoundError, version
 
+# The application id: the name of the desktop file and of the icon, which icon themes
+# can replace. Changing it means renaming the files in data/ as well.
+APP_ID = "org.amilias.keepsake"
+
 try:
     __version__ = version("keepsake")
 except PackageNotFoundError:  # running from a source tree without installation

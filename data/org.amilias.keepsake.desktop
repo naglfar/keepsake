@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Keepsake
+GenericName=Settings Backup
+Comment=Back up your Plasma settings and restore them on a fresh install
+Exec=keepsake-gui
+Icon=org.amilias.keepsake
+Terminal=false
+Categories=Qt;KDE;Utility;Archiving;
+Keywords=backup;restore;settings;plasma;migrate;reinstall;
