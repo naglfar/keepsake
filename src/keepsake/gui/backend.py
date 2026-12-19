@@ -76,6 +76,8 @@ class Backend(QObject):
         self._labels: labels.Labels | None = None
         self._path: Path | None = None
         self._comparing = False
+        self._own: tuple[planning.Plan, dict[str, Any]] | None = None
+        """The open backup's plan against the user's system and its view, kept while comparing."""
         self._entries: dict[str, dict[str, Any]] = {}
         """systemEntries() by category: QML asks again for every search and page."""
         self._last_save: dict[str, Any] | None = None
@@ -258,7 +260,9 @@ class Backend(QObject):
             self._archive, self._plan, self._path = opened, plan, path
             view = _plan_view(plan, opened, detected, path)
             _label_plan(view, self._load_labels())
-            self.planReady.emit(_shown(view))
+            shown = _shown(view)
+            self._own = (plan, shown)
+            self.planReady.emit(shown)
 
         self._run("Reading the backup", work)
 
@@ -289,9 +293,18 @@ class Backend(QObject):
 
     @Slot()
     def stopComparing(self) -> None:
-        """Back to the open backup against this system."""
-        if self._path is not None:
-            self.openArchive(str(self._path))
+        """Back to the open backup against the system: the plan from before comparing,
+        not read and computed again (seconds, for a backup with an icon theme). As the
+        page starts over with a plan, so does the plan: no decisions, nothing left out."""
+        if self._own is None:
+            if self._path is not None:
+                self.openArchive(str(self._path))
+            return
+        plan, view = self._own
+        for decision in plan.decisions:
+            decision.choice = None
+        self._plan, self._comparing, self._excluded = plan, False, set()
+        self.planReady.emit(view)
 
     @Slot(str, bool)
     def setCategoryRestored(self, category: str, restored: bool) -> None:
@@ -410,7 +423,7 @@ class Backend(QObject):
     def _close(self) -> None:
         if self._archive is not None:
             self._archive.close()
-        self._archive = self._plan = None
+        self._archive = self._plan = self._own = None
         self._comparing = False
         self._excluded = set()
 
