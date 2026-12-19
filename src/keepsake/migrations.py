@@ -129,6 +129,29 @@ def leave_out(plan: Missed, excluded: set[str], layout_category: str | None) -> 
         plan.shell = []
 
 
+def targets(plan: Missed) -> list[Path]:
+    """The config files the missed kconf_update scripts may change, as their ``File=``
+    lines name them (``File=old,new`` renames one into the other), so a restore backs
+    them up before running them. What a script line (``Script=``) touches besides is not
+    known."""
+    if plan.kconf_updaterc is None:
+        return []
+    config_home = plan.kconf_updaterc.parent
+    found: dict[Path, None] = {}
+    for name in plan.kconf_update:
+        try:
+            lines = plan.files[name].read_text(errors="replace").splitlines()
+        except (KeyError, OSError):
+            continue
+        for line in lines:
+            key, _, value = line.strip().partition("=")
+            if key.strip() == "File":
+                for file in (f.strip() for f in value.split(",")):
+                    if file and not Path(file).is_absolute() and ".." not in Path(file).parts:
+                        found[config_home / file] = None
+    return list(found)
+
+
 def binary() -> str | None:
     for pattern in BINARIES:
         for found in sorted(glob.glob(pattern)):

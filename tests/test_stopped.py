@@ -65,10 +65,10 @@ def test_a_failure_part_way_tells_what_was_written(backup, shell, monkeypatch, c
 
 
 def test_a_failure_before_writing_says_nothing_changed(backup, monkeypatch, capsys):
-    def no_backup(folder, *_args):
-        raise PermissionError(13, "Permission denied", str(folder))
+    def no_backup(backup, *_args):
+        raise PermissionError(13, "Permission denied", str(backup.folder))
 
-    monkeypatch.setattr(apply, "_back_up", no_backup)
+    monkeypatch.setattr(apply._Backup, "copy", no_backup)
     capsys.readouterr()
     assert cli.main(["restore", str(backup), "--yes"]) == cli.EXIT_ERROR
     err = capsys.readouterr().err

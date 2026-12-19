@@ -141,11 +141,10 @@ def execute(
         missed = plan.migrations if plan.migrations and plan.migrations.count else None
         records = [p for p in (missed.kconf_updaterc, missed.plasmashellrc) if p] if missed else []
         result.backup = _new_folder(result.backup)
-        _back_up(
-            result.backup,
-            [c.path for c, _ in config] + registries + records,
-            [w.target for w in data if w.status == "changed"],
-        )
+        backup = _Backup(result.backup)
+        # Other files first: the shell does not write them, and it is down for less time.
+        backup.copy([w.target for w in data if w.status == "changed"])
+        backup.new([w.target for w in data if w.status == "new"])
 
         changes_favourites = plan.changes_favourites()
         stopped = reload and (bool(config) or changes_favourites) and session.plasmashell_running()
@@ -156,6 +155,11 @@ def execute(
             result.warnings.append("could not stop the Plasma shell; panels may need a re-login")
         counter = _Counter(progress, len(data))
         try:
+            # Settings once the shell is stopped: it writes its state as it exits.
+            backup.copy([c.path for c, _ in config] + registries + records)
+            if missed is not None:
+                backup.copy(migrations.targets(missed))
+            backup.save()
             for index, (item, changes) in enumerate(config):
                 progress("Writing settings", index, len(config))
                 _write_config(item, changes, plan.never_groups)
@@ -291,18 +295,21 @@ def edit_files(
     reload: bool = True,
     log: dict | None = None,
 ) -> Result:
-    """Change files the Plasma shell owns: back them up, stop the shell, let ``build``
+    """Change files the Plasma shell owns: stop the shell, back them up, let ``build``
     read the files afresh and return their new content, write it, start the shell."""
     result = Result(backup=_backup_folder(state_home))
     result.planned_config_files = len(paths)
     try:
         result.backup = _new_folder(result.backup)
-        _back_up(result.backup, paths, [])
         stopped = reload and session.plasmashell_running()
         if stopped and not session.stop_plasmashell():
             stopped = False
             result.warnings.append("could not stop the Plasma shell; the change may be overwritten")
         try:
+            # Once the shell is stopped: it writes these files as it exits.
+            backup = _Backup(result.backup)
+            backup.copy(paths)
+            backup.save()
             for path, data in build().items():
                 mode = path.stat().st_mode & 0o777 if path.exists() else _default_mode()
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -362,17 +369,41 @@ def _new_folder(folder: Path) -> Path:
             folder = base.with_name(f"{base.name}-{number}")
 
 
-def _back_up(folder: Path, config: list[Path], data: list[Path]) -> None:
-    """Copies of the files that exist into ``folder``; the others are listed as absent."""
-    absent = []
-    for path in [*config, *data]:
-        if not path.exists():
-            absent.append(str(path))
-            continue
-        copy = folder / "files" / path.relative_to(path.anchor)
-        copy.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(path, copy, follow_symlinks=False)
-    (folder / "absent.json").write_text(json.dumps(absent, indent=2) + "\n")
+class _Backup:
+    """What a restore needs to be undone, in its backup folder: ``files/`` holds a copy of
+    each file it changes, as it was; ``absent.json`` lists the paths it may create, which
+    did not exist before and go again to undo it. A path inside a folder that is listed
+    itself is left out: a restore of an icon theme lists the theme's folder, not each of
+    its thousands of files."""
+
+    def __init__(self, folder: Path) -> None:
+        self.folder = folder
+        self.absent: list[Path] = []
+        self.seen: set[Path] = set()
+
+    def copy(self, paths: Sequence[Path]) -> None:
+        """Back up files about to be changed; those that do not exist yet count as new."""
+        for path in paths:
+            if path in self.seen:
+                continue
+            self.seen.add(path)
+            # lexists: a symbolic link is copied as a link, also one that leads nowhere.
+            if not os.path.lexists(path):
+                self.absent.append(path)
+                continue
+            copy = self.folder / "files" / path.relative_to(path.anchor)
+            copy.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, copy, follow_symlinks=False)
+
+    def new(self, paths: Sequence[Path]) -> None:
+        """Paths about to be created."""
+        fresh = set(paths) - self.seen
+        self.seen.update(fresh)
+        self.absent += sorted(p for p in fresh if not any(a in fresh for a in p.parents))
+
+    def save(self) -> None:
+        listed = [str(p) for p in self.absent]
+        (self.folder / "absent.json").write_text(json.dumps(listed, indent=2) + "\n")
 
 
 def _write_config(item: ConfigPlan, changes: list[KeyChange], never: tuple[str, ...]) -> None:

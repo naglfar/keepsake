@@ -28,8 +28,9 @@ keepsake restore -n backup.keepsake.tar.gz      # the restore plan, nothing is c
 keepsake restore backup.keepsake.tar.gz         # restore, asking before it writes
 ```
 
-A restore backs up every file it touches to `~/.local/state/keepsake/backups/<time>/`
-first, together with a `restore.json` listing each changed key. It stops the Plasma shell
+A restore backs up every file it changes to `~/.local/state/keepsake/backups/<time>/`
+first (under `files/`), lists the files and folders it creates in `absent.json`, and
+records each changed key in `restore.json`: together, what it takes to undo it. It stops the Plasma shell
 while writing, so the shell cannot overwrite the restored layout with its old state, and
 starts it again afterwards, also when the restore fails or is interrupted. If it stops
 part-way, it says how much was written, and `stopped.json` in the backup folder records
