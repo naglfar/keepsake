@@ -406,3 +406,33 @@ def test_folders_are_checked_once_not_for_each_file(tmp_path, monkeypatch):
     ]
     # The root once, and the two folders that existed already; created ones need none.
     assert len(resolved) <= 4
+
+
+def test_restored_files_keep_their_time_and_are_not_read_again(machines, capsys, monkeypatch):
+    from keepsake import plan as planning
+
+    old, new, archive = machines
+    assert restore(archive) == cli.EXIT_OK
+    index = "icons/Theme/index.theme"
+    assert int((new.data / index).stat().st_mtime) == int((old.data / index).stat().st_mtime)
+
+    def no_reading(*_args):
+        raise AssertionError("a file with the same size and time was read")
+
+    monkeypatch.setattr(planning, "_same_content", no_reading)
+    capsys.readouterr()
+    plan = run_json(capsys, "diff", str(archive))
+    assert all(d["new"] == d["changed"] == 0 for d in plan["data"])
+
+
+@pytest.mark.parametrize(("content", "expected"), [("[Icon Theme]\n", 0), ("[Icon Thema]\n", 1)])
+def test_a_file_with_another_time_is_compared_by_content(machines, capsys, content, expected):
+    _old, new, archive = machines
+    index = new.data / "icons/Theme/index.theme"
+    index.parent.mkdir(parents=True)
+    index.write_text(content)  # the same size either way
+    os.utime(index, (1_000_000, 1_000_000))
+    capsys.readouterr()
+    plan = run_json(capsys, "diff", str(archive))
+    (icons,) = [d for d in plan["data"] if d["path"] == "icons"]
+    assert icons["changed"] == expected

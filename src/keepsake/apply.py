@@ -473,7 +473,9 @@ def _write_data(archive: Archive, write: DataFile, root: Path, folders: "_Folder
         raise UnsafeMemberError("exists and is not a regular file")
     # Group and world write bits are dropped, special bits are never taken over.
     with archive.open(info) as content:  # streamed: a wallpaper may be big
-        _atomic_write(target, content, (info.mode & 0o755) or 0o644)
+        # With the time it has in the archive, same as tar does: a later plan then
+        # sees the file is unchanged without reading it.
+        _atomic_write(target, content, (info.mode & 0o755) or 0o644, mtime=info.mtime)
 
 
 class _Folders:
@@ -524,7 +526,9 @@ class _Folders:
         self.checked.clear()
 
 
-def _atomic_write(path: Path, data: bytes | IO[bytes], mode: int) -> None:
+def _atomic_write(
+    path: Path, data: bytes | IO[bytes], mode: int, *, mtime: float | None = None
+) -> None:
     descriptor, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     try:
         with os.fdopen(descriptor, "wb") as handle:
@@ -533,6 +537,8 @@ def _atomic_write(path: Path, data: bytes | IO[bytes], mode: int) -> None:
             else:
                 shutil.copyfileobj(data, handle)
         os.chmod(temporary, mode)
+        if mtime is not None:
+            os.utime(temporary, (time.time(), mtime))
         os.replace(temporary, path)
     except BaseException:
         Path(temporary).unlink(missing_ok=True)

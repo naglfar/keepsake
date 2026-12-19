@@ -6,6 +6,8 @@ the manifest does not know is skipped, never written to a path taken from the ar
 
 import os
 import re
+import stat
+import tarfile
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Literal
@@ -632,38 +634,61 @@ def _plan_member(
 
     if target == root and not info.isdir():
         return skip("takes the place of its folder")
+    try:
+        # One look at what is there (not following a link): an icon theme has a hundred
+        # thousand of these.
+        found = os.lstat(target)
+    except FileNotFoundError:
+        found = None
+    is_link = found is not None and stat.S_ISLNK(found.st_mode)
+
     if info.issym():
         link = PurePosixPath(info.linkname)
         resolved = os.path.normpath(target.parent / link)
         if link.is_absolute() or not _inside(resolved, root):
             return skip("symlink pointing outside its directory")
-        if target.is_symlink() and os.readlink(target) == info.linkname:
+        if is_link and os.readlink(target) == info.linkname:
             data.unchanged += 1
             return None
-        if target.exists() and not target.is_symlink():
+        if found is not None and not is_link:
             return skip("exists and is not a symlink")
-        status = "changed" if target.is_symlink() else "new"
-        data.writes.append(DataFile(member, target, status))
+        data.writes.append(DataFile(member, target, "changed" if is_link else "new"))
         return None
 
     if info.isdir():
-        if target.is_dir() and not target.is_symlink():
+        if found is not None and stat.S_ISDIR(found.st_mode):
             data.unchanged += 1
-        elif target.exists() or target.is_symlink():
+        elif found is not None:
             return skip("exists and is not a directory")
         else:
             data.writes.append(DataFile(member, target, "new"))
         return None
 
-    if target.is_symlink() or (target.exists() and not target.is_file()):
+    if found is not None and not stat.S_ISREG(found.st_mode):
         return skip("exists and is not a regular file")
-    if not target.exists():
+    if found is None:
         data.writes.append(DataFile(member, target, "new"))
-    elif target.stat().st_size == info.size and target.read_bytes() == archive.read(info):
+    elif found.st_size == info.size and (
+        # Same size and time is the same file, as for rsync; a restore gives each file
+        # the time it has in the archive. Only files whose time differs are read.
+        int(found.st_mtime) == int(info.mtime) or _same_content(target, archive, info)
+    ):
         data.unchanged += 1
     else:
         data.writes.append(DataFile(member, target, "changed"))
     return None
+
+
+def _same_content(path: Path, archive: Archive, info: tarfile.TarInfo) -> bool:
+    """Compared a piece at a time: a wallpaper need not be held in memory twice."""
+    chunk = 1 << 20
+    with path.open("rb") as mine, archive.open(info) as theirs:
+        while True:
+            ours = mine.read(chunk)
+            if ours != theirs.read(chunk):
+                return False
+            if not ours:
+                return True
 
 
 def _compare_member(
