@@ -12,6 +12,13 @@ def _xdg(variable: str, fallback: str) -> Path:
     return Path.home() / fallback
 
 
+def through_links(path: Path) -> Path:
+    """Where writing a settings file should go. One that is a symbolic link (into a dotfiles
+    repository, say) is written where the link leads, as KConfig itself does: replacing it
+    would turn the link into a file of its own and leave the repository's copy as it was."""
+    return Path(os.path.realpath(path)) if path.is_symlink() else path
+
+
 def config_home() -> Path:
     """``$XDG_CONFIG_HOME``, usually ``~/.config``."""
     return _xdg("XDG_CONFIG_HOME", ".config")

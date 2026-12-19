@@ -29,6 +29,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from keepsake.kconfig import KConfigFile
+from keepsake.paths import through_links
 
 KNSRC_FOLDER = "knsrcfiles"
 REGISTRY_FOLDER = "knewstuff3"
@@ -309,13 +310,14 @@ def register(data_home: Path, item: StoreItem, home: Path) -> Path:
 
     text = ET.tostring(root, encoding="unicode")
     data = f'<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE khotnewstuff3>\n{text}\n'
-    path.parent.mkdir(parents=True, exist_ok=True)
-    descriptor, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    target = through_links(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary = tempfile.mkstemp(prefix=f".{target.name}.", dir=target.parent)
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
             handle.write(data)
         os.chmod(temporary, 0o644)
-        os.replace(temporary, path)
+        os.replace(temporary, target)
     except BaseException:
         Path(temporary).unlink(missing_ok=True)
         raise

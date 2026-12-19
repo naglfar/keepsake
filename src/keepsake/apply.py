@@ -23,6 +23,7 @@ from keepsake import favourites, migrations, session, store
 from keepsake.archive import Archive
 from keepsake.kconfig import KConfigFile, Line, LineKind
 from keepsake.manifest import ConfigEntry
+from keepsake.paths import through_links
 from keepsake.plan import ConfigPlan, DataFile, KeyChange, Plan, StoreEntry
 from keepsake.selection import wants_group
 
@@ -156,9 +157,10 @@ def execute(
         counter = _Counter(progress, len(data))
         try:
             # Settings once the shell is stopped: it writes its state as it exits.
-            backup.copy([c.path for c, _ in config] + registries + records)
+            settings = [c.path for c, _ in config] + registries + records
             if missed is not None:
-                backup.copy(migrations.targets(missed))
+                settings += migrations.targets(missed)
+            backup.copy([through_links(p) for p in settings])
             backup.save()
             for index, (item, changes) in enumerate(config):
                 progress("Writing settings", index, len(config))
@@ -308,13 +310,14 @@ def edit_files(
         try:
             # Once the shell is stopped: it writes these files as it exits.
             backup = _Backup(result.backup)
-            backup.copy(paths)
+            backup.copy([through_links(p) for p in paths])
             backup.save()
-            for path, data in build().items():
+            for link, data in build().items():
+                path = through_links(link)
                 mode = path.stat().st_mode & 0o777 if path.exists() else _default_mode()
                 path.parent.mkdir(parents=True, exist_ok=True)
                 _atomic_write(path, data, mode)
-                result.config_files.append(path.name)
+                result.config_files.append(link.name)
         finally:
             if stopped:
                 result.plasmashell_restarted = session.start_plasmashell()
@@ -407,7 +410,7 @@ class _Backup:
 
 
 def _write_config(item: ConfigPlan, changes: list[KeyChange], never: tuple[str, ...]) -> None:
-    path = item.path
+    path = through_links(item.path)
     # Read again: the shell may have written the file while it was stopped.
     document = KConfigFile.read(path) if path.is_file() else KConfigFile()
     if item.replacement is not None:
