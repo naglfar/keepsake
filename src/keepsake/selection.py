@@ -4,6 +4,8 @@ The result is a plain description of the files and groups that would go into an
 archive. Nothing is written here, so the same selection backs ``save --dry-run``.
 """
 
+import os
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
 from pathlib import Path
@@ -176,14 +178,15 @@ def _select_data(
         return
     files = size = referenced = 0
     if source.is_dir() and not source.is_symlink():
-        for item in source.rglob("*"):
-            if not (item.is_symlink() or item.is_file()):
+        for relative, item in _walk(source, path):
+            symlink = item.is_symlink()
+            if not (symlink or item.is_file(follow_symlinks=False)):
                 continue
-            if excluded(item.relative_to(data_home).as_posix(), store_paths):
+            if excluded(relative, store_paths):
                 referenced += 1
                 continue
             files += 1
-            size += 0 if item.is_symlink() else item.stat().st_size
+            size += 0 if symlink else item.stat(follow_symlinks=False).st_size
     else:
         files = 1
         size = 0 if source.is_symlink() else source.stat().st_size
@@ -194,3 +197,22 @@ def _select_data(
     selection.data.append(
         DataSelection(category.id, path, source, files, size, store_paths, referenced)
     )
+
+
+def _walk(folder: Path, relative: str) -> Iterator[tuple[str, os.DirEntry[str]]]:
+    """Everything below ``folder``, with its path as ``relative/…``; symbolic links to
+    folders are not followed, and folders that cannot be read are left out. Much faster
+    than ``Path.rglob`` for the hundred thousand files of an icon theme."""
+    pending = [(str(folder), relative)]
+    while pending:
+        current, prefix = pending.pop()
+        try:
+            with os.scandir(current) as entries:
+                found = list(entries)
+        except OSError:
+            continue
+        for entry in found:
+            name = f"{prefix}/{entry.name}"
+            if entry.is_dir(follow_symlinks=False):
+                pending.append((entry.path, name))
+            yield name, entry

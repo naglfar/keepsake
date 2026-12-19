@@ -235,3 +235,24 @@ def test_members_have_whole_second_times_and_no_extra_headers(tmp_path, activate
     assert all(not m.pax_headers for m in members)
     (scheme,) = [m for m in members if m.name.endswith("A.colors")]
     assert scheme.mtime == 1_000_000
+
+
+def test_folder_counts_skip_links_to_folders_and_unreadable_folders(tmp_path, activate, capsys):
+    home = activate(tmp_path / "home")
+    theme = home / ".local/share/icons/T"
+    (theme / "apps").mkdir(parents=True)
+    (theme / "apps/a.svg").write_text("<svg/>")  # 6 bytes
+    (theme / "alias.svg").symlink_to("apps/a.svg")  # a file, 0 bytes
+    (theme / "elsewhere").symlink_to(tmp_path)  # a link to a folder: counted, not followed
+    closed = theme / "closed"
+    closed.mkdir()
+    (closed / "hidden.svg").write_text("x")
+    closed.chmod(0)
+    try:
+        if os.access(closed, os.R_OK):
+            pytest.skip("running as root: every folder is readable")
+        args = ["save", "-c", "appearance", "--dry-run", str(tmp_path / "b")]
+        assert cli.main(args) == cli.EXIT_OK
+    finally:
+        closed.chmod(0o755)
+    assert "icons                 3 files, 6 B" in capsys.readouterr().out
