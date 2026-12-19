@@ -112,6 +112,18 @@ Collected along the way; not planned in any particular order.
   a connected one of the same kind: only real devices, mouse to mouse, touchpad to
   touchpad; virtual copies (input-remapper) and a keyboard's pointer interface shown as
   such. Identical devices share one group: there is no serial number in it.
+- **Settings of KWin scripts and effects.** Saved and restored already: their groups
+  (`[Script-<id>]`, `[Effect-<id>]`) and `[Plugins] <id>Enabled` come with kwinrc in
+  "Window management", the scripts themselves with `kwin/scripts` and `kwin/effects`.
+  But their defaults are unknown, so every value counts as "cannot be compared" and a
+  value left at its default looks like a change, also when comparing backups. And the
+  GUI shows the raw keys. Open:
+  - Defaults: read `contents/config/main.xml` (the kcfg format `defaults.py` already
+    reads) of every installed script and effect, in `~/.local/share/kwin/{scripts,effects}`
+    and `/usr/share/kwin/...`, for the group `[Script-<id>]` / `[Effect-<id>]`. Saving
+    then records them in `defaults.json` too.
+  - Names: from the script's settings dialog (`contents/ui/config.ui`, widgets named
+    `kcfg_<Key>`), with the script's name from `metadata.json` as the section.
 
 ## Beyond Plasma (later, keep the way open)
 
