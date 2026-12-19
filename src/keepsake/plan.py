@@ -630,6 +630,8 @@ def _plan_member(
     def skip(reason: str) -> None:
         plan.skipped.append(Skipped(data.category, member.path, reason))
 
+    if target == root and not info.isdir():
+        return skip("takes the place of its folder")
     if info.issym():
         link = PurePosixPath(info.linkname)
         resolved = os.path.normpath(target.parent / link)

@@ -295,12 +295,24 @@ class Archive:
             raise ArchiveError(f"{name}: {error}") from error
 
     def _index(self) -> None:
+        # Keepsake stores each path once. A second member of the same path (in a made-up
+        # archive) is ignored: planned twice, the second would fail mid-restore.
+        seen: set[tuple[str, ...]] = set()
+
+        def again(*key: str) -> bool:
+            if key in seen:
+                self.ignored.append(info.name)
+                return True
+            seen.add(key)
+            return False
+
         for info in self._tar.getmembers():
             parts = PurePosixPath(info.name).parts
             if info.name in (METADATA_NAME, DEFAULTS_NAME, STORE_NAME, FAVOURITES_NAME):
                 continue
             if parts and parts[0] == "store":
-                self._index_bundled(info, parts)
+                if not again(*parts):
+                    self._index_bundled(info, parts)
                 continue
             if (
                 len(parts) < 4
@@ -312,6 +324,8 @@ class Archive:
                 self.ignored.append(info.name)
                 continue
             category, kind, rest = parts[1], parts[2], "/".join(parts[3:])
+            if again(category, kind, rest):
+                continue
             if kind == "config":
                 if info.isfile():
                     document = KConfigFile.parse(self._settings(info))
