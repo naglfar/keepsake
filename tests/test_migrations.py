@@ -83,9 +83,10 @@ def test_leave_out_drops_migrations_of_excluded_categories(tmp_path):
         },
         True,
     )
-    migrations.leave_out(found, {"spectacle", "shortcuts", "panels"}, "panels")
-    assert found.kconf_update == {"kwin.upd": ["a"]}  # window management still wants it
-    assert found.shell == []
+    left = found.without({"spectacle", "shortcuts"}, layout=False)
+    assert left.kconf_update == {"kwin.upd": ["a"]}  # window management still wants it
+    assert left.shell == []
+    assert "spectacle.upd" in found.kconf_update and found.shell  # the original stays
 
 
 def fake_kconf_update(tmp_path: Path) -> tuple[Path, Path]:

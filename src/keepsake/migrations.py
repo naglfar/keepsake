@@ -22,7 +22,8 @@ import glob
 import os
 import shutil
 import subprocess
-from dataclasses import dataclass, field
+from collections.abc import Collection
+from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
@@ -87,6 +88,17 @@ class Missed:
     def count(self) -> int:
         return sum(len(ids) for ids in self.kconf_update.values()) + len(self.shell)
 
+    def without(self, excluded: Collection[str], *, layout: bool) -> "Missed":
+        """A copy without the migrations of the categories the user switched off.
+        ``layout`` says whether the panel layout is still restored."""
+        dropped = {n for n, owners in self.owners.items() if owners <= set(excluded)}
+        return replace(
+            self,
+            kconf_update={n: ids for n, ids in self.kconf_update.items() if n not in dropped},
+            files={n: path for n, path in self.files.items() if n not in dropped},
+            shell=list(self.shell) if layout else [],
+        )
+
 
 def missed(
     saved: dict[str, Any] | None,
@@ -119,15 +131,6 @@ def missed(
         before = set(saved.get("shell") or [])
         result.shell = [s for s in now["shell"] if s not in before]
     return result
-
-
-def leave_out(plan: Missed, excluded: set[str], layout_category: str | None) -> None:
-    """Drop migrations of categories that are not restored after all."""
-    for name in [n for n, owners in plan.owners.items() if owners <= excluded]:
-        plan.kconf_update.pop(name, None)
-        plan.files.pop(name, None)
-    if layout_category in excluded:
-        plan.shell = []
 
 
 def targets(plan: Missed) -> list[Path]:

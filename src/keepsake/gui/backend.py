@@ -22,7 +22,6 @@ from keepsake import (
     kxmlgui,
     labels,
     launchers,
-    migrations,
     operations,
     origin,
     paths,
@@ -278,12 +277,12 @@ class Backend(QObject):
         path = Path(_local(source))
         opened, own = self._archive, self._path
         if opened is None or own is None:
+            self.failed.emit("Open a backup to compare it with another one.")
             return
 
         def work() -> None:
             with archive.Archive(path) as base:
                 found = comparing.compare(opened, base)
-                self._plan, self._comparing = found.plan, True
                 view = _plan_view(found.plan, opened, base.meta.get("plasma"), own)
                 view["base"] = {
                     "file": path.name,
@@ -293,7 +292,11 @@ class Backend(QObject):
                     "store": [i.name for i in found.store_only_in_base],
                 }
             _label_plan(view, self._load_labels())
-            self.planReady.emit(_shown(view))
+            shown = _shown(view)
+            # Only now: if anything above failed, the backup is still shown against this
+            # system, as the page goes back to it.
+            self._plan, self._comparing = found.plan, True
+            self.planReady.emit(shown)
 
         self._run("Comparing the backups", work)
 
@@ -345,10 +348,15 @@ class Backend(QObject):
     @Slot()
     def restore(self) -> None:
         plan, opened = self._plan, self._archive
-        if plan is None or opened is None or self._comparing:
+        # The page already shows the restore as under way: never leave it waiting.
+        if plan is None or opened is None:
+            self.failed.emit("Open a backup to restore it.")
+            return
+        if self._comparing:
+            self.failed.emit("Stop comparing to restore this backup.")
             return
 
-        _leave_out(plan, self._excluded)
+        plan = plan.without(self._excluded)  # the shown plan stays as it is
 
         def work() -> None:
             try:
@@ -437,20 +445,6 @@ class Backend(QObject):
         self._archive = self._plan = self._own = None
         self._comparing = False
         self._excluded = set()
-
-
-def _leave_out(plan: planning.Plan, excluded: set[str]) -> None:
-    """Drop the categories the user switched off from the plan before it is carried out."""
-    if not excluded:
-        return
-    plan.config = [c for c in plan.config if c.category not in excluded]
-    plan.data = [d for d in plan.data if d.category not in excluded]
-    plan.decisions = [d for d in plan.decisions if d.category not in excluded]
-    favourites = {c.id for c in operations.load_manifest().categories if c.favourites}
-    if favourites & excluded:
-        plan.favourites = None
-    if plan.migrations is not None:
-        migrations.leave_out(plan.migrations, excluded, "panels")
 
 
 def _title(category: str) -> str:

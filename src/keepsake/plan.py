@@ -8,7 +8,8 @@ import os
 import re
 import stat
 import tarfile
-from dataclasses import dataclass, field
+from collections.abc import Collection
+from dataclasses import dataclass, field, replace
 from pathlib import Path, PurePosixPath
 from typing import Literal
 
@@ -111,6 +112,8 @@ class FavouritesPlan:
     add: list[favourites.Link] = field(default_factory=list)
     remove: list[favourites.Link] = field(default_factory=list)
     unchanged: int = 0
+    category: str = ""
+    """The category they belong to, to leave them out with it."""
 
 
 @dataclass
@@ -150,6 +153,27 @@ class Plan:
     @property
     def open_decisions(self) -> list[DefaultDecision]:
         return [d for d in self.decisions if d.choice is None]
+
+    def without(self, excluded: Collection[str]) -> "Plan":
+        """A copy without the categories the user switched off, to be carried out. This
+        plan stays as it is, so it can be shown again after a failed restore. The
+        decisions in the copy are the same objects, so choices made here still count."""
+        out = set(excluded)
+        layouts = {c.category for c in self.config if c.file == layout.LAYOUT}
+        migrations = self.migrations
+        if migrations is not None:
+            migrations = migrations.without(out, layout=not layouts or not layouts <= out)
+        favourites = self.favourites
+        if favourites is not None and favourites.category in out:
+            favourites = None
+        return replace(
+            self,
+            config=[c for c in self.config if c.category not in out],
+            data=[d for d in self.data if d.category not in out],
+            decisions=[d for d in self.decisions if d.category not in out],
+            favourites=favourites,
+            migrations=migrations,
+        )
 
     def resolved_changes(self, config: ConfigPlan) -> list[KeyChange]:
         """The changes of a file including those that follow from the decisions."""
@@ -250,10 +274,10 @@ def compute(
             comparing=baseline is not None,
         )
         _plan_data(plan, archive, category, data_home, baseline, ours, theirs)
-    if archive.favourites is not None and any(
-        c.favourites and c.id in wanted for c in manifest.categories
-    ):
+    chosen = [c.id for c in manifest.categories if c.favourites and c.id in wanted]
+    if archive.favourites is not None and chosen:
         plan.favourites = _plan_favourites(archive, system, data_home, baseline)
+        plan.favourites.category = chosen[0]
     # Launchers in the restored layout, and favourites, whose application is missing here.
     restored_layout = next(
         (c.replacement for c in plan.config if c.file == layout.LAYOUT and c.replacement),

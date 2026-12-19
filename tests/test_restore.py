@@ -436,3 +436,21 @@ def test_a_file_with_another_time_is_compared_by_content(machines, capsys, conte
     plan = run_json(capsys, "diff", str(archive))
     (icons,) = [d for d in plan["data"] if d["path"] == "icons"]
     assert icons["changed"] == expected
+
+
+def test_leaving_categories_out_keeps_the_plan_as_it_is(machines):
+    from keepsake import archive as archives
+    from keepsake import operations
+
+    _old, _new, path = machines
+    with archives.Archive(path) as source:
+        plan, _ = operations.compute_plan(source)
+    categories = {c.category for c in plan.config} | {d.category for d in plan.data}
+    assert {"appearance", "window-management"} <= categories
+    left = plan.without({"appearance"})
+    assert {c.category for c in left.config} | {d.category for d in left.data} == categories - {
+        "appearance"
+    }
+    # The plan shown in the GUI keeps everything, to be restored again after a failure.
+    assert {c.category for c in plan.config} | {d.category for d in plan.data} == categories
+    assert all(any(d is e for e in plan.decisions) for d in left.decisions)
