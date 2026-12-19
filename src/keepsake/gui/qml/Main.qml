@@ -84,6 +84,24 @@ Kirigami.ApplicationWindow {
         return count
     }
 
+    // The rows a restore shows in a category (rowsFor without a search), only counted: the
+    // sidebar asks for every category whenever the plan or a switch changes.
+    function shownCount(id) {
+        if (!plan) {
+            return 0
+        }
+        let count = 0
+        for (const c of plan.config) {
+            if (c.category === id) {
+                count += c.changes.filter(k => !hidden(k.origin)).length
+            }
+        }
+        if (id === "favourites" && plan.favourites) {
+            count += plan.favourites.add.length + plan.favourites.remove.length
+        }
+        return count
+    }
+
     function fileCount(id) {
         let count = 0
         for (const d of (plan ? plan.data : [])) {

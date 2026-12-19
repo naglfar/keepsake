@@ -1,5 +1,6 @@
 """Information about the running Plasma installation."""
 
+import functools
 import json
 import re
 import shutil
@@ -13,8 +14,11 @@ SYSFS_DRM = Path("/sys/class/drm")
 _EDID_HEADER = bytes([0, 255, 255, 255, 255, 255, 255, 0])
 
 
+@functools.cache
 def version() -> str | None:
-    """The installed Plasma version, such as ``"6.8.4"``, or None if unknown."""
+    """The installed Plasma version, such as ``"6.8.4"``, or None if unknown. Asked once:
+    ``plasmashell --version`` starts a whole application before it answers, and the GUI
+    needs the version for nearly everything it shows."""
     executable = shutil.which("plasmashell")
     if executable is None:
         return None

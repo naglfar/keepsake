@@ -9,6 +9,8 @@ from keepsake import kcm_sources, migrations, plasma, session, store
 def no_real_screens(monkeypatch):
     """Keep tests independent of the monitors of the machine running them."""
     monkeypatch.setattr(plasma, "screens", lambda: None)
+    # Never plasmashell --version; tests that care set a version of their own.
+    monkeypatch.setattr(plasma, "version", lambda: "6.8.4")
     monkeypatch.setattr(plasma, "input_devices", lambda: None)
 
 

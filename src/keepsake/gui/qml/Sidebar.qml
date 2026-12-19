@@ -51,7 +51,7 @@ Kirigami.GlobalDrawer {
                     return found > 0 ? String(found) : ""
                 }
                 if (root.backupMode) {
-                    const shown = root.rowsFor(modelData.id, true).length
+                    const shown = root.shownCount(modelData.id)
                     return open > 0 ? "?" : (shown > 0 && root.isRestored(modelData.id) ? String(shown) : "")
                 }
                 return modelData.changed > 0 ? String(modelData.changed) : ""
@@ -145,7 +145,14 @@ Kirigami.GlobalDrawer {
             enabled: !root.blocked
             placeholderText: root.comparing ? "Search the differences…"
                 : root.backupMode ? "Search the changes…" : "Search settings…"
-            onTextChanged: root.searchText = text
+            // Searched once typing pauses: each search goes through every category.
+            onTextChanged: searchDelay.restart()
+
+            Timer {
+                id: searchDelay
+                interval: 200
+                onTriggered: root.searchText = parent.text
+            }
         }
     }
 

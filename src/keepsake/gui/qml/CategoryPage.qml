@@ -23,7 +23,9 @@ Kirigami.ScrollablePage {
         }
         return systemData.data.map(d => d.path + ": " + d.files + " files, " + d.size)
     }
-    readonly property var systemData: backend.systemEntries(categoryId)
+    // Only this system's: with a backup open, the page shows the plan.
+    readonly property var systemData: root.backupMode ? ({ keys: [], data: [] })
+        : backend.systemEntries(categoryId)
 
     // Rows of the list, with a header row whenever the file or group changes.
     readonly property var rows: {

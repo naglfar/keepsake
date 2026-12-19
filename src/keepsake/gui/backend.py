@@ -76,6 +76,11 @@ class Backend(QObject):
         self._labels: labels.Labels | None = None
         self._path: Path | None = None
         self._comparing = False
+        self._entries: dict[str, dict[str, Any]] = {}
+        """systemEntries() by category: QML asks again for every search and page."""
+        self._last_save: dict[str, Any] | None = None
+        self._last_save_read = False
+        """lastSave is read once, and again after a save."""
         self._progress.connect(self._on_progress)
         self._done.connect(self._on_done)
 
@@ -102,6 +107,11 @@ class Backend(QObject):
 
     @Property("QVariant", notify=lastSaveChanged)
     def lastSave(self) -> dict[str, Any] | None:
+        if not self._last_save_read:
+            self._last_save, self._last_save_read = self._read_last_save(), True
+        return self._last_save
+
+    def _read_last_save(self) -> dict[str, Any] | None:
         record = operations.last_save()
         if record is None:
             return None
@@ -140,6 +150,7 @@ class Backend(QObject):
             classifier = _classifier(job)
             self._load_labels()
             self._system, self._classifier = job, classifier
+            self._entries = {}
             self.systemReady.emit(_shown(_system_view(job, classifier)))
 
         self._run("Reading your settings", work)
@@ -149,6 +160,12 @@ class Backend(QObject):
         """The settings of a category on this system: one row per key, and its folders."""
         if self._system is None:
             return {"keys": [], "data": []}
+        if category not in self._entries:
+            self._entries[category] = self._system_entries(category)
+        return self._entries[category]
+
+    def _system_entries(self, category: str) -> dict[str, Any]:
+        assert self._system is not None
         sections = {c.id: c.section for c in operations.load_manifest().categories}
         keys = []
         for item in self._system.selection.config:
@@ -219,6 +236,7 @@ class Backend(QObject):
             self._progress.emit("Writing the backup", 0, 0)
             operations.write_save(job, path, force=True)
             self.saved.emit(str(path), _size(path.stat().st_size))
+            self._last_save_read = False
             self.lastSaveChanged.emit()
 
         self._run("Saving", work)

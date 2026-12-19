@@ -7,6 +7,7 @@ Plasma version. Target locations always come from the manifests, never from an a
 so every path in them must be relative and must not leave its base directory.
 """
 
+import functools
 import tomllib
 from dataclasses import dataclass
 from importlib import resources
@@ -91,8 +92,10 @@ def load(path: Path) -> Manifest:
         raise ManifestError(f"{path}: {error}") from error
 
 
+@functools.cache
 def load_builtin(plasma: int) -> Manifest:
-    """The desktop manifest of a Plasma major version, with all application manifests."""
+    """The desktop manifest of a Plasma major version, with all application manifests.
+    Read once; a manifest cannot be changed (frozen, with tuples throughout)."""
     folder = resources.files("keepsake.manifests")
     resource = folder / f"plasma{plasma}.toml"
     if not resource.is_file():
