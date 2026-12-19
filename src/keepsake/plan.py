@@ -230,6 +230,8 @@ def compute(
     wanted = categories or list(in_archive)
 
     known = {c.id: c for c in manifest.categories}
+    ours = _Members(archive.data)
+    theirs = _Members(baseline.data) if baseline is not None else None
     for category_id in wanted:
         category = known.get(category_id)
         if category is None:
@@ -247,7 +249,7 @@ def compute(
             missing_screens,
             comparing=baseline is not None,
         )
-        _plan_data(plan, archive, category, data_home, baseline)
+        _plan_data(plan, archive, category, data_home, baseline, ours, theirs)
     if archive.favourites is not None and any(
         c.favourites and c.id in wanted for c in manifest.categories
     ):
@@ -591,35 +593,57 @@ def _rewrite_home(value: str, old_home: str, new_home: str) -> str:
 # -- data ---------------------------------------------------------------------------------
 
 
+class _Members:
+    """An archive's data members, sorted once into those of each category and first path
+    part: a category's paths are looked up in a few hundred members, not all 84,000 of an
+    archive with an icon theme each time."""
+
+    def __init__(self, members: list[DataMember]) -> None:
+        self.by_path = {m.path: m for m in members}
+        self.by_category: dict[str, list[DataMember]] = {}
+        self.groups: dict[tuple[str | None, str], list[DataMember]] = {}
+        for member in members:
+            top = member.path.split("/", 1)[0]
+            self.groups.setdefault((member.category, top), []).append(member)
+            self.by_category.setdefault(member.category, []).append(member)
+        for member in self.by_path.values():  # each path once, in any category
+            self.groups.setdefault((None, member.path.split("/", 1)[0]), []).append(member)
+
+    def under(self, path: str, category: str | None = None) -> list[DataMember]:
+        """The members at ``path`` or below it; of ``category``, or of any (each path once)."""
+        found = self.groups.get((category, path.split("/", 1)[0]), [])
+        return [m for m in found if m.path == path or m.path.startswith(path + "/")]
+
+
 def _plan_data(
-    plan: Plan, archive: Archive, category: Category, data_home: Path, baseline: Archive | None
+    plan: Plan,
+    archive: Archive,
+    category: Category,
+    data_home: Path,
+    baseline: Archive | None,
+    ours: _Members,
+    theirs: _Members | None,
 ) -> None:
-    members = [m for m in archive.data if m.category == category.id]
     claimed: set[str] = set()
-    theirs = {m.path: m for m in baseline.data} if baseline is not None else {}
-
-    def under(m: DataMember, path: str) -> bool:
-        return m.path == path or m.path.startswith(path + "/")
-
     for path in category.data:
-        mine = [m for m in members if under(m, path)]
-        others = [m for m in theirs.values() if under(m, path)] if baseline is not None else []
+        mine = ours.under(path, category.id)
+        others = theirs.under(path) if theirs is not None else []
         if not mine and not others:
             continue
         claimed.update(m.path for m in mine)
         root = data_home / path
         data = DataPlan(category.id, path, root)
         for member in mine:
-            if baseline is not None:
-                _compare_member(archive, baseline, data, member, theirs.get(member.path))
+            if baseline is not None and theirs is not None:
+                _compare_member(archive, baseline, data, member, theirs.by_path.get(member.path))
             else:
                 _plan_member(plan, archive, data, member, data_home / member.path, root)
-        if baseline is not None:
-            ours = {m.path for m in mine}
-            data.removed = sorted(m.path for m in others if m.path not in ours)
+        if theirs is not None:
+            paths = {m.path for m in mine}
+            data.removed = sorted(m.path for m in others if m.path not in paths)
         plan.data.append(data)
 
-    for member in members:
+    for member in ours.by_category.get(category.id, []):
         if member.path not in claimed:
             plan.skipped.append(Skipped(category.id, member.path, "not restored on this system"))
 
