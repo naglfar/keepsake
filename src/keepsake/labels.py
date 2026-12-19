@@ -105,9 +105,14 @@ class _Node:
     end: int = -1
     parent: "_Node | None" = None
     children: list["_Node"] = field(default_factory=list)
+    own: str | None = field(default=None, repr=False, compare=False)
+    """Its text with brackets blanked out, see ``_own_text``; worked out once."""
 
 
 _TYPE_BEFORE_BRACE = re.compile(r"([A-Z][\w]*(?:\.[A-Z]?[\w]*)*)\s*$")
+_TOKEN = re.compile(r"[\"'`{}]|//|/\*")
+"""What ``_tree`` looks at: everything else is passed over in one go."""
+_BRACKETS = re.compile(r"[()\[\]{}]")
 
 
 def _skip_string(text: str, i: int) -> int:
@@ -120,34 +125,48 @@ def _skip_string(text: str, i: int) -> int:
 
 def _tree(text: str) -> tuple[_Node, str]:
     """QML object declarations (``Type {`` … ``}``) as a tree, and the text with strings
-    and comments blanked out, so that braces and colons in them do not count."""
+    and comments blanked out, so that braces and colons in them do not count.
+
+    It jumps from one quote, comment or brace to the next: going through the KCMs' 1.7 MB
+    of QML a character at a time took most of a second."""
     root = _Node("", 0, len(text))
-    plain = list(text)
+    plain: list[str] = []  # the blanked text, in pieces; text[done:] is still to add
+    done = 0
     stack: list[_Node | None] = [root]  # None: a JavaScript block or object literal
+
+    def blank(start: int, end: int) -> None:
+        nonlocal done
+        plain.append(text[done:start])
+        plain.append(" " * (end - start))
+        done = end
+
+    def before(i: int, size: int = 120) -> str:
+        """The last ``size`` characters of the blanked text before ``i``."""
+        parts, length = [text[done:i]], i - done
+        for piece in reversed(plain):
+            if length >= size:
+                break
+            parts.append(piece)
+            length += len(piece)
+        return "".join(reversed(parts))[-size:]
+
     i = 0
-    while i < len(text):
-        char = text[i]
-        if char in "\"'`":
+    while (found := _TOKEN.search(text, i)) is not None:
+        i, token = found.start(), found.group()
+        if token in "\"'`":
             end = _skip_string(text, i)
-            for j in range(i + 1, min(end - 1, len(text))):
-                plain[j] = " "
+            blank(i + 1, max(i + 1, min(end - 1, len(text))))  # the quotes stay
             i = end
-            continue
-        if text.startswith("//", i):
+        elif token == "//":
             end = text.find("\n", i)
-            end = len(text) if end < 0 else end
-            plain[i:end] = " " * (end - i)
-            i = end
-            continue
-        if text.startswith("/*", i):
+            i = len(text) if end < 0 else end
+            blank(found.start(), i)
+        elif token == "/*":
             end = text.find("*/", i + 2)
-            end = len(text) if end < 0 else end + 2
-            plain[i:end] = " " * (end - i)
-            i = end
-            continue
-        if char == "{":
-            before = "".join(plain[max(0, i - 120) : i])
-            match = _TYPE_BEFORE_BRACE.search(before)
+            i = len(text) if end < 0 else end + 2
+            blank(found.start(), i)
+        elif token == "{":
+            match = _TYPE_BEFORE_BRACE.search(before(i))
             parent = next(n for n in reversed(stack) if n is not None)
             if match and stack[-1] is not None:
                 node = _Node(match.group(1), i, parent=parent)
@@ -155,32 +174,46 @@ def _tree(text: str) -> tuple[_Node, str]:
                 stack.append(node)
             else:
                 stack.append(None)
-        elif char == "}" and len(stack) > 1:
-            node = stack.pop()
-            if node is not None:
-                node.end = i
-        i += 1
+            i += 1
+        else:  # "}"
+            if len(stack) > 1:
+                node = stack.pop()
+                if node is not None:
+                    node.end = i
+            i += 1
+    plain.append(text[done:])
     return root, "".join(plain)
+
+
+def _own_text(node: _Node, plain: str) -> str:
+    """The node's text with everything inside brackets blanked: what is left is set on
+    the node itself, not in a child object or in a nested block or list."""
+    if node.own is None:
+        begin, end = node.start + 1, node.end if node.end >= 0 else len(plain)
+        pieces, done, depth = [], begin, 0
+        for found in _BRACKETS.finditer(plain, begin, end):
+            i = found.start()
+            pieces.append(" " * (i - done) if depth > 0 else plain[done:i])
+            if plain[i] in "([{":
+                depth += 1
+                pieces.append(" " if depth > 0 else plain[i])
+            else:
+                pieces.append(" " if depth > 0 else plain[i])
+                depth -= 1
+            done = i + 1
+        pieces.append(" " * (end - done) if depth > 0 else plain[done:end])
+        node.own = "".join(pieces)
+    return node.own
 
 
 def _property(node: _Node, plain: str, text: str, name: str) -> str | None:
     """The raw value of a property set on this node itself, not in a child object or in a
     nested block or list (up to the end of its line, or its balanced brackets)."""
-    begin, end = node.start + 1, node.end if node.end >= 0 else len(plain)
-    level = list(plain[begin:end])
-    depth = 0
-    for i, char in enumerate(level):
-        if char in "([{":
-            depth += 1
-        if depth > 0:
-            level[i] = " "
-        if char in ")]}":
-            depth -= 1
     # Up to the colon only: what follows is blanked when it opens a list or block.
-    match = re.search(rf"(?m)(?:^|[;\s]){re.escape(name)}\s*:", "".join(level))
+    match = re.search(rf"(?m)(?:^|[;\s]){re.escape(name)}\s*:", _own_text(node, plain))
     if match is None:
         return None
-    offset = begin + match.end()
+    offset = node.start + 1 + match.end()
     while offset < len(plain) and plain[offset] in " \t":
         offset += 1
     return text[offset : _value_end(plain, offset)].strip()

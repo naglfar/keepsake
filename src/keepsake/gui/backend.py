@@ -9,6 +9,7 @@ user makes in the page (changed defaults, store entries) are set on the real pla
 import threading
 import traceback
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -74,6 +75,7 @@ class Backend(QObject):
         self._classifier: origin.Classifier | None = None
         self._excluded: set[str] = set()
         self._labels: labels.Labels | None = None
+        self._labels_lock = threading.Lock()
         self._path: Path | None = None
         self._comparing = False
         self._own: tuple[planning.Plan, dict[str, Any]] | None = None
@@ -148,9 +150,13 @@ class Backend(QObject):
         """Read what a backup of everything would contain: the browsable "this system"."""
 
         def work() -> None:
-            job = operations.prepare_save(None)
-            classifier = _classifier(job)
-            self._load_labels()
+            # The names of settings come from System Settings' modules, which takes as
+            # long as reading the settings themselves: both at once.
+            with ThreadPoolExecutor(max_workers=1) as other:
+                names = other.submit(self._load_labels)
+                job = operations.prepare_save(None)
+                classifier = _classifier(job)
+                names.result()  # raises what loading them raised
             self._system, self._classifier = job, classifier
             self._entries = {}
             self.systemReady.emit(_shown(_system_view(job, classifier)))
@@ -409,16 +415,21 @@ class Backend(QObject):
 
     def _load_labels(self) -> labels.Labels:
         """Names of settings as this system's System Settings shows them; read once."""
-        if self._labels is None:
-            found = kcm_sources.read()
-            translate = labels.Translator()
-            names = {
-                module: kcm_sources.name(entry, translate.languages)
-                for module, entry in (found.get("names") or {}).items()
-                if isinstance(entry, dict)
-            }
-            self._labels = labels.Labels(found.get("qml") or {}, names, translate)
+        with self._labels_lock:
+            if self._labels is None:
+                self._labels = self._read_labels()
         return self._labels
+
+    @staticmethod
+    def _read_labels() -> labels.Labels:
+        found = kcm_sources.read()
+        translate = labels.Translator()
+        names = {
+            module: kcm_sources.name(entry, translate.languages)
+            for module, entry in (found.get("names") or {}).items()
+            if isinstance(entry, dict)
+        }
+        return labels.Labels(found.get("qml") or {}, names, translate)
 
     def _close(self) -> None:
         if self._archive is not None:
