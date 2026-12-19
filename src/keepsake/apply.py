@@ -134,13 +134,13 @@ def execute(
         for k in dict.fromkeys(e.item.knsrc.removesuffix(".knsrc") for e in install)
     ]
 
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    result = Result(backup=state_home / "keepsake" / "backups" / stamp)
+    result = Result(backup=_backup_folder(state_home))
     result.planned_config_files, result.planned_data_files = len(config), len(data)
     try:
         progress("Backing up the files that change", 0, 0)
         missed = plan.migrations if plan.migrations and plan.migrations.count else None
         records = [p for p in (missed.kconf_updaterc, missed.plasmashellrc) if p] if missed else []
+        result.backup = _new_folder(result.backup)
         _back_up(
             result.backup,
             [c.path for c, _ in config] + registries + records,
@@ -293,10 +293,10 @@ def edit_files(
 ) -> Result:
     """Change files the Plasma shell owns: back them up, stop the shell, let ``build``
     read the files afresh and return their new content, write it, start the shell."""
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    result = Result(backup=state_home / "keepsake" / "backups" / stamp)
+    result = Result(backup=_backup_folder(state_home))
     result.planned_config_files = len(paths)
     try:
+        result.backup = _new_folder(result.backup)
         _back_up(result.backup, paths, [])
         stopped = reload and session.plasmashell_running()
         if stopped and not session.stop_plasmashell():
@@ -342,8 +342,28 @@ def _stopped(result: Result, config: list, error: BaseException) -> RestoreError
     return stopped
 
 
+def _backup_folder(state_home: Path) -> Path:
+    """Where a restore keeps the earlier versions of what it changes: named by the time."""
+    return state_home / "keepsake" / "backups" / datetime.now().strftime("%Y%m%d-%H%M%S")
+
+
+def _new_folder(folder: Path) -> Path:
+    """``folder``, made now, or ``folder-2`` and so on if a restore in the same second
+    already made it. A backup is never mixed into another one: that would replace its
+    earlier versions with versions already restored."""
+    folder.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    base, number = folder, 1
+    while True:
+        try:
+            folder.mkdir(mode=0o700)
+            return folder
+        except FileExistsError:
+            number += 1
+            folder = base.with_name(f"{base.name}-{number}")
+
+
 def _back_up(folder: Path, config: list[Path], data: list[Path]) -> None:
-    folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+    """Copies of the files that exist into ``folder``; the others are listed as absent."""
     absent = []
     for path in [*config, *data]:
         if not path.exists():

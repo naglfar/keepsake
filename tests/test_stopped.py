@@ -93,3 +93,24 @@ def test_a_complete_restore_has_no_error(backup, capsys):
     assert report["error"] is None
     [folder] = backups()
     assert not (folder / "stopped.json").exists()
+
+
+def test_two_restores_in_one_second_keep_their_own_backups(backup, monkeypatch):
+    """Each backup keeps the versions from before its own restore, also when two restores
+    get the same time stamp (from a script, say)."""
+    monkeypatch.setattr(
+        apply, "_backup_folder", lambda state: state / "keepsake/backups/20261218-120000"
+    )
+    kwinrc = Path.home() / ".config/kwinrc"
+    assert cli.main(["restore", str(backup), "--yes"]) == cli.EXIT_OK
+    kwinrc.write_text("[Windows]\nFocusPolicy=FocusStrictlyUnderMouse\n")
+    assert cli.main(["restore", str(backup), "--yes"]) == cli.EXIT_OK
+
+    first, second = sorted(backups(), key=lambda p: p.name)
+    assert (first.name, second.name) == ("20261218-120000", "20261218-120000-2")
+    saved = Path("files") / kwinrc.relative_to("/")
+    assert "ClickToFocus" in (first / saved).read_text()
+    assert "FocusStrictlyUnderMouse" in (second / saved).read_text()
+    log = json.loads((first / "restore.json").read_text())
+    [change] = [c for f in log if f["file"] == "kwinrc" for c in f["changes"]]
+    assert change["from"] == "ClickToFocus"
