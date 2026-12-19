@@ -103,7 +103,12 @@ def write(
 
     descriptor, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     try:
-        with os.fdopen(descriptor, "wb") as raw, tarfile.open(fileobj=raw, mode="w:gz") as tar:
+        # Level 6, as gzip itself uses: level 9 takes half as long again for a file not
+        # 2 % smaller, with the hundred thousand icons a theme may bring.
+        with (
+            os.fdopen(descriptor, "wb") as raw,
+            tarfile.open(fileobj=raw, mode="w:gz", compresslevel=6) as tar,
+        ):
             _add_bytes(tar, METADATA_NAME, json.dumps(meta, indent=2).encode() + b"\n")
             _add_bytes(tar, DEFAULTS_NAME, json.dumps(defaults, indent=1).encode() + b"\n")
             for item in selection.config:
@@ -152,6 +157,10 @@ def _data_filter(item: Any) -> Any:
 def _anonymise(info: tarfile.TarInfo) -> tarfile.TarInfo:
     info.uid = info.gid = 0
     info.uname = info.gname = ""
+    # Whole seconds: a fraction does not fit the plain tar header, so each member would
+    # carry an extra header of its own, three blocks instead of one, and reading the
+    # archive takes twice as long.
+    info.mtime = int(info.mtime)
     return info
 
 

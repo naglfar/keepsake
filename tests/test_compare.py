@@ -60,6 +60,8 @@ def backups(tmp_path, monkeypatch):
     schemes.mkdir()
     (schemes / "Same.colors").write_text("[General]\nName=Same\n")
     (schemes / "Edited.colors").write_text("[General]\nName=Edite!\n")  # same size
+    # Edited another time: archives keep whole seconds, and the test runs within one.
+    os.utime(schemes / "Edited.colors", (2_000_000, 2_000_000))
     (schemes / "New.colors").write_text("[General]\nName=New\n")
     second = save(new, tmp_path / "second")
     return first, second

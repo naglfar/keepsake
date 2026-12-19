@@ -689,7 +689,7 @@ def _compare_member(
         # Same size and time is taken as the same file, as rsync does; only files whose
         # time differs are read.
         same = info.size == theirs.size and (
-            info.mtime == theirs.mtime or archive.digest(info) == baseline.digest(theirs)
+            int(info.mtime) == int(theirs.mtime) or archive.digest(info) == baseline.digest(theirs)
         )
     else:
         same = False

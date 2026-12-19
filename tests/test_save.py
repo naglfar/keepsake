@@ -1,4 +1,5 @@
 import json
+import os
 import tarfile
 from pathlib import Path
 
@@ -218,3 +219,19 @@ def test_last_save_is_remembered(tmp_path, monkeypatch):
     assert operations.last_save()["size"] == 10
     target.unlink()
     assert operations.last_save() is None
+
+
+def test_members_have_whole_second_times_and_no_extra_headers(tmp_path, activate):
+    """A fractional time takes a pax header per member: three blocks instead of one, and
+    an archive that opens twice as slowly."""
+    home = activate(tmp_path / "home")
+    schemes = home / ".local/share/color-schemes"
+    schemes.mkdir()
+    (schemes / "A.colors").write_text("[General]\nName=A\n")
+    os.utime(schemes / "A.colors", (1_000_000.75, 1_000_000.75))
+    assert cli.main(["save", "-c", "appearance", str(tmp_path / "b")]) == cli.EXIT_OK
+    with tarfile.open(tmp_path / "b.keepsake.tar.gz") as tar:
+        members = tar.getmembers()
+    assert all(not m.pax_headers for m in members)
+    (scheme,) = [m for m in members if m.name.endswith("A.colors")]
+    assert scheme.mtime == 1_000_000
