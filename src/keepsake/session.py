@@ -54,7 +54,7 @@ def notify(file: str, changes: dict[str, list[str]]) -> bool:
     for group, keys in changes.items():
         arguments += [group, str(len(keys))]
         for key in keys:
-            data = key.encode()
+            data = key.encode("utf-8", "surrogateescape")  # the key's bytes as in the file
             arguments += [str(len(data)), *(str(b) for b in data)]
     return _run(
         "busctl",

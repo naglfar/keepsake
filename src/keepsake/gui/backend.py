@@ -30,6 +30,7 @@ from keepsake import (
 from keepsake import compare as comparing
 from keepsake import known as components
 from keepsake import plan as planning
+from keepsake.kconfig.escape import printable
 
 # Where each restore step sits in one progress across the whole restore; writing files is
 # by far the longest part.
@@ -139,7 +140,7 @@ class Backend(QObject):
             classifier = _classifier(job)
             self._load_labels()
             self._system, self._classifier = job, classifier
-            self.systemReady.emit(_system_view(job, classifier))
+            self.systemReady.emit(_shown(_system_view(job, classifier)))
 
         self._run("Reading your settings", work)
 
@@ -192,7 +193,7 @@ class Backend(QObject):
             for d in self._system.selection.data
             if d.category == category
         ]
-        return {"keys": keys, "data": data}
+        return _shown({"keys": keys, "data": data})
 
     # -- save ---------------------------------------------------------------------------
 
@@ -202,7 +203,7 @@ class Backend(QObject):
 
         def work() -> None:
             job = operations.prepare_save(chosen, bundle_store=bundle)
-            self.savePreviewReady.emit(_save_view(job))
+            self.savePreviewReady.emit(_shown(_save_view(job)))
 
         self._run("Looking at your settings", work)
 
@@ -239,7 +240,7 @@ class Backend(QObject):
             self._archive, self._plan, self._path = opened, plan, path
             view = _plan_view(plan, opened, detected, path)
             _label_plan(view, self._load_labels())
-            self.planReady.emit(view)
+            self.planReady.emit(_shown(view))
 
         self._run("Reading the backup", work)
 
@@ -264,7 +265,7 @@ class Backend(QObject):
                     "store": [i.name for i in found.store_only_in_base],
                 }
             _label_plan(view, self._load_labels())
-            self.planReady.emit(view)
+            self.planReady.emit(_shown(view))
 
         self._run("Comparing the backups", work)
 
@@ -327,7 +328,7 @@ class Backend(QObject):
                 # is shown on the result page (which files, and where their earlier versions are)
                 traceback.print_exc()
                 result = error.result
-            self.restored.emit(operations.result_report(result))
+            self.restored.emit(_shown(operations.result_report(result)))
 
         self._overall = True
         self._run("Restoring", work, finish=True)
@@ -443,6 +444,18 @@ def _label_plan(view: dict[str, Any], found: labels.Labels) -> None:
             decision["label"], decision["where"] = label.text, label.where
             decision["oldText"] = label.value(decision["old_default"])
             decision["newText"] = label.value(decision["new_default"])
+
+
+def _shown(view: Any) -> Any:
+    """A view for QML with bytes that are not UTF-8 written as ``\\xNN``: Qt would drop
+    them without a word, and a value would look other than it is."""
+    if isinstance(view, str):
+        return printable(view)
+    if isinstance(view, dict):
+        return {_shown(k): _shown(v) for k, v in view.items()}
+    if isinstance(view, list | tuple):
+        return [_shown(v) for v in view]
+    return view
 
 
 def _display(file: str, value: str) -> str:

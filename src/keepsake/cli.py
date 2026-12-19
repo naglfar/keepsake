@@ -4,7 +4,9 @@ Exit codes: 0 success, 1 error, 2 invalid usage (argparse).
 """
 
 import argparse
+import io
 import json
+import re
 import shlex
 import sys
 from collections.abc import Sequence
@@ -26,6 +28,7 @@ from keepsake import (
 from keepsake import compare as comparing
 from keepsake import plan as planning
 from keepsake.kconfig import KConfigFile
+from keepsake.kconfig.escape import PRINTABLE_ERRORS
 from keepsake.selection import UnknownCategoryError
 
 EXIT_OK = 0
@@ -37,6 +40,10 @@ DEFAULT_PLASMA = 6
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    # Settings may hold bytes that are not UTF-8; they are printed as \xNN, not a crash.
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(errors=PRINTABLE_ERRORS)
     try:
         return args.handler(args)
     except apply.RestoreError as error:
@@ -483,7 +490,8 @@ def _ask_decisions(plan: planning.Plan) -> None:
     print("Some defaults differ on this system. You used the old default for these keys:")
     for decision in plan.open_decisions:
         print(f"  {decision.file} [{decision.group}] {decision.key}")
-        print(f"    old default: {decision.old_default!r}   new default: {decision.new_default!r}")
+        old, new = _repr(decision.old_default), _repr(decision.new_default)
+        print(f"    old default: {old}   new default: {new}")
         while True:
             answer = input("    [k]eep the old behaviour or [a]dopt the new default? ").strip()
             if answer.lower() in ("k", "keep"):
@@ -542,12 +550,14 @@ def _print_plan(
     if plan.decisions and base is not None:
         print("Left at the default in this archive; the base has another default:")
         for d in plan.decisions:
-            print(f"  {d.file} [{d.group}] {d.key}: {d.old_default!r} (base: {d.new_default!r})")
+            old, new = _repr(d.old_default), _repr(d.new_default)
+            print(f"  {d.file} [{d.group}] {d.key}: {old} (base: {new})")
     elif plan.decisions:
         print("Changed defaults (you used the default before):")
         for d in plan.decisions:
             choice = f"  -> {d.choice}" if d.choice else ""
-            print(f"  {d.file} [{d.group}] {d.key}: {d.old_default!r} -> {d.new_default!r}{choice}")
+            old, new = _repr(d.old_default), _repr(d.new_default)
+            print(f"  {d.file} [{d.group}] {d.key}: {old} -> {new}{choice}")
     if plan.favourites is not None:
         f = plan.favourites
         print(
@@ -618,7 +628,7 @@ def _version_note(saved: str | None, current: str | None) -> str:
 
 
 def _show(value: str | None) -> str:
-    return "(not set)" if value is None else repr(value)
+    return "(not set)" if value is None else _repr(value)
 
 
 def _print_result(result: apply.Result) -> None:
@@ -643,6 +653,12 @@ def _print_result(result: apply.Result) -> None:
     for warning in result.warnings:
         print(f"Warning: {warning}")
     print("Some changes only take effect after logging out and back in.")
+
+
+def _repr(value: object) -> str:
+    """``repr()``, but a byte that is not UTF-8 as ``\\xNN`` instead of the ``\\udcNN`` it
+    is carried as."""
+    return re.sub(r"\\udc([89a-f][0-9a-f])", r"\\x\1", repr(value))
 
 
 def _print_stopped(error: apply.RestoreError) -> None:

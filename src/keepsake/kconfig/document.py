@@ -12,7 +12,7 @@ from dataclasses import dataclass, field, replace
 from enum import Enum, auto
 from pathlib import Path
 
-from keepsake.kconfig.escape import Kind, escape, to_text, unescape
+from keepsake.kconfig.escape import Kind, escape, to_bytes, to_text, unescape
 
 GroupPath = tuple[str, ...]
 """A group as the list of its nesting levels: ``[A][B]`` is ``("A", "B")``."""
@@ -250,7 +250,7 @@ def format_group(group: GroupPath, *, immutable: bool = False) -> bytes:
 def format_entry(entry: Entry) -> bytes:
     out = bytearray(escape(entry.key, Kind.KEY))
     if entry.locale is not None and entry.locale != "C":
-        out += b"[" + entry.locale.encode() + b"]"
+        out += b"[" + to_bytes(entry.locale) + b"]"
     if entry.deleted:
         out += b"[$di]" if entry.immutable else b"[$d]"
         return bytes(out)

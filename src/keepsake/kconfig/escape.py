@@ -5,6 +5,8 @@ Text is handled as ``str``. Bytes that are not valid UTF-8 are carried as lone s
 (Python's ``surrogateescape``), so arbitrary byte values survive a round trip.
 """
 
+import codecs
+import re
 from enum import Enum, auto
 
 _WHITESPACE = b" \t\n\v\f\r"  # what QByteArray::trimmed() strips
@@ -22,6 +24,33 @@ def to_text(data: bytes) -> str:
 
 def to_bytes(text: str) -> bytes:
     return text.encode("utf-8", "surrogateescape")
+
+
+_RAW_BYTE = re.compile("[\udc80-\udcff]")
+
+
+def printable(text: str) -> str:
+    """Text for showing to the user: a byte that is not UTF-8 (old Latin-1 settings, say)
+    as ``\\xNN``. Printing the lone surrogate it is carried as fails, and Qt drops it."""
+    return _RAW_BYTE.sub(lambda m: f"\\x{ord(m.group()) - 0xDC00:02x}", text)
+
+
+def _printable_error(error: UnicodeError) -> tuple[str, int]:
+    """An encoding error handler: carried bytes as ``\\xNN``, other characters that the
+    output cannot encode as ``backslashreplace`` would."""
+    if not isinstance(error, UnicodeEncodeError):
+        raise error
+    part = error.object[error.start : error.end]
+    shown = "".join(
+        printable(c) if _RAW_BYTE.match(c) else c.encode("ascii", "backslashreplace").decode()
+        for c in part
+    )
+    return shown, error.end
+
+
+PRINTABLE_ERRORS = "keepsake-printable"
+"""For ``errors=`` of a text stream: see ``_printable_error``."""
+codecs.register_error(PRINTABLE_ERRORS, _printable_error)
 
 
 def unescape(raw: bytes) -> tuple[str, bool]:
