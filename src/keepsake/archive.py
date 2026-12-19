@@ -24,11 +24,12 @@ import json
 import os
 import tarfile
 import tempfile
-from collections.abc import Sequence
+import zlib
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
-from typing import Any
+from typing import IO, Any
 
 from keepsake import __version__
 from keepsake.kconfig import KConfigFile
@@ -169,6 +170,16 @@ class ArchiveError(ValueError):
     """Not a Keepsake archive, or one this version cannot read."""
 
 
+MAX_SETTINGS_FILE = 16 * 1024 * 1024
+"""The largest settings or JSON file read: real ones have kilobytes. Each is read whole
+and parsed when the archive is opened, so a small archive that unpacks to gigabytes of
+settings would otherwise fill the memory."""
+MAX_SETTINGS_TOTAL = 64 * 1024 * 1024
+
+DAMAGED = (tarfile.TarError, EOFError, zlib.error, OSError)
+"""What reading a damaged or cut-off archive raises: copied only in part, say."""
+
+
 @dataclass(frozen=True)
 class ConfigMember:
     category: str
@@ -192,15 +203,21 @@ class Archive:
             self._tar = tarfile.open(path, "r:gz")  # noqa: SIM115 - owned by the object
         except (tarfile.TarError, OSError) as error:
             raise ArchiveError(f"{path}: not a readable archive ({error})") from error
+        self._settings_read = 0
         try:
             self.meta = self._json(METADATA_NAME, required=True)
-            if self.meta.get("format") != FORMAT:
-                raise ArchiveError(f"{path}: unsupported archive format {self.meta.get('format')}")
+            if not isinstance(self.meta, dict) or self.meta.get("format") != FORMAT:
+                found = self.meta.get("format") if isinstance(self.meta, dict) else None
+                raise ArchiveError(f"{path}: unsupported archive format {found}")
+            _check(METADATA_NAME, self.meta, METADATA)
             self.defaults: dict[str, Any] = self._json(DEFAULTS_NAME, required=False) or {}
+            _check(DEFAULTS_NAME, self.defaults, _defaults)
             self.store: list[dict[str, Any]] = self._json(STORE_NAME, required=False) or []
+            _check(STORE_NAME, self.store, _list_of(dict))
             self.favourites: list[dict[str, Any]] | None = self._json(
                 FAVOURITES_NAME, required=False
             )
+            _check(FAVOURITES_NAME, self.favourites, _optional(_list_of(dict)))
             self.config: list[ConfigMember] = []
             self.data: list[DataMember] = []
             self.bundled: dict[tuple[str, str], list[DataMember]] = {}
@@ -208,6 +225,9 @@ class Archive:
             self.ignored: list[str] = []
             self._digests: dict[str, str] | None = None
             self._index()
+        except DAMAGED as error:
+            self._tar.close()
+            raise ArchiveError(f"{path}: damaged or incomplete archive ({error})") from error
         except BaseException:
             self._tar.close()
             raise
@@ -221,11 +241,31 @@ class Archive:
     def close(self) -> None:
         self._tar.close()
 
-    def read(self, info: tarfile.TarInfo) -> bytes:
-        handle = self._tar.extractfile(info)
+    def read(self, info: tarfile.TarInfo, *, limit: int | None = None) -> bytes:
+        """A member's content. With ``limit``, a bigger one is refused before it is read."""
+        if limit is not None and info.size > limit:
+            raise ArchiveError(f"{info.name}: too large ({info.size} bytes)")
+        try:
+            return self.open(info).read()
+        except DAMAGED as error:
+            raise ArchiveError(f"{info.name}: damaged archive ({error})") from error
+
+    def open(self, info: tarfile.TarInfo) -> IO[bytes]:
+        """A member's content to read bit by bit, for files too big to hold in memory."""
+        try:
+            handle = self._tar.extractfile(info)
+        except DAMAGED as error:
+            raise ArchiveError(f"{info.name}: damaged archive ({error})") from error
         if handle is None:
             raise ArchiveError(f"{info.name}: not a regular file")
-        return handle.read()
+        return handle
+
+    def _settings(self, info: tarfile.TarInfo) -> bytes:
+        """A settings or JSON member, within the limits for those."""
+        if self._settings_read + info.size > MAX_SETTINGS_TOTAL:
+            raise ArchiveError(f"{info.name}: the settings in the archive are too large")
+        self._settings_read += info.size
+        return self.read(info, limit=MAX_SETTINGS_FILE)
 
     def digest(self, info: tarfile.TarInfo) -> str:
         """SHA-256 of a regular file in the archive, for comparing backups. The first call
@@ -248,8 +288,10 @@ class Archive:
                 raise ArchiveError(f"not a Keepsake archive: {name} is missing") from None
             return None
         try:
-            return json.loads(self.read(info))
-        except ValueError as error:
+            return json.loads(self._settings(info))
+        except ArchiveError:
+            raise
+        except ValueError as error:  # not JSON, or not UTF-8
             raise ArchiveError(f"{name}: {error}") from error
 
     def _index(self) -> None:
@@ -272,7 +314,7 @@ class Archive:
             category, kind, rest = parts[1], parts[2], "/".join(parts[3:])
             if kind == "config":
                 if info.isfile():
-                    document = KConfigFile.parse(self.read(info))
+                    document = KConfigFile.parse(self._settings(info))
                     self.config.append(ConfigMember(category, rest, document))
                 else:
                     self.ignored.append(info.name)
@@ -293,3 +335,77 @@ class Archive:
             return
         member = DataMember(f"store:{parts[1]}", "/".join(parts[3:]), info)
         self.bundled.setdefault((parts[1], parts[2]), []).append(member)
+
+
+# -- checking what the archive's JSON files hold --------------------------------------------
+#
+# Everything later reads these as Keepsake wrote them; one of another form (from a damaged
+# or made-up archive) is refused here, with a clear message, rather than failing somewhere
+# in the middle of a restore.
+
+Check = Callable[[Any], bool]
+
+
+def _check(name: str, value: Any, check: Check) -> None:
+    if not check(value):
+        raise ArchiveError(f"{name}: unexpected content")
+
+
+def _optional(check: Check) -> Check:
+    return lambda value: value is None or check(value)
+
+
+def _list_of(kind: type) -> Check:
+    return lambda value: isinstance(value, list) and all(isinstance(x, kind) for x in value)
+
+
+def _map_of(check: Check) -> Check:
+    return lambda value: (
+        isinstance(value, dict) and all(isinstance(k, str) and check(v) for k, v in value.items())
+    )
+
+
+def _text(value: Any) -> bool:
+    return isinstance(value, str)
+
+
+def _scalar(value: Any) -> bool:
+    return value is None or isinstance(value, str | int | float)
+
+
+_screens = _optional(lambda v: _list_of(dict)(v) and all(_map_of(_scalar)(s) for s in v))
+_activities = _optional(
+    lambda v: (
+        isinstance(v, dict)
+        and _map_of(_text)(v.get("ids") or {})
+        and _optional(_text)(v.get("current"))
+    )
+)
+_migrations = _optional(
+    lambda v: (
+        isinstance(v, dict)
+        and _map_of(_list_of(str))(v.get("kconf_update") or {})
+        and _list_of(str)(v.get("shell") or [])
+    )
+)
+
+METADATA: Check = lambda meta: all(  # noqa: E731 - reads as the table it is
+    check(meta.get(key))
+    for key, check in {
+        "created": _optional(_text),
+        "plasma": _optional(_text),
+        "keepsake": _optional(_text),
+        "home": _optional(_text),
+        "manifest": _optional(lambda v: isinstance(v, int) and not isinstance(v, bool)),
+        "screens": _screens,
+        "activities": _activities,
+        "input_devices": _optional(_list_of(dict)),
+        "components": _optional(_map_of(_text)),
+        "migrations": _migrations,
+        "categories": _optional(lambda v: isinstance(v, dict)),
+    }.items()
+)
+"""What ``metadata()`` writes."""
+
+# file → group → key → {"value": …, "type": …}
+_defaults = _map_of(_map_of(_map_of(lambda d: isinstance(d, dict) and _scalar(d.get("value")))))

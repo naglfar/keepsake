@@ -17,7 +17,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import ParamSpec, TypeVar
+from typing import IO, ParamSpec, TypeVar
 
 from keepsake import favourites, migrations, session, store
 from keepsake.archive import Archive
@@ -462,7 +462,8 @@ def _write_data(archive: Archive, write: DataFile, root: Path) -> None:
     if target.is_symlink() or (target.exists() and not target.is_file()):
         raise UnsafeMemberError("exists and is not a regular file")
     # Group and world write bits are dropped, special bits are never taken over.
-    _atomic_write(target, archive.read(info), (info.mode & 0o755) or 0o644)
+    with archive.open(info) as content:  # streamed: a wallpaper may be big
+        _atomic_write(target, content, (info.mode & 0o755) or 0o644)
 
 
 def _make_dirs(path: Path, root: Path) -> None:
@@ -487,11 +488,14 @@ def _check_inside(path: Path, root: Path) -> None:
         raise UnsafeMemberError(f"{path} leads outside {root}")
 
 
-def _atomic_write(path: Path, data: bytes, mode: int) -> None:
+def _atomic_write(path: Path, data: bytes | IO[bytes], mode: int) -> None:
     descriptor, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     try:
         with os.fdopen(descriptor, "wb") as handle:
-            handle.write(data)
+            if isinstance(data, bytes):
+                handle.write(data)
+            else:
+                shutil.copyfileobj(data, handle)
         os.chmod(temporary, mode)
         os.replace(temporary, path)
     except BaseException:

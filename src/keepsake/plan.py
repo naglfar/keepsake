@@ -11,7 +11,7 @@ from pathlib import Path, PurePosixPath
 from typing import Literal
 
 from keepsake import defaults, favourites, known, launchers, layout, migrations, origin, store
-from keepsake.archive import Archive, DataMember
+from keepsake.archive import MAX_SETTINGS_FILE, Archive, DataMember
 from keepsake.kconfig import GroupPath, KConfigFile
 from keepsake.manifest import Category, ConfigEntry, Manifest
 from keepsake.migrations import Missed
@@ -308,10 +308,13 @@ def _classify(plan: Plan, archive: Archive, data_dirs: list[Path]) -> None:
                 for (key, locale), entry in member.document.entries(group).items():
                     if not entry.deleted:
                         saved_globals.set(group, key, entry.value, locale)
+    # Colour schemes are read whole: kilobytes, unless the archive was made to harm.
     schemes = {
         PurePosixPath(m.path).name: archive.read(m.info)
         for m in archive.data
-        if m.path.startswith("color-schemes/") and m.info.isfile()
+        if m.path.startswith("color-schemes/")
+        and m.info.isfile()
+        and m.info.size <= MAX_SETTINGS_FILE
     }
     classifier = origin.Classifier(
         archive.defaults,
