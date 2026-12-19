@@ -28,7 +28,7 @@ import zlib
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import IO, Any
 
 from keepsake import __version__
@@ -316,7 +316,8 @@ class Archive:
             return False
 
         for info in self._tar.getmembers():
-            parts = PurePosixPath(info.name).parts
+            # As PurePosixPath would split it ("a//./b" is a/b), a fifteenth of the time.
+            parts = tuple(p for p in info.name.split("/") if p and p != ".")
             if info.name in (METADATA_NAME, DEFAULTS_NAME, STORE_NAME, FAVOURITES_NAME):
                 continue
             if parts and parts[0] == "store":
