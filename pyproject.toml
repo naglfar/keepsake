@@ -1,7 +1,7 @@
 [project]
 name = "keepsake"
 version = "0.1.0.dev0"
-description = "Back up and restore your KDE Plasma settings across fresh installs"
+description = "A keepsake box for your Plasma desktop: back up your settings, compare them, and restore them when you need to"
 readme = "README.md"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]

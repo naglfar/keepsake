@@ -1,0 +1,102 @@
+# Keepsake in detail
+
+What the [README](../README.md) leaves out: how a restore behaves, the parts of a backup
+that need more than settings, the graphical interface, and the development tools.
+
+## Restoring
+
+A restore backs up every file it changes to `~/.local/state/keepsake/backups/<time>/`
+first (under `files/`), lists the files and folders it creates in `absent.json`, and
+records each changed key in `restore.json`: together, what it takes to undo it.
+
+It stops the Plasma shell while writing, so the shell cannot overwrite the restored layout
+with its old state, and starts it again afterwards, also when the restore fails or is
+interrupted. If it stops part-way, it says how much was written, and `stopped.json` in the
+backup folder records it. `--no-reload` only writes the files.
+
+Where you kept a default that is different on the new system, the restore asks whether to
+keep the old behaviour or take the new default; `--changed-defaults=keep|adopt` answers
+that for scripts. A backup from a newer Plasma than the running one is restored only
+after a warning (`--allow-newer` with `--yes`).
+
+## Desktops and panels
+
+Desktops and panels of a screen the new machine does not have are kept for when such a
+screen is connected (`--missing-screens=drop` removes them). To place single pieces
+elsewhere, take them from the backup on purpose:
+
+```bash
+keepsake layout show                            # desktops, panels and widgets right now
+keepsake layout show backup.keepsake.tar.gz     # ... and in a backup
+keepsake layout restore backup.keepsake.tar.gz --panel 26 --screen 0 --edge top
+keepsake layout restore backup.keepsake.tar.gz --widget 40 --to-desktop 0
+keepsake layout restore backup.keepsake.tar.gz --widget 69 --to-panel 2
+```
+
+An occupied edge is refused rather than covered; widgets put on a desktop keep their
+saved position, and Plasma moves them to the nearest free spot if it is taken.
+
+## Launchers and applications
+
+Launcher favourites (Kickoff, Kicker) are a category of their own: Plasma stores them in
+kactivitymanagerd's database, which Keepsake only reads; the restore changes them through
+kactivitymanagerd's DBus interface.
+
+The plan lists launchers that will not work on the new system: task manager entries,
+Quicklaunch, icon widgets and favourites whose application is missing (naming an
+installed app of the same name, such as a Flatpak), or whose `.desktop` file points to a
+program that is not installed. Keepsake installs no applications.
+
+## KDE Store
+
+Themes, widgets and other things installed from the KDE Store are saved as references,
+not as files. A restore lists those the new system lacks and, in a terminal, offers to
+show each in Discover, where installing stays your click; without Discover, it gives the
+store's web page.
+
+`save --bundle-store` puts their files into the archive too, and the restore asks whether
+to install them from there (`--store=install` for scripts). The new system's `.knsrc`
+files decide where they go, and they are registered with KNewStuff, so Discover can update
+and remove them later. Where KNewStuff runs an installer after copying (KRunner plugins,
+Dolphin service menus), the restore does too, showing the command and asking for each
+entry first. Bundled entries can contain scripts, which is why only your own archives
+should be restored.
+
+## Graphical interface
+
+A browser in the style of Discover: a sidebar with the categories, and the settings of
+each, key by key. It starts on this system, which can be searched and saved. Opening a
+backup switches the same pages to what a restore would change here: per category, with a
+switch to leave it out, the changed defaults to decide on, and the store items to install.
+"Compare with…" shows the open backup against another one instead, only to look at.
+
+Plasma settings are shown by the names System Settings gives them, in the session's
+language ("Left click" under "Window Behavior › Unfocused Inner Window Actions" rather
+than `CommandWindow1`). They are read from the QML of the installed System Settings
+modules, by loading the plugins in a separate process (`python3 -m
+keepsake.kcm_sources`), and translated with the system's gettext catalogues. Settings no
+module shows keep their config key.
+
+`tools/install_desktop.sh` adds the GUI to the application launcher: it installs the
+desktop file from `data/` and the icon into `~/.local/share` (`tools/install_desktop.sh
+/usr` installs system-wide, with `DESTDIR` for packaging; `--uninstall` removes them). The
+icon is installed under the application id, `org.amilias.keepsake`, so an icon theme with
+an icon of that name replaces it.
+
+## Development
+
+Without uv: `python -m venv .venv && .venv/bin/pip install -e . pytest`.
+
+`KEEPSAKE_TEST_REAL_CONFIG=1 uv run pytest` additionally checks that every KConfig file in
+your `$XDG_CONFIG_HOME` round-trips and that each entry is formatted exactly as KConfig
+wrote it. The files are only read.
+
+KTextEditor (Kate, KWrite, Ark) writes all its settings and keeps their defaults in C++.
+Keepsake ships a table of them per version, generated from a KTextEditor checkout:
+`python3 tools/ktexteditor_defaults.py <path to ktexteditor>`. Run it again for a new KF
+release.
+
+The icon, a keepsake box holding Plasma desktops, is in `src/keepsake/gui/icons/`: the
+full drawing (`keepsake.svg`, 48 px grid) and simpler ones for 22 and 16 px, as Breeze
+icons have. `keepsake-isometric.svg` is a version for larger places (the start screen, a
+project page), made by `tools/isometric_icon.py`.
