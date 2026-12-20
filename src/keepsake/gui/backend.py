@@ -12,7 +12,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 from PySide6.QtGui import QDesktopServices
@@ -22,6 +22,7 @@ from keepsake import (
     archive,
     kcm_sources,
     labels,
+    manifest,
     operations,
     origin,
     paths,
@@ -30,6 +31,24 @@ from keepsake import (
 )
 from keepsake import compare as comparing
 from keepsake import plan as planning
+from keepsake.selection import UnknownCategoryError
+
+T = TypeVar("T")
+
+
+class Refused(Exception):
+    """A request that cannot be done, with the reason for the user."""
+
+
+EXPECTED = (
+    Refused,
+    archive.ArchiveError,
+    manifest.ManifestError,
+    UnknownCategoryError,
+    OSError,
+)
+"""Failures that are about the user's files or choices, not faults of Keepsake: their
+message is shown as it is."""
 
 
 class Backend(QObject):
@@ -47,6 +66,8 @@ class Backend(QObject):
     _progress = Signal(str, int, int)
     _restoring = Signal(str, float)
     """A restore's step and where it has got to on one bar across the whole restore."""
+    _finished = Signal(object)
+    """A worker's result, as a call that takes it over in the GUI thread."""
     _done = Signal()
 
     def __init__(self) -> None:
@@ -73,6 +94,7 @@ class Backend(QObject):
         """lastSave is read once, and again after a save."""
         self._progress.connect(self._on_progress)
         self._restoring.connect(self._on_restoring)
+        self._finished.connect(lambda take_over: take_over())
         self._done.connect(self._on_done)
 
     @property
@@ -116,7 +138,7 @@ class Backend(QObject):
     def loadSystem(self) -> None:
         """Read what a backup of everything would contain: the browsable "this system"."""
 
-        def work() -> None:
+        def work() -> tuple[operations.SaveJob, origin.Classifier, dict[str, Any]]:
             # The names of settings come from System Settings' modules, which takes as
             # long as reading the settings themselves: both at once.
             with ThreadPoolExecutor(max_workers=1) as other:
@@ -124,11 +146,14 @@ class Backend(QObject):
                 job = operations.prepare_save(None)
                 classifier = views.classifier()
                 names.result()  # raises what loading them raised
-            self._system, self._classifier = job, classifier
-            self._entries = {}
-            self.systemReady.emit(views.shown(views.system_view(job, classifier)))
+            return job, classifier, views.shown(views.system_view(job, classifier))
 
-        self._run("Reading your settings", work)
+        def then(found: tuple[operations.SaveJob, origin.Classifier, dict[str, Any]]) -> None:
+            job, classifier, view = found
+            self._system, self._classifier, self._entries = job, classifier, {}
+            self.systemReady.emit(view)
+
+        self._run("Reading your settings", work, then)
 
     @Slot(str, result="QVariant")
     def systemEntries(self, category: str) -> dict[str, Any]:
@@ -147,17 +172,20 @@ class Backend(QObject):
         chosen = _ids(categories)
         path = operations.archive_path(_local(target))
 
-        def work() -> None:
+        def work() -> int:
             job = operations.prepare_save(chosen, bundle_store=bundle)
             if job.empty:
-                raise ValueError("Nothing to save in the chosen categories.")
+                raise Refused("Nothing to save in the chosen categories.")
             self._progress.emit("Writing the backup", 0, 0)
             operations.write_save(job, path, force=True)
-            self.saved.emit(str(path), views.size_text(path.stat().st_size))
+            return path.stat().st_size
+
+        def then(size: int) -> None:
             self._last_save_read = False
             self.lastSaveChanged.emit()
+            self.saved.emit(str(path), views.size_text(size))
 
-        self._run("Saving", work)
+        self._run("Saving", work, then)
 
     # -- restore ------------------------------------------------------------------------
 
@@ -165,22 +193,24 @@ class Backend(QObject):
     def openArchive(self, source: str) -> None:
         path = Path(_local(source))
 
-        def work() -> None:
-            self._close()
+        def work() -> tuple[archive.Archive, planning.Plan, dict[str, Any]]:
             opened = archive.Archive(path)
             try:
                 plan, detected = operations.compute_plan(opened)
+                view = views.plan_view(plan, opened, detected, path)
+                views.label_plan(view, self._load_labels())
             except BaseException:
                 opened.close()
                 raise
-            self._archive, self._plan, self._path = opened, plan, path
-            view = views.plan_view(plan, opened, detected, path)
-            views.label_plan(view, self._load_labels())
-            shown = views.shown(view)
-            self._own = (plan, shown)
-            self.planReady.emit(shown)
+            return opened, plan, views.shown(view)
 
-        self._run("Reading the backup", work)
+        def then(found: tuple[archive.Archive, planning.Plan, dict[str, Any]]) -> None:
+            opened, plan, view = found
+            self._close()
+            self._archive, self._plan, self._path, self._own = opened, plan, path, (plan, view)
+            self.planReady.emit(view)
+
+        self._run("Reading the backup", work, then)
 
     @Slot(str)
     def compareWith(self, source: str) -> None:
@@ -191,19 +221,21 @@ class Backend(QObject):
             self.failed.emit("Open a backup to compare it with another one.")
             return
 
-        def work() -> None:
+        def work() -> tuple[planning.Plan, dict[str, Any]]:
             with archive.Archive(path) as base:
                 found = comparing.compare(opened, base)
                 view = views.plan_view(found.plan, opened, base.meta.get("plasma"), own)
                 view["base"] = views.base(path, base, found)
             views.label_plan(view, self._load_labels())
-            shown = views.shown(view)
-            # Only now: if anything above failed, the backup is still shown against this
-            # system, as the page goes back to it.
-            self._plan, self._comparing = found.plan, True
-            self.planReady.emit(shown)
+            return found.plan, views.shown(view)
 
-        self._run("Comparing the backups", work)
+        def then(found: tuple[planning.Plan, dict[str, Any]]) -> None:
+            # Only once it worked: on failure the backup is still shown against this
+            # system, as the page goes back to it.
+            self._plan, self._comparing = found[0], True
+            self.planReady.emit(found[1])
+
+        self._run("Comparing the backups", work, then)
 
     @Slot()
     def stopComparing(self) -> None:
@@ -264,7 +296,7 @@ class Backend(QObject):
 
         plan = plan.without(self._excluded)  # the shown plan stays as it is
 
-        def work() -> None:
+        def work() -> dict[str, Any]:
             try:
                 result = apply.execute(
                     plan,
@@ -279,16 +311,25 @@ class Backend(QObject):
                 # is shown on the result page (which files, and where their earlier versions are)
                 traceback.print_exc()
                 result = error.result
-            self.restored.emit(views.shown(operations.result_report(result)))
+            return views.shown(operations.result_report(result))
 
         self._overall = True
-        self._run("Restoring", work, finish=True)
+        self._run("Restoring", work, self.restored.emit, finish=True)
 
     # -- plumbing -----------------------------------------------------------------------
 
-    def _run(self, step: str, work: Callable[[], None], *, finish: bool = False) -> None:
-        """``work`` in a worker thread. With ``finish``, quitting Python waits for it
-        rather than ending it halfway (a daemon thread is simply dropped)."""
+    def _run(
+        self,
+        step: str,
+        work: Callable[[], T],
+        then: Callable[[T], None],
+        *,
+        finish: bool = False,
+    ) -> None:
+        """``work`` in a worker thread, then ``then`` with its result in the GUI thread:
+        only there does the backend's state change, never while QML may read it. With
+        ``finish``, quitting Python waits for the worker rather than ending it halfway
+        (a daemon thread is simply dropped)."""
         if self._busy:
             return
         self._set_busy(True)
@@ -297,10 +338,17 @@ class Backend(QObject):
 
         def guarded() -> None:
             try:
-                work()
-            except Exception as error:  # shown to the user, not swallowed
-                traceback.print_exc()
+                result = work()
+            except EXPECTED as error:  # a damaged archive, a full disk: said as it is
                 self.failed.emit(str(error) or type(error).__name__)
+            except Exception as error:  # a fault of Keepsake's own
+                traceback.print_exc()
+                self.failed.emit(
+                    f"Keepsake ran into an internal error ({type(error).__name__}: {error}). "
+                    "The details are in its terminal output; please report them."
+                )
+            else:
+                self._finished.emit(lambda: then(result))
             finally:
                 self._done.emit()
 
