@@ -129,7 +129,7 @@ class Plan:
     data: list[DataPlan] = field(default_factory=list)
     decisions: list[DefaultDecision] = field(default_factory=list)
     skipped: list[Skipped] = field(default_factory=list)
-    notes: list[str] = field(default_factory=list)
+    notes: list[layout.Note] = field(default_factory=list)
     never_groups: tuple[str, ...] = ()
     store: list[StoreEntry] = field(default_factory=list)
     favourites: FavouritesPlan | None = None
@@ -320,10 +320,11 @@ def _plan_migrations(
         archive.meta.get("migrations"), config_home, data_dirs, patterns, layout_restored
     )
     if plan.migrations.unknown and restored:
-        plan.notes.append(
+        text = (
             "this backup does not record which migrations it went through; settings from "
             "an older Plasma may miss some"
         )
+        plan.notes.append(layout.Note(text, "migrations"))
 
 
 def _classify(plan: Plan, archive: Archive, data_dirs: list[Path]) -> None:

@@ -211,7 +211,7 @@ def test_missing_screen_kept_by_default(setup, capsys):
     config, archive = setup
     capsys.readouterr()
     assert cli.main(["restore", str(archive), "--dry-run", "--json"]) == cli.EXIT_OK
-    notes = json.loads(capsys.readouterr().out)["notes"]
+    notes = [n["text"] for n in json.loads(capsys.readouterr().out)["notes"]]
     assert any("panel #26 on screen 1 (DP-2): kept" in n for n in notes)
     assert any("desktop #25 on screen 1 (DP-2): kept" in n for n in notes)
     assert restore(archive) == cli.EXIT_OK
@@ -278,8 +278,12 @@ def at(screen: dict, connector: str) -> dict:
     return {**screen, "name": connector}
 
 
+def texts(notes: list[layout.Note]) -> list[str]:
+    return [n.text for n in notes]
+
+
 def test_new_connectors_same_order():
-    notes = layout.screen_notes([BENQ, ASUS], [at(BENQ, "HDMI-A-1"), at(ASUS, "HDMI-A-2")])
+    notes = texts(layout.screen_notes([BENQ, ASUS], [at(BENQ, "HDMI-A-1"), at(ASUS, "HDMI-A-2")]))
     assert notes == [
         "screen 0: DP-1 (BenQ EX321UX) -> HDMI-A-1 (BenQ EX321UX)",
         "screen 1: DP-2 (ASUS VP28U) -> HDMI-A-2 (ASUS VP28U)",
@@ -287,7 +291,7 @@ def test_new_connectors_same_order():
 
 
 def test_swapped_monitors_are_pointed_out():
-    notes = layout.screen_notes([BENQ, ASUS], [at(ASUS, "HDMI-A-1"), at(BENQ, "HDMI-A-2")])
+    notes = texts(layout.screen_notes([BENQ, ASUS], [at(ASUS, "HDMI-A-1"), at(BENQ, "HDMI-A-2")]))
     assert any(
         n.startswith("BenQ EX321UX was the primary screen and is screen 1 here") for n in notes
     )
@@ -301,12 +305,12 @@ def test_identical_setup_needs_no_note():
 def test_twin_monitors_cannot_be_told_apart():
     twins_old = [BENQ, at(BENQ, "DP-2")]
     twins_new = [at(BENQ, "HDMI-A-1"), at(BENQ, "HDMI-A-2")]
-    notes = layout.screen_notes(twins_old, twins_new)
+    notes = texts(layout.screen_notes(twins_old, twins_new))
     assert not any("was the primary" in n for n in notes)
 
 
 def test_without_models_only_connectors_are_shown():
-    notes = layout.screen_notes([{"name": "DP-1"}], [{"name": "HDMI-A-1"}])
+    notes = texts(layout.screen_notes([{"name": "DP-1"}], [{"name": "HDMI-A-1"}]))
     assert notes == ["screen 0: DP-1 -> HDMI-A-1"]
 
 
@@ -337,3 +341,23 @@ def test_monitor_from_edid(tmp_path, monkeypatch):
     assert plasma.monitor("DP-3") == {}
     assert plasma.monitor("HDMI-A-9") == {}
     assert "123456" not in json.dumps(plasma.monitor("DP-1"))
+
+
+def test_activities_that_are_missing_here_are_warnings():
+    document = KConfigFile.parse(
+        b"[Containments][1]\nactivityId=old-work\n[Containments][2]\nactivityId=old-home\n"
+    )
+    old = {"ids": {"old-work": "Work", "old-home": "Home"}, "current": "old-home"}
+    new = {"ids": {"new-home": "Home", "new-play": "Play"}, "current": "new-home"}
+    notes = layout._map_activities(document, old, new)
+    moved = [n for n in notes if not n.warning]
+    missing = [n for n in notes if n.warning]
+    assert [n.text for n in moved] == ["activity 'Home': desktops moved to this system's 'Home'"]
+    assert [n.text for n in missing] == [
+        "activity 'Work' does not exist here; its desktops stay hidden"
+    ]
+    assert {n.about for n in notes} == {"activity"}
+    none_yet = layout._map_activities(document, old, {"ids": {}, "current": None})
+    assert [(n.warning, n.text.endswith("log in once before restoring")) for n in none_yet] == [
+        (True, True)
+    ]

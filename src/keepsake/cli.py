@@ -592,7 +592,7 @@ def _print_plan(
     if plan.notes:
         print("Layout:")
         for note in plan.notes:
-            print(f"  {note}")
+            print(f"  {'Warning: ' if note.warning else ''}{note.text}")
     if plan.missing_apps:
         print("Launchers that will not work here:")
         for missing in plan.missing_apps:

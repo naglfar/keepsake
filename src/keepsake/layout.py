@@ -28,7 +28,17 @@ STATS = "kactivitymanagerd-statsrc"
 MissingScreens = Literal["keep", "drop"]
 
 
-SCREENS_UNKNOWN = "the screens of this system are unknown"
+About = Literal["activity", "screen", "screens unknown", "migrations"]
+
+
+@dataclass(frozen=True)
+class Note:
+    """Something to know about a restore's layout, said to the user as it is."""
+
+    text: str
+    about: About
+    warning: bool = False
+    """Something the user must act on, not only a remark."""
 
 
 @dataclass
@@ -73,7 +83,7 @@ def adjust(
     meta: dict[str, Any],
     system: System,
     missing_screens: MissingScreens,
-) -> list[str]:
+) -> list[Note]:
     """Adjust the saved layout documents in place; returns notes for the user."""
     stats = documents.get(STATS)
     if stats is not None:
@@ -112,7 +122,7 @@ def activity_map(old: dict[str, Any], new: dict[str, Any]) -> dict[str, str]:
     return mapping
 
 
-def _map_activities(layout: KConfigFile, old: dict[str, Any], new: dict[str, Any]) -> list[str]:
+def _map_activities(layout: KConfigFile, old: dict[str, Any], new: dict[str, Any]) -> list[Note]:
     mapping = activity_map(old, new)
     new_ids = new.get("ids") or {}
     notes = []
@@ -127,12 +137,15 @@ def _map_activities(layout: KConfigFile, old: dict[str, Any], new: dict[str, Any
             unknown.add(value)
     for old_id, new_id in mapping.items():
         name = (old.get("ids") or {}).get(old_id, old_id)
-        notes.append(f"activity {name!r}: desktops moved to this system's {new_ids[new_id]!r}")
+        text = f"activity {name!r}: desktops moved to this system's {new_ids[new_id]!r}"
+        notes.append(Note(text, "activity"))
     for value in sorted(unknown):
         name = (old.get("ids") or {}).get(value, value)
-        notes.append(f"activity {name!r} does not exist here; its desktops stay hidden")
+        text = f"activity {name!r} does not exist here; its desktops stay hidden"
+        notes.append(Note(text, "activity", warning=True))
     if not new_ids:
-        notes.append("no activities known on this system yet; log in once before restoring")
+        text = "no activities known on this system yet; log in once before restoring"
+        notes.append(Note(text, "activity", warning=True))
     return notes
 
 
@@ -153,7 +166,7 @@ def _rename_activity_groups(document: KConfigFile, mapping: dict[str, str]) -> K
     return renamed
 
 
-def screen_notes(old: list[dict], new: list[dict] | None) -> list[str]:
+def screen_notes(old: list[dict], new: list[dict] | None) -> list[Note]:
     """Explain how saved screens line up with this machine's, and warn when a monitor
     model now sits at another position: desktops and panels follow the position (the order
     in Display Settings), not the monitor."""
@@ -163,7 +176,7 @@ def screen_notes(old: list[dict], new: list[dict] | None) -> list[str]:
     for index in range(min(len(old), len(new))):
         before, now = old[index], new[index]
         if before.get("name") != now.get("name") or before.get("model") != now.get("model"):
-            notes.append(f"screen {index}: {_describe(before)} -> {_describe(now)}")
+            notes.append(Note(f"screen {index}: {_describe(before)} -> {_describe(now)}", "screen"))
 
     def unique(screens: list[dict]) -> dict[str, int]:
         models = [s.get("model") for s in screens]
@@ -176,10 +189,11 @@ def screen_notes(old: list[dict], new: list[dict] | None) -> list[str]:
             continue
         name = old[was].get("label") or model
         role = "the primary screen" if was == 0 else f"screen {was}"
-        notes.append(
+        text = (
             f"{name} was {role} and is screen {now_at} here; its desktop and panels follow the "
             f"position, so set the screen order in Display Settings to move them back to it"
         )
+        notes.append(Note(text, "screen"))
     return notes
 
 
@@ -194,9 +208,10 @@ def _missing_screens(
     meta: dict[str, Any],
     system: System,
     policy: MissingScreens,
-) -> list[str]:
+) -> list[Note]:
     if system.screens is None:
-        return [SCREENS_UNKNOWN + "; all desktops and panels are kept"]
+        text = "the screens of this system are unknown; all desktops and panels are kept"
+        return [Note(text, "screens unknown")]
     count = len(system.screens)
     old_screens = meta.get("screens") or []
     lost = [c for c in containments(layout) if c.screen is not None and c.screen >= count]
@@ -209,12 +224,13 @@ def _missing_screens(
         what = f"{containment.kind} #{containment.id} on screen {screen}{name}"
         if policy == "drop":
             _drop(layout, shell, containment.id)
-            notes.append(f"{what}: dropped, this system has {count} screen(s)")
+            notes.append(Note(f"{what}: dropped, this system has {count} screen(s)", "screen"))
         else:
-            notes.append(
+            text = (
                 f"{what}: kept for when that screen is connected; "
                 'use "Manage Desktops and Panels" to move it'
             )
+            notes.append(Note(text, "screen"))
     return notes
 
 

@@ -271,15 +271,14 @@ FormCard.FormCardPage {
         Repeater {
             model: root.plan ? root.plan.notes : []
             delegate: Kirigami.InlineMessage {
-                required property string modelData
+                required property var modelData
                 Layout.fillWidth: true
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 30
                 Layout.alignment: Qt.AlignHCenter
                 Layout.bottomMargin: Kirigami.Units.smallSpacing
                 visible: true
-                type: modelData.indexOf("does not exist") >= 0 || modelData.indexOf("log in once") >= 0
-                    ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
-                text: modelData
+                type: modelData.warning ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
+                text: modelData.text
             }
         }
         // Collapsed by hand: FormCard.FormDelegateCollapsible only exists since Kirigami

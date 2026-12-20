@@ -283,7 +283,7 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
             }
             for d in plan.data
         ],
-        "notes": plan.notes,
+        "notes": [{"text": n.text, "warning": n.warning} for n in plan.notes],
         "migrations": None
         if plan.migrations is None
         else {

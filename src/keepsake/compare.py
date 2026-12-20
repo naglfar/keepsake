@@ -56,7 +56,7 @@ def compare(newer: Archive, base: Archive, categories: list[str] | None = None) 
             baseline=base,
         )
     # Screens are left out on purpose, so the note that they are unknown says nothing.
-    plan.notes = [n for n in plan.notes if not n.startswith(layout.SCREENS_UNKNOWN)]
+    plan.notes = [n for n in plan.notes if n.about != "screens unknown"]
     ours = _categories(newer, loaded)
     theirs = _categories(base, loaded)
     newer_store = {(x.get("knsrc"), x.get("id")) for x in newer.store}
