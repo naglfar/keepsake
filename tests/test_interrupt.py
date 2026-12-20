@@ -1,5 +1,6 @@
 """Asked to quit mid-restore: the Plasma shell must come back."""
 
+import itertools
 import os
 import signal
 import threading
@@ -73,3 +74,22 @@ def test_a_worker_thread_leaves_signals_alone(backup, monkeypatch):
     worker.join()
     assert failures == []
     assert "FocusFollowsMouse" in (Path.home() / ".config/kwinrc").read_text()
+
+
+def test_the_steps_fill_one_bar_in_order():
+    spans = [step.span for step in apply.Step]
+    assert spans[0][0] == 0 and abs(spans[-1][1] - 1) < 1e-9
+    assert all(abs(a[1] - b[0]) < 1e-9 for a, b in itertools.pairwise(spans))
+
+
+def test_the_terminal_shows_each_step_once_and_counts_files(capsys):
+    show = cli._progress(True)
+    show(apply.Step.BACK_UP, 0, 0)
+    show(apply.Step.BACK_UP, 0, 0)
+    show(apply.Step.FILES, 0, 300)
+    show(apply.Step.FILES, 250, 300)
+    show(apply.Step.INSTALLER, 0, 0, "Tela")
+    out = capsys.readouterr().out
+    assert out.count("Backing up the files that change …") == 1
+    assert "\rWriting files: 250 of 300\n" in out
+    assert "Starting the installer of Tela …" in out

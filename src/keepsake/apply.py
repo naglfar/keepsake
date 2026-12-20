@@ -16,8 +16,9 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
+from enum import Enum
 from pathlib import Path
-from typing import IO, ParamSpec, TypeVar
+from typing import IO, ParamSpec, Protocol, TypeVar
 
 from keepsake import favourites, migrations, session, store
 from keepsake.archive import Archive
@@ -27,15 +28,45 @@ from keepsake.paths import through_links
 from keepsake.plan import ConfigPlan, DataFile, KeyChange, Plan, StoreEntry
 from keepsake.selection import wants_group
 
-Progress = Callable[[str, int, int], None]
-"""``(step, done, total)``; ``total`` is 0 when a step cannot be counted."""
+
+class Step(Enum):
+    """The steps of a restore, in order, each with its share of one progress bar across
+    the whole restore: writing files is by far the longest part."""
+
+    BACK_UP = ("Backing up the files that change", 0.03)
+    STOP_SHELL = ("Stopping the Plasma shell", 0.03)
+    SETTINGS = ("Writing settings", 0.04)
+    FILES = ("Writing files", 0.77)
+    FAVOURITES = ("Updating launcher favourites", 0.02)
+    MIGRATIONS = ("Bringing the restored settings up to date", 0.02)
+    START_SHELL = ("Starting the Plasma shell", 0.05)
+    INSTALLER = ("Starting the installer of", 0.02)
+    NOTIFY = ("Telling running applications", 0.02)
+
+    def __init__(self, label: str, share: float) -> None:
+        self.label = label
+        self.share = share
+
+    @property
+    def span(self) -> tuple[float, float]:
+        """Where this step starts and ends on the bar, from 0 to 1."""
+        steps = list(Step)
+        start = sum(s.share for s in steps[: steps.index(self)])
+        return start, start + self.share
+
+
+class Progress(Protocol):
+    """Told what a restore is doing: ``done`` of ``total`` (0 when a step cannot be
+    counted); ``detail`` names what the step is about, such as an installer's entry."""
+
+    def __call__(self, step: Step, done: int, total: int, detail: str = "") -> None: ...
 
 
 # Ways to be asked to quit: Ctrl+C, a plain kill, the terminal closing.
 QUIT_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 
 
-def _quiet(_step: str, _done: int, _total: int) -> None:
+def _quiet(_step: Step, _done: int, _total: int, _detail: str = "") -> None:
     pass
 
 
@@ -138,7 +169,7 @@ def execute(
     result = Result(backup=_backup_folder(state_home))
     result.planned_config_files, result.planned_data_files = len(config), len(data)
     try:
-        progress("Backing up the files that change", 0, 0)
+        progress(Step.BACK_UP, 0, 0)
         missed = plan.migrations if plan.migrations and plan.migrations.count else None
         records = [p for p in (missed.kconf_updaterc, missed.plasmashellrc) if p] if missed else []
         result.backup = _new_folder(result.backup)
@@ -150,7 +181,7 @@ def execute(
         changes_favourites = plan.changes_favourites()
         stopped = reload and (bool(config) or changes_favourites) and session.plasmashell_running()
         if stopped:
-            progress("Stopping the Plasma shell", 0, 0)
+            progress(Step.STOP_SHELL, 0, 0)
         if stopped and not session.stop_plasmashell():
             stopped = False
             result.warnings.append("could not stop the Plasma shell; panels may need a re-login")
@@ -164,7 +195,7 @@ def execute(
             backup.copy([through_links(p) for p in settings])
             backup.save()
             for index, (item, changes) in enumerate(config):
-                progress("Writing settings", index, len(config))
+                progress(Step.SETTINGS, index, len(config))
                 _write_config(item, changes, plan.never_groups)
                 result.config_files.append(item.file)
             for data_plan in plan.data:
@@ -177,11 +208,11 @@ def execute(
                         continue
                     result.data_files += 1
             if changes_favourites:
-                progress("Updating launcher favourites", 0, 0)
+                progress(Step.FAVOURITES, 0, 0)
                 _apply_favourites(plan, result)
             if missed is not None:
                 # With the shell stopped, so it runs its layout scripts when it starts.
-                progress("Bringing the restored settings up to date", 0, 0)
+                progress(Step.MIGRATIONS, 0, 0)
                 result.warnings += migrations.replay(missed)
                 result.migrations_run = missed.count
             for entry in install:
@@ -190,7 +221,7 @@ def execute(
                     _register(entry, result, data_home or home / ".local/share", home)
         finally:
             if stopped:
-                progress("Starting the Plasma shell", 0, 0)
+                progress(Step.START_SHELL, 0, 0)
                 result.plasmashell_restarted = session.start_plasmashell()
                 if not result.plasmashell_restarted:
                     result.warnings.append("could not start the Plasma shell again")
@@ -200,7 +231,7 @@ def execute(
         for entry in install:
             if entry.command is None or entry.item.name in result.incomplete:
                 continue
-            progress(f"Starting the installer of {entry.item.name}", 0, 0)
+            progress(Step.INSTALLER, 0, 0, entry.item.name)
             # Installers open their own windows on top; a moment first lets the user read
             # which one comes next.
             time.sleep(installer_pause)
@@ -215,7 +246,7 @@ def execute(
                 )
 
         if reload and config:
-            progress("Telling running applications", 0, 0)
+            progress(Step.NOTIFY, 0, 0)
             if any(item.file == "kwinrc" for item, _ in config):
                 result.kwin_reconfigured = session.reconfigure_kwin()
             for item, changes in config:
@@ -261,7 +292,7 @@ class _Counter:
 
     def tick(self) -> None:
         if self.done % 250 == 0:
-            self.progress("Writing files", self.done, self.total)
+            self.progress(Step.FILES, self.done, self.total)
         self.done += 1
 
 
@@ -336,7 +367,9 @@ def edit_files(
     return result
 
 
-def _stopped(result: Result, config: list, error: BaseException) -> RestoreError:
+def _stopped(
+    result: Result, config: list[tuple[ConfigPlan, list[KeyChange]]], error: BaseException
+) -> RestoreError:
     """The error for a restore that stopped part-way. Before returning it, writes to the
     restore's backup folder which files were written (``restore.json``, ``stopped.json``).
     The same folder holds the previous file versions under ``files/``, so together they
@@ -559,7 +592,7 @@ def _groups(changes: list[KeyChange]) -> dict[str, list[str]]:
     return groups
 
 
-def _log(result: Result, config: list) -> None:
+def _log(result: Result, config: list[tuple[ConfigPlan, list[KeyChange]]]) -> None:
     """``restore.json``: each changed key of the config files that were written."""
     written = set(result.config_files)
     entries = [

@@ -33,7 +33,7 @@ from typing import IO, Any
 
 from keepsake import __version__
 from keepsake.kconfig import KConfigFile
-from keepsake.selection import Selection, excluded
+from keepsake.selection import DataSelection, Selection, excluded
 
 FORMAT = 1
 METADATA_NAME = "keepsake.json"
@@ -142,7 +142,7 @@ def _add_bytes(tar: tarfile.TarFile, name: str, data: bytes) -> None:
     tar.addfile(info, io.BytesIO(data))
 
 
-def _data_filter(item: Any) -> Any:
+def _data_filter(item: DataSelection) -> Callable[[tarfile.TarInfo], tarfile.TarInfo | None]:
     prefix = f"categories/{item.category}/data/"
 
     def keep(info: tarfile.TarInfo) -> tarfile.TarInfo | None:

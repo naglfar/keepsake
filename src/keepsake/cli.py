@@ -191,12 +191,8 @@ def _add_missing_screens(cmd: argparse.ArgumentParser) -> None:
     )
 
 
-def _manifest_version(args: argparse.Namespace, detected: str | None) -> int:
-    return operations.manifest_version(args.plasma, detected)
-
-
 def _categories(args: argparse.Namespace) -> int:
-    loaded = manifest.load_builtin(_manifest_version(args, plasma.version()))
+    loaded = manifest.load_builtin(operations.manifest_version(args.plasma, plasma.version()))
     if args.json:
         payload = [
             {
@@ -405,15 +401,16 @@ def _progress(visible: bool) -> apply.Progress:
     """Print each step once; in a terminal, count written files on one line."""
     last = [""]
 
-    def show(step: str, done: int, total: int) -> None:
+    def show(step: apply.Step, done: int, total: int, detail: str = "") -> None:
         if not visible:
             return
-        if total and step == "Writing files":
+        text = f"{step.label} {detail}".strip()
+        if total and step is apply.Step.FILES:
             end = "\n" if done + 250 >= total else ""
-            print(f"\r{step}: {done} of {total}", end=end, flush=True)
-        elif step != last[0]:
-            print(f"{step} …", flush=True)
-        last[0] = step
+            print(f"\r{text}: {done} of {total}", end=end, flush=True)
+        elif text != last[0]:
+            print(f"{text} …", flush=True)
+        last[0] = text
 
     return show
 

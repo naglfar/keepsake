@@ -12,7 +12,6 @@ FormCard.FormCardPage {
         : root.backupMode ? "Restore from this backup" : "This system"
     actions: root.pageActions
 
-    readonly property bool loading: false  // the window shows its own busy page meanwhile
 
     header: ColumnLayout {
         spacing: 0
@@ -63,18 +62,11 @@ FormCard.FormCardPage {
         }
     }
 
-    Kirigami.LoadingPlaceholder {
-        Layout.alignment: Qt.AlignCenter
-        Layout.topMargin: Kirigami.Units.gridUnit * 6
-        visible: page.loading
-        text: root.opening ? "Reading the backup…" : "Reading your settings…"
-    }
-
     // -- this system --------------------------------------------------------------------
 
     ColumnLayout {
         Layout.fillWidth: true
-        visible: !page.loading && !root.backupMode
+        visible: !root.backupMode
         spacing: 0
 
         FormCard.FormHeader {
@@ -163,7 +155,7 @@ FormCard.FormCardPage {
 
     ColumnLayout {
         Layout.fillWidth: true
-        visible: !page.loading && root.backupMode
+        visible: root.backupMode
         spacing: 0
 
         FormCard.FormHeader {

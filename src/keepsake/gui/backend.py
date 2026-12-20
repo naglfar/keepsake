@@ -10,14 +10,18 @@ import threading
 import traceback
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
+from PySide6.QtGui import QDesktopServices
 
 from keepsake import (
     apply,
     archive,
+    defaults,
+    favourites,
     kcm_sources,
     kxmlgui,
     labels,
@@ -25,25 +29,14 @@ from keepsake import (
     operations,
     origin,
     paths,
+    plasma,
     store,
 )
 from keepsake import compare as comparing
 from keepsake import known as components
 from keepsake import plan as planning
+from keepsake.kconfig import KConfigFile
 from keepsake.kconfig.escape import printable
-
-# Where each restore step sits in one progress across the whole restore; writing files is
-# by far the longest part.
-RESTORE_STEPS = {
-    "Backing up the files that change": (0.0, 0.03),
-    "Stopping the Plasma shell": (0.03, 0.06),
-    "Writing settings": (0.06, 0.1),
-    "Writing files": (0.1, 0.88),
-    "Updating launcher favourites": (0.88, 0.9),
-    "Starting the Plasma shell": (0.9, 0.95),
-    "Starting the installer of": (0.95, 0.97),
-    "Telling running applications": (0.97, 1.0),
-}
 
 
 class Backend(QObject):
@@ -60,6 +53,8 @@ class Backend(QObject):
 
     # Emitted from worker threads; Qt queues them to the GUI thread.
     _progress = Signal(str, int, int)
+    _restoring = Signal(str, float)
+    """A restore's step and where it has got to on one bar across the whole restore."""
     _done = Signal()
 
     def __init__(self) -> None:
@@ -85,6 +80,7 @@ class Backend(QObject):
         self._last_save_read = False
         """lastSave is read once, and again after a save."""
         self._progress.connect(self._on_progress)
+        self._restoring.connect(self._on_restoring)
         self._done.connect(self._on_done)
 
     @property
@@ -118,8 +114,6 @@ class Backend(QObject):
         record = operations.last_save()
         if record is None:
             return None
-        from datetime import datetime
-
         created = datetime.fromisoformat(record["created"]).astimezone()
         return {
             "path": record["path"],
@@ -138,8 +132,6 @@ class Backend(QObject):
 
     @Property(str, constant=True)
     def suggestedName(self) -> str:
-        from datetime import date
-
         return str(Path.home() / f"plasma-{date.today().isoformat()}{archive.SUFFIX}")
 
     # -- this system --------------------------------------------------------------------
@@ -154,7 +146,7 @@ class Backend(QObject):
             with ThreadPoolExecutor(max_workers=1) as other:
                 names = other.submit(self._load_labels)
                 job = operations.prepare_save(None)
-                classifier = _classifier(job)
+                classifier = _classifier()
                 names.result()  # raises what loading them raised
             self._system, self._classifier = job, classifier
             self._entries = {}
@@ -328,21 +320,22 @@ class Backend(QObject):
 
     @Slot(int, str)
     def setDecision(self, index: int, choice: str) -> None:
-        if self._plan is not None and choice in ("keep", "adopt"):
-            self._plan.decisions[index].choice = choice  # type: ignore[assignment]
+        decisions = self._plan.decisions if self._plan is not None else []
+        if 0 <= index < len(decisions) and choice in ("keep", "adopt"):
+            decisions[index].choice = "keep" if choice == "keep" else "adopt"
 
     @Slot(int, bool)
     def setInstall(self, index: int, install: bool) -> None:
-        if self._plan is not None and self._plan.store[index].status == "bundled":
-            self._plan.store[index].install = install
+        entries = self._plan.store if self._plan is not None else []
+        if 0 <= index < len(entries) and entries[index].status == "bundled":
+            entries[index].install = install
 
     @Slot(int)
     def showInDiscover(self, index: int) -> None:
-        if self._plan is not None:
-            item = self._plan.store[index].item
+        entries = self._plan.store if self._plan is not None else []
+        if 0 <= index < len(entries):
+            item = entries[index].item
             if not store.open_in_discover(item):
-                from PySide6.QtGui import QDesktopServices
-
                 QDesktopServices.openUrl(QUrl(item.web_url))
 
     @Slot()
@@ -365,7 +358,7 @@ class Backend(QObject):
                     opened,
                     paths.state_home(),
                     data_home=paths.data_home(),
-                    progress=lambda step, done, total: self._progress.emit(step, done, total),
+                    progress=self._restore_progress,
                     installer_pause=2.0,
                 )
             except apply.RestoreError as error:
@@ -402,15 +395,18 @@ class Backend(QObject):
 
     def _on_progress(self, step: str, done: int, total: int) -> None:
         self._step = step
-        if self._overall:
-            # One bar across the whole restore, never moving backwards.
-            span = next((v for k, v in RESTORE_STEPS.items() if step.startswith(k)), None)
-            if span is not None:
-                start, end = span
-                part = done / total if total else 0.0
-                self._fraction = max(self._fraction, start + (end - start) * part)
-        else:
-            self._fraction = done / total if total else -1.0
+        self._fraction = done / total if total else -1.0
+        self.progressChanged.emit()
+
+    def _restore_progress(self, step: apply.Step, done: int, total: int, detail: str = "") -> None:
+        """apply's progress, in the worker thread: handed on to the GUI thread."""
+        start, end = step.span
+        where = start + (end - start) * (done / total if total else 0.0)
+        self._restoring.emit(f"{step.label} {detail}".strip(), where)
+
+    def _on_restoring(self, step: str, where: float) -> None:
+        self._step = step
+        self._fraction = max(self._fraction, where)  # never moving backwards
         self.progressChanged.emit()
 
     def _on_done(self) -> None:
@@ -503,11 +499,8 @@ def _display(file: str, value: str) -> str:
     return value
 
 
-def _classifier(job: operations.SaveJob) -> origin.Classifier:
+def _classifier() -> origin.Classifier:
     """Origins of this system's values: its defaults, its kdeglobals, its colour schemes."""
-    from keepsake import defaults
-    from keepsake.kconfig import KConfigFile
-
     path = paths.config_home() / origin.GLOBALS
     current = KConfigFile.read(path) if path.is_file() else None
     every_default = defaults.load(paths.data_dirs())
@@ -528,8 +521,6 @@ def _classifier(job: operations.SaveJob) -> origin.Classifier:
 
 def _system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict[str, Any]:
     """This system at a glance, for the sidebar and the overview."""
-    from keepsake import favourites, paths, plasma
-
     summary = operations.save_summary(job)
     loaded = operations.load_manifest()
     categories = []
