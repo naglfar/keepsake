@@ -207,12 +207,12 @@ def test_deliberate_setting_is_no_decision(machines, capsys):
 def test_plasmashell_is_stopped_while_writing(machines, monkeypatch):
     _old, new, archive = machines
     calls = []
-    monkeypatch.setattr(session, "plasmashell_running", lambda: True)
-    monkeypatch.setattr(session, "stop_plasmashell", lambda: calls.append("stop") or True)
+    monkeypatch.setattr(session, "plasmashell", lambda: "systemd")
+    monkeypatch.setattr(session, "stop_plasmashell", lambda _how: calls.append("stop") or True)
     monkeypatch.setattr(
         session,
         "start_plasmashell",
-        lambda: calls.append(("start", (new.config / "kwinrc").exists())) or True,
+        lambda _how: calls.append(("start", (new.config / "kwinrc").exists())) or True,
     )
     monkeypatch.setattr(session, "reconfigure_kwin", lambda: calls.append("kwin") or True)
     monkeypatch.setattr(session, "notify", lambda f, g: calls.append(("notify", f)) or True)

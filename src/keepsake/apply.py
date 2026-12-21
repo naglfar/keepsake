@@ -179,12 +179,14 @@ def execute(
         backup.new([w.target for w in data if w.status == "new"])
 
         changes_favourites = plan.changes_favourites()
-        stopped = reload and (bool(config) or changes_favourites) and session.plasmashell_running()
-        if stopped:
+        shell = session.plasmashell() if reload and (config or changes_favourites) else None
+        if shell is not None:
             progress(Step.STOP_SHELL, 0, 0)
-        if stopped and not session.stop_plasmashell():
-            stopped = False
-            result.warnings.append("could not stop the Plasma shell; panels may need a re-login")
+            if not session.stop_plasmashell(shell):
+                shell = None
+                result.warnings.append(
+                    "could not stop the Plasma shell; panels may need a re-login"
+                )
         counter = _Counter(progress, len(data))
         folders = _Folders()
         try:
@@ -220,9 +222,9 @@ def execute(
                 if complete and entry.command is None:
                     _register(entry, result, data_home or home / ".local/share", home)
         finally:
-            if stopped:
+            if shell is not None:
                 progress(Step.START_SHELL, 0, 0)
-                result.plasmashell_restarted = session.start_plasmashell()
+                result.plasmashell_restarted = session.start_plasmashell(shell)
                 if not result.plasmashell_restarted:
                     result.warnings.append("could not start the Plasma shell again")
 
@@ -341,9 +343,9 @@ def edit_files(
     result.planned_config_files = len(paths)
     try:
         result.backup = _new_folder(result.backup)
-        stopped = reload and session.plasmashell_running()
-        if stopped and not session.stop_plasmashell():
-            stopped = False
+        shell = session.plasmashell() if reload else None
+        if shell is not None and not session.stop_plasmashell(shell):
+            shell = None
             result.warnings.append("could not stop the Plasma shell; the change may be overwritten")
         try:
             # Once the shell is stopped: it writes these files as it exits.
@@ -357,8 +359,8 @@ def edit_files(
                 _atomic_write(path, data, mode)
                 result.config_files.append(link.name)
         finally:
-            if stopped:
-                result.plasmashell_restarted = session.start_plasmashell()
+            if shell is not None:
+                result.plasmashell_restarted = session.start_plasmashell(shell)
                 if not result.plasmashell_restarted:
                     result.warnings.append("could not start the Plasma shell again")
     except BaseException as error:

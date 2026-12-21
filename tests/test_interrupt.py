@@ -47,7 +47,7 @@ def test_a_quit_request_mid_restore_starts_the_shell_again(
 def test_a_second_request_cannot_skip_the_restart(backup, shell, monkeypatch):
     write_config_then(monkeypatch, signal.SIGTERM)
 
-    def start_while_asked_again() -> bool:
+    def start_while_asked_again(_how: str) -> bool:
         os.kill(os.getpid(), signal.SIGINT)  # impatient: Ctrl+C while the shell starts
         shell.append("start")
         return True

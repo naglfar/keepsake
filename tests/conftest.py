@@ -24,7 +24,7 @@ def no_real_state(monkeypatch, tmp_path):
 @pytest.fixture(autouse=True)
 def no_real_session(monkeypatch):
     """Never touch the desktop session running the tests: no shell restart, no DBus."""
-    monkeypatch.setattr(session, "plasmashell_running", lambda: False)
+    monkeypatch.setattr(session, "plasmashell", lambda: None)
     monkeypatch.setattr(session, "reconfigure_kwin", lambda: False)
     monkeypatch.setattr(session, "notify", lambda *_args: False)
     monkeypatch.setattr(session, "call", lambda *_args: False)
@@ -76,7 +76,7 @@ def activate(monkeypatch):
 def shell(monkeypatch) -> list[str]:
     """A stand-in Plasma shell that runs, stops and starts; what happens is recorded."""
     events: list[str] = []
-    monkeypatch.setattr(session, "plasmashell_running", lambda: True)
-    monkeypatch.setattr(session, "stop_plasmashell", lambda: events.append("stop") or True)
-    monkeypatch.setattr(session, "start_plasmashell", lambda: events.append("start") or True)
+    monkeypatch.setattr(session, "plasmashell", lambda: "systemd")
+    monkeypatch.setattr(session, "stop_plasmashell", lambda _how: events.append("stop") or True)
+    monkeypatch.setattr(session, "start_plasmashell", lambda _how: events.append("start") or True)
     return events

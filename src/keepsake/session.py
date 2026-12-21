@@ -1,13 +1,25 @@
 """Talking to the running Plasma session. Everything here is best effort: when a tool or
 service is missing, the change still lands on disk and applies at the next login."""
 
+import contextlib
+import os
 import re
 import shutil
+import signal
 import subprocess
+import time
+from pathlib import Path
+from typing import Literal
 
 from keepsake import host
 
 PLASMASHELL = "plasma-plasmashell.service"
+
+Shell = Literal["systemd", "process"]
+"""How the Plasma shell runs: as a systemd service, or as a process of its own."""
+
+STOP_TIMEOUT = 15
+"""Seconds to wait for a shell process to end after asking it to."""
 
 
 def _run(*command: str) -> bool:
@@ -22,17 +34,73 @@ def _run(*command: str) -> bool:
     return result.returncode == 0
 
 
-def plasmashell_running() -> bool:
-    return _run("systemctl", "--user", "--quiet", "is-active", PLASMASHELL)
+def plasmashell() -> Shell | None:
+    """How the Plasma shell runs now; None when it does not run."""
+    if _run("systemctl", "--user", "--quiet", "is-active", PLASMASHELL):
+        return "systemd"
+    return "process" if _shell_processes() else None
 
 
-def stop_plasmashell() -> bool:
-    """Stop the shell so it cannot write its old state over the restored files."""
-    return _run("systemctl", "--user", "stop", PLASMASHELL)
+def stop_plasmashell(how: Shell) -> bool:
+    """Stop the shell so it cannot write its old state over the restored files. A shell
+    outside systemd gets SIGTERM, as systemd would send it; True once it has ended."""
+    if how == "systemd":
+        return _run("systemctl", "--user", "stop", PLASMASHELL)
+    for pid in _shell_processes():
+        with contextlib.suppress(OSError):  # already gone
+            os.kill(pid, signal.SIGTERM)
+    deadline = time.monotonic() + STOP_TIMEOUT
+    while _shell_processes():
+        if time.monotonic() > deadline:
+            return False
+        time.sleep(0.1)
+    return True
 
 
-def start_plasmashell() -> bool:
-    return _run("systemctl", "--user", "start", PLASMASHELL)
+def start_plasmashell(how: Shell) -> bool:
+    """Start the shell again as it ran before. Outside systemd, it is started on its own,
+    so it keeps running after Keepsake ends."""
+    if how == "systemd":
+        return _run("systemctl", "--user", "start", PLASMASHELL)
+    if shutil.which("plasmashell") is None:
+        return False
+    try:
+        subprocess.Popen(
+            ["plasmashell"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+            env=host.environment(),
+        )
+    except OSError:
+        return False
+    return True
+
+
+def _shell_processes(proc: Path = Path("/proc")) -> list[int]:
+    """Process ids of this user's running ``plasmashell``."""
+    found = []
+    uid = os.getuid()
+    try:
+        entries = list(os.scandir(proc))
+    except OSError:
+        return []
+    for entry in entries:
+        if not entry.name.isdigit():
+            continue
+        try:
+            if entry.stat().st_uid != uid:
+                continue
+            stat = Path(entry.path, "stat").read_text()
+        except OSError:
+            continue
+        # "pid (name) state ...": the name may hold spaces and parentheses itself.
+        name = stat[stat.find("(") + 1 : stat.rfind(")")]
+        state = stat[stat.rfind(")") + 2 : stat.rfind(")") + 3]
+        if name == "plasmashell" and state != "Z":
+            found.append(int(entry.name))
+    return found
 
 
 def reconfigure_kwin() -> bool:

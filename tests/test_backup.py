@@ -43,7 +43,7 @@ def test_new_files_are_listed_to_be_removed_again(backup):
 def test_settings_are_backed_up_as_the_stopped_shell_left_them(backup, shell, monkeypatch):
     kwinrc = Path.home() / ".config/kwinrc"
 
-    def stop_writing_state() -> bool:
+    def stop_writing_state(_how: str) -> bool:
         shell.append("stop")
         kwinrc.write_text("[Windows]\nFocusPolicy=ClickToFocus\nWrittenOnExit=true\n")
         return True
