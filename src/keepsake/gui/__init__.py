@@ -32,7 +32,13 @@ def main() -> int:
     # A QApplication, not a QGuiApplication, as in KDE's own Kirigami applications: the KDE
     # platform theme only offers its file dialog to one (KdePlatformTheme::
     # usePlatformNativeDialog), and the desktop style draws with QStyle.
-    app = QApplication(sys.argv)
+    arguments = list(sys.argv)
+    if os.environ.get("APPIMAGE") and not os.environ.get("QT_QPA_PLATFORMTHEME"):
+        # The AppImage has no plasma-integration (it needs KIO and much of Plasma), so Qt
+        # would show its own file dialog; through the portal, it is the system's. Given as
+        # an argument, as a variable would reach the programs Keepsake starts.
+        arguments += ["-platformtheme", "xdgdesktopportal"]
+    app = QApplication(arguments)
     if not os.environ.get("QT_QUICK_CONTROLS_STYLE"):
         QQuickStyle.setStyle("org.kde.desktop")
     app.setApplicationName("keepsake")

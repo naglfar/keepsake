@@ -1,0 +1,61 @@
+# AppImage
+
+One file with its own Python, Qt 6 and KF6, so Keepsake (GUI and CLI) also runs where the
+distribution has no KF6 or PySide6, such as Plasma 5.27 on Kubuntu 24.04.
+
+```
+packaging/appimage/build-in-docker.sh   # → dist/Keepsake-<version>-x86_64.AppImage
+```
+
+The first build takes about 30 minutes, after that about a minute (`build/appimage/` keeps the
+stages). Result: 112 MB, runs on glibc ≥ 2.34 (Ubuntu 22.04, Debian 12 and newer).
+
+## Usage
+
+Without arguments the GUI starts, with arguments the CLI.
+Launching via symlinks named `keepsake` or `keepsake-gui` works accordingly.
+
+## How it works
+
+PySide6 from PyPI brings its own Qt, and a Kirigami built against the **same Qt version**
+loads into it. `build.sh` runs inside an AlmaLinux 9 container:
+
+1. installs a relocatable Python (`uv python install`) with `pyside6-essentials==$QT`;
+2. fetches the official Qt of that version with `aqtinstall`, for headers only;
+3. builds the KF6 parts the GUI needs against it (Kirigami, Kirigami Addons,
+   qqc2-desktop-style, the Breeze style and their frameworks) and copies them into the
+   wheel's `PySide6/Qt/{lib,qml,plugins}`, with RPATHs set by patchelf;
+4. packs it with appimagetool and the static runtime (no libfuse2 needed).
+
+Stumbling blocks along the way:
+
+- qqc2-desktop-style's QML imports `org.kde.sonnet`, so Sonnet is built (no backends).
+- Breeze requires KCMUtils only for its settings module; the build makes it optional.
+- `libxcb-cursor` and `libgomp` are bundled, the rest is on every desktop.
+- Icons come from the host's theme.
+
+## Versions
+
+Kept by hand at the top of `build.sh`. `QT` is the PySide6 version, so it must exist
+on PyPI. `KF` requires a minimum Qt version, `KIRIGAMI_ADDONS` and `PLASMA` a minimum KF
+version (and Breeze its own minimum Qt); the `*_VERSION` variables at the top of each
+project's `CMakeLists.txt` say which.
+
+The stage markers carry the versions: a new `QT` or `KF` rebuilds all of KF6, a new
+`KIRIGAMI_ADDONS` or `PLASMA` only that part.
+
+## In Keepsake
+
+- Programs Keepsake starts (kconf_update, installers, Discover, systemctl, kscreen-doctor)
+  get the environment without the AppImage's paths (`host.environment()`), so a Qt 5
+  `kconf_update` does not load the bundled libraries.
+- The GUI uses the `xdgdesktopportal` platform theme, for the system's file dialog.
+- Setting names from System Settings are missing: the host's KCM plugins cannot be loaded
+  into the bundled Qt. See "Names of settings" in [ideas.md](ideas.md).
+
+## Open
+
+- Smaller: leave out the Qt modules Keepsake does not use.
+- Bundle Breeze icons for systems without them.
+- Update info for zsync (`appimagetool -u "gh-releases-zsync|…"`).
+- KDE Craft could do the same build, but its PySide6 leaves out QtQml and QtQuick on Linux.

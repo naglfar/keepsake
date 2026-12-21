@@ -87,6 +87,9 @@ an icon of that name replaces it.
 
 Without uv: `python -m venv .venv && .venv/bin/pip install -e . pytest`.
 
+`packaging/appimage/build-in-docker.sh` builds an AppImage (GUI and CLI) in a container, into
+`dist/`; see [appimage.md](appimage.md).
+
 `KEEPSAKE_TEST_REAL_CONFIG=1 uv run pytest` additionally checks that every KConfig file in
 your `$XDG_CONFIG_HOME` round-trips and that each entry is formatted exactly as KConfig
 wrote it. The files are only read.

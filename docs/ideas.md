@@ -27,6 +27,8 @@ Collected along the way; not planned in any particular order.
     `flatpak-spawn --host`. The Flatpak brings its own Qt 6 and KF6, so it also runs on a
     Plasma 5 system. Plan B if it turns out too unwieldy: a small save window with
     QtWidgets and PySide6 from PyPI, which needs no Kirigami from the system.
+  - An AppImage brings its own Qt and KF6 too, without a sandbox: built, open points in
+    [appimage.md](appimage.md).
   - A CI job in a container of the oldest supported distribution that loads the GUI
     offscreen would catch such things before a user does.
 - **Names of settings.** The GUI names Plasma settings as System Settings does, from the
