@@ -43,7 +43,7 @@ def test_an_older_backup_is_brought_up_to_date(backup_from, monkeypatch, capsys)
     monkeypatch.setattr(plasma, "version", lambda: "6.8.4")
     capsys.readouterr()
     assert cli.main(["restore", str(archive), "-n"]) == cli.EXIT_OK
-    assert "Saved with an older Plasma (6.4.5)" in capsys.readouterr().out
+    assert "from Plasma 6.4.5; this system has Plasma 6.8.4." in capsys.readouterr().out
     assert cli.main(["restore", str(archive), "-n", "--json"]) == cli.EXIT_OK
     report = json.loads(capsys.readouterr().out)
     assert (report["version"], report["major_step"]) == ("older", False)
@@ -56,7 +56,7 @@ def test_a_newer_backup_warns_and_needs_allow_newer(backup_from, monkeypatch, ca
     capsys.readouterr()
     assert cli.main(["restore", str(archive), "-n"]) == cli.EXIT_OK
     out = capsys.readouterr().out
-    assert "Warning: this backup comes from a newer Plasma (6.8.4)" in out
+    assert "Warning: This backup comes from a newer Plasma (6.8.4)" in out
     assert "another major version" in out
     kwinrc = Path.home() / ".config/kwinrc"
     assert cli.main(["restore", str(archive), "--yes", "--no-reload"]) == cli.EXIT_ERROR

@@ -262,13 +262,6 @@ def bundle_sources(item: StoreItem, home: Path) -> list[Path]:
     return [home / p for p in item.installed if (home / p).exists() or (home / p).is_symlink()]
 
 
-def inside(path: str, root: Path, home: Path) -> bool:
-    """Whether ``path`` (relative to the home directory) is ``root`` or lies below it."""
-    absolute = os.path.normpath(home / path)
-    base = os.path.normpath(root)
-    return absolute == base or absolute.startswith(base + os.sep)
-
-
 # -- registering bundled entries ----------------------------------------------------------
 
 

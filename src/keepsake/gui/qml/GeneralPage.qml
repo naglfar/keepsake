@@ -26,22 +26,18 @@ FormCard.FormCardPage {
             position: Kirigami.InlineMessage.Position.Header
             visible: root.backupMode && !root.comparing && root.plan.version === "older"
             type: Kirigami.MessageType.Information
-            text: !visible ? "" : "This backup comes from Plasma " + root.plan.archive.plasma
-                + "; this system has Plasma " + root.plan.plasma + ". Its settings are brought up to date while restoring"
+            text: !visible ? "" : root.plan.version_note
                 + (root.plan.migrations && root.plan.migrations.count > 0
-                    ? ": " + root.count(root.plan.migrations.count, "update") + " that Plasma applies to old settings "
+                    ? " " + root.count(root.plan.migrations.count, "update") + " that Plasma applies to old settings "
                         + (root.plan.migrations.count === 1 ? "is" : "are") + " run again on them."
-                    : ".")
+                    : "")
         }
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             position: Kirigami.InlineMessage.Position.Header
             visible: root.backupMode && !root.comparing && root.plan.version === "newer"
             type: Kirigami.MessageType.Warning
-            text: !visible ? "" : "This backup comes from a newer Plasma (" + root.plan.archive.plasma
-                + ") than this system (" + root.plan.plasma + "). Plasma cannot convert settings back, "
-                + "so panels and some settings may not come back as saved."
-                + (root.plan.major_step ? " Settings of another major version may not work at all." : "")
+            text: !visible ? "" : root.plan.version_note
         }
 
         Kirigami.InlineMessage {

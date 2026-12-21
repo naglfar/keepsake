@@ -13,7 +13,17 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path, PurePosixPath
 from typing import Literal
 
-from keepsake import defaults, favourites, known, launchers, layout, migrations, origin, store
+from keepsake import (
+    defaults,
+    favourites,
+    known,
+    launchers,
+    layout,
+    migrations,
+    origin,
+    paths,
+    store,
+)
 from keepsake.archive import MAX_SETTINGS_FILE, Archive, DataMember
 from keepsake.kconfig import GroupPath, KConfigFile
 from keepsake.manifest import Category, ConfigEntry, Manifest
@@ -214,6 +224,14 @@ class Plan:
         return not (self.writes_files() or self.missing_store or self.bundled_store)
 
 
+def archive_categories(archive: Archive, manifest: Manifest) -> list[str]:
+    """The categories a backup holds, in the order it holds them."""
+    found = dict.fromkeys(m.category for m in [*archive.config, *archive.data])
+    if archive.favourites is not None:  # not a file, so it has no member of its own
+        found.update(dict.fromkeys(c.id for c in manifest.categories if c.favourites))
+    return list(found)
+
+
 def compute(
     archive: Archive,
     manifest: Manifest,
@@ -235,9 +253,7 @@ def compute(
     system = system or layout.System(screens=None)
     old_home = archive.meta.get("home")
     new_home = str(home or Path.home())
-    in_archive = dict.fromkeys(m.category for m in [*archive.config, *archive.data])
-    if archive.favourites is not None:  # not a file, so it has no member of its own
-        in_archive.update(dict.fromkeys(c.id for c in manifest.categories if c.favourites))
+    in_archive = archive_categories(archive, manifest)
 
     if categories:
         unknown = [c for c in categories if c not in in_archive]
@@ -431,8 +447,8 @@ def _plan_bundle(
     root, reason = store.install_root(item.knsrc, data_dirs, data_home, home)
     if root is None:
         return StoreEntry(item, "missing", reason)
-    outside = [p for p in item.installed if not store.inside(p, root, home)]
-    outside += [m.path for m in members if not store.inside(m.path, root, home)]
+    outside = [p for p in item.installed if not paths.inside(home / p, root)]
+    outside += [m.path for m in members if not paths.inside(home / m.path, root)]
     if outside or not item.installed:
         where = os.path.relpath(root, home)
         return StoreEntry(item, "missing", f"files outside ~/{where}, where it belongs")
@@ -688,7 +704,7 @@ def _plan_member(
     if info.issym():
         link = PurePosixPath(info.linkname)
         resolved = os.path.normpath(target.parent / link)
-        if link.is_absolute() or not _inside(resolved, root):
+        if link.is_absolute() or not paths.inside(resolved, root):
             return skip("symlink pointing outside its directory")
         if is_link and os.readlink(target) == info.linkname:
             data.unchanged += 1
@@ -765,8 +781,3 @@ def _compare_member(
         data.unchanged += 1
     else:
         data.writes.append(DataFile(member, target, "changed"))
-
-
-def _inside(path: str, root: Path) -> bool:
-    root_text = os.path.normpath(root)
-    return path == root_text or path.startswith(root_text + os.sep)

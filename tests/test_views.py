@@ -70,7 +70,7 @@ def test_a_plan(homes, tmp_path, activate):
         view = views.plan_view(plan, source, detected, path)
     for key in ("archive", "config", "data", "decisions", "empty", "favourites", "file",
                 "major_step", "migrations", "missing_apps", "notes", "plasma", "store",
-                "version"):  # fmt: skip
+                "version", "version_note"):  # fmt: skip
         assert key in view, key
     assert {"created", "plasma"} <= set(view["archive"])
     assert view["file"] == path.name and view["empty"] is False
@@ -109,7 +109,7 @@ def test_categories_before_anything_is_read():
 
 
 def test_sizes():
-    assert [views.size_text(n) for n in (5, 2048, 3 * 1024 * 1024)] == [
+    assert [operations.size_text(n) for n in (5, 2048, 3 * 1024 * 1024)] == [
         "5 B",
         "2.0 KiB",
         "3.0 MiB",

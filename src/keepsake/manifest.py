@@ -92,6 +92,10 @@ def load(path: Path) -> Manifest:
         raise ManifestError(f"{path}: {error}") from error
 
 
+DEFAULT_PLASMA = 6
+"""The Plasma major version whose manifest is used when the version is not known."""
+
+
 @functools.cache
 def load_builtin(plasma: int) -> Manifest:
     """The desktop manifest of a Plasma major version, with all application manifests.

@@ -24,7 +24,7 @@ from keepsake import favourites, migrations, session, store
 from keepsake.archive import Archive
 from keepsake.kconfig import KConfigFile, Line, LineKind
 from keepsake.manifest import ConfigEntry
-from keepsake.paths import through_links
+from keepsake.paths import inside, through_links
 from keepsake.plan import ConfigPlan, DataFile, KeyChange, Plan, StoreEntry
 from keepsake.selection import wants_group
 
@@ -552,7 +552,7 @@ class _Folders:
         if real_root is None:
             real_root = self.real_roots[root] = os.path.realpath(root)
         real = os.path.realpath(path)
-        if real != real_root and not real.startswith(real_root + os.sep):
+        if not inside(real, real_root):
             raise UnsafeMemberError(f"{path} leads outside {root}")
 
     def forget(self) -> None:

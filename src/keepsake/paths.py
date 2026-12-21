@@ -19,6 +19,13 @@ def through_links(path: Path) -> Path:
     return Path(os.path.realpath(path)) if path.is_symlink() else path
 
 
+def inside(path: str | Path, root: str | Path) -> bool:
+    """Whether ``path`` is ``root`` or lies below it. Both are compared as written, with
+    ``..`` and repeated slashes taken out; links are not followed."""
+    path, root = os.path.normpath(path), os.path.normpath(root)
+    return path == root or path.startswith(root + os.sep)
+
+
 def config_home() -> Path:
     """``$XDG_CONFIG_HOME``, usually ``~/.config``."""
     return _xdg("XDG_CONFIG_HOME", ".config")

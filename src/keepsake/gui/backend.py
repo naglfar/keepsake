@@ -183,7 +183,7 @@ class Backend(QObject):
         def then(size: int) -> None:
             self._last_save_read = False
             self.lastSaveChanged.emit()
-            self.saved.emit(str(path), views.size_text(size))
+            self.saved.emit(str(path), operations.size_text(size))
 
         self._run("Saving", work, then)
 

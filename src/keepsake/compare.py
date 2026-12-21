@@ -16,11 +16,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from keepsake import defaults, layout, manifest, store
+from keepsake import defaults, layout, manifest, paths, store
 from keepsake import plan as planning
 from keepsake.archive import Archive
-
-DEFAULT_PLASMA = 6
 
 
 @dataclass
@@ -32,7 +30,7 @@ class Comparison:
 
 
 def compare(newer: Archive, base: Archive, categories: list[str] | None = None) -> Comparison:
-    loaded = manifest.load_builtin(base.meta.get("manifest") or DEFAULT_PLASMA)
+    loaded = manifest.load_builtin(base.meta.get("manifest") or manifest.DEFAULT_PLASMA)
     with tempfile.TemporaryDirectory(prefix="keepsake-compare-") as folder:
         root = Path(folder)
         config_home, data_home = root / "config", root / "data"
@@ -57,8 +55,8 @@ def compare(newer: Archive, base: Archive, categories: list[str] | None = None) 
         )
     # Screens are left out on purpose, so the note that they are unknown says nothing.
     plan.notes = [n for n in plan.notes if n.about != "screens unknown"]
-    ours = _categories(newer, loaded)
-    theirs = _categories(base, loaded)
+    ours = planning.archive_categories(newer, loaded)
+    theirs = planning.archive_categories(base, loaded)
     newer_store = {(x.get("knsrc"), x.get("id")) for x in newer.store}
     return Comparison(
         plan,
@@ -92,17 +90,10 @@ def _write_config(archive: Archive, folder: Path) -> None:
         merged[member.file] = merged.get(member.file, b"") + member.document.dump() + b"\n"
     for file, content in merged.items():
         path = folder / file
-        if not path.resolve().is_relative_to(folder.resolve()):
+        if not paths.inside(path, folder):
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
-
-
-def _categories(archive: Archive, loaded: manifest.Manifest) -> list[str]:
-    found = dict.fromkeys(m.category for m in [*archive.config, *archive.data])
-    if archive.favourites is not None:
-        found.update(dict.fromkeys(c.id for c in loaded.categories if c.favourites))
-    return list(found)
 
 
 def _item(raw: Any) -> store.StoreItem | None:

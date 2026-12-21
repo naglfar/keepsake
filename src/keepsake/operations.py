@@ -24,11 +24,19 @@ from keepsake import plan as planning
 from keepsake.favourites import Link
 from keepsake.selection import Selection, select
 
-DEFAULT_PLASMA = 6
+
+def size_text(size: int) -> str:
+    """A file size as people read it: ``512 B``, ``1.5 KiB``, ``3.2 MiB``."""
+    value = float(size)
+    for unit in ("B", "KiB", "MiB"):
+        if value < 1024:
+            return f"{value:.0f} {unit}" if unit == "B" else f"{value:.1f} {unit}"
+        value /= 1024
+    return f"{value:.1f} GiB"
 
 
 def manifest_version(override: int | None, detected: str | None) -> int:
-    return override or plasma.major(detected) or DEFAULT_PLASMA
+    return override or plasma.major(detected) or manifest.DEFAULT_PLASMA
 
 
 def load_manifest(override: int | None = None) -> manifest.Manifest:
@@ -151,7 +159,7 @@ def bundles(
     bundles, unbundled = [], []
     for item in items:
         root, reason = store.install_root(item.knsrc, data_dirs, data_home, home)
-        if root is not None and not all(store.inside(p, root, home) for p in item.installed):
+        if root is not None and not all(paths.inside(home / p, root) for p in item.installed):
             reason = "installed outside its usual folder"
         if root is None or reason:
             unbundled.append((item, reason))
@@ -227,6 +235,29 @@ def compute_plan(
     return plan, detected
 
 
+def version_note(saved: str | None, here: str | None) -> str:
+    """What to say when a backup comes from another Plasma than this system's; empty
+    when the versions match or one of them is unknown."""
+    relation = plasma.relation(saved, here)
+    if relation == "older":
+        return (
+            f"This backup comes from Plasma {saved}; this system has Plasma {here}. "
+            "Its settings are brought up to date while restoring."
+        )
+    if relation == "newer":
+        step = (
+            " Settings of another major version may not work at all."
+            if plasma.major(saved) != plasma.major(here)
+            else ""
+        )
+        return (
+            f"This backup comes from a newer Plasma ({saved}) than this system ({here}). "
+            "Plasma cannot convert settings back, so panels and some settings may not come "
+            f"back as saved.{step}"
+        )
+    return ""
+
+
 def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | None) -> dict:
     """The plan as JSON-ready data, for ``--json`` and the GUI."""
     return {
@@ -237,6 +268,7 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
         "plasma": detected,
         "version": plasma.relation(source.meta.get("plasma"), detected),
         "major_step": plasma.major(source.meta.get("plasma")) != plasma.major(detected),
+        "version_note": version_note(source.meta.get("plasma"), detected),
         "config": [
             {
                 "category": c.category,

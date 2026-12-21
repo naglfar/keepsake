@@ -35,8 +35,6 @@ EXIT_OK = 0
 EXIT_ERROR = 1
 EXIT_INTERRUPTED = 130  # as shells report Ctrl+C
 
-DEFAULT_PLASMA = 6
-
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
@@ -80,7 +78,7 @@ def _parser() -> argparse.ArgumentParser:
         type=int,
         metavar="N",
         help="Plasma major version of the manifest (default: the installed one, "
-        f"or {DEFAULT_PLASMA})",
+        f"or {manifest.DEFAULT_PLASMA})",
     )
 
     commands = parser.add_subparsers(title="commands", metavar="<command>", required=True)
@@ -250,7 +248,7 @@ def _save(args: argparse.Namespace) -> int:
     if args.dry_run:
         print("Dry run: nothing was written.")
     else:
-        print(f"Saved to {target} ({_size(target.stat().st_size)}).")
+        print(f"Saved to {target} ({operations.size_text(target.stat().st_size)}).")
     return EXIT_OK
 
 
@@ -261,7 +259,7 @@ def _print_save_report(report: dict[str, Any]) -> None:
         for file, groups in content["config"].items():
             rows.append(("config", file, _plural(len(groups), "group")))
         for path, info in content["data"].items():
-            details = f"{_plural(info['files'], 'file')}, {_size(info['size'])}"
+            details = f"{_plural(info['files'], 'file')}, {operations.size_text(info['size'])}"
             rows.append(("data", path, details))
         for path, reason in content["skipped"].items():
             rows.append(("skipped", path, reason))
@@ -272,15 +270,6 @@ def _print_save_report(report: dict[str, Any]) -> None:
 
 def _plural(count: int, word: str, plural: str | None = None) -> str:
     return f"{count} {word}" if count == 1 else f"{count} {plural or word + 's'}"
-
-
-def _size(size: int) -> str:
-    value = float(size)
-    for unit in ("B", "KiB", "MiB"):
-        if value < 1024:
-            return f"{value:.0f} {unit}" if unit == "B" else f"{value:.1f} {unit}"
-        value /= 1024
-    return f"{value:.1f} GiB"
 
 
 # -- diff and restore ---------------------------------------------------------------------
@@ -521,8 +510,9 @@ def _print_plan(
     )
     print(f"Archive from {source.meta.get('created', '?')}, Plasma {saved}; {other}")
     # Which Plasma the archive comes from only matters for restoring it on this system.
-    if base is None and (note := _version_note(source.meta.get("plasma"), here)):
-        print(note)
+    if base is None and (note := operations.version_note(source.meta.get("plasma"), here)):
+        warning = plasma.relation(source.meta.get("plasma"), here) == "newer"
+        print(f"{'Warning: ' if warning else ''}{note}")
     categories = dict.fromkeys([c.category for c in plan.config] + [d.category for d in plan.data])
     for category in categories:
         print(category)
@@ -605,27 +595,6 @@ def _print_plan(
         print("Skipped:")
         for s in plan.skipped:
             print(f"  {s.category}: {s.path or '(all)'}: {s.reason}")
-
-
-def _version_note(saved: str | None, current: str | None) -> str:
-    relation = plasma.relation(saved, current)
-    if relation == "older":
-        return (
-            f"Saved with an older Plasma ({saved}): its settings are brought up to date for "
-            f"Plasma {current} while restoring."
-        )
-    if relation == "newer":
-        step = (
-            " Settings of another major version may not work at all."
-            if plasma.major(saved) != plasma.major(current)
-            else ""
-        )
-        return (
-            f"Warning: this backup comes from a newer Plasma ({saved}) than this system "
-            f"({current}). Plasma cannot convert settings back: panels and some settings may "
-            f"not come back as saved.{step}"
-        )
-    return ""
 
 
 def _show(value: str | None) -> str:

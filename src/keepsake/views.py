@@ -167,7 +167,7 @@ def system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict[
                 "installed": not category.apps or any(a in installed for a in category.apps),
                 "configFiles": list(content["config"]),
                 "files": files,
-                "size": size_text(size),
+                "size": operations.size_text(size),
             }
         )
     screens = plasma.screens() or []
@@ -183,15 +183,6 @@ def system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict[
         "screens": [s.get("label") or s.get("name") for s in screens],
         "activities": list((activities.get("ids") or {}).values()),
     }
-
-
-def size_text(size: int) -> str:
-    value = float(size)
-    for unit in ("B", "KiB", "MiB"):
-        if value < 1024:
-            return f"{value:.0f} {unit}" if unit == "B" else f"{value:.1f} {unit}"
-        value /= 1024
-    return f"{value:.1f} GiB"
 
 
 def plan_view(
@@ -253,7 +244,7 @@ def system_entries(
             }
         )
     data = [
-        {"path": d.path, "files": d.files, "size": size_text(d.size)}
+        {"path": d.path, "files": d.files, "size": operations.size_text(d.size)}
         for d in job.selection.data
         if d.category == category
     ]
@@ -271,5 +262,5 @@ def last_save() -> dict[str, Any] | None:
         "name": Path(record["path"]).name,
         "folder": str(Path(record["path"]).parent),
         "when": created.strftime("%Y-%m-%d %H:%M"),
-        "size": size_text(record["size"]),
+        "size": operations.size_text(record["size"]),
     }
