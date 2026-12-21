@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 from typing import Any, Literal
 
+from keepsake import host
 from keepsake.kconfig import KConfigFile
 
 SYSFS_DRM = Path("/sys/class/drm")
@@ -24,7 +25,12 @@ def version() -> str | None:
         return None
     try:
         result = subprocess.run(
-            [executable, "--version"], capture_output=True, text=True, timeout=10, check=False
+            [executable, "--version"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+            env=host.environment(),
         )
     except (OSError, subprocess.SubprocessError):
         return None
@@ -72,7 +78,12 @@ def screens() -> list[dict] | None:
         return None
     try:
         result = subprocess.run(
-            [executable, "-j"], capture_output=True, text=True, timeout=10, check=False
+            [executable, "-j"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+            env=host.environment(),
         )
         outputs = json.loads(result.stdout)["outputs"]
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
@@ -146,7 +157,9 @@ def input_devices() -> list[dict[str, Any]] | None:
 def _json(command: list[str]) -> Any:
     if shutil.which(command[0]) is None:
         raise OSError(f"{command[0]} not found")
-    result = subprocess.run(command, capture_output=True, text=True, timeout=10, check=True)
+    result = subprocess.run(
+        command, capture_output=True, text=True, timeout=10, check=True, env=host.environment()
+    )
     return json.loads(result.stdout)
 
 

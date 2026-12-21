@@ -28,6 +28,7 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
+from keepsake import host
 from keepsake.kconfig import KConfigFile
 from keepsake.paths import through_links
 
@@ -180,7 +181,12 @@ def replay(plan: Missed) -> list[str]:
         else:
             files = [str(plan.files[name]) for name in plan.kconf_update]
             try:
-                done = subprocess.run([executable, *files], capture_output=True, timeout=120)
+                done = subprocess.run(
+                    [executable, *files],
+                    capture_output=True,
+                    timeout=120,
+                    env=host.environment(),
+                )
                 if done.returncode != 0:
                     warnings.append("kconf_update failed; the migrations run at the next login")
             except (OSError, subprocess.SubprocessError):

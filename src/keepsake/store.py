@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
+from keepsake import host
 from keepsake.kconfig import KConfigFile
 from keepsake.paths import through_links
 
@@ -236,7 +237,7 @@ def installer(
 def run_installer(command: list[str]) -> bool:
     """Run an installer in the foreground; it may open a terminal or ask questions."""
     try:
-        return subprocess.run(command, check=False).returncode == 0
+        return subprocess.run(command, check=False, env=host.environment()).returncode == 0
     except OSError:
         return False
 
@@ -343,6 +344,7 @@ def open_in_discover(item: StoreItem) -> bool:
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             start_new_session=True,
+            env=host.environment(),
         )
     except OSError:
         return False

@@ -5,6 +5,8 @@ import re
 import shutil
 import subprocess
 
+from keepsake import host
+
 PLASMASHELL = "plasma-plasmashell.service"
 
 
@@ -12,7 +14,9 @@ def _run(*command: str) -> bool:
     if shutil.which(command[0]) is None:
         return False
     try:
-        result = subprocess.run(command, capture_output=True, timeout=30, check=False)
+        result = subprocess.run(
+            command, capture_output=True, timeout=30, check=False, env=host.environment()
+        )
     except (OSError, subprocess.SubprocessError):
         return False
     return result.returncode == 0
