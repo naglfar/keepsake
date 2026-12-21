@@ -286,25 +286,27 @@ def _size(size: int) -> str:
 # -- diff and restore ---------------------------------------------------------------------
 
 
-def _compute_plan(args: argparse.Namespace, source: archive.Archive) -> planning.Plan:
-    plan, args.detected_plasma = operations.compute_plan(
+def _compute_plan(
+    args: argparse.Namespace, source: archive.Archive
+) -> tuple[planning.Plan, str | None]:
+    """The restore plan, and the Plasma version of this system."""
+    return operations.compute_plan(
         source,
         categories=args.category,
         missing_screens=args.missing_screens,
         plasma_major=args.plasma,
     )
-    return plan
 
 
 def _diff(args: argparse.Namespace) -> int:
     if args.base:
         return _diff_archives(args)
     with archive.Archive(Path(args.archive)) as source:
-        plan = _compute_plan(args, source)
+        plan, here = _compute_plan(args, source)
         if args.json:
-            print(json.dumps(operations.plan_report(plan, source, args.detected_plasma), indent=2))
+            print(json.dumps(operations.plan_report(plan, source, here), indent=2))
         else:
-            _print_plan(plan, source, args, detail=True)
+            _print_plan(plan, source, detail=True, here=here)
     return EXIT_OK
 
 
@@ -314,7 +316,7 @@ def _diff_archives(args: argparse.Namespace) -> int:
         if args.json:
             print(json.dumps(operations.comparison_report(found, source, base), indent=2))
             return EXIT_OK
-        _print_plan(found.plan, source, args, detail=True, base=base)
+        _print_plan(found.plan, source, detail=True, base=base)
         if found.only_in_base:
             print(f"Only in the base backup: {', '.join(found.only_in_base)}")
         if found.store_only_in_base:
@@ -326,18 +328,16 @@ def _diff_archives(args: argparse.Namespace) -> int:
 def _restore(args: argparse.Namespace) -> int:
     interactive = sys.stdin.isatty() and not args.json
     with archive.Archive(Path(args.archive)) as source:
-        plan = _compute_plan(args, source)
+        plan, here = _compute_plan(args, source)
         if args.changed_defaults != "ask":
             for decision in plan.decisions:
                 decision.choice = args.changed_defaults
 
         if args.dry_run:
             if args.json:
-                print(
-                    json.dumps(operations.plan_report(plan, source, args.detected_plasma), indent=2)
-                )
+                print(json.dumps(operations.plan_report(plan, source, here), indent=2))
             else:
-                _print_plan(plan, source, args, detail=False)
+                _print_plan(plan, source, detail=False, here=here)
                 print("Dry run: nothing was changed.")
             return EXIT_OK
 
@@ -346,8 +346,8 @@ def _restore(args: argparse.Namespace) -> int:
             return EXIT_OK
 
         if not args.json:
-            _print_plan(plan, source, args, detail=False)
-        newer = plasma.relation(source.meta.get("plasma"), args.detected_plasma) == "newer"
+            _print_plan(plan, source, detail=False, here=here)
+        newer = plasma.relation(source.meta.get("plasma"), here) == "newer"
         if newer and args.yes and not args.allow_newer:
             print(
                 "keepsake: the backup comes from a newer Plasma than this system; "
@@ -503,22 +503,25 @@ def _ask_decisions(plan: planning.Plan) -> None:
 def _print_plan(
     plan: planning.Plan,
     source: archive.Archive,
-    args: argparse.Namespace,
     *,
     detail: bool,
+    here: str | None = None,
     base: archive.Archive | None = None,
 ) -> None:
-    """A restore plan, or with ``base`` the comparison of two backups."""
+    """Print a restore plan, or with ``base`` the comparison of two backups.
+
+    ``here`` is the Plasma version of this system; it is not needed when comparing.
+    """
     saved = source.meta.get("plasma") or "unknown"
     other = (
         f"base: archive from {base.meta.get('created', '?')}, "
         f"Plasma {base.meta.get('plasma') or 'unknown'}"
         if base is not None
-        else f"this system: Plasma {args.detected_plasma or 'unknown'}"
+        else f"this system: Plasma {here or 'unknown'}"
     )
     print(f"Archive from {source.meta.get('created', '?')}, Plasma {saved}; {other}")
     # Which Plasma the archive comes from only matters for restoring it on this system.
-    if base is None and (note := _version_note(source.meta.get("plasma"), args.detected_plasma)):
+    if base is None and (note := _version_note(source.meta.get("plasma"), here)):
         print(note)
     categories = dict.fromkeys([c.category for c in plan.config] + [d.category for d in plan.data])
     for category in categories:

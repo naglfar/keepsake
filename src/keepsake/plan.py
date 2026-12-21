@@ -210,14 +210,8 @@ class Plan:
         )
 
     def is_empty(self) -> bool:
-        return not (
-            self.changes_favourites()
-            or any(c.changes for c in self.config)
-            or any(d.writes for d in self.data)
-            or self.decisions
-            or self.missing_store
-            or self.bundled_store
-        )
+        """True if the plan neither writes files nor has KDE Store items to offer."""
+        return not (self.writes_files() or self.missing_store or self.bundled_store)
 
 
 def compute(
