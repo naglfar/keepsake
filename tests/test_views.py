@@ -42,7 +42,7 @@ def test_this_system(homes):
     by_id = {c["id"]: c for c in view["categories"]}
     for key in ("id", "title", "description", "keys", "changed", "unknown", "section"):
         assert key in by_id["window-management"]
-    assert {"installed", "configFiles", "files", "size"} <= set(by_id["appearance"])
+    assert {"installed", "config_files", "files", "size"} <= set(by_id["appearance"])
     assert by_id["appearance"]["files"] == 1
 
 
@@ -69,8 +69,9 @@ def test_a_plan(homes, tmp_path, activate):
     activate(tmp_path / "new")
     with archive.Archive(path) as source:
         plan, detected = operations.compute_plan(source)
-        view = views.plan_view(plan, source, detected, path, names())
-    for key in ("archive", "byCategory", "config", "data", "decisions", "empty", "favourites",
+        report = operations.plan_report(plan, source, detected)
+        view = views.plan_view(report, plan, path, names())
+    for key in ("archive", "by_category", "config", "data", "decisions", "empty", "favourites",
                 "file", "major_step", "migrations", "missing_apps", "notes", "plasma", "store",
                 "version", "version_note"):  # fmt: skip
         assert key in view, key
@@ -79,13 +80,13 @@ def test_a_plan(homes, tmp_path, activate):
     for data in view["data"]:
         assert {"category", "path", "new", "changed"} <= set(data)
     (change,) = [k for c in view["config"] for k in c["changes"] if k["key"] == "FocusPolicy"]
-    assert (change["label"], change["toText"]) == ("Focus policy", "Focus follows mouse")
-    windows = view["byCategory"]["window-management"]
+    assert (change["label"], change["to_text"]) == ("Focus policy", "Focus follows mouse")
+    windows = view["by_category"]["window-management"]
     (row,) = [r for r in windows["rows"] if r["raw"] == "FocusPolicy"]
     assert (row["key"], row["value"], row["diff"]) == ("Focus policy", "Focus follows mouse", True)
     assert windows["changes"] == len(windows["rows"])
     files = sum(d["new"] + d["changed"] for d in view["data"] if d["category"] == "appearance")
-    assert view["byCategory"].get("appearance", {"files": 0})["files"] == files
+    assert view["by_category"].get("appearance", {"files": 0})["files"] == files
 
 
 def test_a_comparison(homes, tmp_path):
@@ -95,9 +96,11 @@ def test_a_comparison(homes, tmp_path):
     later = tmp_path / "later.keepsake.tar.gz"
     with archive.Archive(later) as newer, archive.Archive(path) as base:
         found = compare.compare(newer, base)
-        shown = views.base(path, base, found)
-    assert set(shown) == {"file", "created", "plasma", "onlyIn", "store"}
-    assert shown["file"] == path.name
+        report = operations.comparison_report(found, newer, base)
+    view = views.plan_view(report, found.plan, later, None, base=path)
+    shown = view["base"]
+    assert set(shown) == {"file", "created", "plasma", "only_in", "titles", "store"}
+    assert (shown["file"], view["file"]) == (path.name, later.name)
 
 
 def test_the_last_save(homes):

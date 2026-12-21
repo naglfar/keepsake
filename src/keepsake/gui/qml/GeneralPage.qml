@@ -176,11 +176,11 @@ FormCard.FormCardPage {
                 description: "Restoring is off while comparing; stop comparing to restore this backup here."
             }
             FormCard.FormTextDelegate {
-                visible: root.comparing && (root.plan.base.onlyIn.length + root.plan.base.store.length) > 0
+                visible: root.comparing && (root.plan.base.titles.length + root.plan.base.store.length) > 0
                 icon.name: "dialog-information"
                 text: "Only in " + (root.comparing ? root.plan.base.file : "")
                 description: root.comparing
-                    ? root.plan.base.onlyIn.concat(root.plan.base.store.map(s => s + " (KDE Store)")).join(", ")
+                    ? root.plan.base.titles.concat(root.plan.base.store.map(s => s.name + " (KDE Store)")).join(", ")
                     : ""
             }
         }

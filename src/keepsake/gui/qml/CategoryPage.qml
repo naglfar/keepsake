@@ -152,19 +152,19 @@ Kirigami.ScrollablePage {
                     }
                     FormCard.FormTextDelegate {
                         visible: root.comparing
-                        text: "Here: " + decision.shown(decision.modelData.old_default, decision.modelData.oldText)
+                        text: "Here: " + decision.shown(decision.modelData.old_default, decision.modelData.old_text)
                         description: "Default in the base: "
-                            + decision.shown(decision.modelData.new_default, decision.modelData.newText)
+                            + decision.shown(decision.modelData.new_default, decision.modelData.new_text)
                     }
                     FormCard.FormRadioDelegate {
                         visible: !root.comparing
-                        text: "As before: " + decision.shown(decision.modelData.old_default, decision.modelData.oldText)
+                        text: "As before: " + decision.shown(decision.modelData.old_default, decision.modelData.old_text)
                         checked: root.choices[decision.modelData.index] === "keep"
                         onToggled: if (checked) root.choose(decision.modelData.index, "keep")
                     }
                     FormCard.FormRadioDelegate {
                         visible: !root.comparing
-                        text: "New default: " + decision.shown(decision.modelData.new_default, decision.modelData.newText)
+                        text: "New default: " + decision.shown(decision.modelData.new_default, decision.modelData.new_text)
                         checked: root.choices[decision.modelData.index] === "adopt"
                         onToggled: if (checked) root.choose(decision.modelData.index, "adopt")
                     }

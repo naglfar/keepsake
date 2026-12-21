@@ -14,7 +14,7 @@ FormCard.FormCardPage {
     readonly property var bundled: root.plan ? root.plan.store.filter(e => e.status === "bundled") : []
     readonly property var missing: root.plan ? root.plan.store.filter(e => e.status === "missing") : []
     readonly property var present: root.plan ? root.plan.store.filter(e => e.status === "installed") : []
-    readonly property var onlyInBase: root.comparing ? root.plan.base.store : []
+    readonly property var onlyInBase: root.comparing ? root.plan.base.store.map(s => s.name) : []
 
     // -- this system --------------------------------------------------------------------
 

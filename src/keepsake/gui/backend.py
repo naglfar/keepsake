@@ -197,7 +197,8 @@ class Backend(QObject):
             opened = archive.Archive(path)
             try:
                 plan, detected = operations.compute_plan(opened)
-                view = views.plan_view(plan, opened, detected, path, self._load_labels())
+                report = operations.plan_report(plan, opened, detected)
+                view = views.plan_view(report, plan, path, self._load_labels())
             except BaseException:
                 opened.close()
                 raise
@@ -223,10 +224,8 @@ class Backend(QObject):
         def work() -> tuple[planning.Plan, dict[str, Any]]:
             with archive.Archive(path) as base:
                 found = comparing.compare(opened, base)
-                view = views.plan_view(
-                    found.plan, opened, base.meta.get("plasma"), own, self._load_labels()
-                )
-                view["base"] = views.base(path, base, found)
+                report = operations.comparison_report(found, opened, base)
+            view = views.plan_view(report, found.plan, own, self._load_labels(), base=path)
             return found.plan, views.shown(view)
 
         def then(found: tuple[planning.Plan, dict[str, Any]]) -> None:

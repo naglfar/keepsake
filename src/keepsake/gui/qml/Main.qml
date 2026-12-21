@@ -85,7 +85,7 @@ Kirigami.ApplicationWindow {
     // many settings and files change, and how many rows only "Show all settings" shows.
     readonly property var noChanges: ({ rows: [], changes: 0, files: 0, quiet: 0 })
     function changesIn(id) {
-        return (plan && plan.byCategory[id]) || noChanges
+        return (plan && plan.by_category[id]) || noChanges
     }
 
     function changeCount(id) {

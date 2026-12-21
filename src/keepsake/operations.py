@@ -364,11 +364,12 @@ def comparison_report(
     """Two backups compared, as JSON-ready data: a plan report whose "from" side is the
     base backup."""
     report = plan_report(found.plan, source, base.meta.get("plasma"))
-    report["base"] = {"plasma": base.meta.get("plasma"), "created": base.meta.get("created")}
-    report["only_in_base"] = found.only_in_base
-    report["store_only_in_base"] = [
-        {"name": i.name, "url": i.url, "kind": i.kind} for i in found.store_only_in_base
-    ]
+    report["base"] = {
+        "plasma": base.meta.get("plasma"),
+        "created": base.meta.get("created"),
+        "only_in": found.only_in_base,
+        "store": [{"name": i.name, "url": i.url, "kind": i.kind} for i in found.store_only_in_base],
+    }
     return report
 
 

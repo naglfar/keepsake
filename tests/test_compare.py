@@ -135,7 +135,7 @@ def test_cli_diff_with_a_base(backups, capsys):
     assert "Only in the base backup: konsole" in out
     assert cli.main(["diff", str(second), "--base", str(first), "--json"]) == cli.EXIT_OK
     report = json.loads(capsys.readouterr().out)
-    assert report["only_in_base"] == ["konsole"]
+    assert report["base"]["only_in"] == ["konsole"]
     assert report["base"]["plasma"] == "6.8.4"
     assert report["migrations"] is None
 

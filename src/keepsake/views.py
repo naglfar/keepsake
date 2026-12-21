@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import Any
 
 from keepsake import (
-    archive,
     defaults,
     favourites,
     kxmlgui,
@@ -20,7 +19,6 @@ from keepsake import (
     paths,
     plasma,
 )
-from keepsake import compare as comparing
 from keepsake import known as components
 from keepsake import plan as planning
 from keepsake.kconfig import KConfigFile
@@ -39,17 +37,6 @@ def categories() -> list[dict[str, Any]]:
         }
         for c in operations.load_manifest().categories
     ]
-
-
-def base(path: Path, source: archive.Archive, found: comparing.Comparison) -> dict[str, Any]:
-    """The backup compared with, for a plan view's ``base``."""
-    return {
-        "file": path.name,
-        "created": source.meta.get("created") or "",
-        "plasma": source.meta.get("plasma") or "unknown",
-        "onlyIn": [title(c) for c in found.only_in_base],
-        "store": [i.name for i in found.store_only_in_base],
-    }
 
 
 def title(category: str) -> str:
@@ -77,7 +64,7 @@ def label_plan(view: dict[str, Any], found: labels.Labels) -> None:
             )
             if label is not None:
                 change["label"], change["where"] = label.text, label.where
-                change["toText"], change["fromText"] = (
+                change["to_text"], change["from_text"] = (
                     label.value(change["to"]),
                     label.value(change["from"]),
                 )
@@ -87,8 +74,8 @@ def label_plan(view: dict[str, Any], found: labels.Labels) -> None:
         )
         if label is not None:
             decision["label"], decision["where"] = label.text, label.where
-            decision["oldText"] = label.value(decision["old_default"])
-            decision["newText"] = label.value(decision["new_default"])
+            decision["old_text"] = label.value(decision["old_default"])
+            decision["new_text"] = label.value(decision["new_default"])
 
 
 def shown(view: Any) -> Any:
@@ -172,7 +159,7 @@ def system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict[
                 "section": category.section,
                 "favourites": category.favourites,
                 "installed": not category.apps or any(a in installed for a in category.apps),
-                "configFiles": list(content["config"]),
+                "config_files": list(content["config"]),
                 "files": files,
                 "size": operations.size_text(size),
             }
@@ -193,21 +180,27 @@ def system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict[
 
 
 def plan_view(
+    report: dict[str, Any],
     plan: planning.Plan,
-    source: archive.Archive,
-    detected: str | None,
     path: Path,
     names: labels.Labels | None,
+    base: Path | None = None,
 ) -> dict[str, Any]:
-    """The plan for the page: the JSON report with System Settings' names, the backup's
-    file, whether there is anything to restore, and ``byCategory`` (see ``_by_category``)."""
-    report = operations.plan_report(plan, source, detected)
+    """The plan for the page: its JSON report (``plan_report``, or ``comparison_report``
+    with the ``base`` backup's file) with System Settings' names, the backup's file, whether
+    there is anything to restore, and ``by_category`` (see ``_by_category``)."""
+    if base is not None:
+        compared = report["base"]
+        compared["file"] = base.name
+        compared["created"] = compared["created"] or ""
+        compared["plasma"] = compared["plasma"] or "unknown"
+        compared["titles"] = [title(c) for c in compared["only_in"]]
     report["file"] = path.name
     report["path"] = str(path)
     report["empty"] = plan.is_empty()
     if names is not None:
         label_plan(report, names)
-    report["byCategory"] = _by_category(report)
+    report["by_category"] = _by_category(report)
     return report
 
 
@@ -265,20 +258,20 @@ def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
                 _row(
                     f"{config['file']}  [{group}]",
                     k.get("label") or key,
-                    k.get("toText") or _brief(config["file"], k["to"]),
+                    k.get("to_text") or _brief(config["file"], k["to"]),
                     k["origin"],
                     k["note"] or "",
                     raw=key,
                     where=k.get("where") or "",
-                    old=k.get("fromText") or _brief(config["file"], k["from"]),
+                    old=k.get("from_text") or _brief(config["file"], k["from"]),
                     diff=True,
                     search=(
                         key,
                         k.get("label"),
                         k["to"],
                         k["from"],
-                        k.get("toText"),
-                        k.get("fromText"),
+                        k.get("to_text"),
+                        k.get("from_text"),
                         group,
                     ),
                 )
