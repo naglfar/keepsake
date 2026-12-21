@@ -68,7 +68,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="keepsake",
-        description="Back up and restore your KDE Plasma settings.",
+        description="A keepsake box for your Plasma desktop. Back up your settings, compare "
+        "them, and restore them when you need to.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
 
