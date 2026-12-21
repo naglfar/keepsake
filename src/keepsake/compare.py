@@ -14,7 +14,6 @@ of missing screens) is left out.
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
 
 from keepsake import defaults, layout, manifest, paths, store
 from keepsake import plan as planning
@@ -41,7 +40,7 @@ def compare(newer: Archive, base: Archive, categories: list[str] | None = None) 
             loaded,
             config_home,
             data_home,
-            saved_defaults(base),
+            defaults.from_json(base.defaults),
             categories,
             home=Path(base.meta.get("home") or root),
             # No screens: the layouts are compared as saved, not fitted to the base's.
@@ -49,7 +48,7 @@ def compare(newer: Archive, base: Archive, categories: list[str] | None = None) 
                 screens=None,
                 activities=base.meta.get("activities") or {"ids": {}, "current": None},
             ),
-            installed_store=[_item(x) for x in base.store if _item(x) is not None],
+            installed_store=base.store,
             data_dirs=[],
             baseline=base,
         )
@@ -57,29 +56,12 @@ def compare(newer: Archive, base: Archive, categories: list[str] | None = None) 
     plan.notes = [n for n in plan.notes if n.about != "screens unknown"]
     ours = planning.archive_categories(newer, loaded)
     theirs = planning.archive_categories(base, loaded)
-    newer_store = {(x.get("knsrc"), x.get("id")) for x in newer.store}
+    newer_store = {(i.knsrc, i.id) for i in newer.store}
     return Comparison(
         plan,
         only_in_base=[c for c in theirs if c not in ours and (not categories or c in categories)],
-        store_only_in_base=[
-            item
-            for raw in base.store
-            if (item := _item(raw)) is not None and (item.knsrc, item.id) not in newer_store
-        ],
+        store_only_in_base=[i for i in base.store if (i.knsrc, i.id) not in newer_store],
     )
-
-
-def saved_defaults(archive: Archive) -> defaults.Index:
-    """The KConfigXT defaults a backup recorded, in the form of defaults.load()."""
-    index: defaults.Index = {}
-    for file, groups in (archive.defaults or {}).items():
-        for group, keys in groups.items():
-            for key, default in keys.items():
-                if isinstance(default, dict) and "value" in default:
-                    index.setdefault(file, {}).setdefault(group, {})[key] = defaults.Default(
-                        str(default["value"]), str(default.get("type", "String"))
-                    )
-    return index
 
 
 def _write_config(archive: Archive, folder: Path) -> None:
@@ -94,10 +76,3 @@ def _write_config(archive: Archive, folder: Path) -> None:
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
-
-
-def _item(raw: Any) -> store.StoreItem | None:
-    try:
-        return store.StoreItem.from_json(raw)
-    except (KeyError, TypeError, ValueError):
-        return None

@@ -415,11 +415,7 @@ def _plan_store(
     data_dirs, data_home, home = system
     have = {(i.knsrc, i.id) for i in installed}
     roots = [path for c in manifest.categories if c.id in wanted for path in c.data]
-    for raw in archive.store:
-        try:
-            item = StoreItem.from_json(raw)
-        except (KeyError, TypeError, AttributeError):
-            continue
+    for item in archive.store:
         data = [
             p.removeprefix(".local/share/") for p in item.installed if p.startswith(".local/share/")
         ]

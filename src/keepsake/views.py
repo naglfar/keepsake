@@ -103,16 +103,8 @@ def classifier() -> origin.Classifier:
     """Origins of this system's values: its defaults, its kdeglobals, its colour schemes."""
     path = paths.config_home() / origin.GLOBALS
     current = KConfigFile.read(path) if path.is_file() else None
-    every_default = defaults.load(paths.data_dirs())
-    known = {
-        file: {
-            group: {key: {"value": d.value, "type": d.type} for key, d in keys.items() if d}
-            for group, keys in groups.items()
-        }
-        for file, groups in every_default.items()
-    }
     return origin.Classifier(
-        known,
+        defaults.to_json(defaults.load(paths.data_dirs())),
         current,
         origin.scheme_finder(paths.data_dirs()),
         components.defaults(components.installed()),

@@ -51,17 +51,41 @@ def load(data_dirs: list[Path]) -> Index:
 
 def relevant(index: Index, selection: Selection) -> dict[str, Any]:
     """The known defaults of all keys in the saved scope, for the archive's
-    ``defaults.json``: file → group → key → {value, type}."""
-    result: dict[str, dict[str, dict[str, dict[str, str]]]] = {}
+    ``defaults.json`` (as ``to_json``)."""
+    result: Index = {}
     for _category, entry in selection.scope:
         for group, keys in index.get(entry.file, {}).items():
             if not wants_group(entry, (group,), selection.never_groups):
                 continue
             for key, default in keys.items():
                 if default is not None and wants_key(entry, key):
-                    target = result.setdefault(entry.file, {}).setdefault(group, {})
-                    target[key] = {"value": default.value, "type": default.type}
-    return result
+                    result.setdefault(entry.file, {}).setdefault(group, {})[key] = default
+    return to_json(result)
+
+
+def to_json(index: Index) -> dict[str, Any]:
+    """The defaults as plain data: file → group → key → {value, type}. This is how a
+    backup stores them, and how ``origin.Classifier`` reads them."""
+    return {
+        file: {
+            group: {key: {"value": d.value, "type": d.type} for key, d in keys.items() if d}
+            for group, keys in groups.items()
+        }
+        for file, groups in index.items()
+    }
+
+
+def from_json(data: dict[str, Any]) -> Index:
+    """Defaults as ``to_json`` wrote them, back in the form of ``load``."""
+    index: Index = {}
+    for file, groups in data.items():
+        for group, keys in groups.items():
+            for key, default in keys.items():
+                if isinstance(default, dict) and "value" in default:
+                    index.setdefault(file, {}).setdefault(group, {})[key] = Default(
+                        str(default["value"]), str(default.get("type", "String"))
+                    )
+    return index
 
 
 def _read(path: Path, index: Index) -> None:

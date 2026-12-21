@@ -117,6 +117,18 @@ def test_other_json_of_another_form(saved, tmp_path, capsys, name, content):
     refused(capsys, made, f"{name}: unexpected content")
 
 
+def test_a_store_entry_that_cannot_be_read_is_left_out(saved, tmp_path):
+    entries = [
+        {"provider": "p", "id": "1"},  # no knsrc
+        {"knsrc": "plasmoids.knsrc", "provider": "p", "id": "2", "name": "Clock"},
+    ]
+    path = rewritten(
+        saved, tmp_path / "s.tar.gz", **{archive.STORE_NAME: json.dumps(entries).encode()}
+    )
+    with archive.Archive(path) as opened:
+        assert [i.name for i in opened.store] == ["Clock"]
+
+
 def test_settings_too_large_are_refused_before_reading(saved, tmp_path, capsys, monkeypatch):
     monkeypatch.setattr(archive, "MAX_SETTINGS_FILE", 1000)
     made = rewritten(

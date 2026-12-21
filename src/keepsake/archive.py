@@ -34,6 +34,7 @@ from typing import IO, Any
 from keepsake import __version__
 from keepsake.kconfig import KConfigFile
 from keepsake.selection import DataSelection, Selection, excluded
+from keepsake.store import StoreItem
 
 FORMAT = 1
 METADATA_NAME = "keepsake.json"
@@ -221,8 +222,12 @@ class Archive:
             _check(METADATA_NAME, self.meta, METADATA)
             self.defaults: dict[str, Any] = self._json(DEFAULTS_NAME, required=False) or {}
             _check(DEFAULTS_NAME, self.defaults, _defaults)
-            self.store: list[dict[str, Any]] = self._json(STORE_NAME, required=False) or []
-            _check(STORE_NAME, self.store, _list_of(dict))
+            raw_store = self._json(STORE_NAME, required=False) or []
+            _check(STORE_NAME, raw_store, _list_of(dict))
+            self.store: list[StoreItem] = [
+                item for raw in raw_store if (item := _store_item(raw)) is not None
+            ]
+            """KDE Store entries of the backup; one that cannot be read is left out."""
             self.favourites: list[dict[str, Any]] | None = self._json(
                 FAVOURITES_NAME, required=False
             )
@@ -381,6 +386,13 @@ def _optional(check: Check) -> Check:
 
 def _list_of(kind: type) -> Check:
     return lambda value: isinstance(value, list) and all(isinstance(x, kind) for x in value)
+
+
+def _store_item(raw: dict[str, Any]) -> StoreItem | None:
+    try:
+        return StoreItem.from_json(raw)
+    except (KeyError, TypeError, ValueError):
+        return None
 
 
 def _map_of(check: Check) -> Check:
