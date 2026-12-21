@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import cli, plasma, session
+from keepsake import apply, cli, operations, plasma, session
 
 KCFG = """\
 <?xml version="1.0" encoding="UTF-8"?>
@@ -454,3 +454,13 @@ def test_leaving_categories_out_keeps_the_plan_as_it_is(machines):
     # The plan shown in the GUI keeps everything, to be restored again after a failure.
     assert {c.category for c in plan.config} | {d.category for d in plan.data} == categories
     assert all(any(d is e for e in plan.decisions) for d in left.decisions)
+
+
+def test_restored_shortcuts_say_they_need_a_new_login(tmp_path):
+    shortcuts = apply.Result(tmp_path, config_files=["kwinrc", "kglobalshortcutsrc"])
+    others = apply.Result(tmp_path, config_files=["kwinrc"])
+    assert operations.login_note(shortcuts).startswith("Global shortcuts take effect only after")
+    assert operations.result_report(shortcuts)["login_note"] == operations.login_note(shortcuts)
+    assert operations.login_note(others) == (
+        "Some changes only take effect after logging out and back in."
+    )

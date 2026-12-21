@@ -620,7 +620,7 @@ def _print_result(result: apply.Result) -> None:
     print(f"Previous versions of changed files: {result.backup}")
     for warning in result.warnings:
         print(f"Warning: {warning}")
-    print("Some changes only take effect after logging out and back in.")
+    print(operations.login_note(result))
 
 
 def _repr(value: object) -> str:

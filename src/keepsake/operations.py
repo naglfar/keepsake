@@ -16,6 +16,7 @@ from keepsake import (
     layout_edit,
     manifest,
     migrations,
+    origin,
     paths,
     plasma,
     store,
@@ -371,6 +372,17 @@ def comparison_report(
     return report
 
 
+def login_note(result: apply.Result) -> str:
+    """What only takes effect at the next login. Global shortcuts are read by their
+    service only then: neither restarting the shell nor KConfig's change notice reaches it."""
+    if origin.SHORTCUTS in result.config_files:
+        return (
+            "Global shortcuts take effect only after logging out and back in, "
+            "as do some other changes."
+        )
+    return "Some changes only take effect after logging out and back in."
+
+
 def result_report(result: apply.Result) -> dict:
     return {
         "backup": str(result.backup),
@@ -388,6 +400,7 @@ def result_report(result: apply.Result) -> dict:
         "planned_config_files": result.planned_config_files,
         "planned_data_files": result.planned_data_files,
         "error": result.error,
+        "login_note": login_note(result),
     }
 
 

@@ -34,7 +34,7 @@ FormCard.FormCardPage {
         text: page.stopped ? "The restore stopped part-way" : "Your settings are back"
         explanation: !page.stopped
             ? "Restored " + root.count(page.result.config_files.length, "settings file") + " and "
-                + root.count(page.result.data_files, "other file") + ". Some changes only take effect after logging out and back in."
+                + root.count(page.result.data_files, "other file") + ". " + page.result.login_note
             : page.result.error + "\n\n" + (!page.changedAny ? "Nothing was changed."
                 : "Written until then: " + page.result.config_files.length + " of " + page.result.planned_config_files
                     + (page.result.planned_config_files === 1 ? " settings file" : " settings files")
