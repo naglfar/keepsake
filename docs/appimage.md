@@ -49,7 +49,9 @@ The stage markers carry the versions: a new `QT` or `KF` rebuilds all of KF6, a 
 - Programs Keepsake starts (kconf_update, installers, Discover, systemctl, kscreen-doctor)
   get the environment without the AppImage's paths (`host.environment()`), so a Qt 5
   `kconf_update` does not load the bundled libraries.
-- The GUI uses the `xdgdesktopportal` platform theme, for the system's file dialog.
+- The GUI uses the `xdgdesktopportal` platform theme, for the system's file dialog. On
+  Kubuntu 24.04 the portal picks GTK's dialog for every application; KDE's comes with
+  `[preferred] default=kde;gtk;` in `~/.config/xdg-desktop-portal/kde-portals.conf`.
 - Setting names from System Settings are missing: the host's KCM plugins cannot be loaded
   into the bundled Qt. See "Names of settings" in [ideas.md](ideas.md).
 
