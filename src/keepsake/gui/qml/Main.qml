@@ -254,7 +254,7 @@ Kirigami.ApplicationWindow {
         function onRestored(report) {
             root.restoring = false
             root.pageStack.clear()
-            root.pageStack.push(Qt.resolvedUrl("ResultPage.qml"), { result: report, plan: root.plan })
+            root.pageStack.push(resultPage, { result: report, plan: root.plan })
         }
         function onFailed(message) {
             const wasBlocked = root.opening || root.saving || root.restoring
@@ -323,6 +323,13 @@ Kirigami.ApplicationWindow {
                 text: (backend.busy ? backend.step : "Reading your settings") + "…"
             }
         }
+    }
+
+    // Declared here, not pushed by its file name: a page the page stack loads itself sees
+    // the stack's own "root", not this window's.
+    Component {
+        id: resultPage
+        ResultPage {}
     }
 
     Component {
