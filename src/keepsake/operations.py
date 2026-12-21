@@ -13,6 +13,7 @@ from keepsake import (
     favourites,
     known,
     layout,
+    layout_edit,
     manifest,
     migrations,
     paths,
@@ -22,6 +23,7 @@ from keepsake import (
 from keepsake import compare as comparing
 from keepsake import plan as planning
 from keepsake.favourites import Link
+from keepsake.kconfig import KConfigFile
 from keepsake.selection import Selection, select
 
 
@@ -388,3 +390,136 @@ def result_report(result: apply.Result) -> dict:
         "planned_data_files": result.planned_data_files,
         "error": result.error,
     }
+
+
+# -- layout -------------------------------------------------------------------------------
+
+
+def saved_layout(source: archive.Archive) -> tuple[KConfigFile, KConfigFile]:
+    """The backup's panel layout and shell settings; the shell settings may be empty."""
+    found = {m.file: m.document for m in source.config}
+    if layout.LAYOUT not in found:
+        raise archive.ArchiveError("the archive has no panel layout (category panels)")
+    return found[layout.LAYOUT], found.get(layout.SHELL, KConfigFile())
+
+
+def _current(name: str) -> KConfigFile:
+    path = paths.config_home() / name
+    return KConfigFile.read(path) if path.is_file() else KConfigFile()
+
+
+def layout_entries(source: archive.Archive | None) -> list[dict[str, Any]]:
+    """The desktops and panels of a backup, or of this system without one. For a backup,
+    ``screen_present`` says whether its screen exists here (None if unknown)."""
+    screens = plasma.screens()
+    if source is None:
+        return layout.describe(
+            _current(layout.LAYOUT), screens, plasma.activities(paths.config_home())
+        )
+    document, _ = saved_layout(source)
+    entries = layout.describe(document, source.meta.get("screens"), source.meta.get("activities"))
+    for entry in entries:
+        screen = entry["screen"]
+        entry["screen_present"] = (
+            None if screens is None or screen is None else 0 <= screen < len(screens)
+        )
+    return entries
+
+
+@dataclass
+class LayoutChange:
+    """One panel or widget of a backup to add to the current layout.
+
+    ``build`` works out the edit on the layout files as they are now. It runs once to
+    check the request and show what it does, and again when applying, on the files as the
+    stopped shell left them."""
+
+    saved: KConfigFile
+    saved_shell: KConfigFile
+    panel: str | None = None
+    screen: int | None = None
+    edge: str | None = None
+    widget: str | None = None
+    to_panel: str | None = None
+    to_desktop: int | None = None
+    screens: int | None = None
+    """How many screens this system has; None if unknown."""
+    activity: str | None = None
+    """The activity a widget goes to on a desktop: the current one, or the only one."""
+
+    def build(self) -> layout_edit.Edit:
+        current, current_shell = _current(layout.LAYOUT), _current(layout.SHELL)
+        if self.panel:
+            if self.screen is None:
+                raise layout_edit.LayoutEditError("a panel needs the screen to put it on")
+            return layout_edit.restore_panel(
+                self.saved,
+                self.saved_shell,
+                current,
+                current_shell,
+                self.panel,
+                self.screen,
+                self.edge,
+                self.screens,
+            )
+        if self.widget is None:
+            raise layout_edit.LayoutEditError("neither a panel nor a widget was chosen")
+        return layout_edit.restore_widget(
+            self.saved,
+            current,
+            current_shell,
+            self.widget,
+            to_panel=self.to_panel,
+            to_desktop=self.to_desktop,
+            activity=self.activity,
+        )
+
+
+def prepare_layout_change(
+    source: archive.Archive,
+    *,
+    panel: str | None = None,
+    screen: int | None = None,
+    edge: str | None = None,
+    widget: str | None = None,
+    to_panel: str | None = None,
+    to_desktop: int | None = None,
+) -> LayoutChange:
+    """A panel of the backup to add on ``screen`` (at ``edge``, or where it was), or a
+    widget of it to add to a panel or desktop of this system, with what it needs to know
+    about this system's screens and activities."""
+    saved, saved_shell = saved_layout(source)
+    screens = plasma.screens()
+    activities = plasma.activities(paths.config_home())
+    activity = activities.get("current") or (
+        next(iter(activities["ids"])) if len(activities["ids"]) == 1 else None
+    )
+    return LayoutChange(
+        saved,
+        saved_shell,
+        panel=panel,
+        screen=screen,
+        edge=edge,
+        widget=widget,
+        to_panel=to_panel,
+        to_desktop=to_desktop,
+        screens=None if screens is None else len(screens),
+        activity=activity,
+    )
+
+
+def apply_layout_change(change: LayoutChange, *, reload: bool) -> tuple[str, apply.Result]:
+    """Add the panel or widget, with the shell stopped; the summary of what was added, and
+    the result with the backup of the previous layout."""
+    targets = [paths.config_home() / layout.LAYOUT, paths.config_home() / layout.SHELL]
+    summary: list[str] = []
+
+    def write() -> dict[Path, bytes]:
+        edit = change.build()
+        summary.append(edit.summary)
+        return {targets[0]: edit.layout.dump(), targets[1]: edit.shell.dump()}
+
+    result = apply.edit_files(
+        targets, write, paths.state_home(), reload=reload, log={"edit": summary}
+    )
+    return summary[0], result

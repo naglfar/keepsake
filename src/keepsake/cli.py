@@ -17,7 +17,6 @@ from keepsake import (
     __version__,
     apply,
     archive,
-    layout,
     layout_edit,
     manifest,
     operations,
@@ -27,7 +26,6 @@ from keepsake import (
 )
 from keepsake import compare as comparing
 from keepsake import plan as planning
-from keepsake.kconfig import KConfigFile
 from keepsake.kconfig.escape import PRINTABLE_ERRORS
 from keepsake.selection import UnknownCategoryError
 
@@ -660,37 +658,12 @@ def _print_stopped(error: apply.RestoreError) -> None:
 # -- layout -------------------------------------------------------------------------------
 
 
-def _saved_layout(source: archive.Archive) -> tuple[KConfigFile, KConfigFile]:
-    found = {m.file: m.document for m in source.config}
-    if layout.LAYOUT not in found:
-        raise archive.ArchiveError("the archive has no panel layout (category panels)")
-    return found[layout.LAYOUT], found.get(layout.SHELL, KConfigFile())
-
-
-def _current(name: str) -> KConfigFile:
-    path = paths.config_home() / name
-    return KConfigFile.read(path) if path.is_file() else KConfigFile()
-
-
 def _layout_show(args: argparse.Namespace) -> int:
-    current_screens = plasma.screens()
     if args.archive:
         with archive.Archive(Path(args.archive)) as source:
-            document, _ = _saved_layout(source)
-            entries = layout.describe(
-                document, source.meta.get("screens"), source.meta.get("activities")
-            )
-        for entry in entries:
-            screen = entry["screen"]
-            entry["screen_present"] = (
-                None
-                if current_screens is None or screen is None
-                else 0 <= screen < len(current_screens)
-            )
+            entries = operations.layout_entries(source)
     else:
-        entries = layout.describe(
-            _current(layout.LAYOUT), current_screens, plasma.activities(paths.config_home())
-        )
+        entries = operations.layout_entries(None)
 
     if args.json:
         print(json.dumps(entries, indent=2))
@@ -730,37 +703,17 @@ def _layout_restore(args: argparse.Namespace) -> int:
         return EXIT_ERROR
 
     with archive.Archive(Path(args.archive)) as source:
-        saved_layout, saved_shell = _saved_layout(source)
-    screens = plasma.screens()
-    activities = plasma.activities(paths.config_home())
-    activity = activities.get("current") or (
-        next(iter(activities["ids"])) if len(activities["ids"]) == 1 else None
-    )
-
-    def build() -> layout_edit.Edit:
-        current_layout, current_shell = _current(layout.LAYOUT), _current(layout.SHELL)
-        if args.panel:
-            return layout_edit.restore_panel(
-                saved_layout,
-                saved_shell,
-                current_layout,
-                current_shell,
-                args.panel,
-                args.screen,
-                args.edge,
-                None if screens is None else len(screens),
-            )
-        return layout_edit.restore_widget(
-            saved_layout,
-            current_layout,
-            current_shell,
-            args.widget,
+        change = operations.prepare_layout_change(
+            source,
+            panel=args.panel,
+            screen=args.screen,
+            edge=args.edge,
+            widget=args.widget,
             to_panel=args.to_panel,
             to_desktop=args.to_desktop,
-            activity=activity,
         )
 
-    preview = build()  # checks the request before anything is touched
+    preview = change.build()  # checks the request before anything is touched
     if args.dry_run:
         print(
             f"Would add: {preview.summary}."
@@ -777,21 +730,11 @@ def _layout_restore(args: argparse.Namespace) -> int:
             print("Nothing was changed.")
             return EXIT_OK
 
-    targets = [paths.config_home() / layout.LAYOUT, paths.config_home() / layout.SHELL]
-    summary: list[str] = []
-
-    def write() -> dict[Path, bytes]:
-        edit = build()  # again, on the files as the stopped shell left them
-        summary.append(edit.summary)
-        return {targets[0]: edit.layout.dump(), targets[1]: edit.shell.dump()}
-
-    result = apply.edit_files(
-        targets, write, paths.state_home(), reload=not args.no_reload, log={"edit": summary}
-    )
+    summary, result = operations.apply_layout_change(change, reload=not args.no_reload)
     if args.json:
-        print(json.dumps({"summary": summary[0], **operations.result_report(result)}, indent=2))
+        print(json.dumps({"summary": summary, **operations.result_report(result)}, indent=2))
     else:
-        print(f"Added: {summary[0]}.")
+        print(f"Added: {summary}.")
         print(f"Previous layout: {result.backup}")
         for warning in result.warnings:
             print(f"Warning: {warning}")
