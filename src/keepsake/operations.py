@@ -162,8 +162,8 @@ def bundles(
     bundles, unbundled = [], []
     for item in items:
         root, reason = store.install_root(item.knsrc, data_dirs, data_home, home)
-        if root is not None and not all(paths.inside(home / p, root) for p in item.installed):
-            reason = "installed outside its usual folder"
+        if root is not None and not all(paths.below(home / p, root) for p in item.installed):
+            reason = "not installed below its usual folder"
         if root is None or reason:
             unbundled.append((item, reason))
         else:

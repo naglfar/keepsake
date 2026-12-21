@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import cli, plasma, store
+from keepsake import cli, operations, plasma, store
 
 REGISTRY = """\
 <?xml version="1.0" encoding="UTF-8"?>
@@ -254,6 +254,8 @@ def hostile(tmp_path: Path, installed: str, member: str) -> Path:
         (".config/autostart", ".config/autostart/evil.desktop"),
         (".local/share/icons/Tela", ".config/autostart/evil.desktop"),
         (".local/share/icons/Tela", ".local/share/icons/Tela/../../../../.bashrc"),
+        # The install folder itself: removing it in Discover would take every theme along with it.
+        (".local/share/icons", ".local/share/icons/Tela-green/index.theme"),
     ],
 )
 def test_bundled_files_stay_in_the_install_folder(
@@ -263,9 +265,9 @@ def test_bundled_files_stay_in_the_install_folder(
     archive = hostile(tmp_path, installed, member)
     new = make_home(tmp_path / "new", store_items=False)
     use(monkeypatch, new)
-    # A ".." member is dropped when the archive is read; the others make the entry unusable.
-    expected = "bundled" if ".." in member else "missing"
-    assert plan_store(capsys, archive)["Tela-icon-theme"] == expected
+    # A ".." member is dropped when the archive is read; what is left of the entry (its
+    # folders Tela-green…) lies outside the path it claims, as in the other cases.
+    assert plan_store(capsys, archive)["Tela-icon-theme"] == "missing"
     args = ["restore", str(archive), "--yes", "--no-reload", "--store", "install"]
     assert cli.main(args) == cli.EXIT_OK
     assert not (new / ".config/autostart").exists()
@@ -353,3 +355,11 @@ def test_installer_gets_folders_with_a_trailing_slash(old):
     )
     assert store.installer(bare, dirs, old, folder=True)[-1].endswith("krunner-sources/x/")
     assert store.installer(bare, dirs, old)[-1].endswith("krunner-sources/x")
+
+
+def test_an_entry_that_claims_its_whole_folder_is_not_bundled(old):
+    whole = store.StoreItem("icons.knsrc", "p", "1", "All", installed=(".local/share/icons",))
+    theme = store.StoreItem("icons.knsrc", "p", "2", "One", installed=(".local/share/icons/Mine",))
+    bundled, unbundled = operations.bundles([whole, theme])
+    assert [i.name for i, _ in bundled] == ["One"]
+    assert unbundled == [(whole, "not installed below its usual folder")]

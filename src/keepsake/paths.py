@@ -26,6 +26,11 @@ def inside(path: str | Path, root: str | Path) -> bool:
     return path == root or path.startswith(root + os.sep)
 
 
+def below(path: str | Path, root: str | Path) -> bool:
+    """Whether ``path`` lies below ``root``, not ``root`` itself; as ``inside``."""
+    return inside(path, root) and os.path.normpath(path) != os.path.normpath(root)
+
+
 def config_home() -> Path:
     """``$XDG_CONFIG_HOME``, usually ``~/.config``."""
     return _xdg("XDG_CONFIG_HOME", ".config")

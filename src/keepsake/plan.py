@@ -455,8 +455,14 @@ def _plan_bundle(
     root, reason = store.install_root(item.knsrc, data_dirs, data_home, home)
     if root is None:
         return StoreEntry(item, "missing", reason)
-    outside = [p for p in item.installed if not paths.inside(home / p, root)]
-    outside += [m.path for m in members if not paths.inside(home / m.path, root)]
+    # Strictly below: an entry that names the whole folder as its own would take every
+    # other entry with it when Discover removes it. Its files lie within its own paths.
+    outside = [p for p in item.installed if not paths.below(home / p, root)]
+    outside += [
+        m.path
+        for m in members
+        if not any(paths.inside(home / m.path, home / p) for p in item.installed)
+    ]
     if outside or not item.installed:
         where = os.path.relpath(root, home)
         return StoreEntry(item, "missing", f"files outside ~/{where}, where it belongs")
