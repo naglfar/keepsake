@@ -183,7 +183,7 @@ def execute(
         if shell is not None:
             progress(Step.STOP_SHELL, 0, 0)
             if not session.stop_plasmashell(shell):
-                shell = None
+                shell = _still_running(shell)
                 result.warnings.append(
                     "could not stop the Plasma shell; panels may need a re-login"
                 )
@@ -261,17 +261,34 @@ def execute(
     return result
 
 
+def _still_running(shell: session.Shell) -> session.Shell | None:
+    """After a stop that did not finish: a systemd shell is started again all the same (a
+    start of a running unit does nothing; one that ended late comes back). A shell of its
+    own is still running, and starting it would make two."""
+    return shell if shell == "systemd" else None
+
+
+FAILURES_IN_A_ROW = 3
+"""Favourite links that fail one after the other before the rest is given up: the
+service is not answering, and each call waits for it with the shell stopped."""
+
+
 def _apply_favourites(plan: Plan, result: Result) -> None:
     """Through kactivitymanagerd, while the launchers are not running. The links are
     logged next to the backup, as they are not files."""
     assert plan.favourites is not None
     done: dict[str, list[dict[str, str]]] = {"removed": [], "added": []}
-    for link in plan.favourites.remove:
-        if favourites.unlink(link):
-            done["removed"].append(link.to_json())
-    for link in plan.favourites.add:
-        if favourites.link(link):
-            done["added"].append(link.to_json())
+    calls = [("removed", favourites.unlink, link) for link in plan.favourites.remove]
+    calls += [("added", favourites.link, link) for link in plan.favourites.add]
+    failed_in_a_row = 0
+    for kind, call, link in calls:
+        if failed_in_a_row >= FAILURES_IN_A_ROW:
+            break
+        if call(link):
+            done[kind].append(link.to_json())
+            failed_in_a_row = 0
+        else:
+            failed_in_a_row += 1
     result.favourites_changed = len(done["removed"]) + len(done["added"])
     failed = len(plan.favourites.add) + len(plan.favourites.remove) - result.favourites_changed
     if failed:
@@ -345,7 +362,7 @@ def edit_files(
         result.backup = _new_folder(result.backup)
         shell = session.plasmashell() if reload else None
         if shell is not None and not session.stop_plasmashell(shell):
-            shell = None
+            shell = _still_running(shell)
             result.warnings.append("could not stop the Plasma shell; the change may be overwritten")
         try:
             # Once the shell is stopped: it writes these files as it exits.
@@ -510,7 +527,7 @@ def _write_data(archive: Archive, write: DataFile, root: Path, folders: "_Folder
     with archive.open(info) as content:  # streamed: a wallpaper may be big
         # With the time it has in the archive, same as tar does: a later plan then
         # sees the file is unchanged without reading it.
-        _atomic_write(target, content, (info.mode & 0o755) or 0o644, mtime=info.mtime)
+        _atomic_write(target, content, (info.mode & 0o755) or 0o644, mtime=info.mtime, sync=False)
 
 
 class _Folders:
@@ -562,8 +579,15 @@ class _Folders:
 
 
 def _atomic_write(
-    path: Path, data: bytes | IO[bytes], mode: int, *, mtime: float | None = None
+    path: Path,
+    data: bytes | IO[bytes],
+    mode: int,
+    *,
+    mtime: float | None = None,
+    sync: bool = True,
 ) -> None:
+    """Write to a new file beside ``path`` and put it in its place. ``sync``: on the disk
+    first; data files (a hundred thousand icons) go without, their loss is no harm."""
     descriptor, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     try:
         with os.fdopen(descriptor, "wb") as handle:
@@ -571,6 +595,9 @@ def _atomic_write(
                 handle.write(data)
             else:
                 shutil.copyfileobj(data, handle)
+            if sync:
+                handle.flush()
+                os.fsync(handle.fileno())
         os.chmod(temporary, mode)
         if mtime is not None:
             os.utime(temporary, (time.time(), mtime))

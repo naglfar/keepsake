@@ -30,7 +30,7 @@ from urllib.parse import urlparse
 
 from keepsake import host
 from keepsake.kconfig import KConfigFile
-from keepsake.paths import through_links
+from keepsake.paths import through_links, to_disk
 
 KNSRC_FOLDER = "knsrcfiles"
 REGISTRY_FOLDER = "knewstuff3"
@@ -311,6 +311,7 @@ def register(data_home: Path, item: StoreItem, home: Path) -> Path:
         with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
             handle.write(data)
         os.chmod(temporary, 0o644)
+        to_disk(temporary)
         os.replace(temporary, target)
     except BaseException:
         Path(temporary).unlink(missing_ok=True)

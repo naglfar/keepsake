@@ -33,6 +33,7 @@ from typing import IO, Any
 
 from keepsake import __version__
 from keepsake.kconfig import KConfigFile
+from keepsake.paths import to_disk
 from keepsake.selection import DataSelection, Selection, excluded
 from keepsake.store import StoreItem
 
@@ -129,6 +130,7 @@ def write(
                     name = f"store/{entry.knsrc}/{entry.id}/{relative}"
                     tar.add(source, arcname=name, filter=_anonymise)
         os.chmod(temporary, 0o600)  # settings can be personal
+        to_disk(temporary)
         os.replace(temporary, path)
     except BaseException:
         Path(temporary).unlink(missing_ok=True)

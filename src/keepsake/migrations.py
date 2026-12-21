@@ -30,7 +30,7 @@ from typing import Any
 
 from keepsake import host
 from keepsake.kconfig import KConfigFile
-from keepsake.paths import through_links
+from keepsake.paths import through_links, to_disk
 
 KCONF_UPDATERC = "kconf_updaterc"
 SHELL = "plasmashellrc"
@@ -210,4 +210,5 @@ def _write(path: Path, document: KConfigFile) -> None:
     temporary = path.with_name(f".{path.name}.keepsake")
     temporary.write_bytes(document.dump())
     os.chmod(temporary, path.stat().st_mode & 0o777 if path.exists() else 0o600)
+    to_disk(temporary)
     os.replace(temporary, path)

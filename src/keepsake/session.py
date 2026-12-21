@@ -20,14 +20,17 @@ Shell = Literal["systemd", "process"]
 
 STOP_TIMEOUT = 15
 """Seconds to wait for a shell process to end after asking it to."""
+STOP_TIMEOUT_SYSTEMD = 100
+CALL_TIMEOUT = 5
+"""Seconds for a method call on the session bus; its services answer at once or not."""
 
 
-def _run(*command: str) -> bool:
+def _run(*command: str, timeout: float = 30) -> bool:
     if shutil.which(command[0]) is None:
         return False
     try:
         result = subprocess.run(
-            command, capture_output=True, timeout=30, check=False, env=host.environment()
+            command, capture_output=True, timeout=timeout, check=False, env=host.environment()
         )
     except (OSError, subprocess.SubprocessError):
         return False
@@ -45,7 +48,9 @@ def stop_plasmashell(how: Shell) -> bool:
     """Stop the shell so it cannot write its old state over the restored files. A shell
     outside systemd gets SIGTERM, as systemd would send it; True once it has ended."""
     if how == "systemd":
-        return _run("systemctl", "--user", "stop", PLASMASHELL)
+        # systemd itself gives a shell 90 s before it kills it; waiting less would leave it
+        # stopping after Keepsake has gone on.
+        return _run("systemctl", "--user", "stop", PLASMASHELL, timeout=STOP_TIMEOUT_SYSTEMD)
     for pid in _shell_processes():
         with contextlib.suppress(OSError):  # already gone
             os.kill(pid, signal.SIGTERM)
@@ -147,4 +152,15 @@ def dbus_path(file: str) -> str:
 
 def call(service: str, path: str, interface: str, method: str, signature: str, *args: str) -> bool:
     """Call a method on the session bus."""
-    return _run("busctl", "--user", "call", service, path, interface, method, signature, *args)
+    return _run(
+        "busctl",
+        "--user",
+        "call",
+        service,
+        path,
+        interface,
+        method,
+        signature,
+        *args,
+        timeout=CALL_TIMEOUT,
+    )

@@ -6,7 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import apply, cli, migrations, session
+from keepsake import apply, cli, favourites, migrations, session
+from keepsake.plan import FavouritesPlan, Plan
 
 
 @pytest.fixture
@@ -81,3 +82,40 @@ def test_a_link_that_leads_nowhere_is_kept_as_a_link(tmp_path):
     copy = tmp_path / "backup/files" / link.relative_to("/")
     assert copy.is_symlink() and os.readlink(copy) == "missing-target"
     assert json.loads((tmp_path / "backup/absent.json").read_text()) == []
+
+
+@pytest.mark.parametrize(("how", "started"), [("systemd", True), ("process", False)])
+def test_a_shell_that_did_not_stop_in_time(backup, monkeypatch, how, started):
+    events = []
+    monkeypatch.setattr(session, "plasmashell", lambda: how)
+    monkeypatch.setattr(session, "stop_plasmashell", lambda _how: events.append("stop") and False)
+    monkeypatch.setattr(session, "start_plasmashell", lambda _how: events.append("start") or True)
+    assert cli.main(["restore", str(backup), "--yes"]) == cli.EXIT_OK
+    # systemd may still be stopping it: started again all the same. A shell of its own is
+    # still running; starting it would make two.
+    assert events == (["stop", "start"] if started else ["stop"])
+
+
+def test_settings_reach_the_disk_but_data_files_go_without(backup, monkeypatch):
+    synced = []
+    real = os.fsync
+    monkeypatch.setattr(
+        os, "fsync", lambda fd: synced.append(os.readlink(f"/proc/self/fd/{fd}")) or real(fd)
+    )
+    assert cli.main(["restore", str(backup), "--yes"]) == cli.EXIT_OK
+    names = [Path(p).name for p in synced]
+    assert any(n.startswith(".kwinrc.") for n in names)
+    assert not any(".colors" in n for n in names)
+
+
+def test_favourites_stop_after_failures_in_a_row(monkeypatch, tmp_path):
+    tried = []
+    monkeypatch.setattr(favourites, "link", lambda link: tried.append(link.resource) and False)
+    links = [favourites.Link("org.kde.plasma.favorites.applications", f"app{n}") for n in range(6)]
+    plan = Plan(favourites=FavouritesPlan(add=links))
+    result = apply.Result(tmp_path)
+    apply._apply_favourites(plan, result)
+    assert tried == ["app0", "app1", "app2"]
+    assert result.warnings == [
+        "6 launcher favourites could not be changed (is kactivitymanagerd running?)"
+    ]

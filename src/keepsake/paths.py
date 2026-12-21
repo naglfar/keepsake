@@ -26,6 +26,16 @@ def inside(path: str | Path, root: str | Path) -> bool:
     return path == root or path.startswith(root + os.sep)
 
 
+def to_disk(path: str | Path) -> None:
+    """Make sure a written file is on the disk, before it replaces another: without this a
+    crash or power cut soon after can leave the replaced file empty."""
+    descriptor = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
 def below(path: str | Path, root: str | Path) -> bool:
     """Whether ``path`` lies below ``root``, not ``root`` itself; as ``inside``."""
     return inside(path, root) and os.path.normpath(path) != os.path.normpath(root)
