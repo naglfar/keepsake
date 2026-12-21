@@ -256,3 +256,21 @@ def test_folder_counts_skip_links_to_folders_and_unreadable_folders(tmp_path, ac
     finally:
         closed.chmod(0o755)
     assert "icons                 3 files, 6 B" in capsys.readouterr().out
+
+
+def test_a_linked_data_folder_is_saved_with_its_content(tmp_path, activate, capsys):
+    home = activate(tmp_path / "home")
+    kept = tmp_path / "dotfiles/icons"
+    (kept / "T").mkdir(parents=True)
+    (kept / "T/index.theme").write_text("[Icon Theme]\n")
+    data = home / ".local/share"
+    data.mkdir(parents=True, exist_ok=True)
+    (data / "icons").symlink_to(kept)
+    (data / "wallpapers").symlink_to(tmp_path / "gone")
+    assert cli.main(["save", "-c", "appearance", str(tmp_path / "b")]) == cli.EXIT_OK
+    out = capsys.readouterr().out
+    assert "wallpapers" in out and "a link to something missing" in out
+    with tarfile.open(tmp_path / "b.keepsake.tar.gz") as tar:
+        theme = tar.getmember("categories/appearance/data/icons/T/index.theme")
+        folder = tar.getmember("categories/appearance/data/icons")
+    assert theme.isfile() and folder.isdir()

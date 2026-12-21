@@ -30,6 +30,7 @@ class DataSelection:
     path: str
     """Relative to ``$XDG_DATA_HOME``."""
     source: Path
+    """Where it is read from: for a folder or file that is a link, where the link leads."""
     files: int
     size: int
     exclude: frozenset[str] = frozenset()
@@ -176,8 +177,14 @@ def _select_data(
             Skipped(category.id, path, "from the KDE Store, saved as reference")
         )
         return
+    if source.is_symlink():
+        # A folder or file kept elsewhere (e.g. a dotfiles repository) and linked here.
+        source = Path(os.path.realpath(source))
+        if not source.exists():
+            selection.skipped.append(Skipped(category.id, path, "a link to something missing"))
+            return
     files = size = referenced = 0
-    if source.is_dir() and not source.is_symlink():
+    if source.is_dir():
         for relative, item in _walk(source, path):
             symlink = item.is_symlink()
             if not (symlink or item.is_file(follow_symlinks=False)):
@@ -188,8 +195,7 @@ def _select_data(
             files += 1
             size += 0 if symlink else item.stat(follow_symlinks=False).st_size
     else:
-        files = 1
-        size = 0 if source.is_symlink() else source.stat().st_size
+        files, size = 1, source.stat().st_size
     if files == 0:
         reason = "only KDE Store content, saved as references" if referenced else "empty"
         selection.skipped.append(Skipped(category.id, path, reason))
