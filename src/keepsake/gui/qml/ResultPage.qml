@@ -33,12 +33,13 @@ FormCard.FormCardPage {
         icon.name: page.stopped ? "data-error" : page.result.warnings.length ? "data-warning" : "data-success"
         text: page.stopped ? "The restore stopped part-way" : "Your settings are back"
         explanation: !page.stopped
-            ? "Restored " + page.result.config_files.length + " settings files and "
-                + page.result.data_files + " other files. Some changes only take effect after logging out and back in."
+            ? "Restored " + root.count(page.result.config_files.length, "settings file") + " and "
+                + root.count(page.result.data_files, "other file") + ". Some changes only take effect after logging out and back in."
             : page.result.error + "\n\n" + (!page.changedAny ? "Nothing was changed."
                 : "Written until then: " + page.result.config_files.length + " of " + page.result.planned_config_files
-                    + " settings files" + (page.result.planned_data_files
-                        ? " and " + page.result.data_files + " of " + page.result.planned_data_files + " other files" : "")
+                    + (page.result.planned_config_files === 1 ? " settings file" : " settings files")
+                    + (page.result.planned_data_files
+                        ? " and " + page.result.data_files + " of " + root.count(page.result.planned_data_files, "other file") : "")
                     + ". Their earlier versions are kept below.")
     }
 

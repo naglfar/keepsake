@@ -49,6 +49,20 @@ Kirigami.ApplicationWindow {
 
     // -- what the pages share -----------------------------------------------------------
 
+    // "1 setting", "3 settings".
+    function count(n, word) {
+        return n + " " + (n === 1 ? word : word + "s")
+    }
+
+    // A category's or an application's settings, for the overview: how many, and how many
+    // of them you changed.
+    function settingsSummary(category) {
+        if (category.keys === 0) {
+            return backupMode ? "No settings in this backup" : "No settings yet"
+        }
+        return category.changed + " changed by you, of " + count(category.keys, "setting")
+    }
+
     function isRestored(id) {
         return restored[id] !== false
     }

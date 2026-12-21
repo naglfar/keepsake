@@ -29,7 +29,8 @@ FormCard.FormCardPage {
             text: !visible ? "" : "This backup comes from Plasma " + root.plan.archive.plasma
                 + "; this system has Plasma " + root.plan.plasma + ". Its settings are brought up to date while restoring"
                 + (root.plan.migrations && root.plan.migrations.count > 0
-                    ? ": " + root.plan.migrations.count + " updates that Plasma applies to old settings are run again on them."
+                    ? ": " + root.count(root.plan.migrations.count, "update") + " that Plasma applies to old settings "
+                        + (root.plan.migrations.count === 1 ? "is" : "are") + " run again on them."
                     : ".")
         }
         Kirigami.InlineMessage {
@@ -92,10 +93,10 @@ FormCard.FormCardPage {
                     required property var modelData
                     text: modelData.title
                     description: {
-                        let parts = [modelData.id === "favourites" ? modelData.keys + " favourites"
-                            : modelData.changed + " changed by you, of " + modelData.keys + " settings"]
+                        let parts = [modelData.id === "favourites" ? root.count(modelData.keys, "favourite")
+                            : root.settingsSummary(modelData)]
                         if (modelData.files > 0) {
-                            parts.push(modelData.files + " files, " + modelData.size)
+                            parts.push(root.count(modelData.files, "file") + ", " + modelData.size)
                         }
                         return parts.join(" · ")
                     }
@@ -105,7 +106,7 @@ FormCard.FormCardPage {
             }
             FormCard.FormButtonDelegate {
                 text: "KDE Store"
-                description: root.system ? root.system.store.length + " things installed from the store" : ""
+                description: root.system ? root.count(root.system.store.length, "thing") + " installed from the store" : ""
                 icon.name: "get-hot-new-stuff"
                 onClicked: root.show("store")
             }
@@ -122,8 +123,9 @@ FormCard.FormCardPage {
                 delegate: FormCard.FormButtonDelegate {
                     required property var modelData
                     text: modelData.title
-                    description: (modelData.installed ? "" : "Not installed; ")
-                        + modelData.changed + " changed by you, of " + modelData.keys + " settings"
+                    description: modelData.installed ? root.settingsSummary(modelData)
+                        : modelData.keys === 0 ? "Not installed"
+                        : "Not installed; " + root.settingsSummary(modelData)
                     icon.name: root.globalDrawer.icons[modelData.id] || "configure"
                     onClicked: root.show(modelData.id)
                 }
@@ -200,8 +202,8 @@ FormCard.FormCardPage {
                     readonly property int changes: root.changeCount(modelData.id)
                     readonly property int files: root.fileCount(modelData.id)
                     text: modelData.title
-                    description: [changes > 0 ? changes + (changes === 1 ? " setting" : " settings") : "",
-                                  files > 0 ? files + (files === 1 ? " file" : " files") : ""]
+                    description: [changes > 0 ? root.count(changes, "setting") : "",
+                                  files > 0 ? root.count(files, "file") : ""]
                         .filter(s => s).join(", ")
                     onClicked: root.show(modelData.id)
                 }
@@ -220,10 +222,10 @@ FormCard.FormCardPage {
                         }
                         let parts = []
                         if (changes > 0) {
-                            parts.push(changes + (changes === 1 ? " setting" : " settings"))
+                            parts.push(root.count(changes, "setting"))
                         }
                         if (files > 0) {
-                            parts.push(files + (files === 1 ? " file" : " files"))
+                            parts.push(root.count(files, "file"))
                         }
                         let text = parts.join(", ")
                         if (open > 0) {
@@ -264,8 +266,9 @@ FormCard.FormCardPage {
             visible: !!(root.plan && root.plan.version !== "older" && root.plan.migrations && root.plan.migrations.count > 0)
             type: Kirigami.MessageType.Information
             text: visible
-                ? "The backup comes from an older setup: " + root.plan.migrations.count
-                  + " updates that Plasma applies to old settings are run again on the restored ones."
+                ? "The backup comes from an older setup: " + root.count(root.plan.migrations.count, "update")
+                  + " that Plasma applies to old settings " + (root.plan.migrations.count === 1 ? "is" : "are")
+                  + " run again on the restored ones."
                 : ""
         }
         Repeater {
@@ -289,8 +292,10 @@ FormCard.FormCardPage {
             visible: root.plan !== null && root.plan.missing_apps.length > 0
 
             FormCard.FormButtonDelegate {
-                text: root.plan ? root.plan.missing_apps.length + " launchers will not work here" : ""
-                description: "Their applications are not installed on this system."
+                text: root.plan ? root.count(root.plan.missing_apps.length, "launcher") + " will not work here" : ""
+                description: root.plan && root.plan.missing_apps.length === 1
+                    ? "Its application is not installed on this system."
+                    : "Their applications are not installed on this system."
                 onClicked: launchers.expanded = !launchers.expanded
             }
             Repeater {

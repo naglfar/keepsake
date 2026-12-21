@@ -31,8 +31,9 @@ Kirigami.Dialog {
                 Layout.fillWidth: true
                 text: modelData.title
                 description: modelData.id === "favourites"
-                    ? modelData.keys + " favourites"
-                    : modelData.keys + " settings" + (modelData.files > 0 ? ", " + modelData.files + " files, " + modelData.size : "")
+                    ? root.count(modelData.keys, "favourite")
+                    : root.count(modelData.keys, "setting")
+                        + (modelData.files > 0 ? ", " + root.count(modelData.files, "file") + ", " + modelData.size : "")
                 checked: dialog.chosen.indexOf(modelData.id) >= 0
                 onToggled: {
                     const ids = dialog.chosen.filter(x => x !== modelData.id)

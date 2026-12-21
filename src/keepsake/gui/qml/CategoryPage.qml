@@ -21,7 +21,7 @@ Kirigami.ScrollablePage {
                         + d.removed + " only in " + root.plan.base.file
                     : d.path + ": " + d.new + " new, " + d.changed + " changed files")
         }
-        return systemData.data.map(d => d.path + ": " + d.files + " files, " + d.size)
+        return systemData.data.map(d => d.path + ": " + root.count(d.files, "file") + ", " + d.size)
     }
     // Only this system's: with a backup open, the page shows the plan.
     readonly property var systemData: root.backupMode ? ({ keys: [], data: [] })

@@ -52,7 +52,7 @@ FormCard.FormCardPage {
                 required property var modelData
                 text: modelData.name
                 description: {
-                    let lines = [modelData.kind + ", " + modelData.files + (modelData.files === 1 ? " file" : " files")]
+                    let lines = [modelData.kind + ", " + root.count(modelData.files, "file")]
                     if (modelData.installer) {
                         lines.push("Then runs its installer: " + modelData.installer.join(" "))
                     } else if (modelData.executables) {
