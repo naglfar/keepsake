@@ -24,7 +24,7 @@ Kirigami.ScrollablePage {
         return systemData.data.map(d => d.path + ": " + root.count(d.files, "file") + ", " + d.size)
     }
     // Only this system's: with a backup open, the page shows the plan.
-    readonly property var systemData: root.backupMode ? ({ keys: [], data: [] })
+    readonly property var systemData: root.backupMode ? ({ rows: [], data: [] })
         : backend.systemEntries(categoryId)
 
     // Rows of the list, with a header row whenever the file or group changes.
@@ -86,7 +86,7 @@ Kirigami.ScrollablePage {
 
             FormCard.FormCard {
                 Layout.bottomMargin: Kirigami.Units.largeSpacing
-                visible: page.categoryId !== "favourites"
+                visible: !page.category.favourites
                 FormCard.FormSwitchDelegate {
                     text: "Show all settings"
                     description: "Also those at their default, and colours that come with the colour scheme"

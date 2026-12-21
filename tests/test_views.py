@@ -49,15 +49,17 @@ def test_this_system(homes):
 def test_rows_of_a_category(homes):
     job = operations.prepare_save(None)
     rows = views.system_entries(job, views.classifier(), names(), "window-management")
-    (row,) = [r for r in rows["keys"] if r["key"] == "FocusPolicy"]
-    assert {"file", "group", "key", "value", "origin", "note"} <= set(row)
-    assert (row["label"], row["where"], row["valueText"]) == (
+    (row,) = [r for r in rows["rows"] if r["raw"] == "FocusPolicy"]
+    assert (row["section"], row["key"], row["where"], row["value"]) == (
+        "kwinrc  [Windows]",
         "Focus policy",
         "Windows",
         "Focus follows mouse",
     )
-    shortcuts = views.system_entries(job, None, names(), "shortcuts")["keys"]
-    assert [r["value"] for r in shortcuts if r["key"] == "Expose"] == ["Meta+A"]  # active only
+    assert row["diff"] is False and row["quiet"] is (row["origin"] in views.QUIET)
+    assert "focus policy" in row["search"] and "focuspolicy" in row["search"]
+    shortcuts = views.system_entries(job, None, names(), "shortcuts")["rows"]
+    assert [r["value"] for r in shortcuts if r["raw"] == "Expose"] == ["Meta+A"]  # active only
     data = views.system_entries(job, None, None, "appearance")["data"]
     assert data == [{"path": "color-schemes", "files": 1, "size": "20 B"}]
 
@@ -67,18 +69,23 @@ def test_a_plan(homes, tmp_path, activate):
     activate(tmp_path / "new")
     with archive.Archive(path) as source:
         plan, detected = operations.compute_plan(source)
-        view = views.plan_view(plan, source, detected, path)
-    for key in ("archive", "config", "data", "decisions", "empty", "favourites", "file",
-                "major_step", "migrations", "missing_apps", "notes", "plasma", "store",
+        view = views.plan_view(plan, source, detected, path, names())
+    for key in ("archive", "byCategory", "config", "data", "decisions", "empty", "favourites",
+                "file", "major_step", "migrations", "missing_apps", "notes", "plasma", "store",
                 "version", "version_note"):  # fmt: skip
         assert key in view, key
     assert {"created", "plasma"} <= set(view["archive"])
     assert view["file"] == path.name and view["empty"] is False
     for data in view["data"]:
         assert {"category", "path", "new", "changed"} <= set(data)
-    views.label_plan(view, names())
     (change,) = [k for c in view["config"] for k in c["changes"] if k["key"] == "FocusPolicy"]
     assert (change["label"], change["toText"]) == ("Focus policy", "Focus follows mouse")
+    windows = view["byCategory"]["window-management"]
+    (row,) = [r for r in windows["rows"] if r["raw"] == "FocusPolicy"]
+    assert (row["key"], row["value"], row["diff"]) == ("Focus policy", "Focus follows mouse", True)
+    assert windows["changes"] == len(windows["rows"])
+    files = sum(d["new"] + d["changed"] for d in view["data"] if d["category"] == "appearance")
+    assert view["byCategory"].get("appearance", {"files": 0})["files"] == files
 
 
 def test_a_comparison(homes, tmp_path):

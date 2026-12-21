@@ -81,99 +81,33 @@ Kirigami.ApplicationWindow {
         choices = next
     }
 
-    // Settings a restore would change in a category (keys and favourites), and files.
-    function changeCount(id) {
-        if (!plan) {
-            return 0
-        }
-        let count = 0
-        for (const c of plan.config) {
-            if (c.category === id) {
-                count += c.changes.length
-            }
-        }
-        if (id === "favourites" && plan.favourites) {
-            count += plan.favourites.add.length + plan.favourites.remove.length
-        }
-        return count
+    // What a restore changes in a category, from the backend: the rows of its page, how
+    // many settings and files change, and how many rows only "Show all settings" shows.
+    readonly property var noChanges: ({ rows: [], changes: 0, files: 0, quiet: 0 })
+    function changesIn(id) {
+        return (plan && plan.byCategory[id]) || noChanges
     }
 
-    // The rows a restore shows in a category (rowsFor without a search), only counted: the
-    // sidebar asks for every category whenever the plan or a switch changes.
-    function shownCount(id) {
-        if (!plan) {
-            return 0
-        }
-        let count = 0
-        for (const c of plan.config) {
-            if (c.category === id) {
-                count += c.changes.filter(k => !hidden(k.origin)).length
-            }
-        }
-        if (id === "favourites" && plan.favourites) {
-            count += plan.favourites.add.length + plan.favourites.remove.length
-        }
-        return count
+    function changeCount(id) {
+        return changesIn(id).changes
     }
 
     function fileCount(id) {
-        let count = 0
-        for (const d of (plan ? plan.data : [])) {
-            if (d.category === id) {
-                count += d.new + d.changed + (d.removed || 0)
-            }
-        }
-        return count
+        return changesIn(id).files
     }
 
-    // The rows of a category, as on this system or as a restore would change them,
-    // filtered by the search. Shared by the category page and the sidebar's counts.
-    function hidden(origin) {
-        return !showAll && (origin === "default" || origin === "derived")
+    // The rows a restore shows in a category without a search, only counted.
+    function shownCount(id) {
+        const found = changesIn(id)
+        return showAll ? found.rows.length : found.rows.length - found.quiet
     }
 
+    // The rows of a category, as on this system or as a restore would change them, as
+    // "Show all settings" and the search leave them.
     function rowsFor(id, ignoreSearch) {
         const needle = ignoreSearch ? "" : searchText.toLowerCase()
-        const hit = (...parts) => !needle || parts.join(" ").toLowerCase().indexOf(needle) >= 0
-        const items = []
-        if (plan) {
-            for (const c of plan.config.filter(c => c.category === id)) {
-                for (const k of c.changes) {
-                    const group = k.group.join("][")
-                    const key = k.key + (k.locale ? "[" + k.locale + "]" : "")
-                    if (!hidden(k.origin) && hit(key, k.label || "", k.to, k.from, k.toText || "", k.fromText || "", group)) {
-                        const brief = v => c.file === "kglobalshortcutsrc" && v ? v.split(",")[0] : v
-                        items.push({ section: c.file + "  [" + group + "]", key: k.label || key, raw: key, where: k.where || "", value: k.toText || brief(k.to), old: k.fromText || brief(k.from), diff: true, origin: k.origin, note: k.note })
-                    }
-                }
-            }
-            if (id === "favourites" && plan.favourites) {
-                for (const f of plan.favourites.add) {
-                    if (hit(f.resource)) {
-                        items.push({ section: "Favourites", key: f.resource, value: "added", diff: false, origin: "changed", note: "" })
-                    }
-                }
-                for (const f of plan.favourites.remove) {
-                    if (hit(f.resource)) {
-                        items.push({ section: "Favourites", key: f.resource, value: "removed", diff: false, origin: "changed", note: "" })
-                    }
-                }
-            }
-        } else if (system) {
-            for (const e of backend.systemEntries(id).keys) {
-                if (!hidden(e.origin) && hit(e.key, e.label || "", e.value, e.valueText || "", e.group)) {
-                    items.push({ section: e.file + "  [" + e.group + "]", key: e.label || e.key, raw: e.key, where: e.where || "", value: e.valueText || e.value, diff: false, origin: e.origin, note: e.note })
-                }
-            }
-            if (id === "favourites") {
-                for (const app of system.favourites) {
-                    if (hit(app)) {
-                        items.push({ section: "Favourites", key: app, value: "", diff: false, origin: "changed", note: "" })
-                    }
-                }
-            }
-        }
-        return items
+        const rows = plan ? changesIn(id).rows : system ? backend.systemEntries(id).rows : []
+        return rows.filter(r => (showAll || !r.quiet) && (!needle || r.search.indexOf(needle) >= 0))
     }
 
     function decisionsIn(id) {

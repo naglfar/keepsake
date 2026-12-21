@@ -159,7 +159,7 @@ class Backend(QObject):
     def systemEntries(self, category: str) -> dict[str, Any]:
         """The settings of a category on this system: one row per key, and its folders."""
         if self._system is None:
-            return {"keys": [], "data": []}
+            return {"rows": [], "data": []}
         if category not in self._entries:
             entries = views.system_entries(self._system, self._classifier, self._labels, category)
             self._entries[category] = views.shown(entries)
@@ -197,8 +197,7 @@ class Backend(QObject):
             opened = archive.Archive(path)
             try:
                 plan, detected = operations.compute_plan(opened)
-                view = views.plan_view(plan, opened, detected, path)
-                views.label_plan(view, self._load_labels())
+                view = views.plan_view(plan, opened, detected, path, self._load_labels())
             except BaseException:
                 opened.close()
                 raise
@@ -224,9 +223,10 @@ class Backend(QObject):
         def work() -> tuple[planning.Plan, dict[str, Any]]:
             with archive.Archive(path) as base:
                 found = comparing.compare(opened, base)
-                view = views.plan_view(found.plan, opened, base.meta.get("plasma"), own)
+                view = views.plan_view(
+                    found.plan, opened, base.meta.get("plasma"), own, self._load_labels()
+                )
                 view["base"] = views.base(path, base, found)
-            views.label_plan(view, self._load_labels())
             return found.plan, views.shown(view)
 
         def then(found: tuple[planning.Plan, dict[str, Any]]) -> None:

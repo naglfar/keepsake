@@ -30,7 +30,7 @@ Kirigami.Dialog {
                 required property var modelData
                 Layout.fillWidth: true
                 text: modelData.title
-                description: modelData.id === "favourites"
+                description: modelData.favourites
                     ? root.count(modelData.keys, "favourite")
                     : root.count(modelData.keys, "setting")
                         + (modelData.files > 0 ? ", " + root.count(modelData.files, "file") + ", " + modelData.size : "")

@@ -30,7 +30,13 @@ from keepsake.kconfig.escape import printable
 def categories() -> list[dict[str, Any]]:
     """The categories of this Plasma's manifest, for the sidebar before anything is read."""
     return [
-        {"id": c.id, "title": c.title, "description": c.description, "section": c.section}
+        {
+            "id": c.id,
+            "title": c.title,
+            "description": c.description,
+            "section": c.section,
+            "favourites": c.favourites,
+        }
         for c in operations.load_manifest().categories
     ]
 
@@ -164,6 +170,7 @@ def system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict[
                 else origins.get("changed", 0) + app_shortcuts,
                 "unknown": 0 if category.favourites else origins.get("unknown", 0),
                 "section": category.section,
+                "favourites": category.favourites,
                 "installed": not category.apps or any(a in installed for a in category.apps),
                 "configFiles": list(content["config"]),
                 "files": files,
@@ -186,15 +193,112 @@ def system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict[
 
 
 def plan_view(
-    plan: planning.Plan, source: archive.Archive, detected: str | None, path: Path
+    plan: planning.Plan,
+    source: archive.Archive,
+    detected: str | None,
+    path: Path,
+    names: labels.Labels | None,
 ) -> dict[str, Any]:
-    """The plan for the page: the JSON report, the backup's file and whether there is
-    anything to restore."""
+    """The plan for the page: the JSON report with System Settings' names, the backup's
+    file, whether there is anything to restore, and ``byCategory`` (see ``_by_category``)."""
     report = operations.plan_report(plan, source, detected)
     report["file"] = path.name
     report["path"] = str(path)
     report["empty"] = plan.is_empty()
+    if names is not None:
+        label_plan(report, names)
+    report["byCategory"] = _by_category(report)
     return report
+
+
+QUIET = ("default", "derived")
+"""Origins of values the user did not set; their rows show only with "Show all settings"."""
+
+
+def _row(
+    section: str,
+    key: str,
+    value: str | None,
+    origin_: str,
+    note: str = "",
+    *,
+    raw: str = "",
+    where: str = "",
+    old: str | None = None,
+    diff: bool = False,
+    search: tuple[str | None, ...] = (),
+) -> dict[str, Any]:
+    """One row of a category page. ``search`` is the text the search box finds it by."""
+    return {
+        "section": section,
+        "key": key,
+        "raw": raw or key,
+        "where": where,
+        "value": value,
+        "old": old,
+        "diff": diff,
+        "origin": origin_,
+        "note": note,
+        "quiet": origin_ in QUIET,
+        "search": " ".join(t for t in search if t).lower(),
+    }
+
+
+def _brief(file: str, value: str | None) -> str | None:
+    return display(file, value) if value else value
+
+
+def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """What a restore changes, per category: the rows of its page, how many settings
+    (``changes``) and files (``files``) change, and how many rows are ``quiet``."""
+    found: dict[str, dict[str, Any]] = {}
+
+    def entry(category: str) -> dict[str, Any]:
+        return found.setdefault(category, {"rows": [], "changes": 0, "files": 0, "quiet": 0})
+
+    for config in view["config"]:
+        rows = entry(config["category"])["rows"]
+        for k in config["changes"]:
+            group = "][".join(k["group"])
+            key = k["key"] + (f"[{k['locale']}]" if k["locale"] else "")
+            rows.append(
+                _row(
+                    f"{config['file']}  [{group}]",
+                    k.get("label") or key,
+                    k.get("toText") or _brief(config["file"], k["to"]),
+                    k["origin"],
+                    k["note"] or "",
+                    raw=key,
+                    where=k.get("where") or "",
+                    old=k.get("fromText") or _brief(config["file"], k["from"]),
+                    diff=True,
+                    search=(
+                        key,
+                        k.get("label"),
+                        k["to"],
+                        k["from"],
+                        k.get("toText"),
+                        k.get("fromText"),
+                        group,
+                    ),
+                )
+            )
+    if view["favourites"] is not None:
+        favourites_ids = [c.id for c in operations.load_manifest().categories if c.favourites]
+        for category in favourites_ids:
+            rows = entry(category)["rows"]
+            for change, links in (("added", "add"), ("removed", "remove")):
+                for link in view["favourites"][links]:
+                    resource = link["resource"]
+                    rows.append(_row("Favourites", resource, change, "changed", search=(resource,)))
+    for data in view["data"]:
+        entry(data["category"])["files"] += (
+            data["new"] + data["changed"] + (data.get("removed") or 0)
+        )
+    for item in found.values():
+        item["changes"] = len(item["rows"])
+        item["quiet"] = sum(r["quiet"] for r in item["rows"])
+    return found
 
 
 def system_entries(
@@ -203,9 +307,10 @@ def system_entries(
     names: labels.Labels | None,
     category: str,
 ) -> dict[str, Any]:
-    """The settings of a category on this system: one row per key, and its folders."""
-    sections = {c.id: c.section for c in operations.load_manifest().categories}
-    keys = []
+    """The settings of a category on this system: its rows (as ``_row``) and folders."""
+    loaded = operations.load_manifest()
+    sections = {c.id: c.section for c in loaded.categories}
+    rows = []
     for item in job.selection.config:
         if item.category != category:
             continue
@@ -218,37 +323,46 @@ def system_entries(
                     if classifier
                     else origin.Verdict("unknown")
                 )
-                row = {
-                    "file": item.file,
-                    "group": "][".join(group) or "(top)",
-                    "key": key + (f"[{locale}]" if locale else ""),
-                    "value": display(item.file, entry.value),
-                    "origin": verdict.origin,
-                    "note": verdict.note,
-                }
+                group_text = "][".join(group) or "(top)"
+                name = key + (f"[{locale}]" if locale else "")
+                value = display(item.file, entry.value)
                 found = setting_label(names, sections, item.category, item.file, key)
-                if found is not None:
-                    row["label"], row["where"] = found.text, found.where
-                    row["valueText"] = found.value(entry.value)
-                keys.append(row)
+                label = found.text if found is not None else None
+                value_text = found.value(entry.value) if found is not None else None
+                rows.append(
+                    _row(
+                        f"{item.file}  [{group_text}]",
+                        label or name,
+                        value_text or value,
+                        verdict.origin,
+                        verdict.note or "",
+                        raw=name,
+                        where=found.where if found is not None else "",
+                        search=(name, label, value, value_text, group_text),
+                    )
+                )
     folders = [d.path for d in job.selection.data if d.category == category]
     for shortcut in kxmlgui.in_folders(paths.data_home(), folders):
-        keys.append(
-            {
-                "file": shortcut.file,
-                "group": "Shortcuts",
-                "key": shortcut.action,
-                "value": shortcut.shortcut.replace(";", " /").strip(" /") or "none",
-                "origin": "changed",
-                "note": "shortcut in the application",
-            }
+        keys = shortcut.shortcut.replace(";", " /").strip(" /") or "none"
+        rows.append(
+            _row(
+                f"{shortcut.file}  [Shortcuts]",
+                shortcut.action,
+                keys,
+                "changed",
+                "shortcut in the application",
+                search=(shortcut.action, keys, "Shortcuts"),
+            )
         )
+    if any(c.favourites and c.id == category for c in loaded.categories):
+        for app in favourites.apps(job.favourites or []):
+            rows.append(_row("Favourites", app, "", "changed", search=(app,)))
     data = [
         {"path": d.path, "files": d.files, "size": operations.size_text(d.size)}
         for d in job.selection.data
         if d.category == category
     ]
-    return shown({"keys": keys, "data": data})
+    return shown({"rows": rows, "data": data})
 
 
 def last_save() -> dict[str, Any] | None:
