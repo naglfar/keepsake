@@ -113,18 +113,19 @@ if ! stage "python@$PYTHON-qt$QT"; then
     cp -a "$(ls -d "$WORK"/python/cpython-"$PYTHON".*-linux-x86_64-gnu | head -1)" "$APPDIR/usr/python"
     # uv marks its Pythons as managed by it; this copy is ours.
     find "$APPDIR/usr/python/lib" -maxdepth 2 -name EXTERNALLY-MANAGED -delete
-    "$APPDIR/usr/python/bin/python3" -m pip install --no-cache-dir -q \
+    uv pip install -q --python "$APPDIR/usr/python/bin/python3" \
         "pyside6-essentials==$QT" "shiboken6==$QT"
     rm -f "$WORK"/.done-python@*
     done_ "python@$PYTHON-qt$QT"
 fi
 
-# Keepsake itself is installed on every run, so a rebuild picks up changes in /src.
+# Keepsake itself is installed on every run, so a rebuild picks up changes in /src. uv
+# installs it, as the AppDir's own pip is removed further down.
 log "Keepsake from /src"
 rm -rf "$WORK/keepsake-src"
 mkdir -p "$WORK/keepsake-src"
 (cd /src && tar --exclude=.venv --exclude=build --exclude=.git -cf - .) | tar -xf - -C "$WORK/keepsake-src"
-"$APPDIR/usr/python/bin/python3" -m pip install --no-cache-dir -q --no-deps --force-reinstall \
+uv pip install -q --python "$APPDIR/usr/python/bin/python3" --no-deps --reinstall \
     "$WORK/keepsake-src"
 
 log "KF6 into the wheel's Qt"
@@ -148,9 +149,61 @@ ours() {  # the copied KF6 files, as paths inside the wheel's Qt
 }
 ours | while IFS= read -r path; do
     elf=$QTOUT/$path
+    strip --strip-unneeded "$elf"  # the Release build keeps its symbols
     rel=$(realpath --relative-to="$(dirname "$elf")" "$QTOUT/lib")
     patchelf --set-rpath "\$ORIGIN/$rel" "$elf"
 done
+
+# The wheel has all of Qt and its tools, and Python comes with pip, Tk and IDLE; Keepsake
+# needs a fraction of that. Removed here on every run, as the AppDir is kept between runs.
+log "Trimming"
+PY=$APPDIR/usr/python
+STDLIB=$PY/lib/python$PYTHON
+PYSIDE=$SITE/PySide6
+rm -rf "${SITE:?}"/pip "${SITE:?}"/pip-*.dist-info \
+    "${STDLIB:?}"/{ensurepip,idlelib,tkinter,turtledemo,lib2to3} \
+    "${STDLIB:?}"/lib-dynload/{_tkinter,_test,_ctypes_test,xxlimited}* \
+    "${PY:?}"/lib/{tcl,tk,itcl,thread,libtcl}* "${PY:?}"/{include,share} \
+    "${PY:?}"/bin/{idle3,pip,2to3,pydoc3}*
+# PySide's tools (designer, qmlls, ...), stubs and binding headers.
+find "$PYSIDE" -maxdepth 1 -type f -executable ! -name '*.so*' -delete
+rm -rf "${PYSIDE:?}"/{typesystems,include,glue,scripts} "${PYSIDE:?}"/*.pyi \
+    "${QTOUT:?}"/{metatypes,libexec}
+# Qt modules the GUI does not import, with their bindings, plugins and QML.
+for m in Designer Help LabsStyleKit OpenGLWidgets PrintSupport QmlFeatures QuickTest \
+    QuickWidgets Sql SvgWidgets Test UiTools Xml; do
+    rm -f "${PYSIDE:?}/Qt$m.abi3.so"
+done
+for m in Designer DesignerComponents Help Labs Lottie PrintSupport QmlCompiler \
+    QmlDesignSupport QmlLocalStorage QmlXmlListModel QuickEffects QuickParticles \
+    QuickShapesDesignHelpers QuickTest QuickTimeline QuickVectorImage QuickWidgets Sql \
+    SvgWidgets Test UiTools WaylandCompositor WaylandEglCompositorHwIntegration EglFS EglFs \
+    QuickControls2{FluentWinUI3,Fusion,Imagine,Material,Native,Universal}; do
+    rm -f "${QTOUT:?}"/lib/libQt6"$m"*.so*
+done
+rm -rf "${QTOUT:?}"/plugins/{designer,egldeviceintegrations,generic,networkinformation} \
+    "${QTOUT:?}"/plugins/{printsupport,qmltooling,sqldrivers,vectorimageformats} \
+    "${QTOUT:?}"/plugins/wayland-graphics-integration-server \
+    "${QTOUT:?}"/qml/QtQuick/{Effects,LocalStorage,Particles,Pdf,Scene2D,Scene3D,Timeline} \
+    "${QTOUT:?}"/qml/QtQuick/{VectorImage,VirtualKeyboard,tooling} \
+    "${QTOUT:?}"/qml/QtQuick/Controls/{FluentWinUI3,Fusion,Imagine,Material,Native,Universal} \
+    "${QTOUT:?}"/qml/{QtWayland,QtTest} "${QTOUT:?}"/qml/Qt/labs \
+    "${QTOUT:?}"/qml/QtQml/{DesignSupport,StateMachine,XmlListModel} \
+    "${QTOUT:?}"/qml/QtQuick/Shapes/DesignHelpers
+# Plugins for modules the wheel never had (Pdf, VirtualKeyboard) or removed above.
+rm -f "${QTOUT:?}"/plugins/imageformats/libqpdf.so \
+    "${QTOUT:?}"/plugins/platforminputcontexts/libqtvirtualkeyboardplugin.so \
+    "${QTOUT:?}"/plugins/platforms/libqeglfs.so
+find "$QTOUT/translations" -type f ! -name 'qt_*' ! -name 'qtbase_*' ! -name 'qtdeclarative_*' -delete
+strip --strip-unneeded "$PY/bin/python$PYTHON" "$PY"/lib/libpython*.so*
+# A library still in the AppImage must not need one removed above.
+missing=$(find "$APPDIR" -name '*.so*' -type f -exec readelf -d {} + 2>/dev/null |
+    sed -n 's/.*Shared library: \[\(lib\(Qt6\|KF6\|Kirigami\)[^]]*\)\]/\1/p' | sort -u |
+    while IFS= read -r lib; do [ -e "$QTOUT/lib/$lib" ] || echo "$lib"; done)
+if [ -n "$missing" ]; then
+    echo "Trimmed too much, still needed: $missing" >&2
+    exit 1
+fi
 
 log "AppDir"
 cp /src/data/org.amilias.keepsake.desktop "$APPDIR/"

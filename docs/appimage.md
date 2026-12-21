@@ -8,7 +8,8 @@ packaging/appimage/build-in-docker.sh   # → dist/Keepsake-<version>-x86_64.App
 ```
 
 The first build takes about 30 minutes, after that about a minute (`build/appimage/` keeps the
-stages). Result: 112 MB, runs on glibc ≥ 2.34 (Ubuntu 22.04, Debian 12 and newer).
+stages). Result: 75 MB, runs on glibc ≥ 2.34 (Ubuntu 22.04, Debian 12 and newer).
+Tried with 0.1.0a1 on Kubuntu 24.04 (Plasma 5.27, live system) and Fedora (Plasma 6.8).
 
 ## Usage
 
@@ -25,7 +26,10 @@ loads into it. `build.sh` runs inside an AlmaLinux 9 container:
 3. builds the KF6 parts the GUI needs against it (Kirigami, Kirigami Addons,
    qqc2-desktop-style, the Breeze style and their frameworks) and copies them into the
    wheel's `PySide6/Qt/{lib,qml,plugins}`, with RPATHs set by patchelf;
-4. packs it with appimagetool and the static runtime (no libfuse2 needed).
+4. removes what Keepsake does not use: PySide's tools, unused Qt modules and Quick
+   Controls styles, pip, Tk and IDLE, and strips the symbols. The build stops if a
+   remaining library needs a removed one;
+5. packs it with appimagetool and the static runtime (no libfuse2 needed).
 
 Stumbling blocks along the way:
 
@@ -57,7 +61,6 @@ The stage markers carry the versions: a new `QT` or `KF` rebuilds all of KF6, a 
 
 ## Open
 
-- Smaller: leave out the Qt modules Keepsake does not use.
 - Bundle Breeze icons for systems without them.
 - Update info for zsync (`appimagetool -u "gh-releases-zsync|…"`).
 - KDE Craft could do the same build, but its PySide6 leaves out QtQml and QtQuick on Linux.
