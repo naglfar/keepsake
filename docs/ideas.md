@@ -116,6 +116,27 @@ Collected along the way; not planned in any particular order.
   fresh container per distribution and keeps what it wrote, which works for any
   application without reading its sources. Doing that on the user's machine instead
   would be version-exact but too risky (services started, sessions restored).
+- **Restored global shortcuts without a new login.** kglobalacceld reads
+  `kglobalshortcutsrc` only at login; restarting the shell, `org.kde.KWin.reconfigure` and
+  KConfig's `ConfigChanged` do not reach it, so a restore says that shortcuts need a new
+  login. System Settings applies a shortcut at once with
+  `org.kde.KGlobalAccel.setForeignShortcutKeys(as actionId, a(ai) keys)` on `/kglobalaccel`:
+  it becomes active, is written to the file and the owning application gets
+  `yourShortcutsChanged`. After a restore, Keepsake could call it for every changed entry
+  of `kglobalshortcutsrc`. Needed:
+  - The action id from the file: component (the group, or `services/<desktop file>`),
+    action (the key), and the component's and action's friendly names
+    (`allActionsForComponent` gives the exact ids of what is registered).
+  - The keys from text ("Meta+A", several separated by `\t`) to Qt key codes, without Qt
+    (the CLI runs without it): modifiers as Qt's flags plus a table of key names. Each key
+    sequence goes as four codes, unused ones 0; shorter lists can crash `kwin_wayland`
+    with older Frameworks.
+  - A caller that can pass `a(ai)`: `busctl` and Python's DBus can, `qdbus` cannot.
+    `shortcutKeys` reads a shortcut back to check it.
+  - Trying it in a VM, never in tests: it changes the running session.
+  Source: a user's post from December 2026 (Plasma 6.6 and 6.8), worked out from the
+  sources, not documented by KDE:
+  https://discuss.kde.org/t/plasma-6-method-to-refresh-kglobalaccel-shortcuts/17995
 - **Konsave import.** Read `.knsv` archives as a migration path.
 - **Compare two archives.** Done as `diff --base` and "Compare with…" in the GUI: the
   restore plan with another backup as its base (`compare.py`). Open: a side by side view
