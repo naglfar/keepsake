@@ -181,6 +181,7 @@ Kirigami.GlobalDrawer {
         },
         ColumnLayout {
             Layout.fillWidth: true
+            Layout.fillHeight: false
             spacing: 0
 
             Repeater {
@@ -195,6 +196,7 @@ Kirigami.GlobalDrawer {
         },
         ColumnLayout {
             Layout.fillWidth: true
+            Layout.fillHeight: false  // a layout fills by default: without apps it pushed the KDE Store down
             spacing: 0
 
             Repeater {
