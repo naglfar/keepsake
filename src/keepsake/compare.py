@@ -35,23 +35,21 @@ def compare(newer: Archive, base: Archive, categories: list[str] | None = None) 
         config_home, data_home = root / "config", root / "data"
         _write_config(base, config_home)
         data_home.mkdir()
-        plan = planning.compute(
-            newer,
-            loaded,
-            config_home,
-            data_home,
-            defaults.from_json(base.defaults),
-            categories,
+        there = planning.Target(
+            config_home=config_home,
+            data_home=data_home,
+            data_dirs=[data_home],
             home=Path(base.meta.get("home") or root),
+            new_defaults=defaults.from_json(base.defaults),
             # No screens: the layouts are compared as saved, not fitted to the base's.
             system=layout.System(
                 screens=None,
                 activities=base.meta.get("activities") or {"ids": {}, "current": None},
             ),
             installed_store=base.store,
-            data_dirs=[],
             baseline=base,
         )
+        plan = planning.compute(newer, loaded, there, categories)
     # Screens are left out on purpose, so the note that they are unknown says nothing.
     plan.notes = [n for n in plan.notes if n.about != "screens unknown"]
     ours = planning.archive_categories(newer, loaded)

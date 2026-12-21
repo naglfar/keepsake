@@ -232,27 +232,39 @@ def archive_categories(archive: Archive, manifest: Manifest) -> list[str]:
     return list(found)
 
 
+@dataclass
+class Target:
+    """What a backup is compared with: this system, or another backup (compare.py)."""
+
+    config_home: Path
+    data_home: Path
+    data_dirs: list[Path]
+    """Where applications and colour schemes are found, ``data_home`` among them."""
+    home: Path
+    new_defaults: defaults.Index
+    """The KConfigXT defaults there."""
+    system: layout.System
+    installed_store: list[StoreItem]
+    baseline: Archive | None = None
+    """The other backup, when comparing. Its settings are in ``config_home``; its
+    favourites and data files are read from it; what only concerns this system
+    (launchers, migrations) is left out."""
+
+
 def compute(
     archive: Archive,
     manifest: Manifest,
-    config_home: Path,
-    data_home: Path,
-    new_defaults: defaults.Index,
+    target: Target,
     categories: list[str] | None = None,
-    home: Path | None = None,
-    system: layout.System | None = None,
     missing_screens: layout.MissingScreens = "keep",
-    installed_store: list[StoreItem] | None = None,
-    data_dirs: list[Path] | None = None,
-    baseline: Archive | None = None,
 ) -> Plan:
-    """``baseline``: compare with another backup instead of this system (compare.py); its
-    settings are in ``config_home``, its favourites and data files are read from it, and
-    what only concerns this system (launchers, migrations) is left out."""
+    """What restoring ``categories`` (all by default) of the backup would change at
+    ``target``."""
     plan = Plan(never_groups=manifest.never_groups)
-    system = system or layout.System(screens=None)
+    config_home, data_home, data_dirs = target.config_home, target.data_home, target.data_dirs
+    system, baseline = target.system, target.baseline
     old_home = archive.meta.get("home")
-    new_home = str(home or Path.home())
+    new_home = str(target.home)
     in_archive = archive_categories(archive, manifest)
 
     if categories:
@@ -263,11 +275,11 @@ def compute(
             )
     wanted = categories or list(in_archive)
 
-    known = {c.id: c for c in manifest.categories}
+    by_id = {c.id: c for c in manifest.categories}
     ours = _Members(archive.data)
     theirs = _Members(baseline.data) if baseline is not None else None
     for category_id in wanted:
-        category = known.get(category_id)
+        category = by_id.get(category_id)
         if category is None:
             plan.skipped.append(Skipped(category_id, "", "category unknown on this system"))
             continue
@@ -277,7 +289,7 @@ def compute(
             manifest,
             category,
             config_home,
-            new_defaults,
+            target.new_defaults,
             (old_home, new_home),
             system,
             missing_screens,
@@ -296,19 +308,19 @@ def compute(
     apps = favourites.apps(plan.favourites.add) if plan.favourites is not None else []
     if baseline is None and (restored_layout is not None or apps):
         plan.missing_apps = launchers.missing(
-            restored_layout or KConfigFile(), data_dirs or [data_home], favourites=apps
+            restored_layout or KConfigFile(), data_dirs, favourites=apps
         )
-    _classify(plan, archive, data_dirs or [data_home])
+    _classify(plan, archive, data_dirs)
     if baseline is None:
-        _plan_migrations(plan, archive, manifest, wanted, config_home, data_dirs or [data_home])
+        _plan_migrations(plan, archive, manifest, wanted, config_home, data_dirs)
     _plan_store(
         plan,
         archive,
         manifest,
         wanted,
         categories,
-        installed_store or [],
-        (data_dirs or [data_home], data_home, Path(new_home)),
+        target.installed_store,
+        (data_dirs, data_home, target.home),
     )
     return plan
 

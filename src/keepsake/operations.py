@@ -220,20 +220,18 @@ def compute_plan(
     """The restore plan for this system, and the Plasma version found here."""
     detected = plasma.version()
     loaded = manifest.load_builtin(manifest_version(plasma_major, detected))
-    plan = planning.compute(
-        source,
-        loaded,
-        paths.config_home(),
-        paths.data_home(),
-        defaults.load(paths.data_dirs()),
-        categories,
+    here = planning.Target(
+        config_home=paths.config_home(),
+        data_home=paths.data_home(),
+        data_dirs=paths.data_dirs(),
+        home=Path.home(),
+        new_defaults=defaults.load(paths.data_dirs()),
         system=layout.System(
             screens=plasma.screens(), activities=plasma.activities(paths.config_home())
         ),
-        missing_screens=missing_screens,
         installed_store=store.installed(paths.data_home(), Path.home()),
-        data_dirs=paths.data_dirs(),
     )
+    plan = planning.compute(source, loaded, here, categories, missing_screens)
     return plan, detected
 
 
