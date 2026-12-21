@@ -15,11 +15,19 @@ Collected along the way; not planned in any particular order.
     KF6, so on a Plasma 5 system saving is done with the CLI (or a Flatpak later).
   - KTextEditor's defaults are only known for KF6; KF5 values are judged by them too.
     The generator could read the KF5 tags as well.
-  - The GUI depends on Kirigami, Kirigami Addons and PySide6 of the system. As a Flatpak
-    it brings its own (KDE runtime), independent of the distribution's age; that should
-    be the main way to ship it. For distribution packages, set a floor (for example what
-    Debian 13 ships) and use only what exists there: `Kirigami.Badge` (Kirigami 6.26)
-    and `FormCard.FormDelegateCollapsible` (Kirigami Addons 1.14) already had to go.
+  - Started from a checkout or a distribution package, the GUI uses Kirigami, Kirigami
+    Addons and PySide6 of the system. The AppImage (and a Flatpak later) brings its own,
+    independent of the distribution's age, so older systems have a way of their own and
+    native packages are only worth it where KF6 is current. So: set the floor of the
+    native GUI to what it is developed and tried with (around KF 6.30, Kirigami Addons
+    1.14), write it into the README and the package dependencies, and replace the two
+    stand-ins for older versions with the real thing: `CountBadge.qml` with
+    `Kirigami.Badge` (Kirigami 6.26), the collapsible launcher card in `GeneralPage.qml`
+    with `FormCard.FormDelegateCollapsible` (Kirigami Addons 1.14).
+    Versions in December 2026 (Repology), Kirigami / Kirigami Addons: Arch, Manjaro,
+    Tumbleweed, Gentoo, KDE neon, Fedora 44 6.33 / 1.16; Debian 14 6.32 / 1.16; Fedora 43
+    6.30 / 1.12; Kubuntu 26.04 LTS 6.24 / 1.11; Debian 13 6.13 / 1.7; Kubuntu 24.04 and
+    Leap 15.6 only KF5. The LTS releases take the AppImage.
   - In a Flatpak, `/usr` is the runtime: .kcfg files, .knsrc files, kconf_update
     scripts, colour schemes and .desktop files have to be read from the host
     (`--filesystem=host-os:ro`, seen at `/run/host/usr/share`), and kscreen-doctor,
