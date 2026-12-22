@@ -33,7 +33,8 @@ def main() -> int:
     # platform theme only offers its file dialog to one (KdePlatformTheme::
     # usePlatformNativeDialog), and the desktop style draws with QStyle.
     arguments = list(sys.argv)
-    if os.environ.get("APPIMAGE") and not os.environ.get("QT_QPA_PLATFORMTHEME"):
+    own_theme = bool(os.environ.get("APPIMAGE")) and not os.environ.get("QT_QPA_PLATFORMTHEME")
+    if own_theme:
         # The AppImage has no plasma-integration (it needs KIO and much of Plasma), so Qt
         # would show its own file dialog; through the portal, it is the system's. Given as
         # an argument, as a variable would reach the programs Keepsake starts.
@@ -55,6 +56,8 @@ def main() -> int:
     app.setWindowIcon(QIcon.fromTheme(APP_ID) if QIcon.hasThemeIcon(APP_ID) else _icon())
     backend = Backend()
     _quit_on_signals(app, backend)
+    if own_theme:
+        _follow_colours(app)
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty("backend", backend)
     # Loaded from a file: Kirigami does not load into QML given as data without a URL.
@@ -62,6 +65,36 @@ def main() -> int:
     if not engine.rootObjects():
         return 1
     return app.exec()
+
+
+def _follow_colours(app) -> None:
+    """Take over new colours while the window is open, after a restore or when they are
+    changed in System Settings. plasma-integration does this for other applications; the
+    AppImage has none. The Breeze style reads the colours again on the same signal, but
+    nothing draws with them until this event."""
+    from PySide6.QtCore import SLOT, QCoreApplication, QEvent, QObject, QTimer, Slot
+    from PySide6.QtDBus import QDBusConnection
+
+    class Listener(QObject):
+        @Slot(int, int)
+        def changed(self, kind: int, _argument: int) -> None:
+            if kind == 0:  # KHintsSettings::PaletteChanged
+                # The Breeze style gets this signal too and has to read the new colours
+                # before the window is redrawn. Qt does not say which of the two is told
+                # first, so give the style a moment.
+                QTimer.singleShot(50, self.redraw)
+
+        def redraw(self) -> None:
+            QCoreApplication.sendEvent(app, QEvent(QEvent.Type.ApplicationPaletteChange))
+
+    QDBusConnection.sessionBus().connect(
+        "",
+        "/KGlobalSettings",
+        "org.kde.KGlobalSettings",
+        "notifyChange",
+        Listener(app),  # lives as long as the application
+        SLOT("changed(int,int)"),
+    )
 
 
 def _quit_on_signals(app, backend) -> None:

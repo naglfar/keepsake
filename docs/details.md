@@ -27,8 +27,8 @@ clipboard history there.
 
 Running KDE applications take over restored colours, fonts, icons, the application style
 and the cursor at once: Keepsake sends the same signals as System Settings. Those with a
-colour scheme of their own keep it. The AppImage's own window shows new colours only after
-it is started again, as it does not contain the part of Plasma that listens for them.
+colour scheme of their own keep it. Of these, the AppImage's own
+window takes over the colours only, also when System Settings changes them.
 
 KDE's shortcut service keeps all global shortcuts in memory and writes them all to
 `kglobalshortcutsrc` whenever one changes. So a restore and an undo also set the changed
