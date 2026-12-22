@@ -206,28 +206,13 @@ Failure = tuple[str, int, str, str]
 """Place, number of the call there, "before" or "after" it, error."""
 
 
-OPEN = {
+BEYOND_UNDO = {
     ("restore", "write", "full disk"): "no room to record what was done just before",
     ("restore", "write log", "full disk"): "no room to record what was done just before",
     ("restore", "replace", "full disk"): "no room to record what was done just before",
-    ("undo", "replace", "full disk"): "a temporary link is left behind",
-    ("undo", "replace", "Ctrl+C"): "a temporary link is left behind",
-    ("undo", "symlink", "full disk"): "a temporary link is left behind",
-    ("undo", "symlink", "Ctrl+C"): "a temporary link is left behind",
 }
-"""Stage, place and error undo does not get back from yet; to be fixed one by one."""
-
-
-def without_open(tree: Tree) -> Tree:
-    """A tree without what random sequences still get wrong, to be fixed as well: empty
-    folders, and a temporary link left behind."""
-    files = [path for path, what in tree.items() if what != ("folder",)]
-    return {
-        path: what
-        for path, what in tree.items()
-        if not path.endswith(".keepsake-link")
-        and (what != ("folder",) or any(p.startswith(f"{path}/") for p in files))
-    }
+"""Stage, place and error after which undo does not get all the way back: what update scripts
+made, or favourites that were changed, may stay. Nothing is lost then either."""
 
 
 @contextmanager
@@ -269,7 +254,6 @@ def unnamed(report: dict, before: Tree, after: Tree) -> list[str]:
         for path in {*before, *after}
         if before.get(path) != after.get(path)
         and path not in named
-        and not path.endswith(".keepsake-link")  # as in without_open
         and not any(path.startswith(f"{removed}/") for removed in report["remove"])
         # A folder made again for a file that is put back.
         and not (after.get(path) == ("folder",) and any(p.startswith(f"{path}/") for p in named))
@@ -312,7 +296,7 @@ def test_undo_gets_back_from_any_failure(
         for number in range(count)
         for when in ("before", "after")
         for error in ERRORS
-        if (stage.split()[0], place, error) not in OPEN
+        if (stage.split()[0], place, error) not in BEYOND_UNDO
     ]
     if not SEQUENCES:
         failures = random.Random(f"{kwinrc} {stage}").sample(failures, 12)
@@ -384,7 +368,7 @@ def test_any_sequence_keeps_the_rules(saved, tmp_path, activate, monkeypatch, ca
         failure = None
         if chance.random() < 0.3:
             stage = "restore" if command[0] == "restore" else "undo"
-            places = [(p, e) for p in PLACES for e in ERRORS if (stage, p, e) not in OPEN]
+            places = [(p, e) for p in PLACES for e in ERRORS if (stage, p, e) not in BEYOND_UNDO]
             place, error = chance.choice(places)
             failure = (place, chance.randrange(8), chance.choice(["before", "after"]), error)
         capsys.readouterr()
@@ -399,7 +383,7 @@ def test_any_sequence_keeps_the_rules(saved, tmp_path, activate, monkeypatch, ca
         done.append(f"{command} {failure if failed else ''} → {code}")
         story = "\n".join(done)
 
-        assert world.lost(without_open(before)) == [], story
+        assert world.lost(before) == [], story
         assert {p: after.get(p) for p in world.added} == world.added, story
         if failed or code != cli.EXIT_OK:
             undoable = None
@@ -409,8 +393,7 @@ def test_any_sequence_keeps_the_rules(saved, tmp_path, activate, monkeypatch, ca
             world.linked = {p: w for p, w in world.linked.items() if p not in report["remove"]}
             assert {p: after.get(p) for p in world.linked} == world.linked, story
             if undoable is not None and report["folder"] == str(undoable[0]):
-                wanted, found = without_open(undoable[1]), without_open(after)
-                assert differences(wanted, found) == "", story
+                assert differences(undoable[1], after) == "", story
         undoable = (world.backups()[-1], before) if made_one else None
 
 

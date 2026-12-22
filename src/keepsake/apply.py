@@ -202,6 +202,12 @@ def execute(
                 _write_config(item, changes, plan.never_groups)
                 result.config_files.append(item.file)
             for data_plan in plan.data:
+                if data_plan.writes:
+                    try:
+                        folders.make(data_plan.root, data_plan.root)
+                    except UnsafeMemberError as error:  # once, not for each file in it
+                        result.warnings.append(f"skipped {data_plan.path}: {error}")
+                        continue
                 for write in data_plan.writes:
                     counter.tick()
                     try:
@@ -388,6 +394,12 @@ def _write_entry(
 ) -> bool:
     """Write the files of a bundled store entry; False if some are missing afterwards."""
     assert entry.root is not None
+    try:
+        folders.make(entry.root, entry.root)
+    except UnsafeMemberError as error:
+        result.incomplete.append(entry.item.name)
+        result.warnings.append(f"{entry.item.name}: not installed: {error}")
+        return False
     for write in entry.writes:
         counter.tick()
         try:
@@ -536,7 +548,7 @@ class _Backup:
         """List ``path``, and the folders above it that have to be made for it."""
         self.absent.append(path)
         for folder in path.parents:
-            if folder in self.seen or folder.exists():
+            if folder in self.seen or os.path.lexists(folder):
                 break
             self.seen.add(folder)
             self.absent.append(folder)
@@ -726,6 +738,9 @@ class _Folders:
         if path in self.checked:
             return
         if root not in self.checked:
+            blocked = _in_the_way(root)
+            if blocked is not None:
+                raise UnsafeMemberError(f"{blocked} is no folder, or a link that leads nowhere")
             root.mkdir(parents=True, exist_ok=True)
             self.checked.add(root)
         current = root
@@ -752,6 +767,15 @@ class _Folders:
 
     def forget(self) -> None:
         self.checked.clear()
+
+
+def _in_the_way(folder: Path) -> Path | None:
+    """What keeps ``folder`` from being made or used: a file, or a link that leads nowhere,
+    in its place or in that of a folder above it. None if nothing does."""
+    for path in (folder, *folder.parents):
+        if os.path.lexists(path):
+            return None if path.is_dir() else path
+    return None
 
 
 def _atomic_write(
@@ -831,7 +855,7 @@ class UndoPlan:
 
     folder: Path
     put_back: list[tuple[Path, Path]] = field(default_factory=list)
-    """(earlier version under ``files/``, where it goes)."""
+    """(earlier version under ``files/``, where it goes); also folders that were empty."""
     links_made: set[Path] = field(default_factory=set)
     """Where an undo had put a link back: undoing that puts the file that was there before
     in the link's place, not where it leads."""
@@ -848,7 +872,7 @@ class UndoPlan:
     folders there."""
 
     warnings: list[str] = field(default_factory=list)
-    """What cannot be undone because the backup folder is damaged."""
+    """What cannot be undone: the backup folder is damaged, or something is in the way."""
 
     def empty(self) -> bool:
         changes = self.favourites and (self.favourites["removed"] or self.favourites["added"])
@@ -938,15 +962,26 @@ def plan_undo(folder: Path, home: Path) -> UndoPlan:
     plan = UndoPlan(folder, links_made={Path(p) for p in _undo_log(folder).get("links", [])})
     files = folder / "files"
     for current, folders, names in os.walk(files):
+        place = Path("/") / Path(current).relative_to(files)
+        if not folders and not names:  # an empty folder
+            if not os.path.lexists(place) and (inside(place, home) or place.parent.is_dir()):
+                plan.put_back.append((Path(current), place))
+            continue
         # Links to folders were saved as links: put back as such, not walked into.
         names += [n for n in folders if os.path.islink(os.path.join(current, n))]
+        if names and not inside(place, home) and not place.is_dir():
+            plan.outside += [place / name for name in names]
+            continue
+        blocked = _in_the_way(place)
+        if names and blocked is not None:
+            plan.warnings.append(f"{blocked} is no folder any more; what was in it is in {current}")
+            continue
         for name in names:
-            copy = Path(current, name)
-            target = Path("/") / copy.relative_to(files)
-            if inside(target, home) or target.parent.is_dir():
-                plan.put_back.append((copy, target))
+            copy, target = Path(current, name), place / name
+            if target.is_dir() and not target.is_symlink():
+                plan.warnings.append(f"{target} is a folder now; the earlier file is {copy}")
             else:
-                plan.outside.append(target)
+                plan.put_back.append((copy, target))
     plan.put_back.sort(key=lambda pair: pair[1])
     created = _created(folder, plan)
     for listed in sorted(created):
@@ -1075,8 +1110,15 @@ def _put_back(copy: Path, target: Path, *, sync: bool) -> None:
     if copy.is_symlink():
         link = target.with_name(f".{target.name}.keepsake-link")
         link.unlink(missing_ok=True)
-        os.symlink(os.readlink(copy), link)
-        os.replace(link, target)
+        try:
+            os.symlink(os.readlink(copy), link)
+            os.replace(link, target)
+        except BaseException:
+            link.unlink(missing_ok=True)
+            raise
+        return
+    if copy.is_dir():
+        target.mkdir(exist_ok=True)
         return
     found = copy.stat()
     with copy.open("rb") as handle:

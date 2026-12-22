@@ -435,3 +435,73 @@ def test_only_favourites_that_really_change_are_recorded(tmp_path, monkeypatch):
         apply._turn_back_favourites(recorded, result, tmp_path)
         assert linked == before and (result.favourites_changed, result.warnings) == (0, [])
         recorded = json.loads((tmp_path / "favourites.json").read_text())
+
+
+@pytest.fixture
+def unmounted(tmp_path, activate) -> tuple[Path, Path]:
+    """A home whose colour schemes are a link to a disk that is not there, and a backup."""
+    old = activate(tmp_path / "old")
+    (old / ".config/kwinrc").write_text("[Windows]\nFocusPolicy=FocusFollowsMouse\n")
+    schemes = old / ".local/share/color-schemes"
+    schemes.mkdir()
+    for name in "AB":
+        (schemes / f"{name}.colors").write_text(f"[General]\nName={name}\n")
+    args = ["save", "-c", "window-management", "-c", "appearance", str(tmp_path / "b")]
+    assert cli.main(args) == cli.EXIT_OK
+    link = activate(tmp_path / "new") / ".local/share/color-schemes"
+    link.symlink_to(tmp_path / "disk/color-schemes")
+    return link, tmp_path / "b.keepsake.tar.gz"
+
+
+def test_data_below_a_link_that_leads_nowhere_is_skipped(unmounted, capsys):
+    link, archive = unmounted
+    assert cli.main(["restore", str(archive), "--yes"]) == cli.EXIT_OK
+    out = capsys.readouterr().out
+    assert out.count("a link that leads nowhere") == 1  # not for each file
+    assert "FocusFollowsMouse" in (link.parents[2] / ".config/kwinrc").read_text()
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    assert link.is_symlink()  # the user's own, not made by the restore
+
+
+def test_empty_folders_come_back_too(restored):
+    empty = restored / ".local/share/color-schemes/empty/deep"
+    folder = apply.backups(restored / ".local/state")[-1]
+    listed = json.loads((folder / "absent.json").read_text())
+    (folder / "absent.json").write_text(json.dumps([*listed, str(empty.parent), str(empty)]))
+    empty.mkdir(parents=True)  # as if restored
+    for there in (False, True, False):
+        assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+        assert empty.is_dir() == there and empty.parents[1].is_dir() == there
+
+
+@pytest.mark.parametrize("parent", [False, True])
+def test_something_else_in_the_way_does_not_stop_the_undo(restored, capsys, parent):
+    folder = apply.backups(restored / ".local/state")[-1]
+    copy = folder / "files" / str(restored).lstrip("/") / ".config/sub/apprc"
+    copy.parent.mkdir()
+    copy.write_text("before")
+    target = restored / ".config/sub/apprc"
+    if parent:
+        target.parent.write_text("a file where the folder was")
+    else:
+        target.mkdir(parents=True)
+    capsys.readouterr()
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    out = capsys.readouterr().out
+    assert ("no folder any more" if parent else "is a folder now") in out
+    assert str(copy.parent) in out  # where the earlier version is
+    assert "ClickToFocus" in kwinrc(restored) and copy.read_text() == "before"
+
+
+def test_a_link_cut_short_leaves_nothing_behind(tmp_path, monkeypatch):
+    copy = tmp_path / "copy"
+    copy.symlink_to("somewhere")
+    (tmp_path / "home").mkdir()
+
+    def interrupted(*_args):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(os, "replace", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        apply._put_back(copy, tmp_path / "home/link", sync=True)
+    assert list((tmp_path / "home").iterdir()) == []
