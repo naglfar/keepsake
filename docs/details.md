@@ -118,6 +118,11 @@ Without uv: `python -m venv .venv && .venv/bin/pip install -e . pytest`.
 your `$XDG_CONFIG_HOME` round-trips and that each entry is formatted exactly as KConfig
 wrote it. The files are only read.
 
+`tests/test_undo_model.py` takes a small home through restores, undos and changes by the
+user, with failures put in, and checks that nothing is lost. By default it tries a sample;
+`KEEPSAKE_TEST_MODEL=500 uv run pytest tests/test_undo_model.py` tries every failure and 500
+random sequences, in about two minutes.
+
 KTextEditor (Kate, KWrite, Ark) writes all its settings and keeps their defaults in C++.
 Keepsake ships a table of them per version, generated from a KTextEditor checkout:
 `python3 tools/ktexteditor_defaults.py <path to ktexteditor>`. Run it again for a new KF
