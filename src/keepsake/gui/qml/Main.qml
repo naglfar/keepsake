@@ -146,25 +146,46 @@ Kirigami.ApplicationWindow {
         pageStack.push(busyPage)
     }
 
+    // Whether something new can be started. The backend does one thing at a time and
+    // ignores what comes meanwhile: showing that as under way would wait for it forever.
+    function idle() {
+        if (backend.busy) {
+            showPassiveNotification("Keepsake is still busy: " + backend.step + "…")
+        }
+        return !backend.busy
+    }
+
     function openBackup(file) {
+        if (!idle()) {
+            return
+        }
         opening = true
         wait()
         backend.openArchive(file)
     }
 
     function save(file, chosen, bundle) {
+        if (!idle()) {
+            return
+        }
         saving = true
         wait()
         backend.save(file, chosen, bundle)
     }
 
     function compareWith(file) {
+        if (!idle()) {
+            return
+        }
         opening = true
         wait()
         backend.compareWith(file)
     }
 
     function stopComparing() {
+        if (!idle()) {
+            return
+        }
         opening = true
         wait()
         backend.stopComparing()
@@ -198,6 +219,9 @@ Kirigami.ApplicationWindow {
     }
 
     function finishRestore() {
+        if (!idle()) {
+            return
+        }
         backend.closeArchive()
         plan = null
         choices = {}
@@ -400,6 +424,9 @@ Kirigami.ApplicationWindow {
             + "Keepsake stops the Plasma shell while it writes, so panels and the desktop disappear for a moment. Every file it changes is backed up first."
         standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
         onAccepted: {
+            if (!root.idle()) {
+                return
+            }
             root.restoring = true
             root.pageStack.clear()
             root.pageStack.push(restoringPage)
@@ -434,6 +461,9 @@ Kirigami.ApplicationWindow {
         }
         standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
         onAccepted: {
+            if (!root.idle()) {
+                return
+            }
             root.restoring = root.undoing = true
             root.pageStack.clear()
             root.pageStack.push(restoringPage)

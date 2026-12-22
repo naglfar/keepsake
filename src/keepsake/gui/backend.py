@@ -327,8 +327,7 @@ class Backend(QObject):
                 result = error.result
             return views.shown(operations.result_report(result))
 
-        self._overall = True
-        self._run("Restoring", work, self.restored.emit, finish=True)
+        self._run("Restoring", work, self.restored.emit, writes_system=True)
 
     # -- undo ---------------------------------------------------------------------------
 
@@ -364,8 +363,7 @@ class Backend(QObject):
                 result = error.result
             return views.shown(operations.result_report(result))
 
-        self._overall = True
-        self._run("Undoing", work, self.undone.emit, finish=True)
+        self._run("Undoing", work, self.undone.emit, writes_system=True)
 
     @staticmethod
     def _backup_folder(folder: str) -> Path | None:
@@ -381,14 +379,20 @@ class Backend(QObject):
         work: Callable[[], T],
         then: Callable[[T], None],
         *,
-        finish: bool = False,
+        writes_system: bool = False,
     ) -> None:
         """``work`` in a worker thread, then ``then`` with its result in the GUI thread:
-        only there does the backend's state change, never while QML may read it. With
-        ``finish``, quitting Python waits for the worker rather than ending it halfway
-        (a daemon thread is simply dropped)."""
+        only there does the backend's state change, never while QML may read it.
+
+        ``writes_system`` marks a restore or an undo: its progress is one bar across all
+        steps, and quitting Python waits for the worker rather than ending it halfway (a
+        daemon thread is simply dropped).
+
+        Only one thing runs at a time: while busy, this does nothing. The pages check that
+        before they show anything as under way (``idle()`` in Main.qml)."""
         if self._busy:
             return
+        self._overall = writes_system
         self._set_busy(True)
         self._fraction = 0.0 if self._overall else -1.0
         self._on_progress(step, 0, 0)
@@ -409,7 +413,7 @@ class Backend(QObject):
             finally:
                 self._done.emit()
 
-        threading.Thread(target=guarded, daemon=not finish).start()
+        threading.Thread(target=guarded, daemon=not writes_system).start()
 
     def _on_progress(self, step: str, done: int, total: int) -> None:
         self._step = step
