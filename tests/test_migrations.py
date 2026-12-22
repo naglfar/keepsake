@@ -284,3 +284,31 @@ def test_a_snapshot_cut_short_leaves_no_copies_behind(tmp_path, monkeypatch):
     # Neither the half copy nor the copies of unchanged files taken before it.
     assert not copied(backup, config / "untouchedrc").exists()
     assert not copied(backup, config / "otherrc").exists()
+
+
+def test_a_linked_file_is_backed_up_where_it_leads(tmp_path, monkeypatch):
+    new, archive = script_home(tmp_path, monkeypatch)
+    config = new / ".config"
+    dotfiles = new / "dotfiles"
+    dotfiles.mkdir()
+    (dotfiles / "linkedrc").write_text("[General]\nOld=1\n")
+    (config / "linkedrc").symlink_to(dotfiles / "linkedrc")
+    (config / "alsolinkedrc").symlink_to(dotfiles / "linkedrc")
+    (config / "nowhererc").symlink_to(new / "missing")
+    script = tmp_path / "kconf_update"
+    # Writes through the link, as KConfig does.
+    script.write_text(script.read_text() + f"echo '[General]\\nNew=1' > {config}/linkedrc\n")
+    assert cli.main(["restore", archive, "--yes", "--no-reload"]) == cli.EXIT_OK
+
+    backup = the_backup(new)
+    assert copied(backup, dotfiles / "linkedrc").read_text() == "[General]\nOld=1\n"
+    assert not copied(backup, config / "linkedrc").exists()
+    assert not copied(backup, config / "alsolinkedrc").exists()
+    assert not copied(backup, config / "nowhererc").exists()  # unchanged link
+    absent = json.loads((backup / "absent.json").read_text())
+    assert not {str(config / "linkedrc"), str(config / "nowhererc")} & set(absent)
+
+    assert cli.main(["undo", "--yes", "--no-reload"]) == cli.EXIT_OK
+    assert (config / "linkedrc").is_symlink()
+    assert (dotfiles / "linkedrc").read_text() == "[General]\nOld=1\n"
+    assert (config / "nowhererc").is_symlink()

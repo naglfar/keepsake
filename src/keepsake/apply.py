@@ -481,13 +481,17 @@ class _Backup:
     def snapshot(self, folders: Sequence[Path]) -> list[str]:
         """Back up every file directly in ``folders`` that is not backed up yet, before
         something runs that may change any of them; ``keep_changed()`` then drops the
-        copies of those it left alone. A file that cannot be copied is left out, with a
-        warning: the restore goes on, only undo cannot put that file back. Returns the
-        warnings."""
+        copies of those it left alone. A link to a file is backed up where it leads, as
+        the settings files are: a script changes the content there, and the link stays as
+        it is. A file that cannot be copied is left out, with a warning: the restore goes
+        on, only undo cannot put that file back. Returns the warnings."""
         warnings = []
         for folder in folders:
             for path in _files_in(folder):
                 self.present.add(path)
+                if path.is_symlink() and path.is_file():
+                    path = through_links(path)
+                    self.present.add(path)
                 if path in self.seen:
                     continue
                 try:
