@@ -57,7 +57,8 @@ FormCard.FormCardPage {
                         : (page.result.planned_config_files === 1 ? " settings file" : " settings files"))
                     + (page.result.planned_data_files
                         ? " and " + page.result.data_files + " of " + root.count(page.result.planned_data_files, "other file") : "")
-                    + ". Their earlier versions are kept below.")
+                    + ". Their earlier versions are kept below."
+                    + (page.undo ? " \"Undo it…\" on the start page finishes the undo." : ""))
     }
 
     Repeater {

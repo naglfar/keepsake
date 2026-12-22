@@ -412,13 +412,12 @@ def _undo(args: argparse.Namespace) -> int:
         if not folder.is_dir():
             print(f"keepsake: {folder}: not a backup folder", file=sys.stderr)
             return EXIT_ERROR
+        plan = apply.plan_undo(folder, Path.home())
     else:
-        found = apply.backups(paths.state_home())
-        if not found:
+        plan = apply.plan_latest_undo(paths.state_home(), Path.home())
+        if plan is None:
             print("keepsake: nothing to undo: no restore was made here", file=sys.stderr)
             return EXIT_ERROR
-        folder = found[-1]
-    plan = apply.plan_undo(folder, Path.home())
     if args.json and (args.dry_run or plan.empty()):
         print(json.dumps(operations.undo_report(plan), indent=2))
         return EXIT_OK
@@ -761,7 +760,10 @@ def _print_stopped(error: apply.RestoreError, command: str) -> None:
             + "."
         )
         say(f"Their previous versions: {result.backup}")
-        say("  (keepsake undo puts them back; stopped.json lists what was written)")
+        if command == "undo":
+            say("  (keepsake undo finishes it; keepsake undo with this folder takes it back)")
+        else:
+            say("  (keepsake undo puts them back; stopped.json lists what was written)")
     for warning in result.warnings:
         say(f"Warning: {warning}")
 

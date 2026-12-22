@@ -2,6 +2,7 @@
 
 import json
 import os
+import signal
 from pathlib import Path
 
 import pytest
@@ -216,3 +217,48 @@ def test_no_empty_folders_are_left_after_several_undos(restored):
     for there in (False, True, False, True, False):
         assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
         assert schemes.exists() == there
+
+
+def test_undo_again_finishes_one_that_stopped(restored, monkeypatch, capsys):
+    schemes = restored / ".local/share/color-schemes"
+    restore_backup = apply.backups(restored / ".local/state")[-1]
+
+    def full_disk(*_args):
+        raise OSError(28, "No space left on device")
+
+    with monkeypatch.context() as patched:  # after the settings, before the schemes
+        patched.setattr(apply.shutil, "move", full_disk)
+        assert cli.main(["undo", "--yes"]) == cli.EXIT_ERROR
+    assert "keepsake undo finishes it" in capsys.readouterr().err
+    assert "ClickToFocus" in kwinrc(restored) and schemes.exists()
+    stopped = apply.backups(restored / ".local/state")[-1]
+    last = views.last_restore()
+    assert last is not None and last["folder"] == str(restore_backup)
+
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    assert "ClickToFocus" in kwinrc(restored) and not schemes.exists()
+    # Named, the stopped one itself is taken back.
+    assert cli.main(["undo", str(stopped), "--yes"]) == cli.EXIT_OK
+    assert "FocusFollowsMouse" in kwinrc(restored)
+
+
+@pytest.mark.parametrize("command", ["undo", "restore"])
+def test_a_run_that_changed_nothing_does_not_hide_the_restore(
+    restored, tmp_path, shell, monkeypatch, command
+):
+    def asked_to_quit(_how: str) -> bool:
+        os.kill(os.getpid(), signal.SIGINT)
+        return True
+
+    with monkeypatch.context() as patched:
+        patched.setattr(session, "stop_plasmashell", asked_to_quit)
+        if command == "restore":
+            (restored / ".config/kwinrc").write_text("[Windows]\nFocusPolicy=Other\n")
+            args = ["restore", str(tmp_path / "b.keepsake.tar.gz"), "--yes"]
+        else:
+            args = ["undo", "--yes"]
+        assert cli.main(args) == cli.EXIT_INTERRUPTED
+    last = views.last_restore()
+    assert last is not None and (last["kind"], last["empty"]) == ("restore", False)
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    assert "ClickToFocus" in kwinrc(restored)

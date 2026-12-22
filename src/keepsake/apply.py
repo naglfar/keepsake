@@ -813,6 +813,32 @@ def backups(state_home: Path) -> list[Path]:
     return sorted((p for p in folder.iterdir() if p.is_dir()), key=order)
 
 
+def _undid(folder: Path) -> Path | None:
+    """The backup folder an undo took back, if ``folder`` is the backup of an undo."""
+    try:
+        return Path(json.loads((folder / "undo.json").read_text())["undid"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def plan_latest_undo(state_home: Path, home: Path) -> UndoPlan | None:
+    """What undoing the latest restore, layout change or undo would do; None if there was
+    none. Runs that stopped are looked at more closely:
+
+    - An undo that stopped is not what the user wants undone: they want it finished, so
+      this is the plan for what it was taking back.
+    - One that stopped before it changed anything has nothing to undo and is passed over;
+      it would hide the restore before it."""
+    latest = None
+    for folder in reversed(backups(state_home)):
+        undid = _undid(folder) if (folder / "stopped.json").is_file() else None
+        plan = plan_undo(undid if undid is not None and undid.is_dir() else folder, home)
+        if not plan.empty():
+            return plan
+        latest = latest or plan
+    return latest
+
+
 def plan_undo(folder: Path, home: Path) -> UndoPlan:
     """Read what undoing the restore whose backup is ``folder`` would do."""
     plan = UndoPlan(folder)
@@ -967,12 +993,9 @@ def _restore_log(folder: Path) -> list[dict]:
     there. A layout change has none; it changes only files of the Plasma shell, which is
     started again anyway."""
     seen = set()
-    while (folder / "undo.json").is_file() and folder not in seen:
+    while (undid := _undid(folder)) is not None and folder not in seen:
         seen.add(folder)
-        try:
-            folder = Path(json.loads((folder / "undo.json").read_text())["undid"])
-        except (OSError, ValueError, KeyError, TypeError):
-            return []
+        folder = undid
     try:
         entries = json.loads((folder / "restore.json").read_text())
     except (OSError, ValueError):
