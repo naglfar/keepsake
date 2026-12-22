@@ -41,6 +41,10 @@ Kirigami.ApplicationWindow {
     // the old state in the meantime would be confusing.
     readonly property bool blocked: system === null || opening || saving || restoring
     property bool restoring: false
+    // An undo runs as a restore does (shell stopped, files written), only named otherwise.
+    property bool undoing: false
+    // What undoing the chosen restore would change, for the confirmation.
+    property var undoTarget: null
     readonly property var categories: system ? system.categories : backend.categories
     readonly property int undecided: plan && !comparing
         ? plan.decisions.filter(d => isRestored(d.category) && !(d.index in choices)).length : 0
@@ -50,8 +54,8 @@ Kirigami.ApplicationWindow {
     // -- what the pages share -----------------------------------------------------------
 
     // "1 setting", "3 settings".
-    function count(n, word) {
-        return n + " " + (n === 1 ? word : word + "s")
+    function count(n, word, words) {
+        return n + " " + (n === 1 ? word : words || word + "s")
     }
 
     // A category's or an application's settings, for the overview: how many, and how many
@@ -164,6 +168,24 @@ Kirigami.ApplicationWindow {
         show(current)
     }
 
+    // Ask before undoing the restore (or layout change, or undo) backed up in folder.
+    function askUndo(folder) {
+        const found = backend.undoView(folder)
+        if (!found) {  // None arrives as undefined
+            showPassiveNotification(folder + " is not a valid Keepsake backup folder.", "long")
+        } else if (found.empty) {
+            showPassiveNotification("Nothing to undo: changes are gone or were never written.", "long")
+        } else {
+            undoTarget = found
+            undoConfirm.open()
+        }
+    }
+
+    // "the restore of 2026-12-22 14:03"
+    function undoTitle(target) {
+        return "the " + target.kind + " of " + target.when
+    }
+
     function finishRestore() {
         backend.closeArchive()
         plan = null
@@ -256,9 +278,14 @@ Kirigami.ApplicationWindow {
             root.pageStack.clear()
             root.pageStack.push(resultPage, { result: report, plan: root.plan })
         }
+        function onUndone(report) {
+            root.restoring = root.undoing = false
+            root.pageStack.clear()
+            root.pageStack.push(resultPage, { result: report, plan: null, undo: true })
+        }
         function onFailed(message) {
             const wasBlocked = root.opening || root.saving || root.restoring
-            root.opening = root.saving = root.restoring = false
+            root.opening = root.saving = root.restoring = root.undoing = false
             if (wasBlocked && root.system !== null) {
                 root.show(root.current)
             }
@@ -336,12 +363,13 @@ Kirigami.ApplicationWindow {
         id: restoringPage
         Kirigami.Page {
             objectName: "restoring"
-            title: "Restoring"
+            title: root.undoing ? "Undoing" : "Restoring"
 
             BusyView {
                 determinate: true
                 text: backend.step + "…"
-                explanation: "Panels and the desktop disappear for a moment while they are restored."
+                explanation: "Panels and the desktop disappear for a moment while they are "
+                    + (root.undoing ? "put back." : "restored.")
             }
         }
     }
@@ -363,6 +391,40 @@ Kirigami.ApplicationWindow {
             root.pageStack.clear()
             root.pageStack.push(restoringPage)
             backend.restore()
+        }
+    }
+
+    Kirigami.PromptDialog {
+        id: undoConfirm
+        title: "Undo " + (root.undoTarget ? root.undoTitle(root.undoTarget) : "") + "?"
+        subtitle: {
+            const target = root.undoTarget
+            if (!target) {
+                return ""
+            }
+            let changes = []
+            if (target.put_back > 0) {
+                changes.push("puts back the earlier version of " + root.count(target.put_back, "file"))
+            }
+            if (target.remove > 0) {
+                changes.push("takes away " + root.count(target.remove, "file or folder", "files or folders")
+                    + " it created")
+            }
+            if (target.favourites > 0) {
+                changes.push("turns back " + root.count(target.favourites, "launcher favourite"))
+            }
+            const said = changes.join(", ")
+            return "This " + said.replace(/, ([^,]*)$/, " and $1") + ". "
+                + (target.outside.length ? "Files outside your home folder stay as they are. " : "")
+                + "Keepsake stops the Plasma shell while it writes, so panels and the desktop disappear for a moment. "
+                + "What the undo changes is backed up first, so it can be undone as well."
+        }
+        standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
+        onAccepted: {
+            root.restoring = root.undoing = true
+            root.pageStack.clear()
+            root.pageStack.push(restoringPage)
+            backend.undo(root.undoTarget.folder)
         }
     }
 

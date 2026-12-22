@@ -79,6 +79,38 @@ FormCard.FormCardPage {
             }
         }
 
+        // The latest restore (or layout change, or undo).
+        FormCard.FormHeader {
+            visible: !!backend.lastRestore
+            title: "Last restore"
+        }
+        FormCard.FormCard {
+            visible: !!backend.lastRestore
+
+            FormCard.FormTextDelegate {
+                readonly property var last: backend.lastRestore
+                icon.name: "document-revert"
+                text: !last ? "" : last.kind.charAt(0).toUpperCase() + last.kind.slice(1) + " of " + last.when
+                description: !last ? ""
+                    : last.empty ? "Nothing to undo: changes are gone or were never written."
+                    : "Undoing it puts back " + root.count(last.put_back, "file")
+                        + (last.remove > 0 ? " and takes away " + root.count(last.remove, "new one", "new ones") : "")
+                        + "."
+            }
+            FormCard.FormButtonDelegate {
+                icon.name: "edit-undo"
+                text: "Undo"
+                enabled: !!backend.lastRestore && !backend.lastRestore.empty && !root.blocked
+                onClicked: root.askUndo(backend.lastRestore.folder)
+            }
+            FormCard.FormButtonDelegate {
+                icon.name: "folder-open"
+                text: "Open backup folder"
+                description: backend.lastRestore ? backend.lastRestore.folder : ""
+                onClicked: Qt.openUrlExternally("file://" + backend.lastRestore.folder)
+            }
+        }
+
         FormCard.FormHeader {
             title: "What Keepsake looks after"
         }

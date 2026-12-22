@@ -55,11 +55,13 @@ class Backend(QObject):
     busyChanged = Signal()
     progressChanged = Signal()
     lastSaveChanged = Signal()
+    lastRestoreChanged = Signal()
 
     systemReady = Signal("QVariant")
     saved = Signal(str, str)
     planReady = Signal("QVariant")
     restored = Signal("QVariant")
+    undone = Signal("QVariant")
     failed = Signal(str)
 
     # Emitted from worker threads; Qt queues them to the GUI thread.
@@ -92,6 +94,9 @@ class Backend(QObject):
         self._last_save: dict[str, Any] | None = None
         self._last_save_read = False
         """lastSave is read once, and again after a save."""
+        self._last_restore: dict[str, Any] | None = None
+        self._last_restore_read = False
+        """lastRestore likewise, and again after a restore or an undo."""
         self._progress.connect(self._on_progress)
         self._restoring.connect(self._on_restoring)
         self._finished.connect(lambda take_over: take_over())
@@ -123,6 +128,13 @@ class Backend(QObject):
         if not self._last_save_read:
             self._last_save, self._last_save_read = views.last_save(), True
         return self._last_save
+
+    @Property("QVariant", notify=lastRestoreChanged)
+    def lastRestore(self) -> dict[str, Any] | None:
+        """The latest restore, layout change or undo, and what undoing it would change."""
+        if not self._last_restore_read:
+            self._last_restore, self._last_restore_read = views.last_restore(), True
+        return self._last_restore
 
     @Property("QVariant", constant=True)
     def categories(self) -> list[dict[str, Any]]:
@@ -315,6 +327,44 @@ class Backend(QObject):
         self._overall = True
         self._run("Restoring", work, self.restored.emit, finish=True)
 
+    # -- undo ---------------------------------------------------------------------------
+
+    @Slot(str, result="QVariant")
+    def undoView(self, folder: str) -> dict[str, Any] | None:
+        """What undoing the restore backed up in ``folder`` would change; None if it is
+        not a valid Keepsake backup."""
+        found = self._backup_folder(folder)
+        return views.undo_view(found) if found else None
+
+    @Slot(str)
+    def undo(self, folder: str) -> None:
+        """Undo the restore (or layout change, or undo) backed up in ``folder``."""
+        found = self._backup_folder(folder)
+        if found is None:
+            self.failed.emit(f"{folder} is not a Keepsake backup folder.")
+            return
+
+        def work() -> dict[str, Any]:
+            plan = apply.plan_undo(found, Path.home())
+            if plan.empty():
+                raise Refused("Nothing to undo: changes are gone or were never written.")
+            try:
+                result = apply.undo(plan, paths.state_home(), progress=self._restore_progress)
+            except apply.RestoreError as error:
+                # As for a restore: the result page says what was written.
+                traceback.print_exc()
+                result = error.result
+            return views.shown(operations.result_report(result))
+
+        self._overall = True
+        self._run("Undoing", work, self.undone.emit, finish=True)
+
+    @staticmethod
+    def _backup_folder(folder: str) -> Path | None:
+        """``folder`` if it is a Keepsake backup folder."""
+        wanted = Path(_local(folder))
+        return wanted if wanted in apply.backups(paths.state_home()) else None
+
     # -- plumbing -----------------------------------------------------------------------
 
     def _run(
@@ -370,6 +420,10 @@ class Backend(QObject):
         self.progressChanged.emit()
 
     def _on_done(self) -> None:
+        if self._overall:
+            # A restore or an undo, even one that failed, may have left a backup folder.
+            self._last_restore_read = False
+            self.lastRestoreChanged.emit()
         self._overall = False
         self._set_busy(False)
 

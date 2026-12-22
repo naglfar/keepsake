@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from keepsake import (
+    apply,
     defaults,
     favourites,
     kxmlgui,
@@ -348,6 +349,31 @@ def system_entries(
         if d.category == category
     ]
     return shown({"rows": rows, "data": data})
+
+
+def undo_view(folder: Path) -> dict[str, Any]:
+    """What undoing the restore (or layout change, or undo) backed up in ``folder`` would
+    change, counted for the GUI: it shows numbers, the folder shows the files."""
+    report = operations.undo_report(apply.plan_undo(folder, Path.home()))
+    made = operations.backup_time(folder)
+    changes = report["favourites"] or {"added": [], "removed": []}
+    return {
+        "folder": report["folder"],
+        "kind": report["kind"],
+        "when": made.strftime("%Y-%m-%d %H:%M") if made else folder.name,
+        "put_back": len(report["put_back"]),
+        "remove": len(report["remove"]),
+        "favourites": len(changes["added"]) + len(changes["removed"]),
+        "outside": report["outside"],
+        "empty": report["empty"],
+    }
+
+
+def last_restore() -> dict[str, Any] | None:
+    """The latest restore, layout change or undo here, for the overview: what undoing it
+    would change. None when there's nothing to undo."""
+    found = apply.backups(paths.state_home())
+    return undo_view(found[-1]) if found else None
 
 
 def last_save() -> dict[str, Any] | None:

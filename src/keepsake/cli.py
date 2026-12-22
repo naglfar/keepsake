@@ -10,7 +10,6 @@ import re
 import shlex
 import sys
 from collections.abc import Sequence
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -464,12 +463,8 @@ UNDO_LISTED = 20
 
 
 def _print_undo(plan: apply.UndoPlan) -> None:
-    try:
-        when = datetime.strptime(plan.folder.name[:15], "%Y%m%d-%H%M%S").strftime(
-            "%Y-%m-%d %H:%M:%S"
-        )
-    except ValueError:
-        when = plan.folder.name
+    made = operations.backup_time(plan.folder)
+    when = made.strftime("%Y-%m-%d %H:%M:%S") if made else plan.folder.name
     print(f"Undoing {operations.undo_kind(plan.folder)} {when}")
     print(f"Its backup: {plan.folder}")
     home = Path.home()

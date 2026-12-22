@@ -392,6 +392,14 @@ def undo_kind(folder: Path) -> str:
     return "the restore of"
 
 
+def backup_time(folder: Path) -> datetime | None:
+    """When a restore's backup folder was made, from its name (``20261221-101500``)."""
+    try:
+        return datetime.strptime(folder.name[:15], "%Y%m%d-%H%M%S")
+    except ValueError:
+        return None
+
+
 def undo_report(plan: apply.UndoPlan) -> dict:
     """What undoing would change, as JSON-ready data."""
     return {

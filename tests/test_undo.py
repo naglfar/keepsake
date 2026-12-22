@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import apply, cli, favourites
+from keepsake import apply, cli, favourites, operations, views
 
 
 @pytest.fixture
@@ -114,3 +114,22 @@ def test_backups_in_the_order_they_were_made(tmp_path):
         "20261221-101500-2",
         "20261221-101500-10",
     ]
+
+
+def test_the_gui_counts_what_undoing_the_latest_restore_changes(restored):
+    last = views.last_restore()
+    assert last is not None
+    assert last["kind"] == "restore"
+    assert (last["put_back"], last["remove"], last["empty"]) == (1, 1, False)
+    assert Path(last["folder"]) == apply.backups(restored / ".local/state")[-1]
+
+
+def test_no_last_restore_without_one(tmp_path, activate):
+    activate(tmp_path / "home")
+    assert views.last_restore() is None
+
+
+def test_backup_time_from_the_folder_name():
+    made = operations.backup_time(Path("20261221-101500-2"))
+    assert made is not None and made.strftime("%Y-%m-%d %H:%M:%S") == "2026-12-21 10:15:00"
+    assert operations.backup_time(Path("something-else")) is None
