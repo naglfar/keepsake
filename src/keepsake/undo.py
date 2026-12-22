@@ -1,0 +1,304 @@
+"""Take a restore, a layout change or an undo back, from its backup folder."""
+
+import errno
+import json
+import os
+import shutil
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from keepsake import apply, backup_folder, disk, favourites, running, session, store
+from keepsake.paths import below, inside, through_links
+
+
+@dataclass
+class UndoPlan:
+    """What undoing a restore puts back, read from its backup folder. Works the same for a
+    layout change and for an undo, whose folders have the same form."""
+
+    folder: Path
+    put_back: list[tuple[Path, Path]] = field(default_factory=list)
+    """(earlier version under ``files/``, where it goes); also folders that were empty."""
+    links_made: set[Path] = field(default_factory=set)
+    """Where an undo had put a link back: undoing that puts the file that was there before
+    in the link's place, not where it leads."""
+    remove: list[Path] = field(default_factory=list)
+    """What the restore created and is there now; a folder stands for all that is in it."""
+    left: list[Path] = field(default_factory=list)
+    """What others have added to folders the restore created. It stays, and so do those
+    folders."""
+    favourites: dict[str, list[dict[str, str]]] | None = None
+    """``favourites.json``: the launcher favourites it removed and added."""
+    outside: list[Path] = field(default_factory=list)
+    """Files that cannot be put back: they are outside the home folder, reached through a
+    link in it, and their folder is gone (a disk that is not mounted, say). Undo makes no
+    folders there."""
+
+    warnings: list[str] = field(default_factory=list)
+    """What cannot be undone: the backup folder is damaged, or something is in the way."""
+
+    def empty(self) -> bool:
+        changes = self.favourites and (self.favourites["removed"] or self.favourites["added"])
+        return not (self.put_back or self.remove or changes)
+
+
+def plan_latest_undo(state_home: Path, home: Path) -> UndoPlan | None:
+    """What undoing the latest restore, layout change or undo would do; None if there was
+    none.
+
+    An undo that stopped is not what the user wants undone: they want it finished, so this
+    is the plan for what it was taking back. Runs with nothing to undo are passed over, as
+    they would hide the restore before them: those that stopped before they changed
+    anything, and those whose changes are all gone by now. If there are no others, the
+    latest is returned, with nothing in its plan."""
+    latest = None
+    for folder in reversed(backup_folder.backups(state_home)):
+        undid = backup_folder.undid(folder) if (folder / "stopped.json").is_file() else None
+        plan = plan_undo(undid if undid is not None and undid.is_dir() else folder, home)
+        if not plan.empty() or plan.warnings:
+            return plan
+        latest = latest or plan
+    return latest
+
+
+def plan_undo(folder: Path, home: Path) -> UndoPlan:
+    """Read what undoing the restore whose backup is ``folder`` would do."""
+    plan = UndoPlan(
+        folder, links_made={Path(p) for p in backup_folder.undo_log(folder).get("links", [])}
+    )
+    files = folder / "files"
+    for current, folders, names in os.walk(files):
+        place = Path("/") / Path(current).relative_to(files)
+        if not folders and not names:  # an empty folder
+            if not os.path.lexists(place) and (inside(place, home) or place.parent.is_dir()):
+                plan.put_back.append((Path(current), place))
+            continue
+        # Links to folders were saved as links: put back as such, not walked into.
+        names += [n for n in folders if os.path.islink(os.path.join(current, n))]
+        if names and not inside(place, home) and not place.is_dir():
+            plan.outside += [place / name for name in names]
+            continue
+        blocked = disk.in_the_way(place)
+        if names and blocked is not None:
+            plan.warnings.append(f"{blocked} is no folder any more; what was in it is in {current}")
+            continue
+        for name in names:
+            copy, target = Path(current, name), place / name
+            if target.is_dir() and not target.is_symlink():
+                plan.warnings.append(f"{target} is a folder now; the earlier file is {copy}")
+            else:
+                plan.put_back.append((copy, target))
+    plan.put_back.sort(key=lambda pair: pair[1])
+    created = _created(folder, plan)
+    for listed in sorted(created):
+        if os.path.dirname(listed) in created or not os.path.lexists(listed):
+            continue  # looked at with its folder, or removed since
+        _sort_created(listed, created, plan)
+    plan.favourites = _changed_favourites(folder, plan)
+    return plan
+
+
+def _created(folder: Path, plan: UndoPlan) -> set[str]:
+    """The paths a restore created, from ``absent.json``."""
+    path = folder / "absent.json"
+    if not path.exists():
+        return set()
+    try:
+        listed = json.loads(path.read_text())
+        if isinstance(listed, list) and all(isinstance(p, str) for p in listed):
+            return set(listed)
+    except (OSError, ValueError):
+        pass
+    plan.warnings.append(f"{path} is damaged: new files cannot be told from others and stay")
+    return set()
+
+
+def _changed_favourites(folder: Path, plan: UndoPlan) -> dict[str, list[dict[str, str]]] | None:
+    """The launcher favourites a restore changed, from ``favourites.json``."""
+    path = folder / "favourites.json"
+    if not path.exists():
+        return None
+    try:
+        recorded = json.loads(path.read_text())
+        for raw in [*recorded["removed"], *recorded["added"]]:
+            favourites.Link.from_json(raw)
+        return recorded
+    except (OSError, ValueError, KeyError, TypeError):
+        plan.warnings.append(f"{path} is damaged: launcher favourites stay as they are")
+        return None
+
+
+def _sort_created(path: str, created: set[str], plan: UndoPlan) -> bool:
+    """Sort what is at ``path`` now into ``plan.remove``, which the restore created, and
+    ``plan.left``, which it did not. A folder that goes with all that is in it is listed as
+    one, not file by file. Returns whether all of ``path`` goes."""
+    if path not in created:
+        plan.left.append(Path(path))
+        return False
+    if os.path.isdir(path) and not os.path.islink(path):
+        before = len(plan.remove)
+        try:
+            with os.scandir(path) as entries:
+                inside_it = sorted(entry.path for entry in entries)
+        except OSError:  # not readable: what is in it is not known
+            plan.left.append(Path(path))
+            return False
+        # A list, not a generator: every entry has to be looked at.
+        if not all([_sort_created(entry, created, plan) for entry in inside_it]):
+            return False
+        del plan.remove[before:]
+    plan.remove.append(Path(path))
+    return True
+
+
+@running.finish_on_quit
+def undo(
+    plan: UndoPlan,
+    state_home: Path,
+    *,
+    data_home: Path,
+    reload: bool = True,
+    progress: running.Progress = running.quiet,
+) -> running.Result:
+    """Put back the earlier versions of what a restore changed, take away what it created,
+    and turn its launcher favourites back. Its own backup folder holds what it changes, in
+    the same form, so an undo can be undone in turn; what it takes away is moved there."""
+    result = running.Result(backup=backup_folder.named_now(state_home))
+    result.planned_config_files = len(plan.put_back)
+    try:
+        result.backup = backup_folder.make(result.backup)
+        links = [str(target) for copy, target in plan.put_back if copy.is_symlink()]
+        log = {"undid": str(plan.folder), "links": links}
+        (result.backup / "undo.json").write_text(json.dumps(log) + "\n")
+        shell = session.plasmashell() if reload else None
+        backup = backup_folder.Backup(result.backup)
+        with running.shell_stopped(shell, result, progress), backup.settled():
+            # Once the shell is stopped: it writes its state as it exits.
+            progress(running.Step.BACK_UP, 0, 0)
+            put_back = [(c, t, _where_to_put(c, t, plan.links_made)) for c, t in plan.put_back]
+            backup.copy([where for _, _, where in put_back])
+            backup.save()
+            registries = data_home / store.REGISTRY_FOLDER
+            for index, (copy, target, where) in enumerate(put_back):
+                progress(running.Step.SETTINGS, index, len(put_back))
+                # As with a restore, data files go without; the store's registries do not.
+                is_data = below(where, data_home) and not below(where, registries)
+                _put_back(copy, where, sync=not is_data)
+                result.config_files.append(str(target))
+            for target in plan.remove:
+                _move_into(target, result.backup)
+                result.removed.append(str(target))
+            if plan.favourites is not None:
+                progress(running.Step.FAVOURITES, 0, 0)
+                _turn_back_favourites(plan.favourites, result, data_home)
+        if reload and result.config_files:
+            progress(running.Step.NOTIFY, 0, 0)
+            _notify_undone(plan.folder, result)
+    except BaseException as error:
+        raise apply.stopped(result, [], error) from error
+    return result
+
+
+def _move_into(path: Path, backup: Path) -> None:
+    """Move a file or folder into a backup folder's ``files/``. From another disk it has to
+    be copied: first beside ``files/``, so that a copy cut short never gets there, where
+    undo would put it back; the original goes only after that."""
+    kept = backup / "files" / path.relative_to(path.anchor)
+    kept.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.rename(path, kept)
+        return
+    except OSError as error:
+        if error.errno != errno.EXDEV:
+            raise
+    is_folder = path.is_dir() and not path.is_symlink()
+    partial = backup / "partial"
+    try:
+        if is_folder:
+            shutil.copytree(path, partial, symlinks=True)
+        else:
+            shutil.copy2(path, partial, follow_symlinks=False)
+        os.rename(partial, kept)
+    except BaseException:
+        if is_folder:
+            shutil.rmtree(partial, ignore_errors=True)
+        else:
+            partial.unlink(missing_ok=True)
+        raise
+    if is_folder:
+        shutil.rmtree(path)
+    else:
+        path.unlink()
+
+
+def _where_to_put(copy: Path, target: Path, links_made: set[Path]) -> Path:
+    """Where the earlier version of ``target`` goes: usually there. If the user has made it
+    a link to a file since (into a dotfiles repository, say), where that leads, as the
+    restore writes settings; otherwise the link would be replaced by a file of its own."""
+    if target in links_made or copy.is_symlink():
+        return target
+    if target.is_symlink() and target.is_file():
+        return through_links(target)
+    return target
+
+
+def _put_back(copy: Path, target: Path, *, sync: bool) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if copy.is_symlink():
+        link = target.with_name(f".{target.name}.keepsake-link")
+        link.unlink(missing_ok=True)
+        try:
+            os.symlink(os.readlink(copy), link)
+            os.replace(link, target)
+        except BaseException:
+            link.unlink(missing_ok=True)
+            raise
+        return
+    if copy.is_dir():
+        target.mkdir(exist_ok=True)
+        return
+    found = copy.stat()
+    with copy.open("rb") as handle:
+        disk.atomic_write(target, handle, found.st_mode & 0o777, mtime=found.st_mtime, sync=sync)
+
+
+def _turn_back_favourites(
+    recorded: dict[str, list[dict[str, str]]], result: running.Result, data_home: Path
+) -> None:
+    """Unlink what the restore added, link again what it removed; logged as a restore is."""
+    added = [favourites.Link.from_json(raw) for raw in recorded.get("added", [])]
+    removed = [favourites.Link.from_json(raw) for raw in recorded.get("removed", [])]
+    apply.change_favourites(added, removed, result, data_home, "changed back")
+
+
+def _notify_undone(folder: Path, result: running.Result) -> None:
+    """Tell running applications about the keys the restore had changed (its
+    ``restore.json``), as the restore itself did."""
+    entries = _restore_log(folder)
+    # By the log too: a link may lead to a file of another name.
+    files = {Path(p).name for p in result.config_files} | {entry["file"] for entry in entries}
+    if "kwinrc" in files:
+        result.kwin_reconfigured = session.reconfigure_kwin()
+    for entry in entries:
+        groups: dict[str, list[str]] = {}
+        for change in entry.get("changes", []):
+            if change.get("group"):
+                groups.setdefault("\x1d".join(change["group"]), []).append(change["key"])
+        if session.notify(entry["file"], groups):
+            result.notified.append(entry["file"])
+
+
+def _restore_log(folder: Path) -> list[dict]:
+    """The ``restore.json`` that names the keys an undo from ``folder`` changes. An undo
+    of an undo changes the keys of the restore it took back: its ``undo.json`` leads
+    there. A layout change has none; it changes only files of the Plasma shell, which is
+    started again anyway."""
+    seen = set()
+    while (undid := backup_folder.undid(folder)) is not None and folder not in seen:
+        seen.add(folder)
+        folder = undid
+    try:
+        entries = json.loads((folder / "restore.json").read_text())
+    except (OSError, ValueError):
+        return []
+    return entries if isinstance(entries, list) else []

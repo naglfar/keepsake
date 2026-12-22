@@ -1,0 +1,170 @@
+"""What a restore, a layout change and an undo have in common while they run: the steps
+they report, their result, and how they handle requests to quit and the Plasma shell."""
+
+import contextlib
+import functools
+import signal
+import threading
+from collections.abc import Callable, Generator
+from dataclasses import dataclass, field
+from enum import Enum
+from pathlib import Path
+from typing import ParamSpec, Protocol, TypeVar
+
+from keepsake import session
+
+
+class Step(Enum):
+    """The steps of a restore, in order, each with its share of one progress bar across
+    the whole restore: writing files is by far the longest part."""
+
+    BACK_UP = ("Backing up the files that change", 0.03)
+    STOP_SHELL = ("Stopping the Plasma shell", 0.03)
+    SETTINGS = ("Writing settings", 0.04)
+    FILES = ("Writing files", 0.77)
+    FAVOURITES = ("Updating launcher favourites", 0.02)
+    MIGRATIONS = ("Bringing the restored settings up to date", 0.02)
+    START_SHELL = ("Starting the Plasma shell", 0.05)
+    INSTALLER = ("Starting the installer of", 0.02)
+    NOTIFY = ("Telling running applications", 0.02)
+
+    def __init__(self, label: str, share: float) -> None:
+        self.label = label
+        self.share = share
+
+    @property
+    def span(self) -> tuple[float, float]:
+        """Where this step starts and ends on the bar, from 0 to 1."""
+        steps = list(Step)
+        start = sum(s.share for s in steps[: steps.index(self)])
+        return start, start + self.share
+
+
+class Progress(Protocol):
+    """Told what a restore is doing: ``done`` of ``total`` (0 when a step cannot be
+    counted); ``detail`` names what the step is about, such as an installer's entry.
+    Passed by position only, so an implementation may name them as it likes."""
+
+    def __call__(self, step: Step, done: int, total: int, detail: str = "", /) -> None: ...
+
+
+# Ways to be asked to quit: Ctrl+C, a plain kill, the terminal closing.
+QUIT_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+
+
+def quiet(_step: Step, _done: int, _total: int, _detail: str = "") -> None:
+    pass
+
+
+P = ParamSpec("P")
+
+
+R = TypeVar("R")
+
+
+def finish_on_quit(function: Callable[P, R]) -> Callable[P, R]:
+    """A request to quit while files are written stops the work as Ctrl+C does, so the
+    ``finally`` that starts the Plasma shell again still runs; by default SIGTERM and
+    SIGHUP end the process on the spot and leave the shell stopped. Requests after the
+    first are ignored until the work is over, so a second Ctrl+C cannot skip the restart.
+
+    Only the main thread receives signals; the GUI runs this in a worker and keeps
+    itself open until it is done."""
+
+    @functools.wraps(function)
+    def guarded(*args: P.args, **kwargs: P.kwargs) -> R:
+        if threading.current_thread() is not threading.main_thread():
+            return function(*args, **kwargs)
+        asked: list[int] = []
+
+        def quit_requested(number: int, _frame: object) -> None:
+            if not asked:
+                asked.append(number)
+                raise KeyboardInterrupt
+
+        before = {number: signal.signal(number, quit_requested) for number in QUIT_SIGNALS}
+        try:
+            return function(*args, **kwargs)
+        finally:
+            for number, handler in before.items():
+                signal.signal(number, signal.SIG_DFL if handler is None else handler)
+
+    return guarded
+
+
+@dataclass
+class Result:
+    backup: Path
+    config_files: list[str] = field(default_factory=list)
+    data_files: int = 0
+    store_installed: list[str] = field(default_factory=list)
+    installers_started: list[str] = field(default_factory=list)
+    """Entries whose installer ran; it may still be busy in a window of its own."""
+    incomplete: list[str] = field(default_factory=list)
+    favourites_changed: int = 0
+    migrations_run: int = 0
+    plasmashell_restarted: bool = False
+    kwin_reconfigured: bool = False
+    notified: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    planned_config_files: int = 0
+    planned_data_files: int = 0
+    error: str | None = None
+    """Why the restore stopped part-way; None when it ran to the end."""
+    removed: list[str] = field(default_factory=list)
+    """Undo: what the undone restore had created, moved into this backup."""
+
+
+class RestoreError(Exception):
+    """A restore that stopped part-way. ``result`` says what was written until then; the
+    previous versions of those files are in ``result.backup``."""
+
+    def __init__(self, result: Result, cause: BaseException) -> None:
+        self.result = result
+        self.interrupted = isinstance(cause, KeyboardInterrupt)
+        super().__init__("interrupted" if self.interrupted else str(cause) or type(cause).__name__)
+
+
+@contextlib.contextmanager
+def quit_held() -> Generator[None, None, None]:
+    """A request to quit that arrives in the block waits until it is over, and is then
+    handled as usual: starting the shell again must not be cut short. Held by a handler
+    that only notes it; an ignored signal would be inherited by a shell started here."""
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+    held: list[int] = []
+    before = {n: signal.signal(n, lambda number, _: held.append(number)) for n in QUIT_SIGNALS}
+    try:
+        yield
+    finally:
+        for number, handler in before.items():
+            signal.signal(number, signal.SIG_DFL if handler is None else handler)
+        if held:
+            signal.raise_signal(held[0])
+
+
+@contextlib.contextmanager
+def shell_stopped(
+    shell: session.Shell | None,
+    result: Result,
+    progress: Progress,
+    otherwise: str = "panels may need a re-login",
+) -> Generator[None, None, None]:
+    """Stops Plasma shell for the block and restarts it afterwards, also when the block
+    fails or the stop itself is interrupted. If it does not stop, a warning says so, and
+    what may happen ``otherwise``."""
+    if shell is None:
+        yield
+        return
+    try:
+        progress(Step.STOP_SHELL, 0, 0)
+        if not session.stop_plasmashell(shell):
+            result.warnings.append(f"could not stop the Plasma shell; {otherwise}")
+        yield
+    finally:
+        progress(Step.START_SHELL, 0, 0)
+        with quit_held():
+            result.plasmashell_restarted = session.start_plasmashell(shell)
+        if not result.plasmashell_restarted:
+            result.warnings.append("could not start the Plasma shell again")

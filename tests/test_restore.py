@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import apply, cli, operations, plasma, session
+from keepsake import apply, cli, operations, plasma, running, session
 
 KCFG = """\
 <?xml version="1.0" encoding="UTF-8"?>
@@ -412,11 +412,10 @@ def test_a_link_over_a_folder_an_earlier_member_made_is_skipped(machines, tmp_pa
 
 def test_folders_are_checked_once_not_for_each_file(tmp_path, monkeypatch):
     """An icon theme has a hundred thousand files in a few hundred folders."""
-    from keepsake import apply
 
     resolved: list[str] = []
     real = os.path.realpath
-    monkeypatch.setattr(apply.os.path, "realpath", lambda p: resolved.append(p) or real(p))
+    monkeypatch.setattr(os.path, "realpath", lambda p: resolved.append(p) or real(p))
     root = tmp_path / "icons"
     (root / "T/scalable").mkdir(parents=True)
     folders = apply._Folders()
@@ -479,8 +478,8 @@ def test_leaving_categories_out_keeps_the_plan_as_it_is(machines):
 
 
 def test_restored_shortcuts_say_they_need_a_new_login(tmp_path):
-    shortcuts = apply.Result(tmp_path, config_files=["kwinrc", "kglobalshortcutsrc"])
-    others = apply.Result(tmp_path, config_files=["kwinrc"])
+    shortcuts = running.Result(tmp_path, config_files=["kwinrc", "kglobalshortcutsrc"])
+    others = running.Result(tmp_path, config_files=["kwinrc"])
     assert operations.login_note(shortcuts).startswith("Global shortcuts take effect only after")
     assert operations.result_report(shortcuts)["login_note"] == operations.login_note(shortcuts)
     assert operations.login_note(others) == (

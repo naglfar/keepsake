@@ -20,13 +20,16 @@ from PySide6.QtGui import QDesktopServices
 from keepsake import (
     apply,
     archive,
+    backup_folder,
     kcm_sources,
     labels,
     manifest,
     operations,
     origin,
     paths,
+    running,
     store,
+    undo,
     views,
 )
 from keepsake import compare as comparing
@@ -320,7 +323,7 @@ class Backend(QObject):
                     progress=self._restore_progress,
                     installer_pause=2.0,
                 )
-            except apply.RestoreError as error:
+            except running.RestoreError as error:
                 # The restore stopped with only some files written. The relevant information
                 # is shown on the result page (which files, and where their earlier versions are)
                 traceback.print_exc()
@@ -347,17 +350,17 @@ class Backend(QObject):
             return
 
         def work() -> dict[str, Any]:
-            plan = apply.plan_undo(found, Path.home())
+            plan = undo.plan_undo(found, Path.home())
             if plan.empty():
                 raise Refused("Nothing to undo: changes are gone or were never written.")
             try:
-                result = apply.undo(
+                result = undo.undo(
                     plan,
                     paths.state_home(),
                     data_home=paths.data_home(),
                     progress=self._restore_progress,
                 )
-            except apply.RestoreError as error:
+            except running.RestoreError as error:
                 # As for a restore: the result page says what was written.
                 traceback.print_exc()
                 result = error.result
@@ -369,7 +372,7 @@ class Backend(QObject):
     def _backup_folder(folder: str) -> Path | None:
         """``folder`` if it is a Keepsake backup folder."""
         wanted = Path(_local(folder))
-        return wanted if wanted in apply.backups(paths.state_home()) else None
+        return wanted if wanted in backup_folder.backups(paths.state_home()) else None
 
     # -- plumbing -----------------------------------------------------------------------
 
@@ -420,8 +423,10 @@ class Backend(QObject):
         self._fraction = done / total if total else -1.0
         self.progressChanged.emit()
 
-    def _restore_progress(self, step: apply.Step, done: int, total: int, detail: str = "") -> None:
-        """apply's progress, in the worker thread: handed on to the GUI thread."""
+    def _restore_progress(
+        self, step: running.Step, done: int, total: int, detail: str = ""
+    ) -> None:
+        """A restore's or undo's progress, in the worker thread: handed on to the GUI thread."""
         start, end = step.span
         where = start + (end - start) * (done / total if total else 0.0)
         self._restoring.emit(f"{step.label} {detail}".strip(), where)

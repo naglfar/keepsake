@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import apply, cli, favourites, migrations, operations
+from keepsake import apply, backup_folder, cli, disk, favourites, migrations, operations, undo
 
 SEQUENCES = int(os.environ.get("KEEPSAKE_TEST_MODEL", "0"))
 
@@ -105,7 +105,7 @@ class World:
         return cli.main([*map(str, args), "--yes", "--no-reload"])
 
     def backups(self) -> list[Path]:
-        return apply.backups(self.state)
+        return backup_folder.backups(self.state)
 
     def tree(self) -> Tree:
         """All there is now, but for Keepsake's own backups."""
@@ -174,17 +174,17 @@ def saved(tmp_path, activate, monkeypatch) -> Path:
 # -- failures -----------------------------------------------------------------------------
 
 PLACES: dict[str, tuple[object, str]] = {
-    "write": (apply, "_atomic_write"),
+    "write": (disk, "atomic_write"),
     "write settings": (apply, "_write_config"),
     "write data": (apply, "_write_data"),
-    "write log": (apply, "_write_log"),
+    "write log": (backup_folder, "write_log"),
     "copy": (shutil, "copy2"),
     "rename": (os, "rename"),
     "replace": (os, "replace"),
     "symlink": (os, "symlink"),
     "unlink": (Path, "unlink"),
-    "put back": (apply, "_put_back"),
-    "take away": (apply, "_move_into"),
+    "put back": (undo, "_put_back"),
+    "take away": (undo, "_move_into"),
     "link favourite": (favourites, "link"),
     "unlink favourite": (favourites, "unlink"),
     "update scripts": (migrations, "replay"),
@@ -401,7 +401,7 @@ def test_the_dry_run_report_is_the_plan(saved, tmp_path, activate, monkeypatch):
     """The rules above rest on it: the report names what the undo then does."""
     world = World(tmp_path / "world", monkeypatch, activate)
     assert world.run("restore", saved) == cli.EXIT_OK
-    plan = apply.plan_latest_undo(world.state, world.home)
+    plan = undo.plan_latest_undo(world.state, world.home)
     assert plan is not None
     report = operations.undo_report(plan)
     assert str(world.config / "kwinrc") in report["put_back"]

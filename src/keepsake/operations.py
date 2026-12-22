@@ -19,7 +19,9 @@ from keepsake import (
     origin,
     paths,
     plasma,
+    running,
     store,
+    undo,
 )
 from keepsake import compare as comparing
 from keepsake import plan as planning
@@ -372,7 +374,7 @@ def comparison_report(
     return report
 
 
-def login_note(result: apply.Result) -> str:
+def login_note(result: running.Result) -> str:
     """What only takes effect at the next login. Global shortcuts are read by their
     service only then: neither restarting the shell nor KConfig's change notice reaches it."""
     # A restore lists file names, an undo the files' paths.
@@ -401,7 +403,7 @@ def backup_time(folder: Path) -> datetime | None:
         return None
 
 
-def undo_report(plan: apply.UndoPlan) -> dict:
+def undo_report(plan: undo.UndoPlan) -> dict:
     """What undoing would change, as JSON-ready data."""
     return {
         "folder": str(plan.folder),
@@ -416,7 +418,7 @@ def undo_report(plan: apply.UndoPlan) -> dict:
     }
 
 
-def result_report(result: apply.Result) -> dict:
+def result_report(result: running.Result) -> dict:
     return {
         "backup": str(result.backup),
         "config_files": result.config_files,
@@ -554,7 +556,7 @@ def prepare_layout_change(
     )
 
 
-def apply_layout_change(change: LayoutChange, *, reload: bool) -> tuple[str, apply.Result]:
+def apply_layout_change(change: LayoutChange, *, reload: bool) -> tuple[str, running.Result]:
     """Add the panel or widget, with the shell stopped; the summary of what was added, and
     the result with the backup of the previous layout."""
     targets = [paths.config_home() / layout.LAYOUT, paths.config_home() / layout.SHELL]

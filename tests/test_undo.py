@@ -3,12 +3,24 @@
 import errno
 import json
 import os
+import shutil
 import signal
 from pathlib import Path
 
 import pytest
 
-from keepsake import apply, archive, cli, favourites, operations, session, views
+from keepsake import (
+    apply,
+    archive,
+    backup_folder,
+    cli,
+    favourites,
+    operations,
+    running,
+    session,
+    undo,
+    views,
+)
 
 
 @pytest.fixture
@@ -40,10 +52,10 @@ def test_undo_puts_back_what_the_restore_changed(restored, capsys):
     # The scheme folder the restore created is gone, kept in the undo's own backup.
     schemes = restored / ".local/share/color-schemes"
     assert not schemes.exists()
-    undo_backup = apply.backups(restored / ".local/state")[-1]
+    undo_backup = backup_folder.backups(restored / ".local/state")[-1]
     assert (undo_backup / "files" / schemes.relative_to("/") / "A.colors").is_file()
     assert json.loads((undo_backup / "undo.json").read_text())["undid"].endswith(
-        apply.backups(restored / ".local/state")[0].name
+        backup_folder.backups(restored / ".local/state")[0].name
     )
     assert "Put back 1 file, took away 1 file or folder." in out
 
@@ -123,8 +135,8 @@ def test_favourites_are_turned_back(tmp_path, monkeypatch):
         "removed": [{"agent": agent, "resource": "old.desktop", "activity": ":global"}],
         "added": [{"agent": agent, "resource": "new.desktop", "activity": ":global"}],
     }
-    result = apply.Result(tmp_path)
-    apply._turn_back_favourites(recorded, result, tmp_path)
+    result = running.Result(tmp_path)
+    undo._turn_back_favourites(recorded, result, tmp_path)
     assert calls == [("unlink", "new.desktop"), ("link", "old.desktop")]
     # Returned None: both count as failed, and the log says nothing changed.
     assert json.loads((tmp_path / "favourites.json").read_text()) == {"removed": [], "added": []}
@@ -134,7 +146,7 @@ def test_backups_in_the_order_they_were_made(tmp_path):
     folder = tmp_path / "keepsake/backups"
     for name in ("20261221-101500-10", "20261221-101500", "20261220-235959", "20261221-101500-2"):
         (folder / name).mkdir(parents=True)
-    assert [p.name for p in apply.backups(tmp_path)] == [
+    assert [p.name for p in backup_folder.backups(tmp_path)] == [
         "20261220-235959",
         "20261221-101500",
         "20261221-101500-2",
@@ -147,7 +159,7 @@ def test_the_gui_counts_what_undoing_the_latest_restore_changes(restored):
     assert last is not None
     assert last["kind"] == "restore"
     assert (last["put_back"], last["remove"], last["empty"]) == (1, 1, False)
-    assert Path(last["folder"]) == apply.backups(restored / ".local/state")[-1]
+    assert Path(last["folder"]) == backup_folder.backups(restored / ".local/state")[-1]
 
 
 def test_no_last_restore_without_one(tmp_path, activate):
@@ -173,7 +185,7 @@ def test_running_applications_are_told_also_when_an_undo_is_undone(restored, mon
 
 
 def test_the_shortcut_note_also_after_an_undo(tmp_path):
-    result = apply.Result(tmp_path, config_files=[str(tmp_path / ".config/kglobalshortcutsrc")])
+    result = running.Result(tmp_path, config_files=[str(tmp_path / ".config/kglobalshortcutsrc")])
     assert "Global shortcuts take effect only after" in operations.login_note(result)
 
 
@@ -181,7 +193,9 @@ def test_settings_reach_the_disk_but_data_files_go_without(restored, monkeypatch
     registry = restored / ".local/share/knewstuff3/plasmoids.knsregistry"
     registry.parent.mkdir()
     registry.write_text("now")
-    copy = apply.backups(restored / ".local/state")[-1] / "files" / registry.relative_to("/")
+    copy = (
+        backup_folder.backups(restored / ".local/state")[-1] / "files" / registry.relative_to("/")
+    )
     copy.parent.mkdir(parents=True)
     copy.write_text("before")
     assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
@@ -245,17 +259,17 @@ def test_no_empty_folders_are_left_after_several_undos(restored):
 
 def test_undo_again_finishes_one_that_stopped(restored, monkeypatch, capsys):
     schemes = restored / ".local/share/color-schemes"
-    restore_backup = apply.backups(restored / ".local/state")[-1]
+    restore_backup = backup_folder.backups(restored / ".local/state")[-1]
 
     def full_disk(*_args):
         raise OSError(28, "No space left on device")
 
     with monkeypatch.context() as patched:  # after the settings, before the schemes
-        patched.setattr(apply, "_move_into", full_disk)
+        patched.setattr(undo, "_move_into", full_disk)
         assert cli.main(["undo", "--yes"]) == cli.EXIT_ERROR
     assert "keepsake undo finishes it" in capsys.readouterr().err
     assert "ClickToFocus" in kwinrc(restored) and schemes.exists()
-    stopped = apply.backups(restored / ".local/state")[-1]
+    stopped = backup_folder.backups(restored / ".local/state")[-1]
     last = views.last_restore()
     assert last is not None and last["folder"] == str(restore_backup)
 
@@ -322,13 +336,13 @@ def test_favourites_changed_before_an_interruption_are_turned_back(tmp_path, mon
     monkeypatch.setattr(favourites, "unlink", lambda i: linked.discard(i.resource) or True)
     agent = "org.kde.plasma.favorites.applications"
     remove, *add = [favourites.Link(agent, name) for name in ("old", "a", "b", "c")]
-    restored = apply.Result(tmp_path)
+    restored = running.Result(tmp_path)
     with pytest.raises(KeyboardInterrupt):
-        apply._change_favourites([remove], add, restored, tmp_path, "changed")
+        apply.change_favourites([remove], add, restored, tmp_path, "changed")
     assert linked == {"a", "b"} and restored.favourites_changed == 3
 
     recorded = json.loads((tmp_path / "favourites.json").read_text())
-    apply._turn_back_favourites(recorded, apply.Result(tmp_path), tmp_path)
+    undo._turn_back_favourites(recorded, running.Result(tmp_path), tmp_path)
     assert linked == {"old"}
 
 
@@ -337,13 +351,13 @@ def test_turning_favourites_back_gives_up_on_a_silent_service(tmp_path, monkeypa
     monkeypatch.setattr(favourites, "unlink", lambda link: tried.append(link.resource) and False)
     links = [favourites.Link("agent", f"app{n}").to_json() for n in range(6)]
     recorded = {"removed": [], "added": links}
-    apply._turn_back_favourites(recorded, apply.Result(tmp_path), tmp_path)
+    undo._turn_back_favourites(recorded, running.Result(tmp_path), tmp_path)
     assert tried == ["app0", "app1", "app2"]
 
 
 @pytest.mark.parametrize("content", ["", "[1]", '{"removed": [{}], "added": []}'])
 def test_a_damaged_log_is_a_warning(restored, capsys, content):
-    folder = apply.backups(restored / ".local/state")[-1]
+    folder = backup_folder.backups(restored / ".local/state")[-1]
     (folder / "absent.json").write_text(content)
     (folder / "favourites.json").write_text(content)
     last = views.last_restore()
@@ -358,7 +372,7 @@ def test_a_damaged_log_is_a_warning(restored, capsys, content):
 
 
 def test_a_full_disk_keeps_the_log_and_no_half_copies(tmp_path, monkeypatch):
-    backup = apply._Backup(tmp_path / "backup")
+    backup = backup_folder.Backup(tmp_path / "backup")
     backup.folder.mkdir()
     backup.new([tmp_path / "made"])
     backup.save()
@@ -368,7 +382,7 @@ def test_a_full_disk_keeps_the_log_and_no_half_copies(tmp_path, monkeypatch):
         raise OSError(28, "No space left on device")
 
     (tmp_path / "settings").write_text("[General]\n")
-    monkeypatch.setattr(apply.shutil, "copy2", full_disk)
+    monkeypatch.setattr(shutil, "copy2", full_disk)
     with pytest.raises(OSError, match="No space"):
         backup.copy([tmp_path / "settings"])
     monkeypatch.setattr(os, "fsync", lambda _fd: (_ for _ in ()).throw(OSError(28, "full")))
@@ -388,7 +402,7 @@ def test_taking_away_from_another_disk(restored, monkeypatch, mixed):
     whole = (schemes / "A.colors").read_text()
     if mixed:  # then the file goes on its own, not with its folder
         (schemes / "Mine.colors").write_text("mine")
-    copyfile, rename = apply.shutil.copyfile, os.rename
+    copyfile, rename = shutil.copyfile, os.rename
 
     def other_disk(source, target, **options):
         if ".local/share" in str(source).removeprefix(str(restored / ".local/state")):
@@ -403,16 +417,18 @@ def test_taking_away_from_another_disk(restored, monkeypatch, mixed):
 
     monkeypatch.setattr(os, "rename", other_disk)
     with monkeypatch.context() as patched:
-        patched.setattr(apply.shutil, "copyfile", full_disk)
+        patched.setattr(shutil, "copyfile", full_disk)
         assert cli.main(["undo", "--yes"]) == cli.EXIT_ERROR
     assert (schemes / "A.colors").read_text() == whole
-    stopped = apply.backups(restored / ".local/state")[-1]
+    stopped = backup_folder.backups(restored / ".local/state")[-1]
     assert not (stopped / "partial").exists() and not list(stopped.rglob("A.colors"))
     assert cli.main(["undo", str(stopped), "--yes"]) == cli.EXIT_OK
     assert (schemes / "A.colors").read_text() == whole
 
     # With room, it goes, and comes back as it was.
-    assert cli.main(["undo", str(apply.backups(restored / ".local/state")[0]), "--yes"]) == 0
+    assert (
+        cli.main(["undo", str(backup_folder.backups(restored / ".local/state")[0]), "--yes"]) == 0
+    )
     assert (schemes / "A.colors").exists() is False and schemes.exists() == mixed
     assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
     assert (schemes / "A.colors").read_text() == whole
@@ -431,8 +447,8 @@ def test_only_favourites_that_really_change_are_recorded(tmp_path, monkeypatch):
         "added": [favourites.Link("agent", "never").to_json()],
     }
     for _ in range(3):  # the undo, its own undo, and once more
-        result = apply.Result(tmp_path)
-        apply._turn_back_favourites(recorded, result, tmp_path)
+        result = running.Result(tmp_path)
+        undo._turn_back_favourites(recorded, result, tmp_path)
         assert linked == before and (result.favourites_changed, result.warnings) == (0, [])
         recorded = json.loads((tmp_path / "favourites.json").read_text())
 
@@ -465,7 +481,7 @@ def test_data_below_a_link_that_leads_nowhere_is_skipped(unmounted, capsys):
 
 def test_empty_folders_come_back_too(restored):
     empty = restored / ".local/share/color-schemes/empty/deep"
-    folder = apply.backups(restored / ".local/state")[-1]
+    folder = backup_folder.backups(restored / ".local/state")[-1]
     listed = json.loads((folder / "absent.json").read_text())
     (folder / "absent.json").write_text(json.dumps([*listed, str(empty.parent), str(empty)]))
     empty.mkdir(parents=True)  # as if restored
@@ -476,7 +492,7 @@ def test_empty_folders_come_back_too(restored):
 
 @pytest.mark.parametrize("parent", [False, True])
 def test_something_else_in_the_way_does_not_stop_the_undo(restored, capsys, parent):
-    folder = apply.backups(restored / ".local/state")[-1]
+    folder = backup_folder.backups(restored / ".local/state")[-1]
     copy = folder / "files" / str(restored).lstrip("/") / ".config/sub/apprc"
     copy.parent.mkdir()
     copy.write_text("before")
@@ -503,5 +519,5 @@ def test_a_link_cut_short_leaves_nothing_behind(tmp_path, monkeypatch):
 
     monkeypatch.setattr(os, "replace", interrupted)
     with pytest.raises(KeyboardInterrupt):
-        apply._put_back(copy, tmp_path / "home/link", sync=True)
+        undo._put_back(copy, tmp_path / "home/link", sync=True)
     assert list((tmp_path / "home").iterdir()) == []

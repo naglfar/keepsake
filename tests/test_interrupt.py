@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import apply, archive, cli, operations, paths, session
+from keepsake import apply, archive, cli, operations, paths, running, session
 
 
 @pytest.fixture
@@ -31,17 +31,17 @@ def write_config_then(monkeypatch, number: int) -> None:
     monkeypatch.setattr(apply, "_write_config", interrupted)
 
 
-@pytest.mark.parametrize("number", apply.QUIT_SIGNALS)
+@pytest.mark.parametrize("number", running.QUIT_SIGNALS)
 def test_a_quit_request_mid_restore_starts_the_shell_again(
     backup, shell, monkeypatch, capsys, number
 ):
-    before = {n: signal.getsignal(n) for n in apply.QUIT_SIGNALS}
+    before = {n: signal.getsignal(n) for n in running.QUIT_SIGNALS}
     write_config_then(monkeypatch, number)
     assert cli.main(["restore", str(backup), "--yes"]) == cli.EXIT_INTERRUPTED
     assert shell == ["stop", "start"]
     assert "interrupted" in capsys.readouterr().err
     # The handlers are only Keepsake's while it writes.
-    assert {n: signal.getsignal(n) for n in apply.QUIT_SIGNALS} == before
+    assert {n: signal.getsignal(n) for n in running.QUIT_SIGNALS} == before
 
 
 def test_a_second_request_cannot_skip_the_restart(backup, shell, monkeypatch):
@@ -82,11 +82,11 @@ def test_a_first_request_while_the_shell_starts_waits_for_it(backup, shell, monk
         return True
 
     monkeypatch.setattr(session, "start_plasmashell", start_asked_to_quit)
-    before = {n: signal.getsignal(n) for n in apply.QUIT_SIGNALS}
+    before = {n: signal.getsignal(n) for n in running.QUIT_SIGNALS}
     # Handled once the shell runs again: the rest of the restore stops.
     assert cli.main(["restore", str(backup), "--yes"]) == cli.EXIT_INTERRUPTED
     assert shell == ["stop", "start"]
-    assert {n: signal.getsignal(n) for n in apply.QUIT_SIGNALS} == before
+    assert {n: signal.getsignal(n) for n in running.QUIT_SIGNALS} == before
 
 
 def test_a_worker_thread_leaves_signals_alone(backup, monkeypatch):
@@ -109,18 +109,18 @@ def test_a_worker_thread_leaves_signals_alone(backup, monkeypatch):
 
 
 def test_the_steps_fill_one_bar_in_order():
-    spans = [step.span for step in apply.Step]
+    spans = [step.span for step in running.Step]
     assert spans[0][0] == 0 and abs(spans[-1][1] - 1) < 1e-9
     assert all(abs(a[1] - b[0]) < 1e-9 for a, b in itertools.pairwise(spans))
 
 
 def test_the_terminal_shows_each_step_once_and_counts_files(capsys):
     show = cli._progress(True)
-    show(apply.Step.BACK_UP, 0, 0)
-    show(apply.Step.BACK_UP, 0, 0)
-    show(apply.Step.FILES, 0, 300)
-    show(apply.Step.FILES, 250, 300)
-    show(apply.Step.INSTALLER, 0, 0, "Tela")
+    show(running.Step.BACK_UP, 0, 0)
+    show(running.Step.BACK_UP, 0, 0)
+    show(running.Step.FILES, 0, 300)
+    show(running.Step.FILES, 250, 300)
+    show(running.Step.INSTALLER, 0, 0, "Tela")
     out = capsys.readouterr().out
     assert out.count("Backing up the files that change …") == 1
     assert "\rWriting files: 250 of 300\n" in out

@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import Any
 
 from keepsake import (
-    apply,
     defaults,
     favourites,
     kxmlgui,
@@ -19,6 +18,7 @@ from keepsake import (
     origin,
     paths,
     plasma,
+    undo,
 )
 from keepsake import known as components
 from keepsake import plan as planning
@@ -354,10 +354,10 @@ def system_entries(
 def undo_view(folder: Path) -> dict[str, Any]:
     """What undoing the restore (or layout change, or undo) backed up in ``folder`` would
     change, for the GUI."""
-    return _undo_counts(apply.plan_undo(folder, Path.home()))
+    return _undo_counts(undo.plan_undo(folder, Path.home()))
 
 
-def _undo_counts(plan: apply.UndoPlan) -> dict[str, Any]:
+def _undo_counts(plan: undo.UndoPlan) -> dict[str, Any]:
     """An undo counted: the GUI shows numbers, the backup folder shows the files."""
     report = operations.undo_report(plan)
     made = operations.backup_time(plan.folder)
@@ -379,7 +379,7 @@ def _undo_counts(plan: apply.UndoPlan) -> dict[str, Any]:
 def last_restore() -> dict[str, Any] | None:
     """The latest restore, layout change or undo here, for the overview: what undoing it
     would change. None when there's nothing to undo."""
-    plan = apply.plan_latest_undo(paths.state_home(), Path.home())
+    plan = undo.plan_latest_undo(paths.state_home(), Path.home())
     return _undo_counts(plan) if plan is not None else None
 
 

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import apply, cli, favourites, migrations, session
+from keepsake import apply, backup_folder, cli, favourites, migrations, running, session
 from keepsake.plan import FavouritesPlan, Plan
 
 
@@ -77,7 +77,7 @@ def test_a_link_that_leads_nowhere_is_kept_as_a_link(tmp_path):
     home.mkdir()
     link = home / "kwinrc"
     link.symlink_to("missing-target")
-    backup = apply._Backup(tmp_path / "backup")
+    backup = backup_folder.Backup(tmp_path / "backup")
     backup.copy([link])
     backup.save()
     copy = tmp_path / "backup/files" / link.relative_to("/")
@@ -115,7 +115,7 @@ def test_favourites_stop_after_failures_in_a_row(monkeypatch, tmp_path):
     monkeypatch.setattr(favourites, "link", lambda link: tried.append(link.resource) and False)
     links = [favourites.Link("org.kde.plasma.favorites.applications", f"app{n}") for n in range(6)]
     plan = Plan(favourites=FavouritesPlan(add=links))
-    result = apply.Result(tmp_path)
+    result = running.Result(tmp_path)
     apply._apply_favourites(plan, result, tmp_path)
     assert tried == ["app0", "app1", "app2"]
     assert result.warnings == [

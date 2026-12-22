@@ -22,7 +22,9 @@ from keepsake import (
     operations,
     paths,
     plasma,
+    running,
     store,
+    undo,
 )
 from keepsake import compare as comparing
 from keepsake import plan as planning
@@ -42,7 +44,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             stream.reconfigure(errors=PRINTABLE_ERRORS)
     try:
         return args.handler(args)
-    except apply.RestoreError as error:
+    except running.RestoreError as error:
         if getattr(args, "json", False):
             print(json.dumps(operations.result_report(error.result), indent=2))
         _print_stopped(error, args.command)
@@ -412,9 +414,9 @@ def _undo(args: argparse.Namespace) -> int:
         if not folder.is_dir():
             print(f"keepsake: {folder}: not a backup folder", file=sys.stderr)
             return EXIT_ERROR
-        plan = apply.plan_undo(folder, Path.home())
+        plan = undo.plan_undo(folder, Path.home())
     else:
-        plan = apply.plan_latest_undo(paths.state_home(), Path.home())
+        plan = undo.plan_latest_undo(paths.state_home(), Path.home())
         if plan is None:
             print("keepsake: nothing to undo: no restore was made here", file=sys.stderr)
             return EXIT_ERROR
@@ -437,7 +439,7 @@ def _undo(args: argparse.Namespace) -> int:
         if input("Undo it? [y/N] ").strip().lower() not in ("y", "yes"):
             print("Nothing was changed.")
             return EXIT_OK
-    result = apply.undo(
+    result = undo.undo(
         plan,
         paths.state_home(),
         data_home=paths.data_home(),
@@ -464,7 +466,7 @@ UNDO_LISTED = 20
 """Paths of each kind that undo lists before it only counts the rest."""
 
 
-def _print_undo(plan: apply.UndoPlan) -> None:
+def _print_undo(plan: undo.UndoPlan) -> None:
     made = operations.backup_time(plan.folder)
     when = made.strftime("%Y-%m-%d %H:%M:%S") if made else plan.folder.name
     print(f"Undoing {operations.undo_kind(plan.folder)} {when}")
@@ -496,15 +498,15 @@ def _print_undo(plan: apply.UndoPlan) -> None:
         print(f"Warning: {warning}")
 
 
-def _progress(visible: bool) -> apply.Progress:
+def _progress(visible: bool) -> running.Progress:
     """Print each step once; in a terminal, count written files on one line."""
     last = [""]
 
-    def show(step: apply.Step, done: int, total: int, detail: str = "") -> None:
+    def show(step: running.Step, done: int, total: int, detail: str = "") -> None:
         if not visible:
             return
         text = f"{step.label} {detail}".strip()
-        if total and step is apply.Step.FILES:
+        if total and step is running.Step.FILES:
             end = "\n" if done + 250 >= total else ""
             print(f"\r{text}: {done} of {total}", end=end, flush=True)
         elif text != last[0]:
@@ -710,7 +712,7 @@ def _show(value: str | None) -> str:
     return "(not set)" if value is None else _repr(value)
 
 
-def _print_result(result: apply.Result) -> None:
+def _print_result(result: running.Result) -> None:
     print(
         f"Restored {_plural(len(result.config_files), 'config file')} and "
         f"{_plural(result.data_files, 'asset file')}."
@@ -740,7 +742,7 @@ def _repr(value: object) -> str:
     return re.sub(r"\\udc([89a-f][0-9a-f])", r"\\x\1", repr(value))
 
 
-def _print_stopped(error: apply.RestoreError, command: str) -> None:
+def _print_stopped(error: running.RestoreError, command: str) -> None:
     """A restore, undo or layout change (``command``) that stopped part-way: what it
     changed by then, and where the earlier versions are. On stderr, as an error."""
     result = error.result

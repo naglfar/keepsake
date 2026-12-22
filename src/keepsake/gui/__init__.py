@@ -70,7 +70,7 @@ def _quit_on_signals(app, backend) -> None:
     shell runs again."""
     from PySide6.QtCore import QTimer
 
-    from keepsake import apply
+    from keepsake import running
 
     asked: list[int] = []
 
@@ -82,7 +82,7 @@ def _quit_on_signals(app, backend) -> None:
         else:
             app.quit()
 
-    for number in apply.QUIT_SIGNALS:
+    for number in running.QUIT_SIGNALS:
         signal.signal(number, quit_requested)
     backend.busyChanged.connect(lambda: app.quit() if asked and not backend.busy else None)
     # Python runs signal handlers only when it gets control; the Qt event loop alone would

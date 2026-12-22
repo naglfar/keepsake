@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import apply, cli, operations
+from keepsake import apply, backup_folder, cli, operations, running, undo
 
 
 @pytest.fixture
@@ -68,7 +68,7 @@ def test_a_failure_before_writing_says_nothing_changed(backup, monkeypatch, caps
     def no_backup(backup, *_args):
         raise PermissionError(13, "Permission denied", str(backup.folder))
 
-    monkeypatch.setattr(apply._Backup, "copy", no_backup)
+    monkeypatch.setattr(backup_folder.Backup, "copy", no_backup)
     capsys.readouterr()
     assert cli.main(["restore", str(backup), "--yes"]) == cli.EXIT_ERROR
     err = capsys.readouterr().err
@@ -99,7 +99,7 @@ def test_two_restores_in_one_second_keep_their_own_backups(backup, monkeypatch):
     """Each backup keeps the versions from before its own restore, also when two restores
     get the same time stamp (from a script, say)."""
     monkeypatch.setattr(
-        apply, "_backup_folder", lambda state: state / "keepsake/backups/20261218-120000"
+        backup_folder, "named_now", lambda state: state / "keepsake/backups/20261218-120000"
     )
     kwinrc = Path.home() / ".config/kwinrc"
     assert cli.main(["restore", str(backup), "--yes"]) == cli.EXIT_OK
@@ -123,7 +123,7 @@ def test_an_undo_that_stops_says_so(backup, monkeypatch, capsys):
         raise OSError(28, "No space left on device")
 
     # The settings are put back; taking away the colour schemes fails.
-    monkeypatch.setattr(apply, "_move_into", full_disk)
+    monkeypatch.setattr(undo, "_move_into", full_disk)
     capsys.readouterr()
     assert cli.main(["undo", "--yes"]) == cli.EXIT_ERROR
     err = capsys.readouterr().err
@@ -137,6 +137,6 @@ def test_a_layout_change_that_stops_is_known_as_one(tmp_path, activate):
     def fails():
         raise OSError(28, "No space left on device")
 
-    with pytest.raises(apply.RestoreError) as stopped:
+    with pytest.raises(running.RestoreError) as stopped:
         apply.edit_files([target], fails, tmp_path / "home/.local/state")
     assert operations.undo_kind(stopped.value.result.backup) == "the layout change of"

@@ -1,11 +1,12 @@
 import json
 import os
+import shutil
 import stat
 from pathlib import Path
 
 import pytest
 
-from keepsake import apply, cli, migrations, plasma, session
+from keepsake import cli, migrations, plasma, session
 from keepsake.kconfig import KConfigFile
 
 SHELL_DIR = "/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates"
@@ -270,7 +271,7 @@ def test_a_file_that_cannot_be_read_is_left_out_with_a_warning(tmp_path, monkeyp
 def test_a_snapshot_cut_short_leaves_no_copies_behind(tmp_path, monkeypatch):
     new, archive = script_home(tmp_path, monkeypatch)
     config = new / ".config"
-    copy2 = apply.shutil.copy2
+    copy2 = shutil.copy2
 
     def stops_halfway(source, target, **options):
         if Path(source).name == "untouchedrc":
@@ -278,7 +279,7 @@ def test_a_snapshot_cut_short_leaves_no_copies_behind(tmp_path, monkeypatch):
             raise KeyboardInterrupt
         return copy2(source, target, **options)
 
-    monkeypatch.setattr(apply.shutil, "copy2", stops_halfway)
+    monkeypatch.setattr(shutil, "copy2", stops_halfway)
     assert cli.main(["restore", archive, "--yes", "--no-reload"]) != cli.EXIT_OK
     backup = the_backup(new)
     # Neither the half copy nor the copies of unchanged files taken before it.
@@ -340,7 +341,7 @@ def test_a_snapshot_cut_short_takes_nothing_from_the_user(tmp_path, monkeypatch,
     new, archive = script_home(tmp_path, monkeypatch)
     config = new / ".config"
     before = {p.name: p.read_text() for p in config.iterdir()}
-    copy2 = apply.shutil.copy2
+    copy2 = shutil.copy2
 
     def stops(source, target, **options):
         if Path(source).name == "otherrc":
@@ -348,7 +349,7 @@ def test_a_snapshot_cut_short_takes_nothing_from_the_user(tmp_path, monkeypatch,
         return copy2(source, target, **options)
 
     with monkeypatch.context() as patched:
-        patched.setattr(apply.shutil, "copy2", stops)
+        patched.setattr(shutil, "copy2", stops)
         assert cli.main(["restore", archive, "--yes", "--no-reload"]) != cli.EXIT_OK
     assert not (config / "madebyscriptrc").exists()
     assert str(config / "untouchedrc") not in (the_backup(new) / "absent.json").read_text()
