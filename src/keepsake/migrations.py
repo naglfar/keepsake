@@ -152,7 +152,7 @@ def targets(plan: Missed) -> list[Path]:
     """The config files the missed kconf_update scripts may change, as their ``File=``
     lines name them (``File=old,new`` renames one into the other), so a restore backs
     them up before running them. What a ``Script=`` line touches besides is not named
-    anywhere: see :func:`runs_scripts`."""
+    anywhere: see ``runs_scripts()``."""
     if plan.kconf_updaterc is None:
         return []
     config_home = plan.kconf_updaterc.parent

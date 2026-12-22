@@ -1,10 +1,11 @@
 import json
+import os
 import stat
 from pathlib import Path
 
 import pytest
 
-from keepsake import cli, migrations, plasma
+from keepsake import apply, cli, migrations, plasma
 from keepsake.kconfig import KConfigFile
 
 SHELL_DIR = "/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates"
@@ -158,7 +159,10 @@ def test_restore_runs_what_the_backup_missed(tmp_path, monkeypatch, capsys):
     assert (backups[0] / "files" / str(new / ".config/kconf_updaterc").lstrip("/")).is_file()
 
 
-def test_files_a_script_changes_are_backed_up_and_undone(tmp_path, monkeypatch):
+def script_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, str]:
+    """A backup of window management from a system that missed kwin.upd's Script= line,
+    and a new home to restore it in, with files the script does and does not touch.
+    Returns the new home and the archive."""
     monkeypatch.setattr(plasma, "version", lambda: "6.8.4")
     old = home(tmp_path / "old", {"kwin.upd": ["a"]}, [])
     use(monkeypatch, old)
@@ -184,13 +188,26 @@ def test_files_a_script_changes_are_backed_up_and_undone(tmp_path, monkeypatch):
     )
     script.chmod(script.stat().st_mode | stat.S_IEXEC)
     monkeypatch.setattr(migrations, "binary", lambda: str(script))
-    archive = str(tmp_path / "b.keepsake.tar.gz")
+    return new, str(tmp_path / "b.keepsake.tar.gz")
+
+
+def the_backup(root: Path) -> Path:
+    (backup,) = (root / ".local/state/keepsake/backups").iterdir()
+    return backup
+
+
+def copied(backup: Path, path: Path) -> Path:
+    return backup / "files" / str(path).lstrip("/")
+
+
+def test_files_a_script_changes_are_backed_up_and_undone(tmp_path, monkeypatch):
+    new, archive = script_home(tmp_path, monkeypatch)
+    config, state = new / ".config", new / ".local/state"
     assert cli.main(["restore", archive, "--yes", "--no-reload"]) == cli.EXIT_OK
 
-    (backup,) = (state / "keepsake/backups").iterdir()
-    files = backup / "files"
-    assert (files / str(config / "otherrc").lstrip("/")).read_text() == "[General]\nOld=1\n"
-    assert not (files / str(config / "untouchedrc").lstrip("/")).exists()
+    backup = the_backup(new)
+    assert copied(backup, config / "otherrc").read_text() == "[General]\nOld=1\n"
+    assert not copied(backup, config / "untouchedrc").exists()
     # Only what the script made counts as new, not the files it left alone.
     absent = json.loads((backup / "absent.json").read_text())
     assert set(absent) == {str(config / "madebyscriptrc"), str(state / "madebyscriptstaterc")}
@@ -218,23 +235,52 @@ def test_without_a_script_line_nothing_more_is_backed_up(tmp_path, monkeypatch):
 
 
 def test_unchanged_copies_go_also_when_the_scripts_stop(tmp_path, monkeypatch):
-    monkeypatch.setattr(plasma, "version", lambda: "6.8.4")
-    old = home(tmp_path / "old", {"kwin.upd": ["a"]}, [])
-    use(monkeypatch, old)
-    assert cli.main(["save", "-c", "window-management", str(tmp_path / "b")]) == cli.EXIT_OK
-    new = home(tmp_path / "new", {"kwin.upd": ["a", "b"]}, [])
-    (new / "system/kconf_update/kwin.upd").write_text("Id=b\nFile=kwinrc\nScript=kwin-b,sh\n")
+    new, archive = script_home(tmp_path, monkeypatch)
     config = new / ".config"
-    (config / "kwinrc").write_text("[Windows]\nFocusPolicy=FocusFollowsMouse\n")
-    (config / "untouchedrc").write_text("[General]\nSame=1\n")
-    use(monkeypatch, new)
 
     def stops(_missed):
         raise KeyboardInterrupt
 
     monkeypatch.setattr(migrations, "replay", stops)
-    archive = str(tmp_path / "b.keepsake.tar.gz")
     assert cli.main(["restore", archive, "--yes", "--no-reload"]) != cli.EXIT_OK
-    (backup,) = (new / ".local/state/keepsake/backups").iterdir()
-    assert not (backup / "files" / str(config / "untouchedrc").lstrip("/")).exists()
+    backup = the_backup(new)
+    assert not copied(backup, config / "untouchedrc").exists()
     assert str(config / "untouchedrc") not in json.loads((backup / "absent.json").read_text())
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads any file")
+def test_a_file_that_cannot_be_read_is_left_out_with_a_warning(tmp_path, monkeypatch, capsys):
+    new, archive = script_home(tmp_path, monkeypatch)
+    config = new / ".config"
+    locked = config / "lockedrc"
+    locked.write_text("[General]\nSecret=1\n")
+    locked.chmod(0)
+    try:
+        assert cli.main(["restore", archive, "--yes", "--no-reload"]) == cli.EXIT_OK
+    finally:
+        locked.chmod(0o600)
+    assert f"could not back up {locked}" in capsys.readouterr().out
+    backup = the_backup(new)
+    # The rest is backed up as before; the locked file is neither copied nor new.
+    assert copied(backup, config / "otherrc").read_text() == "[General]\nOld=1\n"
+    assert not copied(backup, locked).exists()
+    assert str(locked) not in json.loads((backup / "absent.json").read_text())
+
+
+def test_a_snapshot_cut_short_leaves_no_copies_behind(tmp_path, monkeypatch):
+    new, archive = script_home(tmp_path, monkeypatch)
+    config = new / ".config"
+    copy2 = apply.shutil.copy2
+
+    def stops_halfway(source, target, **options):
+        if Path(source).name == "untouchedrc":
+            Path(target).write_text("[Gen")  # half a copy
+            raise KeyboardInterrupt
+        return copy2(source, target, **options)
+
+    monkeypatch.setattr(apply.shutil, "copy2", stops_halfway)
+    assert cli.main(["restore", archive, "--yes", "--no-reload"]) != cli.EXIT_OK
+    backup = the_backup(new)
+    # Neither the half copy nor the copies of unchanged files taken before it.
+    assert not copied(backup, config / "untouchedrc").exists()
+    assert not copied(backup, config / "otherrc").exists()

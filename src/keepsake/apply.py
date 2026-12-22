@@ -220,13 +220,13 @@ def execute(
                 # With the shell stopped, so it runs its layout scripts when it starts.
                 progress(Step.MIGRATIONS, 0, 0)
                 watched = _watched(missed, state_home)
-                taken = backup.snapshot(watched)
                 try:
+                    result.warnings += backup.snapshot(watched)
                     result.warnings += migrations.replay(missed)
                 finally:
                     # Also when it stops: a copy of every file would put back on undo
                     # what the user changed in files the scripts never touched.
-                    backup.keep_changed(taken, watched)
+                    backup.keep_changed(watched)
                 result.migrations_run = missed.count
             for entry in install:
                 complete = _write_entry(archive, entry, result, home, counter, folders)
@@ -453,6 +453,10 @@ class _Backup:
         self.folder = folder
         self.absent: list[Path] = []
         self.seen: set[Path] = set()
+        self.taken: list[Path] = []
+        """Files ``snapshot()`` copied."""
+        self.present: set[Path] = set()
+        """Files ``snapshot()`` found, copied or not."""
 
     def copy(self, paths: Sequence[Path]) -> None:
         """Back up files about to be changed; those that do not exist yet count as new."""
@@ -474,38 +478,55 @@ class _Backup:
         self.seen.update(fresh)
         self.absent += sorted(p for p in fresh if not any(a in fresh for a in p.parents))
 
-    def snapshot(self, folders: Sequence[Path]) -> list[Path]:
+    def snapshot(self, folders: Sequence[Path]) -> list[str]:
         """Back up every file directly in ``folders`` that is not backed up yet, before
-        something runs that may change any of them; :meth:`keep_changed` then drops the
-        copies of those it left alone. Returns the files copied."""
-        taken = []
+        something runs that may change any of them; ``keep_changed()`` then drops the
+        copies of those it left alone. A file that cannot be copied is left out, with a
+        warning: the restore goes on, only undo cannot put that file back. Returns the
+        warnings."""
+        warnings = []
         for folder in folders:
-            for path in sorted(folder.iterdir()) if folder.is_dir() else []:
-                if path not in self.seen and (path.is_symlink() or path.is_file()):
+            for path in _files_in(folder):
+                self.present.add(path)
+                if path in self.seen:
+                    continue
+                try:
                     self.copy([path])
-                    taken.append(path)
-        return taken
+                except BaseException as error:
+                    # No copy at all, rather than half of one that undo would put back.
+                    self.seen.discard(path)
+                    (self.folder / "files" / path.relative_to(path.anchor)).unlink(missing_ok=True)
+                    if not isinstance(error, OSError):
+                        raise
+                    warnings.append(
+                        f"could not back up {path} before running update scripts "
+                        f"({error.strerror or error}); undo cannot put it back"
+                    )
+                    continue
+                self.taken.append(path)
+        return warnings
 
-    def keep_changed(self, taken: list[Path], folders: Sequence[Path]) -> None:
-        """After :meth:`snapshot`: keep only the copies of files that changed or went, and
+    def keep_changed(self, folders: Sequence[Path]) -> None:
+        """After ``snapshot()``: keep only the copies of files that changed or went, and
         list the files that appeared in ``folders``. Saved again."""
-        for path in taken:
+        for path in self.taken:
             copy = self.folder / "files" / path.relative_to(path.anchor)
-            if _same(copy, path):
+            try:
+                unchanged = _same(copy, path)
+            except OSError:  # cannot be read now: keep the copy
+                unchanged = False
+            if unchanged:
                 copy.unlink()
                 self.seen.discard(path)
                 with contextlib.suppress(OSError):  # only while empty
                     os.removedirs(copy.parent)
-        # New are only files the scripts created. The files in the snapshot existed before,
-        # even the unchanged ones that were just taken out of seen.
-        before = set(taken)
+        # New are only files the scripts created. The files the snapshot found existed
+        # before, even the unchanged ones that were just taken out of seen.
         appeared = [
             path
             for folder in folders
-            for path in (sorted(folder.iterdir()) if folder.is_dir() else [])
-            if path not in self.seen
-            and path not in before
-            and (path.is_symlink() or path.is_file())
+            for path in _files_in(folder)
+            if path not in self.seen and path not in self.present
         ]
         self.new(appeared)
         self.save()
@@ -523,6 +544,14 @@ def _watched(missed: migrations.Missed, state_home: Path) -> list[Path]:
     if missed.kconf_updaterc is None or not migrations.runs_scripts(missed):
         return []
     return [missed.kconf_updaterc.parent, state_home]
+
+
+def _files_in(folder: Path) -> list[Path]:
+    """The files and links directly in ``folder``; none if it cannot be read."""
+    try:
+        return sorted(p for p in folder.iterdir() if p.is_symlink() or p.is_file())
+    except OSError:
+        return []
 
 
 def _same(copy: Path, path: Path) -> bool:
