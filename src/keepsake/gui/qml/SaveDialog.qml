@@ -13,7 +13,7 @@ Kirigami.Dialog {
 
     title: "Save a backup"
     padding: 0
-    preferredWidth: Kirigami.Units.gridUnit * 26
+    preferredWidth: root.dialogWidth
     standardButtons: Kirigami.Dialog.Save | Kirigami.Dialog.Cancel
 
     property var chosen: []

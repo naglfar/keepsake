@@ -150,6 +150,9 @@ Kirigami.ApplicationWindow {
         pageStack.push(busyPage)
     }
 
+    // Kirigami makes a dialog as wide as its text in one line, up to the whole window.
+    readonly property real dialogWidth: Kirigami.Units.gridUnit * 26
+
     // Whether something new can be started. The backend does one thing at a time and
     // ignores what comes meanwhile: showing that as under way would wait for it forever.
     function idle() {
@@ -433,6 +436,7 @@ Kirigami.ApplicationWindow {
 
     Kirigami.PromptDialog {
         id: confirm
+        maximumWidth: root.dialogWidth
         title: "Restore now?"
         subtitle: (root.plan && root.plan.version === "newer"
                 ? "This backup comes from a newer Plasma than this system; some settings may not come back as saved. "
@@ -452,6 +456,7 @@ Kirigami.ApplicationWindow {
 
     Kirigami.PromptDialog {
         id: undoConfirm
+        maximumWidth: root.dialogWidth
         title: "Undo " + (root.undoTarget ? root.undoTitle(root.undoTarget) : "") + "?"
         subtitle: {
             const target = root.undoTarget
