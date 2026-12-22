@@ -6,6 +6,7 @@ session back and tell running applications about the changes.
 """
 
 import contextlib
+import errno
 import filecmp
 import functools
 import json
@@ -999,9 +1000,7 @@ def undo(
                 _put_back(copy, where, sync=not is_data)
                 result.config_files.append(str(target))
             for target in plan.remove:
-                kept = result.backup / "files" / target.relative_to(target.anchor)
-                kept.parent.mkdir(parents=True, exist_ok=True)
-                shutil.move(target, kept)
+                _move_into(target, result.backup)
                 result.removed.append(str(target))
             if plan.favourites is not None:
                 progress(Step.FAVOURITES, 0, 0)
@@ -1012,6 +1011,38 @@ def undo(
     except BaseException as error:
         raise _stopped(result, [], error) from error
     return result
+
+
+def _move_into(path: Path, backup: Path) -> None:
+    """Move a file or folder into a backup folder's ``files/``. From another disk it has to
+    be copied: first beside ``files/``, so that a copy cut short never gets there, where
+    undo would put it back; the original goes only after that."""
+    kept = backup / "files" / path.relative_to(path.anchor)
+    kept.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.rename(path, kept)
+        return
+    except OSError as error:
+        if error.errno != errno.EXDEV:
+            raise
+    is_folder = path.is_dir() and not path.is_symlink()
+    partial = backup / "partial"
+    try:
+        if is_folder:
+            shutil.copytree(path, partial, symlinks=True)
+        else:
+            shutil.copy2(path, partial, follow_symlinks=False)
+        os.rename(partial, kept)
+    except BaseException:
+        if is_folder:
+            shutil.rmtree(partial, ignore_errors=True)
+        else:
+            partial.unlink(missing_ok=True)
+        raise
+    if is_folder:
+        shutil.rmtree(path)
+    else:
+        path.unlink()
 
 
 def _where_to_put(copy: Path, target: Path, links_made: set[Path]) -> Path:

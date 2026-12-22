@@ -1,5 +1,6 @@
 """keepsake undo: a restore taken back from its backup folder, and an undo taken back too."""
 
+import errno
 import json
 import os
 import signal
@@ -250,7 +251,7 @@ def test_undo_again_finishes_one_that_stopped(restored, monkeypatch, capsys):
         raise OSError(28, "No space left on device")
 
     with monkeypatch.context() as patched:  # after the settings, before the schemes
-        patched.setattr(apply.shutil, "move", full_disk)
+        patched.setattr(apply, "_move_into", full_disk)
         assert cli.main(["undo", "--yes"]) == cli.EXIT_ERROR
     assert "keepsake undo finishes it" in capsys.readouterr().err
     assert "ClickToFocus" in kwinrc(restored) and schemes.exists()
@@ -375,3 +376,43 @@ def test_a_full_disk_keeps_the_log_and_no_half_copies(tmp_path, monkeypatch):
     assert json.loads((backup.folder / "absent.json").read_text()) == [str(tmp_path / "made")]
     assert not [p for p in (backup.folder / "files").rglob("*") if p.is_file()]
     assert [p.name for p in backup.folder.iterdir() if p.is_file()] == ["absent.json"]
+
+
+@pytest.mark.parametrize("mixed", [False, True])
+def test_taking_away_from_another_disk(restored, monkeypatch, mixed):
+    """There a move is a copy. Cut short, it leaves the original and no half copy; undone,
+    the stopped undo changes nothing in it."""
+    schemes = restored / ".local/share/color-schemes"
+    (schemes / "A.colors").chmod(0o600)
+    whole = (schemes / "A.colors").read_text()
+    if mixed:  # then the file goes on its own, not with its folder
+        (schemes / "Mine.colors").write_text("mine")
+    copyfile, rename = apply.shutil.copyfile, os.rename
+
+    def other_disk(source, target, **options):
+        if ".local/share" in str(source).removeprefix(str(restored / ".local/state")):
+            raise OSError(errno.EXDEV, "Invalid cross-device link")
+        rename(source, target, **options)
+
+    def full_disk(source, target, **options):
+        if Path(source).name == "A.colors":
+            Path(target).write_text(whole[:5])
+            raise OSError(28, "No space left on device")
+        return copyfile(source, target, **options)
+
+    monkeypatch.setattr(os, "rename", other_disk)
+    with monkeypatch.context() as patched:
+        patched.setattr(apply.shutil, "copyfile", full_disk)
+        assert cli.main(["undo", "--yes"]) == cli.EXIT_ERROR
+    assert (schemes / "A.colors").read_text() == whole
+    stopped = apply.backups(restored / ".local/state")[-1]
+    assert not (stopped / "partial").exists() and not list(stopped.rglob("A.colors"))
+    assert cli.main(["undo", str(stopped), "--yes"]) == cli.EXIT_OK
+    assert (schemes / "A.colors").read_text() == whole
+
+    # With room, it goes, and comes back as it was.
+    assert cli.main(["undo", str(apply.backups(restored / ".local/state")[0]), "--yes"]) == 0
+    assert (schemes / "A.colors").exists() is False and schemes.exists() == mixed
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    assert (schemes / "A.colors").read_text() == whole
+    assert (schemes / "A.colors").stat().st_mode & 0o777 == 0o600

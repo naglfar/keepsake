@@ -123,7 +123,7 @@ def test_an_undo_that_stops_says_so(backup, monkeypatch, capsys):
         raise OSError(28, "No space left on device")
 
     # The settings are put back; taking away the colour schemes fails.
-    monkeypatch.setattr(apply.shutil, "move", full_disk)
+    monkeypatch.setattr(apply, "_move_into", full_disk)
     capsys.readouterr()
     assert cli.main(["undo", "--yes"]) == cli.EXIT_ERROR
     err = capsys.readouterr().err
