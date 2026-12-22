@@ -914,8 +914,7 @@ def _turn_back_favourites(recorded: dict[str, list[dict[str, str]]], result: Res
 def _notify_undone(folder: Path, result: Result) -> None:
     """Tell running applications about the keys the restore had changed (its
     ``restore.json``), as the restore itself did."""
-    log = folder / "restore.json"
-    entries = json.loads(log.read_text()) if log.is_file() else []
+    entries = _restore_log(folder)
     if any(Path(p).name == "kwinrc" for p in result.config_files):
         result.kwin_reconfigured = session.reconfigure_kwin()
     for entry in entries:
@@ -925,3 +924,22 @@ def _notify_undone(folder: Path, result: Result) -> None:
                 groups.setdefault("\x1d".join(change["group"]), []).append(change["key"])
         if session.notify(entry["file"], groups):
             result.notified.append(entry["file"])
+
+
+def _restore_log(folder: Path) -> list[dict]:
+    """The ``restore.json`` that names the keys an undo from ``folder`` changes. An undo
+    of an undo changes the keys of the restore it took back: its ``undo.json`` leads
+    there. A layout change has none; it changes only files of the Plasma shell, which is
+    started again anyway."""
+    seen = set()
+    while (folder / "undo.json").is_file() and folder not in seen:
+        seen.add(folder)
+        try:
+            folder = Path(json.loads((folder / "undo.json").read_text())["undid"])
+        except (OSError, ValueError, KeyError, TypeError):
+            return []
+    try:
+        entries = json.loads((folder / "restore.json").read_text())
+    except (OSError, ValueError):
+        return []
+    return entries if isinstance(entries, list) else []

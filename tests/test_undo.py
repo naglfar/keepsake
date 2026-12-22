@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import apply, cli, favourites, operations, views
+from keepsake import apply, cli, favourites, operations, session, views
 
 
 @pytest.fixture
@@ -133,3 +133,19 @@ def test_backup_time_from_the_folder_name():
     made = operations.backup_time(Path("20261221-101500-2"))
     assert made is not None and made.strftime("%Y-%m-%d %H:%M:%S") == "2026-12-21 10:15:00"
     assert operations.backup_time(Path("something-else")) is None
+
+
+def test_running_applications_are_told_also_when_an_undo_is_undone(restored, monkeypatch):
+    told = []
+    monkeypatch.setattr(session, "notify", lambda file, groups: told.append((file, groups)))
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    assert ("kwinrc", {"Windows": ["FocusPolicy"]}) in told
+    told.clear()
+    # Its undo.json leads to the restore it took back, and so to the keys.
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    assert ("kwinrc", {"Windows": ["FocusPolicy"]}) in told
+
+
+def test_the_shortcut_note_also_after_an_undo(tmp_path):
+    result = apply.Result(tmp_path, config_files=[str(tmp_path / ".config/kglobalshortcutsrc")])
+    assert "Global shortcuts take effect only after" in operations.login_note(result)

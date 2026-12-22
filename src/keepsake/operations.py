@@ -375,7 +375,8 @@ def comparison_report(
 def login_note(result: apply.Result) -> str:
     """What only takes effect at the next login. Global shortcuts are read by their
     service only then: neither restarting the shell nor KConfig's change notice reaches it."""
-    if origin.SHORTCUTS in result.config_files:
+    # A restore lists file names, an undo the files' paths.
+    if any(Path(f).name == origin.SHORTCUTS for f in result.config_files):
         return (
             "Global shortcuts take effect only after logging out and back in, "
             "as do some other changes."
