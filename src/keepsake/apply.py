@@ -911,14 +911,15 @@ def undo(
             # Once the shell is stopped: it writes its state as it exits.
             progress(Step.BACK_UP, 0, 0)
             backup = _Backup(result.backup)
-            backup.copy([target for _, target in plan.put_back])
+            backup.copy([_where_to_put(copy, target) for copy, target in plan.put_back])
             backup.save()
             registries = data_home / store.REGISTRY_FOLDER
             for index, (copy, target) in enumerate(plan.put_back):
                 progress(Step.SETTINGS, index, len(plan.put_back))
                 # As with a restore, data files go without; the store's registries do not.
-                is_data = below(target, data_home) and not below(target, registries)
-                _put_back(copy, target, sync=not is_data)
+                where = _where_to_put(copy, target)
+                is_data = below(where, data_home) and not below(where, registries)
+                _put_back(copy, where, sync=not is_data)
                 result.config_files.append(str(target))
             for target in plan.remove:
                 kept = result.backup / "files" / target.relative_to(target.anchor)
@@ -934,6 +935,15 @@ def undo(
     except BaseException as error:
         raise _stopped(result, [], error) from error
     return result
+
+
+def _where_to_put(copy: Path, target: Path) -> Path:
+    """Where the earlier version of ``target`` goes: usually there. If the user has made it
+    a link to a file since (into a dotfiles repository, say), where that leads, as the
+    restore writes settings; otherwise the link would be replaced by a file of its own."""
+    if target.is_symlink() and target.is_file() and not copy.is_symlink():
+        return through_links(target)
+    return target
 
 
 def _put_back(copy: Path, target: Path, *, sync: bool) -> None:

@@ -262,3 +262,24 @@ def test_a_run_that_changed_nothing_does_not_hide_the_restore(
     assert last is not None and (last["kind"], last["empty"]) == ("restore", False)
     assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
     assert "ClickToFocus" in kwinrc(restored)
+
+
+def test_a_file_linked_since_the_restore_stays_a_link(restored):
+    link, moved = restored / ".config/kwinrc", restored / "dotfiles/kwinrc"
+    moved.parent.mkdir()
+    link.rename(moved)
+    link.symlink_to(moved)
+    for value in ("ClickToFocus", "FocusFollowsMouse"):  # the undo, and its own undo
+        assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+        assert link.is_symlink() and value in moved.read_text()
+
+
+def test_a_link_that_leads_nowhere_is_replaced(restored):
+    link = restored / ".config/kwinrc"
+    link.unlink()
+    link.symlink_to(restored / "gone/kwinrc")
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    assert not link.is_symlink() and "ClickToFocus" in link.read_text()
+    assert not (restored / "gone").exists()
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    assert link.is_symlink()
