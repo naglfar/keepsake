@@ -1,5 +1,6 @@
 """Damaged or made-up archives are refused with a message, before anything is written."""
 
+import contextlib
 import io
 import json
 import tarfile
@@ -54,6 +55,18 @@ def test_a_cut_off_archive(saved, tmp_path, capsys):
     cut = tmp_path / "cut.keepsake.tar.gz"
     cut.write_bytes(data[: len(data) // 2])
     refused(capsys, cut, "damaged or incomplete archive")
+
+
+def test_an_archive_cut_off_anywhere_is_refused_or_read(saved, tmp_path):
+    """Every length short of the whole, also within the first bytes: refused with a
+    message, never another exception. Missing only its last bytes (the end of the tar
+    archive and of the gzip stream), it can still be read: every member is there in full."""
+    data = saved.read_bytes()
+    cut = tmp_path / "cut.keepsake.tar.gz"
+    for length in range(len(data)):
+        cut.write_bytes(data[:length])
+        with contextlib.suppress(archive.ArchiveError):
+            archive.Archive(cut).close()
 
 
 def test_corrupt_compressed_data(saved, tmp_path, capsys):

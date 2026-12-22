@@ -215,6 +215,8 @@ class Archive:
             self._tar = tarfile.open(path, "r:gz")  # noqa: SIM115 - owned by the object
         except (tarfile.TarError, OSError) as error:
             raise ArchiveError(f"{path}: not a readable archive ({error})") from error
+        except (EOFError, zlib.error) as error:  # cut off or garbled in its first block
+            raise ArchiveError(f"{path}: damaged or incomplete archive ({error})") from error
         self._settings_read = 0
         try:
             self.meta = self._json(METADATA_NAME, required=True)
