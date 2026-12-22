@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import apply, cli, favourites, operations, session, views
+from keepsake import apply, archive, cli, favourites, operations, session, views
 
 
 @pytest.fixture
@@ -172,3 +172,21 @@ def test_settings_reach_the_disk_but_data_files_go_without(restored, monkeypatch
     assert any(n.startswith(".kwinrc.") for n in names)
     assert any(n.startswith(".plasmoids.knsregistry.") for n in names)
     assert not any(".colors" in n for n in names)
+
+
+def test_what_appeared_since_the_plan_is_kept(tmp_path, activate, restored):
+    """The GUI may hold a plan for long. A file in the way is backed up, and a folder that
+    is there by now is not the restore's to take away."""
+    activate(tmp_path / "home")
+    schemes = tmp_path / "home/.local/share/color-schemes"
+    state = tmp_path / "home/.local/state"
+    with archive.Archive(tmp_path / "b.keepsake.tar.gz") as source:
+        plan, _ = operations.compute_plan(source)
+        schemes.mkdir()
+        (schemes / "A.colors").write_text("mine")
+        (schemes / "Other.colors").write_text("other")
+        apply.execute(plan, source, state, reload=False)
+    assert "Name=A" in (schemes / "A.colors").read_text()
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    assert (schemes / "A.colors").read_text() == "mine"
+    assert (schemes / "Other.colors").read_text() == "other"

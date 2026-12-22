@@ -488,10 +488,17 @@ class _Backup:
             shutil.copy2(path, copy, follow_symlinks=False)
 
     def new(self, paths: Sequence[Path]) -> None:
-        """Paths about to be created."""
-        fresh = set(paths) - self.seen
-        self.seen.update(fresh)
-        self.absent += sorted(p for p in fresh if not any(a in fresh for a in p.parents))
+        """Paths about to be created, as the plan has them. What has appeared since the plan
+        was made is no longer new: a file is backed up as one that changes, a folder stays
+        out of ``absent.json``, so undo leaves it and what else is in it alone."""
+        absent = set()
+        for path in set(paths) - self.seen:
+            if not os.path.lexists(path):
+                self.seen.add(path)
+                absent.add(path)
+            elif path.is_symlink() or not path.is_dir():
+                self.copy([path])
+        self.absent += sorted(p for p in absent if not any(a in absent for a in p.parents))
 
     def snapshot(self, folders: Sequence[Path]) -> list[str]:
         """Back up every file directly in ``folders`` that is not backed up yet, before
@@ -541,13 +548,12 @@ class _Backup:
                     os.removedirs(copy.parent)
         # New are only files the scripts created. The files the snapshot found existed
         # before, even the unchanged ones that were just taken out of seen.
-        appeared = [
+        self.absent += [
             path
             for folder in folders
             for path in _files_in(folder)
             if path not in self.seen and path not in self.present
         ]
-        self.new(appeared)
         self.save()
 
     def save(self) -> None:
