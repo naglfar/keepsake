@@ -143,9 +143,11 @@ Collected along the way; not planned in any particular order.
   of both values instead of "from → to", and comparing a backup with an older one of
   the same machine over time (a history of saves).
 - **Opening large archives.** Reading the member list of a backup with an icon theme
-  (about 120,000 entries) takes over ten seconds, all in Python's `tarfile` parsing the
-  headers, with gzip or without. Options: an index of the members written into the
-  archive when saving, or data folders of many small files stored as one inner archive.
+  (about 120,000 entries) takes about two seconds, mostly Python's `tarfile` parsing the
+  headers. An index of the members written into the archive when saving brings that down
+  to 0.7 s; it is done on the branch `perf/archive-index`, and left there until the gain
+  seems worth the extra code. Another option: data folders of many small files stored as
+  one inner archive.
 - **Input settings for another device.** Mouse and touchpad settings are per device
   (`[Libinput][<vendor>][<product>][<name>]`) and come back for the same device. A backup
   records the devices KWin reported when saving (virtual or not, pointer, keyboard,
@@ -213,7 +215,7 @@ should not block it:
   planning and writing a file grows with the square of its changed keys. A real home
   takes 0.09 s; a single file with 3,000 / 10,000 changed keys took 1.0 / 10.5 s. A
   prototype with a key index per document, dropped whenever a line is inserted or
-  removed, brought that down to 0.07 / 0.24 s in about 40 lines; every change to the
-  lines happens in `kconfig/document.py`, so the index would stay in one place. Worth it
-  only once files that large turn up, a big `plasma-org.kde.plasma.desktop-appletsrc`
-  being the likeliest.
+  removed, brought that down to 0.07 / 0.24 s in about 40 lines. The lines of an existing
+  document are changed only in `kconfig/document.py` (other modules build new documents),
+  so the index would stay in one place. Worth it only once files that large turn up, a
+  big `plasma-org.kde.plasma.desktop-appletsrc` being the likeliest.
