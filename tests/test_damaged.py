@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import archive, cli
+from keepsake import archive, cli, plan
 
 
 @pytest.fixture
@@ -160,3 +160,15 @@ def test_settings_too_large_together(saved, tmp_path, capsys, monkeypatch):
     members = {f"categories__appearance__config__file{n}rc": b"\n" * 900 for n in range(3)}
     made = rewritten(saved, tmp_path / "big.keepsake.tar.gz", **members)
     refused(capsys, made, "the settings in the archive are too large")
+
+
+def test_colour_schemes_are_read_up_to_a_total(saved, tmp_path, monkeypatch):
+    """They stay in memory: made-up ones that unpack to gigabytes must not fill it."""
+    monkeypatch.setattr(plan, "MAX_SETTINGS_FILE", 1000)
+    monkeypatch.setattr(plan, "MAX_SETTINGS_TOTAL", 2000)
+    folder = "categories__appearance__data__color-schemes__"
+    sizes = {"A": 900, "TooLarge": 1001, "B": 900, "OverTotal": 900, "Small": 100}
+    members = {f"{folder}{name}.colors": b"\n" * size for name, size in sizes.items()}
+    made = rewritten(saved, tmp_path / "schemes.keepsake.tar.gz", **members)
+    with archive.Archive(made) as opened:
+        assert set(plan._saved_schemes(opened)) == {"A.colors", "B.colors", "Small.colors"}

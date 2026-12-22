@@ -24,7 +24,7 @@ from keepsake import (
     paths,
     store,
 )
-from keepsake.archive import MAX_SETTINGS_FILE, Archive, DataMember
+from keepsake.archive import MAX_SETTINGS_FILE, MAX_SETTINGS_TOTAL, Archive, DataMember
 from keepsake.kconfig import GroupPath, KConfigFile
 from keepsake.manifest import Category, ConfigEntry, Manifest
 from keepsake.migrations import Missed
@@ -349,6 +349,24 @@ def _plan_migrations(
         plan.notes.append(layout.Note(text, "migrations"))
 
 
+def _saved_schemes(archive: Archive) -> dict[str, bytes]:
+    """The colour schemes in the archive, file name → content. They are held in memory:
+    kilobytes, unless the archive was made to harm. So one that is too large, alone or
+    together with those before it, is left out. It is still restored; only the origin of
+    the colours that came from it may then be unknown."""
+    schemes: dict[str, bytes] = {}
+    total = 0
+    for member in archive.data:
+        if not member.path.startswith("color-schemes/") or not member.info.isfile():
+            continue
+        size = member.info.size
+        if size > MAX_SETTINGS_FILE or total + size > MAX_SETTINGS_TOTAL:
+            continue
+        total += size
+        schemes[PurePosixPath(member.path).name] = archive.read(member.info)
+    return schemes
+
+
 def _classify(plan: Plan, archive: Archive, data_dirs: list[Path]) -> None:
     """Mark each change with the origin of the backup's value on the system it came from:
     its defaults are in the archive, and so is its colour scheme if it was a custom one."""
@@ -359,18 +377,10 @@ def _classify(plan: Plan, archive: Archive, data_dirs: list[Path]) -> None:
                 for (key, locale), entry in member.document.entries(group).items():
                     if not entry.deleted:
                         saved_globals.set(group, key, entry.value, locale)
-    # Colour schemes are read whole: kilobytes, unless the archive was made to harm.
-    schemes = {
-        PurePosixPath(m.path).name: archive.read(m.info)
-        for m in archive.data
-        if m.path.startswith("color-schemes/")
-        and m.info.isfile()
-        and m.info.size <= MAX_SETTINGS_FILE
-    }
     classifier = origin.Classifier(
         archive.defaults,
         saved_globals,
-        origin.scheme_finder(data_dirs, schemes),
+        origin.scheme_finder(data_dirs, _saved_schemes(archive)),
         known.defaults(archive.meta.get("components") or {}),
     )
     for config in plan.config:
