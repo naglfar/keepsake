@@ -309,29 +309,45 @@ service is not answering, and each call waits for it with the shell stopped."""
 
 
 def _apply_favourites(plan: Plan, result: Result) -> None:
-    """Through kactivitymanagerd, while the launchers are not running. The links are
-    logged next to the backup, as they are not files."""
     assert plan.favourites is not None
+    _change_favourites(plan.favourites.remove, plan.favourites.add, result, "changed")
+
+
+def _change_favourites(
+    remove: list[favourites.Link], add: list[favourites.Link], result: Result, what: str
+) -> None:
+    """Remove and add launcher favourites. They are not files but links kept by
+    kactivitymanagerd, so it is asked to change them itself while the launchers are not running.
+
+    The changed links are written to ``favourites.json`` in the backup folder, where undo
+    finds them. That happens even if this is interrupted, so undo can also turn back what
+    was changed until then."""
     done: dict[str, list[dict[str, str]]] = {"removed": [], "added": []}
-    calls = [("removed", favourites.unlink, link) for link in plan.favourites.remove]
-    calls += [("added", favourites.link, link) for link in plan.favourites.add]
+    calls = [("removed", favourites.unlink, link) for link in remove]
+    calls += [("added", favourites.link, link) for link in add]
     failed_in_a_row = 0
-    for kind, call, link in calls:
-        if failed_in_a_row >= FAILURES_IN_A_ROW:
-            break
-        if call(link):
+    try:
+        for kind, call, link in calls:
+            if failed_in_a_row >= FAILURES_IN_A_ROW:
+                break
+            # Noted before the call: if it's interrupted, the service may still change
+            # the link. Should it not, undo turns back a change that never happened, which
+            # does nothing.
             done[kind].append(link.to_json())
-            failed_in_a_row = 0
-        else:
-            failed_in_a_row += 1
-    result.favourites_changed = len(done["removed"]) + len(done["added"])
-    failed = len(plan.favourites.add) + len(plan.favourites.remove) - result.favourites_changed
+            if call(link):
+                failed_in_a_row = 0
+            else:
+                done[kind].pop()
+                failed_in_a_row += 1
+    finally:
+        result.favourites_changed = len(done["removed"]) + len(done["added"])
+        (result.backup / "favourites.json").write_text(json.dumps(done, indent=2) + "\n")
+    failed = len(calls) - result.favourites_changed
     if failed:
         result.warnings.append(
-            f"launcher favourites that could not be changed: {failed} "
+            f"launcher favourites that could not be {what}: {failed} "
             "(is kactivitymanagerd running?)"
         )
-    (result.backup / "favourites.json").write_text(json.dumps(done, indent=2) + "\n")
 
 
 class _Counter:
@@ -983,26 +999,10 @@ def _put_back(copy: Path, target: Path, *, sync: bool) -> None:
 
 
 def _turn_back_favourites(recorded: dict[str, list[dict[str, str]]], result: Result) -> None:
-    """Link again what the restore removed, unlink what it added; logged as a restore is."""
-    done: dict[str, list[dict[str, str]]] = {"removed": [], "added": []}
-    failed = 0
-    for raw in recorded.get("added", []):
-        if favourites.unlink(favourites.Link.from_json(raw)):
-            done["removed"].append(raw)
-        else:
-            failed += 1
-    for raw in recorded.get("removed", []):
-        if favourites.link(favourites.Link.from_json(raw)):
-            done["added"].append(raw)
-        else:
-            failed += 1
-    result.favourites_changed = len(done["removed"]) + len(done["added"])
-    if failed:
-        result.warnings.append(
-            f"launcher favourites that could not be changed back: {failed} "
-            "(is kactivitymanagerd running?)"
-        )
-    (result.backup / "favourites.json").write_text(json.dumps(done, indent=2) + "\n")
+    """Unlink what the restore added, link again what it removed; logged as a restore is."""
+    added = [favourites.Link.from_json(raw) for raw in recorded.get("added", [])]
+    removed = [favourites.Link.from_json(raw) for raw in recorded.get("removed", [])]
+    _change_favourites(added, removed, result, "changed back")
 
 
 def _notify_undone(folder: Path, result: Result) -> None:

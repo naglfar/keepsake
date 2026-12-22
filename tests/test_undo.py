@@ -306,3 +306,34 @@ def test_a_link_that_leads_nowhere_is_replaced(restored):
     assert not (restored / "gone").exists()
     assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
     assert link.is_symlink()
+
+
+def test_favourites_changed_before_an_interruption_are_turned_back(tmp_path, monkeypatch):
+    linked = {"old"}
+
+    def link(item):
+        linked.add(item.resource)
+        if item.resource == "b":  # the service did it, the answer never came
+            raise KeyboardInterrupt
+        return True
+
+    monkeypatch.setattr(favourites, "link", link)
+    monkeypatch.setattr(favourites, "unlink", lambda i: linked.discard(i.resource) or True)
+    agent = "org.kde.plasma.favorites.applications"
+    remove, *add = [favourites.Link(agent, name) for name in ("old", "a", "b", "c")]
+    restored = apply.Result(tmp_path)
+    with pytest.raises(KeyboardInterrupt):
+        apply._change_favourites([remove], add, restored, "changed")
+    assert linked == {"a", "b"} and restored.favourites_changed == 3
+
+    recorded = json.loads((tmp_path / "favourites.json").read_text())
+    apply._turn_back_favourites(recorded, apply.Result(tmp_path))
+    assert linked == {"old"}
+
+
+def test_turning_favourites_back_gives_up_on_a_silent_service(tmp_path, monkeypatch):
+    tried = []
+    monkeypatch.setattr(favourites, "unlink", lambda link: tried.append(link.resource) and False)
+    links = [favourites.Link("agent", f"app{n}").to_json() for n in range(6)]
+    apply._turn_back_favourites({"removed": [], "added": links}, apply.Result(tmp_path))
+    assert tried == ["app0", "app1", "app2"]

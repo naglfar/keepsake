@@ -749,7 +749,7 @@ def _print_stopped(error: apply.RestoreError, command: str) -> None:
     what = "layout change" if command == "layout" else command
     say(f"keepsake: the {what} stopped: {error}")
     written = result.config_files
-    if not written and not result.data_files and not result.removed:
+    if not (written or result.data_files or result.removed or result.favourites_changed):
         say("Nothing was changed.")
     else:
         files = f", {result.data_files} of {result.planned_data_files} other files"
@@ -761,6 +761,8 @@ def _print_stopped(error: apply.RestoreError, command: str) -> None:
             + (files if result.planned_data_files else "")
             + "."
         )
+        if result.favourites_changed:
+            say(f"Launcher favourites changed: {result.favourites_changed}")
         say(f"Their previous versions: {result.backup}")
         if command == "undo":
             say("  (keepsake undo finishes it; keepsake undo with this folder takes it back)")

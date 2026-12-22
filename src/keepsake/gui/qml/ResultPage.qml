@@ -17,7 +17,7 @@ FormCard.FormCardPage {
     // Stopped part-way: some files are written, the rest not.
     readonly property bool stopped: !!result.error
     readonly property bool changedAny: result.config_files.length > 0 || result.data_files > 0
-        || result.removed.length > 0
+        || result.removed.length > 0 || result.favourites_changed > 0
 
     readonly property var storeLeft: plan ? plan.store.filter(
         e => e.status === "missing" || (e.status === "bundled" && result.store_installed.indexOf(e.name) < 0)) : []
