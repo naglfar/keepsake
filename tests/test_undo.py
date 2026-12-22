@@ -124,7 +124,7 @@ def test_favourites_are_turned_back(tmp_path, monkeypatch):
         "added": [{"agent": agent, "resource": "new.desktop", "activity": ":global"}],
     }
     result = apply.Result(tmp_path)
-    apply._turn_back_favourites(recorded, result)
+    apply._turn_back_favourites(recorded, result, tmp_path)
     assert calls == [("unlink", "new.desktop"), ("link", "old.desktop")]
     # Returned None: both count as failed, and the log says nothing changed.
     assert json.loads((tmp_path / "favourites.json").read_text()) == {"removed": [], "added": []}
@@ -324,11 +324,11 @@ def test_favourites_changed_before_an_interruption_are_turned_back(tmp_path, mon
     remove, *add = [favourites.Link(agent, name) for name in ("old", "a", "b", "c")]
     restored = apply.Result(tmp_path)
     with pytest.raises(KeyboardInterrupt):
-        apply._change_favourites([remove], add, restored, "changed")
+        apply._change_favourites([remove], add, restored, tmp_path, "changed")
     assert linked == {"a", "b"} and restored.favourites_changed == 3
 
     recorded = json.loads((tmp_path / "favourites.json").read_text())
-    apply._turn_back_favourites(recorded, apply.Result(tmp_path))
+    apply._turn_back_favourites(recorded, apply.Result(tmp_path), tmp_path)
     assert linked == {"old"}
 
 
@@ -336,7 +336,8 @@ def test_turning_favourites_back_gives_up_on_a_silent_service(tmp_path, monkeypa
     tried = []
     monkeypatch.setattr(favourites, "unlink", lambda link: tried.append(link.resource) and False)
     links = [favourites.Link("agent", f"app{n}").to_json() for n in range(6)]
-    apply._turn_back_favourites({"removed": [], "added": links}, apply.Result(tmp_path))
+    recorded = {"removed": [], "added": links}
+    apply._turn_back_favourites(recorded, apply.Result(tmp_path), tmp_path)
     assert tried == ["app0", "app1", "app2"]
 
 
@@ -416,3 +417,21 @@ def test_taking_away_from_another_disk(restored, monkeypatch, mixed):
     assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
     assert (schemes / "A.colors").read_text() == whole
     assert (schemes / "A.colors").stat().st_mode & 0o777 == 0o600
+
+
+def test_only_favourites_that_really_change_are_recorded(tmp_path, monkeypatch):
+    linked = {favourites.Link("agent", "kate")}
+    monkeypatch.setattr(favourites, "read", lambda _data_home: sorted(linked))
+    monkeypatch.setattr(favourites, "link", lambda link: linked.add(link) or True)
+    monkeypatch.setattr(favourites, "unlink", lambda link: linked.discard(link) or True)
+    before = set(linked)
+    # As after a restore that stopped before it linked "never", or was undone already.
+    recorded = {
+        "removed": [favourites.Link("agent", "kate").to_json()],
+        "added": [favourites.Link("agent", "never").to_json()],
+    }
+    for _ in range(3):  # the undo, its own undo, and once more
+        result = apply.Result(tmp_path)
+        apply._turn_back_favourites(recorded, result, tmp_path)
+        assert linked == before and (result.favourites_changed, result.warnings) == (0, [])
+        recorded = json.loads((tmp_path / "favourites.json").read_text())

@@ -116,7 +116,7 @@ def test_favourites_stop_after_failures_in_a_row(monkeypatch, tmp_path):
     links = [favourites.Link("org.kde.plasma.favorites.applications", f"app{n}") for n in range(6)]
     plan = Plan(favourites=FavouritesPlan(add=links))
     result = apply.Result(tmp_path)
-    apply._apply_favourites(plan, result)
+    apply._apply_favourites(plan, result, tmp_path)
     assert tried == ["app0", "app1", "app2"]
     assert result.warnings == [
         "launcher favourites that could not be changed: 6 (is kactivitymanagerd running?)"

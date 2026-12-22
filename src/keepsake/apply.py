@@ -167,8 +167,9 @@ def execute(
     data = [w for d in plan.data for w in d.writes]
     data += [w for e in install for w in e.writes]
     home = home or Path.home()
+    data_home = data_home or home / ".local/share"
     registries = [
-        (data_home or home / ".local/share") / store.REGISTRY_FOLDER / (k + ".knsregistry")
+        data_home / store.REGISTRY_FOLDER / (k + ".knsregistry")
         for k in dict.fromkeys(e.item.knsrc.removesuffix(".knsrc") for e in install)
     ]
 
@@ -211,7 +212,7 @@ def execute(
                     result.data_files += 1
             if changes_favourites:
                 progress(Step.FAVOURITES, 0, 0)
-                _apply_favourites(plan, result)
+                _apply_favourites(plan, result, data_home)
             if missed is not None:
                 # With the shell stopped, so it runs its layout scripts when it starts.
                 progress(Step.MIGRATIONS, 0, 0)
@@ -228,7 +229,7 @@ def execute(
             for entry in install:
                 complete = _write_entry(archive, entry, result, home, counter, folders)
                 if complete and entry.command is None:
-                    _register(entry, result, data_home or home / ".local/share", home)
+                    _register(entry, result, data_home, home)
 
         # Installers run with the session back, as they do from KNewStuff: they may open a
         # terminal or restart services. Only a successful one registers the entry.
@@ -243,7 +244,7 @@ def execute(
                 if store.run_installer(entry.command):
                     # As KNewStuff does: registered once the installer returned, which for
                     # krunner-plugininstaller means its terminal opened, not that install.sh ended.
-                    _register(entry, result, data_home or home / ".local/share", home)
+                    _register(entry, result, data_home, home)
                     result.installers_started.append(entry.item.name)
                 else:
                     result.warnings.append(
@@ -314,20 +315,29 @@ FAILURES_IN_A_ROW = 3
 service is not answering, and each call waits for it with the shell stopped."""
 
 
-def _apply_favourites(plan: Plan, result: Result) -> None:
+def _apply_favourites(plan: Plan, result: Result, data_home: Path) -> None:
     assert plan.favourites is not None
-    _change_favourites(plan.favourites.remove, plan.favourites.add, result, "changed")
+    _change_favourites(plan.favourites.remove, plan.favourites.add, result, data_home, "changed")
 
 
 def _change_favourites(
-    remove: list[favourites.Link], add: list[favourites.Link], result: Result, what: str
+    remove: list[favourites.Link],
+    add: list[favourites.Link],
+    result: Result,
+    data_home: Path,
+    what: str,
 ) -> None:
     """Remove and add launcher favourites. They are not files but links kept by
     kactivitymanagerd, so it is asked to change them itself while the launchers are not running.
 
     The changed links are written to ``favourites.json`` in the backup folder, where undo
     finds them. That happens even if this is interrupted, so undo can also turn back what
-    was changed until then."""
+    was changed until then. A link that is already as wanted is not written there: it was
+    not changed here, and undo would turn it into something it never was."""
+    now = favourites.read(data_home)
+    if now is not None:
+        remove = [link for link in remove if link in now]
+        add = [link for link in add if link not in now]
     done: dict[str, list[dict[str, str]]] = {"removed": [], "added": []}
     calls = [("removed", favourites.unlink, link) for link in remove]
     calls += [("added", favourites.link, link) for link in add]
@@ -337,8 +347,7 @@ def _change_favourites(
             if failed_in_a_row >= FAILURES_IN_A_ROW:
                 break
             # Noted before the call: if it's interrupted, the service may still change
-            # the link. Should it not, undo turns back a change that never happened, which
-            # does nothing.
+            # the link. Should it not, undo finds it as it was and leaves it.
             done[kind].append(link.to_json())
             if call(link):
                 failed_in_a_row = 0
@@ -1009,7 +1018,7 @@ def undo(
                 result.removed.append(str(target))
             if plan.favourites is not None:
                 progress(Step.FAVOURITES, 0, 0)
-                _turn_back_favourites(plan.favourites, result)
+                _turn_back_favourites(plan.favourites, result, data_home)
         if reload and result.config_files:
             progress(Step.NOTIFY, 0, 0)
             _notify_undone(plan.folder, result)
@@ -1074,11 +1083,13 @@ def _put_back(copy: Path, target: Path, *, sync: bool) -> None:
         _atomic_write(target, handle, found.st_mode & 0o777, mtime=found.st_mtime, sync=sync)
 
 
-def _turn_back_favourites(recorded: dict[str, list[dict[str, str]]], result: Result) -> None:
+def _turn_back_favourites(
+    recorded: dict[str, list[dict[str, str]]], result: Result, data_home: Path
+) -> None:
     """Unlink what the restore added, link again what it removed; logged as a restore is."""
     added = [favourites.Link.from_json(raw) for raw in recorded.get("added", [])]
     removed = [favourites.Link.from_json(raw) for raw in recorded.get("removed", [])]
-    _change_favourites(added, removed, result, "changed back")
+    _change_favourites(added, removed, result, data_home, "changed back")
 
 
 def _notify_undone(folder: Path, result: Result) -> None:

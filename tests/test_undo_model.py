@@ -219,14 +219,13 @@ OPEN = {
 
 
 def without_open(tree: Tree) -> Tree:
-    """A tree without what random sequences still get wrong, to be fixed as well: which
-    favourites a repeated undo changes, empty folders, and a temporary link left behind."""
+    """A tree without what random sequences still get wrong, to be fixed as well: empty
+    folders, and a temporary link left behind."""
     files = [path for path, what in tree.items() if what != ("folder",)]
     return {
         path: what
         for path, what in tree.items()
-        if path != FAVOURITES
-        and not path.endswith(".keepsake-link")
+        if not path.endswith(".keepsake-link")
         and (what != ("folder",) or any(p.startswith(f"{path}/") for p in files))
     }
 
