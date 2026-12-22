@@ -134,15 +134,9 @@ def missed(
     return result
 
 
-def targets(plan: Missed) -> list[Path]:
-    """The config files the missed kconf_update scripts may change, as their ``File=``
-    lines name them (``File=old,new`` renames one into the other), so a restore backs
-    them up before running them. What a script line (``Script=``) touches besides is not
-    known."""
-    if plan.kconf_updaterc is None:
-        return []
-    config_home = plan.kconf_updaterc.parent
-    found: dict[Path, None] = {}
+def _lines(plan: Missed) -> list[tuple[str, str]]:
+    """The ``key=value`` lines of the missed kconf_update files, in order."""
+    found = []
     for name in plan.kconf_update:
         try:
             lines = plan.files[name].read_text(errors="replace").splitlines()
@@ -150,11 +144,31 @@ def targets(plan: Missed) -> list[Path]:
             continue
         for line in lines:
             key, _, value = line.strip().partition("=")
-            if key.strip() == "File":
-                for file in (f.strip() for f in value.split(",")):
-                    if file and not Path(file).is_absolute() and ".." not in Path(file).parts:
-                        found[config_home / file] = None
+            found.append((key.strip(), value))
+    return found
+
+
+def targets(plan: Missed) -> list[Path]:
+    """The config files the missed kconf_update scripts may change, as their ``File=``
+    lines name them (``File=old,new`` renames one into the other), so a restore backs
+    them up before running them. What a ``Script=`` line touches besides is not named
+    anywhere: see :func:`runs_scripts`."""
+    if plan.kconf_updaterc is None:
+        return []
+    config_home = plan.kconf_updaterc.parent
+    found: dict[Path, None] = {}
+    for key, value in _lines(plan):
+        if key == "File":
+            for file in (f.strip() for f in value.split(",")):
+                if file and not Path(file).is_absolute() and ".." not in Path(file).parts:
+                    found[config_home / file] = None
     return list(found)
+
+
+def runs_scripts(plan: Missed) -> bool:
+    """Whether a missed kconf_update file has a ``Script=`` line: a program that may
+    change files no ``File=`` line names."""
+    return any(key == "Script" for key, _ in _lines(plan))
 
 
 def binary() -> str | None:

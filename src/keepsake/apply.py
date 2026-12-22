@@ -5,6 +5,8 @@ state on exit), re-read and change the config files, write the assets, then brin
 session back and tell running applications about the changes.
 """
 
+import contextlib
+import filecmp
 import functools
 import json
 import os
@@ -217,7 +219,14 @@ def execute(
             if missed is not None:
                 # With the shell stopped, so it runs its layout scripts when it starts.
                 progress(Step.MIGRATIONS, 0, 0)
-                result.warnings += migrations.replay(missed)
+                watched = _watched(missed, state_home)
+                taken = backup.snapshot(watched)
+                try:
+                    result.warnings += migrations.replay(missed)
+                finally:
+                    # Also when it stops: a copy of every file would put back on undo
+                    # what the user changed in files the scripts never touched.
+                    backup.keep_changed(taken, watched)
                 result.migrations_run = missed.count
             for entry in install:
                 complete = _write_entry(archive, entry, result, home, counter, folders)
@@ -465,9 +474,57 @@ class _Backup:
         self.seen.update(fresh)
         self.absent += sorted(p for p in fresh if not any(a in fresh for a in p.parents))
 
+    def snapshot(self, folders: Sequence[Path]) -> list[Path]:
+        """Back up every file directly in ``folders`` that is not backed up yet, before
+        something runs that may change any of them; :meth:`keep_changed` then drops the
+        copies of those it left alone. Returns the files copied."""
+        taken = []
+        for folder in folders:
+            for path in sorted(folder.iterdir()) if folder.is_dir() else []:
+                if path not in self.seen and (path.is_symlink() or path.is_file()):
+                    self.copy([path])
+                    taken.append(path)
+        return taken
+
+    def keep_changed(self, taken: list[Path], folders: Sequence[Path]) -> None:
+        """After :meth:`snapshot`: keep only the copies of files that changed or went, and
+        list the files that appeared in ``folders``. Saved again."""
+        for path in taken:
+            copy = self.folder / "files" / path.relative_to(path.anchor)
+            if _same(copy, path):
+                copy.unlink()
+                self.seen.discard(path)
+                with contextlib.suppress(OSError):  # only while empty
+                    os.removedirs(copy.parent)
+        appeared = [
+            path
+            for folder in folders
+            for path in (sorted(folder.iterdir()) if folder.is_dir() else [])
+            if path not in self.seen and (path.is_symlink() or path.is_file())
+        ]
+        self.new(appeared)
+        self.save()
+
     def save(self) -> None:
         listed = [str(p) for p in self.absent]
         (self.folder / "absent.json").write_text(json.dumps(listed, indent=2) + "\n")
+
+
+def _watched(missed: migrations.Missed, state_home: Path) -> list[Path]:
+    """The folders whose files a restore backs up as a whole before it runs migrations
+    again: only when a ``Script=`` line may change files no ``File=`` line names. Most
+    such scripts change files directly in the config folder, some in the state folder;
+    their subfolders, and other folders, are too large to copy and stay as they are."""
+    if missed.kconf_updaterc is None or not migrations.runs_scripts(missed):
+        return []
+    return [missed.kconf_updaterc.parent, state_home]
+
+
+def _same(copy: Path, path: Path) -> bool:
+    """Whether ``path`` is as its ``copy`` from before: the same link, or the same bytes."""
+    if copy.is_symlink() or path.is_symlink():
+        return copy.is_symlink() and path.is_symlink() and os.readlink(copy) == os.readlink(path)
+    return path.is_file() and filecmp.cmp(copy, path, shallow=False)
 
 
 def _write_config(item: ConfigPlan, changes: list[KeyChange], never: tuple[str, ...]) -> None:

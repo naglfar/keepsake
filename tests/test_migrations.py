@@ -156,3 +156,83 @@ def test_restore_runs_what_the_backup_missed(tmp_path, monkeypatch, capsys):
     assert log.read_text().split() == [str(new / "system/kconf_update/kwin.upd")]
     backups = list((new / ".local/state/keepsake/backups").iterdir())
     assert (backups[0] / "files" / str(new / ".config/kconf_updaterc").lstrip("/")).is_file()
+
+
+def test_files_a_script_changes_are_backed_up_and_undone(tmp_path, monkeypatch):
+    monkeypatch.setattr(plasma, "version", lambda: "6.8.4")
+    old = home(tmp_path / "old", {"kwin.upd": ["a"]}, [])
+    use(monkeypatch, old)
+    assert cli.main(["save", "-c", "window-management", str(tmp_path / "b")]) == cli.EXIT_OK
+
+    new = home(tmp_path / "new", {"kwin.upd": ["a", "b"]}, [])
+    (new / "system/kconf_update/kwin.upd").write_text(
+        "Version=6\nId=b\nFile=kwinrc\nScript=kwin-b,sh\n"
+    )
+    config, state = new / ".config", new / ".local/state"
+    (config / "kwinrc").write_text("[Windows]\nFocusPolicy=FocusFollowsMouse\n")
+    (config / "otherrc").write_text("[General]\nOld=1\n")
+    (config / "untouchedrc").write_text("[General]\nSame=1\n")
+    state.mkdir(parents=True)
+    use(monkeypatch, new)
+    # Like a Script= line: changes a file no File= line names, and makes new ones.
+    script = tmp_path / "kconf_update"
+    script.write_text(
+        "#!/bin/sh\n"
+        f"echo '[General]\\nNew=1' > {config}/otherrc\n"
+        f"echo made > {config}/madebyscriptrc\n"
+        f"echo made > {state}/madebyscriptstaterc\n"
+    )
+    script.chmod(script.stat().st_mode | stat.S_IEXEC)
+    monkeypatch.setattr(migrations, "binary", lambda: str(script))
+    archive = str(tmp_path / "b.keepsake.tar.gz")
+    assert cli.main(["restore", archive, "--yes", "--no-reload"]) == cli.EXIT_OK
+
+    (backup,) = (state / "keepsake/backups").iterdir()
+    files = backup / "files"
+    assert (files / str(config / "otherrc").lstrip("/")).read_text() == "[General]\nOld=1\n"
+    assert not (files / str(config / "untouchedrc").lstrip("/")).exists()
+    absent = json.loads((backup / "absent.json").read_text())
+    assert str(config / "madebyscriptrc") in absent
+    assert str(state / "madebyscriptstaterc") in absent
+
+    assert cli.main(["undo", "--yes", "--no-reload"]) == cli.EXIT_OK
+    assert (config / "otherrc").read_text() == "[General]\nOld=1\n"
+    assert not (config / "madebyscriptrc").exists()
+    assert not (state / "madebyscriptstaterc").exists()
+
+
+def test_without_a_script_line_nothing_more_is_backed_up(tmp_path, monkeypatch):
+    root = home(tmp_path, {"kwin.upd": ["a", "b"]}, [])
+    (root / "system/kconf_update/kwin.upd").write_text("Version=6\nId=b\nFile=kwinrc\n")
+    found = migrations.missed(
+        {"kconf_update": {"kwin.upd": ["a"]}, "shell": []},
+        root / ".config",
+        [root / "system"],
+        {"window-management": ("kwin.upd",)},
+        False,
+    )
+    assert not migrations.runs_scripts(found)
+    (root / "system/kconf_update/kwin.upd").write_text("Id=b\nFile=kwinrc\nScript=x,sh\n")
+    assert migrations.runs_scripts(found)
+
+
+def test_unchanged_copies_go_also_when_the_scripts_stop(tmp_path, monkeypatch):
+    monkeypatch.setattr(plasma, "version", lambda: "6.8.4")
+    old = home(tmp_path / "old", {"kwin.upd": ["a"]}, [])
+    use(monkeypatch, old)
+    assert cli.main(["save", "-c", "window-management", str(tmp_path / "b")]) == cli.EXIT_OK
+    new = home(tmp_path / "new", {"kwin.upd": ["a", "b"]}, [])
+    (new / "system/kconf_update/kwin.upd").write_text("Id=b\nFile=kwinrc\nScript=kwin-b,sh\n")
+    config = new / ".config"
+    (config / "kwinrc").write_text("[Windows]\nFocusPolicy=FocusFollowsMouse\n")
+    (config / "untouchedrc").write_text("[General]\nSame=1\n")
+    use(monkeypatch, new)
+
+    def stops(_missed):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(migrations, "replay", stops)
+    archive = str(tmp_path / "b.keepsake.tar.gz")
+    assert cli.main(["restore", archive, "--yes", "--no-reload"]) != cli.EXIT_OK
+    (backup,) = (new / ".local/state/keepsake/backups").iterdir()
+    assert not (backup / "files" / str(config / "untouchedrc").lstrip("/")).exists()

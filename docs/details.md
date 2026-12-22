@@ -14,6 +14,16 @@ with its old state, and starts it again afterwards, also when the restore fails 
 interrupted. If it stops part-way, it says how much was written, and `stopped.json` in the
 backup folder records it. `--no-reload` only writes the files.
 
+A backup from an older Plasma has missed the update scripts (kconf_update's `.upd` files)
+that a newer one ran on its own settings; the restore runs them again on the restored
+ones. The files their `File=` lines name are backed up first. A `Script=` line runs a
+program that may change other files too, which no line names: before such scripts run,
+the restore backs up every file directly in `~/.config` and `~/.local/state`, keeps the
+copies of those that changed, and lists the ones that appeared in `absent.json`. Changes
+in their subfolders or elsewhere are not backed up, and `keepsake undo` does not take
+them back. Among current scripts, some change `~/.config/gtk-3.0/gtk.css`,
+Dolphin's files under `~/.local/share` and Klipper's clipboard history there.
+
 `keepsake undo` takes the latest restore back: it puts back the files from `files/`,
 moves what the restore created into a new backup folder, and turns the launcher
 favourites back; `-n` shows what it would do first. It works the same for a layout change
