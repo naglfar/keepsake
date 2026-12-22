@@ -42,6 +42,7 @@ keepsake diff backup.keepsake.tar.gz            # what a restore would change, k
 keepsake diff new.keepsake.tar.gz --base old.keepsake.tar.gz   # compare two backups
 keepsake restore -n backup.keepsake.tar.gz      # the restore plan, nothing is changed
 keepsake restore backup.keepsake.tar.gz         # restore, asking before it writes
+keepsake undo                                   # take the last restore back
 keepsake-gui                                    # the graphical interface
 ```
 

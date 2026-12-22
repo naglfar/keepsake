@@ -10,6 +10,7 @@ import re
 import shlex
 import sys
 from collections.abc import Sequence
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -147,6 +148,25 @@ def _parser() -> argparse.ArgumentParser:
         help="only write files; do not stop the Plasma shell or notify running applications",
     )
     cmd.set_defaults(handler=_restore)
+
+    cmd = commands.add_parser(
+        "undo",
+        parents=[common],
+        help="undo a restore, a layout change or an undo: put back what it changed",
+    )
+    cmd.add_argument(
+        "backup",
+        nargs="?",
+        help="its backup folder in ~/.local/state/keepsake/backups (default: the latest)",
+    )
+    cmd.add_argument("-n", "--dry-run", action="store_true", help="only show what would change")
+    cmd.add_argument("-y", "--yes", action="store_true", help="undo without asking")
+    cmd.add_argument(
+        "--no-reload",
+        action="store_true",
+        help="only write files; do not stop the Plasma shell or notify running applications",
+    )
+    cmd.set_defaults(handler=_undo)
 
     cmd = commands.add_parser("layout", help="show desktops and panels, restore single ones")
     actions = cmd.add_subparsers(title="actions", metavar="<action>", required=True)
@@ -383,6 +403,95 @@ def _restore(args: argparse.Namespace) -> int:
             _print_result(result)
     _store_step(plan, mode, args.json, declined)
     return EXIT_OK
+
+
+def _undo(args: argparse.Namespace) -> int:
+    if args.backup:
+        folder = Path(args.backup)
+        if not folder.is_dir():
+            print(f"keepsake: {folder}: not a backup folder", file=sys.stderr)
+            return EXIT_ERROR
+    else:
+        found = apply.backups(paths.state_home())
+        if not found:
+            print("keepsake: nothing to undo: no restore was made here", file=sys.stderr)
+            return EXIT_ERROR
+        folder = found[-1]
+    plan = apply.plan_undo(folder, Path.home())
+    if args.json and (args.dry_run or plan.empty()):
+        print(json.dumps(operations.undo_report(plan), indent=2))
+        return EXIT_OK
+    if not args.json:
+        _print_undo(plan)
+    if plan.empty():
+        if not args.json:
+            print("Nothing to undo: what it changed is gone or was never written.")
+        return EXIT_OK
+    if args.dry_run:
+        print("Dry run: nothing was changed.")
+        return EXIT_OK
+    if not args.yes:
+        if not sys.stdin.isatty() or args.json:
+            print("keepsake: use --yes to undo without confirmation", file=sys.stderr)
+            return EXIT_ERROR
+        if input("Undo it? [y/N] ").strip().lower() not in ("y", "yes"):
+            print("Nothing was changed.")
+            return EXIT_OK
+    result = apply.undo(
+        plan,
+        paths.state_home(),
+        reload=not args.no_reload,
+        progress=_progress(sys.stdout.isatty() and not args.json),
+    )
+    if args.json:
+        print(json.dumps(operations.result_report(result), indent=2))
+        return EXIT_OK
+    print(
+        f"Put back {_plural(len(result.config_files), 'file')}, "
+        f"took away {_plural(len(result.removed), 'file or folder', 'files or folders')}."
+    )
+    if result.favourites_changed:
+        print(f"Launcher favourites changed back: {result.favourites_changed}")
+    print(f"The state before this undo: {result.backup} (keepsake undo takes it back)")
+    for warning in result.warnings:
+        print(f"Warning: {warning}")
+    print(operations.login_note(result))
+    return EXIT_OK
+
+
+UNDO_LISTED = 20
+"""Paths of each kind that undo lists before it only counts the rest."""
+
+
+def _print_undo(plan: apply.UndoPlan) -> None:
+    try:
+        when = datetime.strptime(plan.folder.name[:15], "%Y%m%d-%H%M%S").strftime(
+            "%Y-%m-%d %H:%M:%S"
+        )
+    except ValueError:
+        when = plan.folder.name
+    print(f"Undoing {operations.undo_kind(plan.folder)} {when}")
+    print(f"Its backup: {plan.folder}")
+    home = Path.home()
+
+    def shown(path: Path) -> str:
+        return "~/" + str(path.relative_to(home)) if path.is_relative_to(home) else str(path)
+
+    for title, found in (
+        ("Put back as it was", [target for _, target in plan.put_back]),
+        ("Taken away again (moved into the new backup)", plan.remove),
+    ):
+        if found:
+            print(f"{title}:")
+            for path in found[:UNDO_LISTED]:
+                print(f"  {shown(path)}")
+            if len(found) > UNDO_LISTED:
+                print(f"  … and {len(found) - UNDO_LISTED} more")
+    if plan.favourites and (plan.favourites["added"] or plan.favourites["removed"]):
+        added, removed = len(plan.favourites["added"]), len(plan.favourites["removed"])
+        print(f"Launcher favourites: {added} unlinked again, {removed} linked again")
+    if plan.outside:
+        print(f"Left alone, outside your home folder: {', '.join(map(str, plan.outside))}")
 
 
 def _progress(visible: bool) -> apply.Progress:

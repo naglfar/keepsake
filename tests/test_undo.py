@@ -1,0 +1,116 @@
+"""keepsake undo: a restore taken back from its backup folder, and an undo taken back too."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from keepsake import apply, cli, favourites
+
+
+@pytest.fixture
+def restored(tmp_path, activate) -> Path:
+    """A home whose kwinrc and colour schemes a restore has just changed; its home."""
+    old = activate(tmp_path / "old")
+    (old / ".config/kwinrc").write_text("[Windows]\nFocusPolicy=FocusFollowsMouse\n")
+    schemes = old / ".local/share/color-schemes"
+    schemes.mkdir()
+    (schemes / "A.colors").write_text("[General]\nName=A\n")
+    args = ["save", "-c", "window-management", "-c", "appearance", str(tmp_path / "b")]
+    assert cli.main(args) == cli.EXIT_OK
+    new = activate(tmp_path / "new")
+    (new / ".config/kwinrc").write_text("[Windows]\nFocusPolicy=ClickToFocus\n")
+    assert cli.main(["restore", str(tmp_path / "b.keepsake.tar.gz"), "--yes"]) == cli.EXIT_OK
+    return new
+
+
+def kwinrc(home: Path) -> str:
+    return (home / ".config/kwinrc").read_text()
+
+
+def test_undo_puts_back_what_the_restore_changed(restored, capsys):
+    capsys.readouterr()
+    assert "FocusFollowsMouse" in kwinrc(restored)
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    out = capsys.readouterr().out
+    assert kwinrc(restored) == "[Windows]\nFocusPolicy=ClickToFocus\n"
+    # The scheme folder the restore created is gone, kept in the undo's own backup.
+    schemes = restored / ".local/share/color-schemes"
+    assert not schemes.exists()
+    undo_backup = apply.backups(restored / ".local/state")[-1]
+    assert (undo_backup / "files" / schemes.relative_to("/") / "A.colors").is_file()
+    assert json.loads((undo_backup / "undo.json").read_text())["undid"].endswith(
+        apply.backups(restored / ".local/state")[0].name
+    )
+    assert "Put back 1 file, took away 1 file or folder." in out
+
+
+def test_an_undo_can_be_undone(restored):
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK  # the latest backup is the undo's
+    assert "FocusFollowsMouse" in kwinrc(restored)
+    assert (restored / ".local/share/color-schemes/A.colors").is_file()
+
+
+def test_a_dry_run_only_lists(restored, capsys):
+    capsys.readouterr()
+    assert cli.main(["undo", "--dry-run"]) == cli.EXIT_OK
+    out = capsys.readouterr().out
+    assert "Undoing the restore of" in out
+    assert "~/.config/kwinrc" in out and "~/.local/share/color-schemes" in out
+    assert "FocusFollowsMouse" in kwinrc(restored)
+
+
+def test_the_shell_is_stopped_while_putting_back(restored, shell):
+    shell.clear()
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    assert shell == ["stop", "start"]
+
+
+def test_nothing_to_undo_without_a_restore(tmp_path, activate, capsys):
+    activate(tmp_path / "home")
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_ERROR
+    assert "no restore was made here" in capsys.readouterr().err
+
+
+def test_paths_outside_the_home_folder_are_left_alone(tmp_path, activate):
+    home = activate(tmp_path / "home")
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (elsewhere / "file").write_text("mine\n")
+    folder = tmp_path / "made-up"
+    copy = folder / "files" / (elsewhere / "file").relative_to("/")
+    copy.parent.mkdir(parents=True)
+    copy.write_text("theirs\n")
+    (folder / "absent.json").write_text(json.dumps([str(elsewhere)]))
+    plan = apply.plan_undo(folder, home)
+    assert plan.empty() and set(plan.outside) == {elsewhere / "file", elsewhere}
+    assert (elsewhere / "file").read_text() == "mine\n"
+
+
+def test_favourites_are_turned_back(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(favourites, "link", lambda link: calls.append(("link", link.resource)))
+    monkeypatch.setattr(favourites, "unlink", lambda link: calls.append(("unlink", link.resource)))
+    agent = "org.kde.plasma.favorites.applications"
+    recorded = {
+        "removed": [{"agent": agent, "resource": "old.desktop", "activity": ":global"}],
+        "added": [{"agent": agent, "resource": "new.desktop", "activity": ":global"}],
+    }
+    result = apply.Result(tmp_path)
+    apply._turn_back_favourites(recorded, result)
+    assert calls == [("unlink", "new.desktop"), ("link", "old.desktop")]
+    # Returned None: both count as failed, and the log says nothing changed.
+    assert json.loads((tmp_path / "favourites.json").read_text()) == {"removed": [], "added": []}
+
+
+def test_backups_in_the_order_they_were_made(tmp_path):
+    folder = tmp_path / "keepsake/backups"
+    for name in ("20261221-101500-10", "20261221-101500", "20261220-235959", "20261221-101500-2"):
+        (folder / name).mkdir(parents=True)
+    assert [p.name for p in apply.backups(tmp_path)] == [
+        "20261220-235959",
+        "20261221-101500",
+        "20261221-101500-2",
+        "20261221-101500-10",
+    ]

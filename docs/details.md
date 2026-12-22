@@ -14,6 +14,15 @@ with its old state, and starts it again afterwards, also when the restore fails 
 interrupted. If it stops part-way, it says how much was written, and `stopped.json` in the
 backup folder records it. `--no-reload` only writes the files.
 
+`keepsake undo` takes the latest restore back: it puts back the files from `files/`,
+moves what the restore created into a new backup folder, and turns the launcher
+favourites back; `-n` shows what it would do first. It works the same for a layout change
+(`keepsake layout restore`), and for an undo, so `keepsake undo` again brings the restore
+back. An older restore is undone by naming its folder: `keepsake undo
+~/.local/state/keepsake/backups/<time>`; what changed in the same files since then is
+kept in the undo's own backup. What installers of KDE Store entries did is not
+undone.
+
 Where you kept a default that is different on the new system, the restore asks whether to
 keep the old behaviour or take the new default; `--changed-defaults=keep|adopt` answers
 that for scripts. A backup from a newer Plasma than the running one is restored only

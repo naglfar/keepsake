@@ -383,6 +383,28 @@ def login_note(result: apply.Result) -> str:
     return "Some changes only take effect after logging out and back in."
 
 
+def undo_kind(folder: Path) -> str:
+    """What a backup folder is the backup of, from the log it holds."""
+    if (folder / "undo.json").is_file():
+        return "the undo of"
+    if (folder / "edit.json").is_file():
+        return "the layout change of"
+    return "the restore of"
+
+
+def undo_report(plan: apply.UndoPlan) -> dict:
+    """What undoing would change, as JSON-ready data."""
+    return {
+        "folder": str(plan.folder),
+        "kind": undo_kind(plan.folder).removeprefix("the ").removesuffix(" of"),
+        "put_back": [str(target) for _, target in plan.put_back],
+        "remove": [str(p) for p in plan.remove],
+        "favourites": plan.favourites,
+        "outside": [str(p) for p in plan.outside],
+        "empty": plan.empty(),
+    }
+
+
 def result_report(result: apply.Result) -> dict:
     return {
         "backup": str(result.backup),
@@ -401,6 +423,7 @@ def result_report(result: apply.Result) -> dict:
         "planned_data_files": result.planned_data_files,
         "error": result.error,
         "login_note": login_note(result),
+        "removed": result.removed,
     }
 
 

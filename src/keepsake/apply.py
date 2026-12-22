@@ -24,7 +24,7 @@ from keepsake import favourites, migrations, session, store
 from keepsake.archive import Archive
 from keepsake.kconfig import KConfigFile, Line, LineKind
 from keepsake.manifest import ConfigEntry
-from keepsake.paths import inside, through_links
+from keepsake.paths import below, inside, through_links
 from keepsake.plan import ConfigPlan, DataFile, KeyChange, Plan, StoreEntry
 from keepsake.selection import wants_group
 
@@ -123,6 +123,8 @@ class Result:
     planned_data_files: int = 0
     error: str | None = None
     """Why the restore stopped part-way; None when it ran to the end."""
+    removed: list[str] = field(default_factory=list)
+    """Undo: what the undone restore had created, moved into this backup."""
 
 
 class RestoreError(Exception):
@@ -643,3 +645,176 @@ def _log(result: Result, config: list[tuple[ConfigPlan, list[KeyChange]]]) -> No
         if item.file in written
     ]
     (result.backup / "restore.json").write_text(json.dumps(entries, indent=2) + "\n")
+
+
+# -- undo ---------------------------------------------------------------------------------
+
+
+@dataclass
+class UndoPlan:
+    """What undoing a restore puts back, read from its backup folder. Works the same for a
+    layout change and for an undo, whose folders have the same form."""
+
+    folder: Path
+    put_back: list[tuple[Path, Path]] = field(default_factory=list)
+    """(earlier version under ``files/``, where it goes)."""
+    remove: list[Path] = field(default_factory=list)
+    """What the restore created and is there now."""
+    favourites: dict[str, list[dict[str, str]]] | None = None
+    """``favourites.json``: the launcher favourites it removed and added."""
+    outside: list[Path] = field(default_factory=list)
+    """Paths outside the home folder, left alone: a restore never writes there."""
+
+    def empty(self) -> bool:
+        changes = self.favourites and (self.favourites["removed"] or self.favourites["added"])
+        return not (self.put_back or self.remove or changes)
+
+
+def backups(state_home: Path) -> list[Path]:
+    """The backup folders of restores, layout changes and undos, the latest last."""
+    folder = state_home / "keepsake" / "backups"
+    if not folder.is_dir():
+        return []
+
+    def order(path: Path) -> tuple[str, int]:
+        # 20261221-101500, and 20261221-101500-2 for a second one in the same second.
+        day, _, rest = path.name.partition("-")
+        time, _, number = rest.partition("-")
+        return f"{day}-{time}", int(number) if number.isdigit() else 1
+
+    return sorted((p for p in folder.iterdir() if p.is_dir()), key=order)
+
+
+def plan_undo(folder: Path, home: Path) -> UndoPlan:
+    """Read what undoing the restore whose backup is ``folder`` would do."""
+    plan = UndoPlan(folder)
+    files = folder / "files"
+    for current, folders, names in os.walk(files):
+        # Links to folders were saved as links: put back as such, not walked into.
+        names += [n for n in folders if os.path.islink(os.path.join(current, n))]
+        for name in names:
+            copy = Path(current, name)
+            target = Path("/") / copy.relative_to(files)
+            if inside(target, home):
+                plan.put_back.append((copy, target))
+            else:
+                plan.outside.append(target)
+    plan.put_back.sort(key=lambda pair: pair[1])
+    absent = folder / "absent.json"
+    for listed in json.loads(absent.read_text()) if absent.is_file() else []:
+        target = Path(listed)
+        if not os.path.lexists(target):
+            continue  # removed since
+        (plan.remove if below(target, home) else plan.outside).append(target)
+    recorded = folder / "favourites.json"
+    if recorded.is_file():
+        plan.favourites = json.loads(recorded.read_text())
+    return plan
+
+
+@_finish_on_quit
+def undo(
+    plan: UndoPlan,
+    state_home: Path,
+    *,
+    reload: bool = True,
+    progress: Progress = _quiet,
+) -> Result:
+    """Put back the earlier versions of what a restore changed, take away what it created,
+    and turn its launcher favourites back. Its own backup folder holds what it changes, in
+    the same form, so an undo can be undone in turn; what it takes away is moved there."""
+    result = Result(backup=_backup_folder(state_home))
+    result.planned_config_files = len(plan.put_back)
+    try:
+        result.backup = _new_folder(result.backup)
+        (result.backup / "undo.json").write_text(json.dumps({"undid": str(plan.folder)}) + "\n")
+        shell = session.plasmashell() if reload else None
+        if shell is not None:
+            progress(Step.STOP_SHELL, 0, 0)
+            if not session.stop_plasmashell(shell):
+                shell = _still_running(shell)
+                result.warnings.append(
+                    "could not stop the Plasma shell; panels may need a re-login"
+                )
+        try:
+            # Once the shell is stopped: it writes its state as it exits.
+            progress(Step.BACK_UP, 0, 0)
+            backup = _Backup(result.backup)
+            backup.copy([target for _, target in plan.put_back])
+            backup.save()
+            for index, (copy, target) in enumerate(plan.put_back):
+                progress(Step.SETTINGS, index, len(plan.put_back))
+                _put_back(copy, target)
+                result.config_files.append(str(target))
+            for target in plan.remove:
+                kept = result.backup / "files" / target.relative_to(target.anchor)
+                kept.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(target, kept)
+                result.removed.append(str(target))
+            if plan.favourites is not None:
+                progress(Step.FAVOURITES, 0, 0)
+                _turn_back_favourites(plan.favourites, result)
+        finally:
+            if shell is not None:
+                progress(Step.START_SHELL, 0, 0)
+                result.plasmashell_restarted = session.start_plasmashell(shell)
+                if not result.plasmashell_restarted:
+                    result.warnings.append("could not start the Plasma shell again")
+        if reload and result.config_files:
+            progress(Step.NOTIFY, 0, 0)
+            _notify_undone(plan.folder, result)
+    except BaseException as error:
+        raise _stopped(result, [], error) from error
+    return result
+
+
+def _put_back(copy: Path, target: Path) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if copy.is_symlink():
+        link = target.with_name(f".{target.name}.keepsake-link")
+        link.unlink(missing_ok=True)
+        os.symlink(os.readlink(copy), link)
+        os.replace(link, target)
+        return
+    found = copy.stat()
+    with copy.open("rb") as handle:
+        _atomic_write(target, handle, found.st_mode & 0o777, mtime=found.st_mtime)
+
+
+def _turn_back_favourites(recorded: dict[str, list[dict[str, str]]], result: Result) -> None:
+    """Link again what the restore removed, unlink what it added; logged as a restore is."""
+    done: dict[str, list[dict[str, str]]] = {"removed": [], "added": []}
+    failed = 0
+    for raw in recorded.get("added", []):
+        if favourites.unlink(favourites.Link.from_json(raw)):
+            done["removed"].append(raw)
+        else:
+            failed += 1
+    for raw in recorded.get("removed", []):
+        if favourites.link(favourites.Link.from_json(raw)):
+            done["added"].append(raw)
+        else:
+            failed += 1
+    result.favourites_changed = len(done["removed"]) + len(done["added"])
+    if failed:
+        result.warnings.append(
+            f"{_count(failed, 'launcher favourite')} could not be changed back "
+            "(is kactivitymanagerd running?)"
+        )
+    (result.backup / "favourites.json").write_text(json.dumps(done, indent=2) + "\n")
+
+
+def _notify_undone(folder: Path, result: Result) -> None:
+    """Tell running applications about the keys the restore had changed (its
+    ``restore.json``), as the restore itself did."""
+    log = folder / "restore.json"
+    entries = json.loads(log.read_text()) if log.is_file() else []
+    if any(Path(p).name == "kwinrc" for p in result.config_files):
+        result.kwin_reconfigured = session.reconfigure_kwin()
+    for entry in entries:
+        groups: dict[str, list[str]] = {}
+        for change in entry.get("changes", []):
+            if change.get("group"):
+                groups.setdefault("\x1d".join(change["group"]), []).append(change["key"])
+        if session.notify(entry["file"], groups):
+            result.notified.append(entry["file"])
