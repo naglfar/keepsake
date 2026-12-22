@@ -130,11 +130,13 @@ def reconfigure_kwin() -> bool:
 
 
 def notify(file: str, changes: dict[str, list[str]]) -> bool:
-    """Emit KConfig's change notification, so running applications reload those keys.
+    """Tell running applications that keys of a file have changed: group → keys, nested
+    groups joined by ``\\x1d``.
 
     Mirrors ``KConfigPrivate::notifyClients``: signal ``org.kde.kconfig.notify.ConfigChanged``
-    with an ``a{saay}`` of group → keys, on the sanitised object path ``/<file>``.
-    """
+    with an ``a{saay}`` of group → keys, on the sanitised object path ``/<file>``. Colours,
+    fonts, icons, style and cursor have signals of their own; applications that are running
+    take them over at once, as when System Settings changes them."""
     if not changes:
         return True
     arguments = [str(len(changes))]
@@ -143,16 +145,50 @@ def notify(file: str, changes: dict[str, list[str]]) -> bool:
         for key in keys:
             data = key.encode("utf-8", "surrogateescape")  # the key's bytes as in the file
             arguments += [str(len(data)), *(str(b) for b in data)]
-    return _run(
-        "busctl",
-        "--user",
-        "emit",
-        dbus_path(file),
-        "org.kde.kconfig.notify",
-        "ConfigChanged",
-        "a{saay}",
-        *arguments,
-    )
+    told = _emit(dbus_path(file), "org.kde.kconfig.notify", "ConfigChanged", "a{saay}", *arguments)
+    for signal_arguments in _look_signals(file, changes):
+        _emit(*signal_arguments)
+    return told
+
+
+def _emit(path: str, interface: str, name: str, *arguments: str) -> bool:
+    return _run("busctl", "--user", "emit", path, interface, name, *arguments)
+
+
+def _look_signals(file: str, changes: dict[str, list[str]]) -> list[tuple[str, ...]]:
+    """The signals for what applications look like: path, interface, name, arguments."""
+
+    def changed(kind: str) -> tuple[str, ...]:
+        # The numbers are KHintsSettings::ChangeType in plasma-integration.
+        number = {"palette": "0", "style": "2", "cursor": "5"}[kind]
+        return ("/KGlobalSettings", "org.kde.KGlobalSettings", "notifyChange", "ii", number, "0")
+
+    names = {(group.split("\x1d")[0], key) for group, keys in changes.items() for key in keys}
+    signals = []
+    if file == "kdeglobals":
+        if ("KDE", "widgetStyle") in names:
+            signals.append(changed("style"))
+        # After the style, which would otherwise come up with the old colours.
+        if any(group.startswith(("Colors:", "ColorEffects:")) for group, _ in names) or names & {
+            ("General", "ColorScheme"),
+            ("General", "AccentColor"),
+            ("KDE", "contrast"),
+            ("KDE", "frameContrast"),
+        }:
+            signals.append(changed("palette"))
+        if any(group in ("General", "WM") and "font" in key.lower() for group, key in names) or (
+            ("General", "fixed") in names
+        ):
+            signals.append(("/KDEPlatformTheme", "org.kde.KDEPlatformTheme", "refreshFonts"))
+        if ("Icons", "Theme") in names:
+            # For each of KIconLoader's groups: desktop, toolbars, small, panel, dialog.
+            signals += [
+                ("/KIconLoader", "org.kde.KIconLoader", "iconChanged", "i", str(number))
+                for number in range(6)
+            ]
+    elif file == "kcminputrc" and names & {("Mouse", "cursorTheme"), ("Mouse", "cursorSize")}:
+        signals.append(changed("cursor"))
+    return signals
 
 
 def dbus_path(file: str) -> str:

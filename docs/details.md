@@ -25,6 +25,11 @@ and `keepsake undo` does not take them back. Among current scripts, some change
 `~/.config/gtk-3.0/gtk.css`, Dolphin's files under `~/.local/share` and Klipper's
 clipboard history there.
 
+Running KDE applications take over restored colours, fonts, icons, the application style
+and the cursor at once: Keepsake sends the same signals as System Settings. Those with a
+colour scheme of their own keep it. The AppImage's own window shows new colours only after
+it is started again, as it does not contain the part of Plasma that listens for them.
+
 KDE's shortcut service keeps all global shortcuts in memory and writes them all to
 `kglobalshortcutsrc` whenever one changes. So a restore and an undo also set the changed
 ones there (over D-Bus, with `busctl`), and they work at once; those of applications the

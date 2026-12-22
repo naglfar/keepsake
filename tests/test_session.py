@@ -4,6 +4,7 @@ one (no process is signalled or started here)."""
 from keepsake import session
 
 REAL_PLASMASHELL = session.plasmashell  # conftest replaces it for every test
+REAL_NOTIFY = session.notify
 
 
 def test_shell_processes_are_found_by_name(tmp_path):
@@ -82,3 +83,43 @@ def test_a_shell_that_keeps_running_is_not_started_twice(monkeypatch):
     monkeypatch.setattr(session.subprocess, "Popen", lambda command, **_: started.append(command))
     assert session.start_plasmashell("process")  # one runs
     assert started == []
+
+
+def signals(monkeypatch, file: str, changes: dict[str, list[str]]) -> list[tuple[str, ...]]:
+    """What is sent for changed keys: name and arguments."""
+    sent = []
+
+    def run(*command, **_options):
+        assert command[:3] == ("busctl", "--user", "emit")
+        sent.append(command[5:])
+        return True
+
+    monkeypatch.setattr(session, "_run", run)
+    assert REAL_NOTIFY(file, changes)
+    return sent
+
+
+def test_running_applications_take_over_how_they_look(monkeypatch):
+    def look(file: str, *keys: tuple[str, str]) -> list[tuple[str, ...]]:
+        changes: dict[str, list[str]] = {}
+        for group, key in keys:
+            changes.setdefault(group, []).append(key)
+        first, *others = signals(monkeypatch, file, changes)
+        assert first[0] == "ConfigChanged"  # always, and once
+        return others
+
+    palette = ("notifyChange", "ii", "0", "0")
+    assert look("kdeglobals", ("Colors:View", "BackgroundNormal")) == [palette]
+    assert look("kdeglobals", ("Colors:Header\x1dInactive", "BackgroundNormal")) == [palette]
+    style = ("notifyChange", "ii", "2", "0")
+    both = look("kdeglobals", ("General", "ColorScheme"), ("KDE", "widgetStyle"))
+    assert both == [style, palette]  # the new style draws with the new colours
+    assert look("kdeglobals", ("General", "fixed"), ("WM", "activeFont")) == [("refreshFonts",)]
+    assert look("kdeglobals", ("Icons", "Theme")) == [
+        ("iconChanged", "i", str(number)) for number in range(6)
+    ]
+    assert look("kcminputrc", ("Mouse", "cursorTheme")) == [("notifyChange", "ii", "5", "0")]
+    # Nothing to do with it, or another file with groups of the same names.
+    assert look("kdeglobals", ("KDE", "SingleClick"), ("General", "BrowserApplication")) == []
+    assert look("kcminputrc", ("Mouse", "PointerAcceleration")) == []
+    assert look("dolphinrc", ("General", "ColorScheme")) == []
