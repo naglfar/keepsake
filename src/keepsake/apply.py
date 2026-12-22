@@ -188,9 +188,8 @@ def execute(
         shell = session.plasmashell() if reload and (config or changes_favourites) else None
         counter = _Counter(progress, len(data))
         folders = _Folders()
-        with _shell_stopped(
-            shell, result, progress, "could not stop the Plasma shell; panels may need a re-login"
-        ):
+        installed_later = registries if any(e.command for e in install) else []
+        with _shell_stopped(shell, result, progress), backup.settled(installed_later):
             # Settings once the shell is stopped: it writes its state as it exits.
             settings = [c.path for c, _ in config] + registries + records
             if missed is not None:
@@ -233,22 +232,23 @@ def execute(
 
         # Installers run with the session back, as they do from KNewStuff: they may open a
         # terminal or restart services. Only a successful one registers the entry.
-        for entry in install:
-            if entry.command is None or entry.item.name in result.incomplete:
-                continue
-            progress(Step.INSTALLER, 0, 0, entry.item.name)
-            # Installers open their own windows on top; a moment first lets the user read
-            # which one comes next.
-            time.sleep(installer_pause)
-            if store.run_installer(entry.command):
-                # As KNewStuff does: registered once the installer returned, which for
-                # krunner-plugininstaller means its terminal opened, not that install.sh ended.
-                _register(entry, result, data_home or home / ".local/share", home)
-                result.installers_started.append(entry.item.name)
-            else:
-                result.warnings.append(
-                    f"{entry.item.name}: the installer failed ({' '.join(entry.command)})"
-                )
+        with backup.settled():
+            for entry in install:
+                if entry.command is None or entry.item.name in result.incomplete:
+                    continue
+                progress(Step.INSTALLER, 0, 0, entry.item.name)
+                # Installers open their own windows on top; a moment first lets the user read
+                # which one comes next.
+                time.sleep(installer_pause)
+                if store.run_installer(entry.command):
+                    # As KNewStuff does: registered once the installer returned, which for
+                    # krunner-plugininstaller means its terminal opened, not that install.sh ended.
+                    _register(entry, result, data_home or home / ".local/share", home)
+                    result.installers_started.append(entry.item.name)
+                else:
+                    result.warnings.append(
+                        f"{entry.item.name}: the installer failed ({' '.join(entry.command)})"
+                    )
 
         if reload and config:
             progress(Step.NOTIFY, 0, 0)
@@ -266,17 +266,21 @@ def execute(
 
 @contextlib.contextmanager
 def _shell_stopped(
-    shell: session.Shell | None, result: Result, progress: Progress, warning: str
+    shell: session.Shell | None,
+    result: Result,
+    progress: Progress,
+    otherwise: str = "panels may need a re-login",
 ) -> Generator[None, None, None]:
-    """Stops Plasma shell for the block, restarts it afterwards, when the block fails
-    or when the stop itself is interrupted. ``warning`` is added when it does not stop."""
+    """Stops Plasma shell for the block and restarts it afterwards, also when the block
+    fails or the stop itself is interrupted. If it does not stop, a warning says so, and
+    what may happen ``otherwise``."""
     if shell is None:
         yield
         return
     try:
         progress(Step.STOP_SHELL, 0, 0)
         if not session.stop_plasmashell(shell):
-            result.warnings.append(warning)
+            result.warnings.append(f"could not stop the Plasma shell; {otherwise}")
         yield
     finally:
         progress(Step.START_SHELL, 0, 0)
@@ -413,11 +417,10 @@ def edit_files(
         # First: it also marks the folder as a layout change's if this stops part-way.
         (result.backup / "edit.json").write_text(json.dumps(log or {}, indent=2) + "\n")
         shell = session.plasmashell() if reload else None
-        with _shell_stopped(
-            shell, result, _quiet, "could not stop the Plasma shell; the change may be overwritten"
-        ):
+        backup = _Backup(result.backup)
+        otherwise = "the change may be overwritten"
+        with _shell_stopped(shell, result, _quiet, otherwise), backup.settled():
             # Once the shell is stopped: it writes these files as it exits.
-            backup = _Backup(result.backup)
             backup.copy([through_links(p) for p in paths])
             backup.save()
             for link, data in build().items():
@@ -571,6 +574,26 @@ class _Backup:
                 if _same(copy, path):
                     copy.unlink()
                     os.removedirs(copy.parent)  # only while empty
+
+    @contextlib.contextmanager
+    def settled(self, later: Sequence[Path] = ()) -> Generator[None, None, None]:
+        """Drop from ``absent.json`` what does not exist after the block, except what is
+        only made ``later``. A restore may leave out paths it could have made, or stop
+        before them; an application that makes one of them afterwards would lose it to
+        undo. So this ends before the Plasma shell runs again, as it makes files too."""
+        try:
+            yield
+        finally:
+            # If it fails (a full disk), the longer list stays: that is still usable.
+            with contextlib.suppress(OSError), _quit_held():
+                made = [
+                    path
+                    for path in self.absent
+                    if os.path.lexists(path) or any(inside(p, path) for p in later)
+                ]
+                if made != self.absent:
+                    self.absent = made
+                    self.save()
 
     def save(self) -> None:
         listed = [str(p) for p in self.absent]
@@ -967,12 +990,10 @@ def undo(
         log = {"undid": str(plan.folder), "links": links}
         (result.backup / "undo.json").write_text(json.dumps(log) + "\n")
         shell = session.plasmashell() if reload else None
-        with _shell_stopped(
-            shell, result, progress, "could not stop the Plasma shell; panels may need a re-login"
-        ):
+        backup = _Backup(result.backup)
+        with _shell_stopped(shell, result, progress), backup.settled():
             # Once the shell is stopped: it writes its state as it exits.
             progress(Step.BACK_UP, 0, 0)
-            backup = _Backup(result.backup)
             put_back = [(c, t, _where_to_put(c, t, plan.links_made)) for c, t in plan.put_back]
             backup.copy([where for _, _, where in put_back])
             backup.save()

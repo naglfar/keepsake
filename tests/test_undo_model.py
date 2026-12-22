@@ -322,10 +322,12 @@ def test_undo_gets_back_from_any_failure(
         world, wanted = prepared(str(index))
         before = world.tree()
         with failing(monkeypatch, failure):
-            world.run(*command)
+            code = world.run(*command)
         lost = world.lost(before)
         middle = world.tree()
-        world.run("undo")
+        # Some failures do not matter: an undo that was done all the same is finished.
+        if stage == "restore" or code != cli.EXIT_OK:
+            world.run("undo")
         lost += world.lost(middle)
         if lost or world.tree() != wanted:
             problems.append(f"{failure}: lost {lost}; {differences(wanted, world.tree())}")

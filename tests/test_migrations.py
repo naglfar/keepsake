@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import apply, cli, migrations, plasma
+from keepsake import apply, cli, migrations, plasma, session
 from keepsake.kconfig import KConfigFile
 
 SHELL_DIR = "/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates"
@@ -367,3 +367,24 @@ def test_a_file_a_script_makes_through_a_link_is_taken_away(tmp_path, monkeypatc
     assert file.exists()
     assert cli.main(["undo", "--yes", "--no-reload"]) == cli.EXIT_OK
     assert link.is_symlink() and not file.exists()
+
+
+def test_a_file_an_application_makes_later_stays(tmp_path, monkeypatch, shell):
+    """An update script may make someapprc, but did not: then it is not the restore's."""
+    new, archive = script_home(tmp_path, monkeypatch)
+    upd = new / "system/kconf_update/kwin.upd"
+    upd.write_text(upd.read_text() + "File=someapprc\nFile=missing/otherapprc\n")
+    made = [new / ".config/someapprc", new / ".config/missing/otherapprc"]
+
+    def start(_how: str) -> bool:
+        made[0].write_text("by the shell, as it starts")
+        return True
+
+    monkeypatch.setattr(session, "start_plasmashell", start)
+    assert cli.main(["restore", archive, "--yes"]) == cli.EXIT_OK
+    listed = json.loads((the_backup(new) / "absent.json").read_text())
+    assert listed and all(os.path.lexists(p) for p in listed)
+    made[1].parent.mkdir()
+    made[1].write_text("by an application, days later")
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    assert all(path.exists() for path in made)
