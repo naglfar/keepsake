@@ -252,7 +252,8 @@ class Backend(QObject):
     def stopComparing(self) -> None:
         """Back to the open backup against the system: the plan from before comparing,
         not read and computed again (seconds, for a backup with an icon theme). As the
-        page starts over with a plan, so does the plan: no decisions, nothing left out."""
+        page starts over with a plan, so does the plan: no decisions, nothing left out,
+        nothing to install from the backup."""
         if self._own is None:
             if self._path is not None:
                 self.openArchive(str(self._path))
@@ -260,6 +261,8 @@ class Backend(QObject):
         plan, view = self._own
         for decision in plan.decisions:
             decision.choice = None
+        for entry in plan.store:
+            entry.install = False
         self._plan, self._comparing, self._excluded = plan, False, set()
         self.planReady.emit(view)
 

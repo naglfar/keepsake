@@ -24,6 +24,9 @@ Kirigami.ApplicationWindow {
     // Only what the user changed (and what cannot be compared), or everything.
     property bool showAll: false
     property var choices: ({})
+    // Store entries ticked to install from the backup, by index: kept here, as each page is
+    // made anew when it is shown.
+    property var installs: ({})
     property var restored: ({})
 
     readonly property bool backupMode: plan !== null
@@ -83,6 +86,13 @@ Kirigami.ApplicationWindow {
         const next = Object.assign({}, choices)
         next[index] = choice
         choices = next
+    }
+
+    function setInstall(index, on) {
+        backend.setInstall(index, on)
+        const next = Object.assign({}, installs)
+        next[index] = on
+        installs = next
     }
 
     // What a restore changes in a category, from the backend: the rows of its page, how
@@ -164,6 +174,7 @@ Kirigami.ApplicationWindow {
         backend.closeArchive()
         plan = null
         choices = {}
+        installs = {}
         restored = {}
         show(current)
     }
@@ -190,6 +201,7 @@ Kirigami.ApplicationWindow {
         backend.closeArchive()
         plan = null
         choices = {}
+        installs = {}
         restored = {}
         system = null
         current = "general"
@@ -265,6 +277,7 @@ Kirigami.ApplicationWindow {
             root.opening = false
             root.plan = view
             root.choices = {}
+            root.installs = {}
             root.restored = {}
             root.show("general")
         }

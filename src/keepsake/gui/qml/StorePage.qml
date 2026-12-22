@@ -60,8 +60,8 @@ FormCard.FormCardPage {
                     }
                     return lines.join("\n")
                 }
-                checked: modelData.install
-                onToggled: backend.setInstall(modelData.index, checked)
+                checked: root.installs[modelData.index] === true
+                onToggled: root.setInstall(modelData.index, checked)
             }
         }
     }
