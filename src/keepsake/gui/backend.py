@@ -352,7 +352,12 @@ class Backend(QObject):
             if plan.empty():
                 raise Refused("Nothing to undo: changes are gone or were never written.")
             try:
-                result = apply.undo(plan, paths.state_home(), progress=self._restore_progress)
+                result = apply.undo(
+                    plan,
+                    paths.state_home(),
+                    data_home=paths.data_home(),
+                    progress=self._restore_progress,
+                )
             except apply.RestoreError as error:
                 # As for a restore: the result page says what was written.
                 traceback.print_exc()

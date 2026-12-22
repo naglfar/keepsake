@@ -1,6 +1,7 @@
 """keepsake undo: a restore taken back from its backup folder, and an undo taken back too."""
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -149,3 +150,25 @@ def test_running_applications_are_told_also_when_an_undo_is_undone(restored, mon
 def test_the_shortcut_note_also_after_an_undo(tmp_path):
     result = apply.Result(tmp_path, config_files=[str(tmp_path / ".config/kglobalshortcutsrc")])
     assert "Global shortcuts take effect only after" in operations.login_note(result)
+
+
+def test_settings_reach_the_disk_but_data_files_go_without(restored, monkeypatch):
+    registry = restored / ".local/share/knewstuff3/plasmoids.knsregistry"
+    registry.parent.mkdir()
+    registry.write_text("now")
+    copy = apply.backups(restored / ".local/state")[-1] / "files" / registry.relative_to("/")
+    copy.parent.mkdir(parents=True)
+    copy.write_text("before")
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    synced = []
+    real = os.fsync
+    monkeypatch.setattr(
+        os, "fsync", lambda fd: synced.append(os.readlink(f"/proc/self/fd/{fd}")) or real(fd)
+    )
+    # Undoing the undo puts back the colour scheme too, which the first one took away.
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    assert (restored / ".local/share/color-schemes/A.colors").is_file()
+    names = [Path(p).name for p in synced]
+    assert any(n.startswith(".kwinrc.") for n in names)
+    assert any(n.startswith(".plasmoids.knsregistry.") for n in names)
+    assert not any(".colors" in n for n in names)

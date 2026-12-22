@@ -835,6 +835,7 @@ def undo(
     plan: UndoPlan,
     state_home: Path,
     *,
+    data_home: Path,
     reload: bool = True,
     progress: Progress = _quiet,
 ) -> Result:
@@ -855,9 +856,12 @@ def undo(
             backup = _Backup(result.backup)
             backup.copy([target for _, target in plan.put_back])
             backup.save()
+            registries = data_home / store.REGISTRY_FOLDER
             for index, (copy, target) in enumerate(plan.put_back):
                 progress(Step.SETTINGS, index, len(plan.put_back))
-                _put_back(copy, target)
+                # As with a restore, data files go without; the store's registries do not.
+                is_data = below(target, data_home) and not below(target, registries)
+                _put_back(copy, target, sync=not is_data)
                 result.config_files.append(str(target))
             for target in plan.remove:
                 kept = result.backup / "files" / target.relative_to(target.anchor)
@@ -875,7 +879,7 @@ def undo(
     return result
 
 
-def _put_back(copy: Path, target: Path) -> None:
+def _put_back(copy: Path, target: Path, *, sync: bool) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     if copy.is_symlink():
         link = target.with_name(f".{target.name}.keepsake-link")
@@ -885,7 +889,7 @@ def _put_back(copy: Path, target: Path) -> None:
         return
     found = copy.stat()
     with copy.open("rb") as handle:
-        _atomic_write(target, handle, found.st_mode & 0o777, mtime=found.st_mtime)
+        _atomic_write(target, handle, found.st_mode & 0o777, mtime=found.st_mtime, sync=sync)
 
 
 def _turn_back_favourites(recorded: dict[str, list[dict[str, str]]], result: Result) -> None:

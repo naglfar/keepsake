@@ -439,6 +439,7 @@ def _undo(args: argparse.Namespace) -> int:
     result = apply.undo(
         plan,
         paths.state_home(),
+        data_home=paths.data_home(),
         reload=not args.no_reload,
         progress=_progress(sys.stdout.isatty() and not args.json),
     )
