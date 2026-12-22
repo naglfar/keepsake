@@ -332,3 +332,38 @@ def test_a_link_a_script_replaces_by_a_file_is_put_back(tmp_path, monkeypatch):
         assert link.is_symlink() == linked
         assert link.read_text() == ("[General]\nOld=1\n" if linked else "new\n")
         assert file.read_text() == "[General]\nOld=1\n"
+
+
+@pytest.mark.parametrize("error", [KeyboardInterrupt(), OSError(28, "No space left on device")])
+def test_a_snapshot_cut_short_takes_nothing_from_the_user(tmp_path, monkeypatch, error):
+    """The files it did not get to are not new, and no script runs without all copies."""
+    new, archive = script_home(tmp_path, monkeypatch)
+    config = new / ".config"
+    before = {p.name: p.read_text() for p in config.iterdir()}
+    copy2 = apply.shutil.copy2
+
+    def stops(source, target, **options):
+        if Path(source).name == "otherrc":
+            raise error
+        return copy2(source, target, **options)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(apply.shutil, "copy2", stops)
+        assert cli.main(["restore", archive, "--yes", "--no-reload"]) != cli.EXIT_OK
+    assert not (config / "madebyscriptrc").exists()
+    assert str(config / "untouchedrc") not in (the_backup(new) / "absent.json").read_text()
+    assert cli.main(["undo", "--yes", "--no-reload"]) == cli.EXIT_OK
+    assert {p.name: p.read_text() for p in config.iterdir()} == before
+
+
+def test_a_file_a_script_makes_through_a_link_is_taken_away(tmp_path, monkeypatch):
+    new, archive = script_home(tmp_path, monkeypatch)
+    link, file = new / ".config/nowhererc", new / "dotfiles/nowhererc"
+    file.parent.mkdir()
+    link.symlink_to(file)
+    script = tmp_path / "kconf_update"
+    script.write_text(script.read_text() + f"echo made > {link}\n")
+    assert cli.main(["restore", archive, "--yes", "--no-reload"]) == cli.EXIT_OK
+    assert file.exists()
+    assert cli.main(["undo", "--yes", "--no-reload"]) == cli.EXIT_OK
+    assert link.is_symlink() and not file.exists()

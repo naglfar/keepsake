@@ -221,9 +221,10 @@ def execute(
                     result.warnings += backup.snapshot(watched)
                     result.warnings += migrations.replay(missed)
                 finally:
-                    # Also when it stops: a copy of every file would put back on undo
-                    # what the user changed in files the scripts never touched.
-                    backup.keep_changed(watched)
+                    # Also when it stops, and not cut short itself: what the scripts have
+                    # done until then has to be recorded.
+                    with _quit_held():
+                        backup.keep_changed()
                 result.migrations_run = missed.count
             for entry in install:
                 complete = _write_entry(archive, entry, result, home, counter, folders)
@@ -342,7 +343,8 @@ def _change_favourites(
                 failed_in_a_row += 1
     finally:
         result.favourites_changed = len(done["removed"]) + len(done["added"])
-        _write_log(result.backup / "favourites.json", done)
+        with _quit_held():
+            _write_log(result.backup / "favourites.json", done)
     failed = len(calls) - result.favourites_changed
     if failed:
         result.warnings.append(
@@ -486,11 +488,9 @@ class _Backup:
         self.absent: list[Path] = []
         self.seen: set[Path] = set()
         self.taken: list[Path] = []
-        """Files ``snapshot()`` copied."""
-        self.present: set[Path] = set()
-        """Files ``snapshot()`` found, copied or not."""
-        self.links: dict[Path, str] = {}
-        """The links to files among them, and where they led."""
+        """What ``snapshot()`` copied: files, links and the files these lead to."""
+        self.watched: dict[Path, set[Path]] = {}
+        """The folders ``snapshot()`` looked at, and the files and links it found there."""
 
     def copy(self, paths: Sequence[Path]) -> None:
         """Back up files about to be changed; those that do not exist yet count as new."""
@@ -532,61 +532,45 @@ class _Backup:
     def snapshot(self, folders: Sequence[Path]) -> list[str]:
         """Back up every file directly in ``folders`` that is not backed up yet, before
         something runs that may change any of them; ``keep_changed()`` then drops the
-        copies of those it left alone. A link to a file is backed up where it leads, as
-        the settings files are: a script usually changes the content there. The link is
-        only noted, for a script that puts a file of its own in its place. A file that
-        cannot be copied is left out, with a warning: the restore goes on, only undo
-        cannot put that file back. Returns the warnings."""
+        copies of those it left alone. Of a link, both are backed up: the link, which may
+        be replaced by a file, and the file it leads to, which may be changed through it.
+
+        A file that may not be read is left out, with a warning: the restore goes on, only
+        undo cannot put that file back. Any other failure, such as a full disk, is raised:
+        nothing may run that changes files without a copy. Returns the warnings."""
+        # All of them before the first is copied: if copying is cut short, those not
+        # reached yet must not look like new ones.
+        self.watched = {folder: set(_files_in(folder)) for folder in folders}
         warnings = []
-        for folder in folders:
-            for path in _files_in(folder):
-                self.present.add(path)
-                if path.is_symlink() and path.is_file():
-                    self.links[path] = os.readlink(path)
-                    path = through_links(path)
-                    self.present.add(path)
+        for found in sorted(set().union(*self.watched.values())):
+            is_file_link = found.is_symlink() and not found.is_dir()
+            for path in (found, through_links(found)) if is_file_link else (found,):
                 if path in self.seen:
                     continue
                 try:
                     self.copy([path])
-                except OSError as error:
+                except PermissionError as error:
                     warnings.append(
                         f"could not back up {path} before running update scripts "
                         f"({error.strerror or error}); undo cannot put it back"
                     )
-                    continue
-                self.taken.append(path)
+                else:
+                    self.taken.append(path)
         return warnings
 
-    def keep_changed(self, folders: Sequence[Path]) -> None:
-        """After ``snapshot()``: keep only the copies of files that changed or went, back
-        up the links that did, and list the files that appeared in ``folders``. Saved
-        again."""
+    def keep_changed(self) -> None:
+        """After ``snapshot()``: list the files that have appeared in its folders, and drop
+        the copies of what is still as it was. Undo would otherwise put back files that
+        were never touched, over what the user has changed in them since."""
+        for folder, before in self.watched.items():
+            self.absent += [p for p in _files_in(folder) if p not in before | self.seen]
+        self.save()
         for path in self.taken:
             copy = self.folder / "files" / path.relative_to(path.anchor)
-            try:
-                unchanged = _same(copy, path)
-            except OSError:  # cannot be read now: keep the copy
-                unchanged = False
-            if unchanged:
-                copy.unlink()
-                self.seen.discard(path)
-                with contextlib.suppress(OSError):  # only while empty
-                    os.removedirs(copy.parent)
-        for path, led_to in self.links.items():
-            if not path.is_symlink() or os.readlink(path) != led_to:
-                copy = self.folder / "files" / path.relative_to(path.anchor)
-                copy.parent.mkdir(parents=True, exist_ok=True)
-                os.symlink(led_to, copy)
-        # New are only files the scripts created. The files the snapshot found existed
-        # before, even the unchanged ones that were just taken out of seen.
-        self.absent += [
-            path
-            for folder in folders
-            for path in _files_in(folder)
-            if path not in self.seen and path not in self.present
-        ]
-        self.save()
+            with contextlib.suppress(OSError):  # one that cannot be read now: keep the copy
+                if _same(copy, path):
+                    copy.unlink()
+                    os.removedirs(copy.parent)  # only while empty
 
     def save(self) -> None:
         listed = [str(p) for p in self.absent]

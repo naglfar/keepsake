@@ -12,6 +12,7 @@ import json
 import os
 import random
 import shutil
+import signal
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -190,9 +191,15 @@ PLACES: dict[str, tuple[object, str]] = {
 }
 """Where a restore or an undo may fail or be interrupted."""
 
-ERRORS: dict[str, Callable[[], BaseException]] = {
-    "full disk": lambda: OSError(28, "No space left on device"),
-    "Ctrl+C": KeyboardInterrupt,
+
+def full_disk() -> None:
+    raise OSError(28, "No space left on device")
+
+
+ERRORS: dict[str, Callable[[], None]] = {
+    "full disk": full_disk,
+    # The signal, not its exception: Keepsake holds it back where it must not be stopped.
+    "Ctrl+C": lambda: signal.raise_signal(signal.SIGINT),
 }
 
 Failure = tuple[str, int, str, str]
@@ -200,27 +207,27 @@ Failure = tuple[str, int, str, str]
 
 
 OPEN = {
-    ("restore", "copy"): "backing up before update scripts, cut short",
-    ("restore", "write"): "a log that cannot be written",
-    ("restore", "write log"): "a log that cannot be written",
-    ("restore", "replace"): "a log that cannot be written",
-    ("restore", "symlink"): "backing up a link a script replaced",
-    ("restore", "unlink"): "dropping the copies of files the scripts left alone",
-    ("undo", "replace"): "a temporary link is left behind",
-    ("undo", "symlink"): "a temporary link is left behind",
+    ("restore", "write", "full disk"): "no room to record what was done just before",
+    ("restore", "write log", "full disk"): "no room to record what was done just before",
+    ("restore", "replace", "full disk"): "no room to record what was done just before",
+    ("undo", "replace", "full disk"): "a temporary link is left behind",
+    ("undo", "replace", "Ctrl+C"): "a temporary link is left behind",
+    ("undo", "symlink", "full disk"): "a temporary link is left behind",
+    ("undo", "symlink", "Ctrl+C"): "a temporary link is left behind",
 }
-"""Stage and place of failures undo does not get back from yet; to be fixed one by one."""
+"""Stage, place and error undo does not get back from yet; to be fixed one by one."""
 
 
 def without_open(tree: Tree) -> Tree:
     """A tree without what random sequences still get wrong, to be fixed as well: which
     favourites a repeated undo changes, empty folders, and a temporary link left behind."""
+    files = [path for path, what in tree.items() if what != ("folder",)]
     return {
         path: what
         for path, what in tree.items()
         if path != FAVOURITES
         and not path.endswith(".keepsake-link")
-        and (what != ("folder",) or any(p.startswith(f"{path}/") for p in tree))
+        and (what != ("folder",) or any(p.startswith(f"{path}/") for p in files))
     }
 
 
@@ -234,14 +241,14 @@ def failing(monkeypatch, failure: Failure | None) -> Iterator[dict[str, int]]:
         def call(*args, **kwargs):
             number = calls.get(place, 0)
             calls[place] = number + 1
-            hit = failure is not None and (place, number) == failure[:2]
-            if hit and failure[2] == "before":
+            when = failure[2] if failure and (place, number) == failure[:2] else ""
+            if when == "before":
                 calls["failed"] = 1
-                raise ERRORS[failure[3]]()
+                ERRORS[failure[3]]()
             result = function(*args, **kwargs)
-            if hit:
+            if when == "after":
                 calls["failed"] = 1
-                raise ERRORS[failure[3]]()
+                ERRORS[failure[3]]()
             return result
 
         return call
@@ -303,10 +310,10 @@ def test_undo_gets_back_from_any_failure(
     failures = [
         (place, number, when, error)
         for place, count in calls.items()
-        if (stage.split()[0], place) not in OPEN
         for number in range(count)
         for when in ("before", "after")
         for error in ERRORS
+        if (stage.split()[0], place, error) not in OPEN
     ]
     if not SEQUENCES:
         failures = random.Random(f"{kwinrc} {stage}").sample(failures, 12)
@@ -376,8 +383,8 @@ def test_any_sequence_keeps_the_rules(saved, tmp_path, activate, monkeypatch, ca
         failure = None
         if chance.random() < 0.3:
             stage = "restore" if command[0] == "restore" else "undo"
-            places = [place for place in PLACES if (stage, place) not in OPEN]
-            place, error = chance.choice(places), chance.choice([*ERRORS])
+            places = [(p, e) for p in PLACES for e in ERRORS if (stage, p, e) not in OPEN]
+            place, error = chance.choice(places)
             failure = (place, chance.randrange(8), chance.choice(["before", "after"]), error)
         capsys.readouterr()
         cli.main([*map(str, command), "--dry-run", "--json"])
