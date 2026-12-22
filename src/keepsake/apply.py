@@ -634,6 +634,11 @@ def _write_data(archive: Archive, write: DataFile, root: Path, folders: "_Folder
         if target.is_symlink():
             target.unlink()
             folders.forget()  # what was checked through the old link may lead elsewhere
+        elif target.exists():
+            # Made by an earlier member of the same archive, such as the folder of "a/b"
+            # before a link "a": the plan skips a link over what was there before, and a
+            # restore never removes what it wrote.
+            raise UnsafeMemberError("exists and is not a symlink")
         os.symlink(info.linkname, target)
         return
     if target.is_symlink() or (target.exists() and not target.is_file()):
@@ -652,8 +657,8 @@ class _Folders:
     level of every path again took most of the restore's time.
 
     A folder once checked stays where it is: a restore never removes a folder or turns
-    one into a link (that would fail, or be refused by the plan). Only replacing a
-    symbolic link changes where paths through it lead; then everything is checked anew."""
+    one into a link (``_write_data`` skips such a member). Only replacing a symbolic link
+    changes where paths through it lead; then everything is checked anew."""
 
     def __init__(self) -> None:
         self.checked: set[Path] = set()

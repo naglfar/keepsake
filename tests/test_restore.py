@@ -388,6 +388,28 @@ def test_existing_symlink_out_is_not_followed(machines, tmp_path, capsys):
     assert list(outside.iterdir()) == []
 
 
+def test_a_link_over_a_folder_an_earlier_member_made_is_skipped(machines, tmp_path, capsys):
+    # The file "a/b" makes the folder "a"; a link named "a" after it would have to remove
+    # it. The plan cannot see this: on disk, neither is there yet.
+    _old, new, _ = machines
+    made = _archive(
+        tmp_path / "over.keepsake.tar.gz",
+        [
+            _member("categories/appearance/data/icons/T/a/b"),
+            _member("categories/appearance/data/icons/T/a", tarfile.SYMTYPE, "c"),
+            _member("categories/appearance/data/icons/T/ok.svg"),
+        ],
+        {
+            "categories/appearance/data/icons/T/a/b": b"b",
+            "categories/appearance/data/icons/T/ok.svg": b"<svg/>",
+        },
+    )
+    assert restore(made) == cli.EXIT_OK
+    assert "exists and is not a symlink" in capsys.readouterr().out
+    assert (new.data / "icons/T/a/b").read_bytes() == b"b"
+    assert (new.data / "icons/T/ok.svg").read_bytes() == b"<svg/>"
+
+
 def test_folders_are_checked_once_not_for_each_file(tmp_path, monkeypatch):
     """An icon theme has a hundred thousand files in a few hundred folders."""
     from keepsake import apply
