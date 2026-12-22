@@ -57,6 +57,38 @@ def test_a_second_request_cannot_skip_the_restart(backup, shell, monkeypatch):
     assert shell == ["stop", "start"]
 
 
+@pytest.mark.parametrize("command", [["restore", "--yes"], ["undo", "--yes"]])
+def test_a_quit_request_while_the_shell_stops_starts_it_again(backup, shell, monkeypatch, command):
+    if command[0] == "undo":
+        assert cli.main(["restore", str(backup), "--yes"]) == cli.EXIT_OK
+        shell.clear()
+    else:
+        command = [command[0], str(backup), *command[1:]]
+
+    def stop_asked_to_quit(_how: str) -> bool:
+        shell.append("stop")
+        os.kill(os.getpid(), signal.SIGTERM)  # while systemctl waits for the shell to end
+        return True
+
+    monkeypatch.setattr(session, "stop_plasmashell", stop_asked_to_quit)
+    assert cli.main(command) == cli.EXIT_INTERRUPTED
+    assert shell == ["stop", "start"]
+
+
+def test_a_first_request_while_the_shell_starts_waits_for_it(backup, shell, monkeypatch):
+    def start_asked_to_quit(_how: str) -> bool:
+        os.kill(os.getpid(), signal.SIGTERM)  # the first request, during the restart
+        shell.append("start")
+        return True
+
+    monkeypatch.setattr(session, "start_plasmashell", start_asked_to_quit)
+    before = {n: signal.getsignal(n) for n in apply.QUIT_SIGNALS}
+    # Handled once the shell runs again: the rest of the restore stops.
+    assert cli.main(["restore", str(backup), "--yes"]) == cli.EXIT_INTERRUPTED
+    assert shell == ["stop", "start"]
+    assert {n: signal.getsignal(n) for n in apply.QUIT_SIGNALS} == before
+
+
 def test_a_worker_thread_leaves_signals_alone(backup, monkeypatch):
     """The GUI restores in a worker thread, where Python cannot set handlers."""
     failures: list[BaseException] = []

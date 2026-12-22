@@ -84,16 +84,17 @@ def test_a_link_that_leads_nowhere_is_kept_as_a_link(tmp_path):
     assert json.loads((tmp_path / "backup/absent.json").read_text()) == []
 
 
-@pytest.mark.parametrize(("how", "started"), [("systemd", True), ("process", False)])
-def test_a_shell_that_did_not_stop_in_time(backup, monkeypatch, how, started):
+@pytest.mark.parametrize("how", ["systemd", "process"])
+def test_a_shell_that_did_not_stop_in_time(backup, monkeypatch, capsys, how):
     events = []
     monkeypatch.setattr(session, "plasmashell", lambda: how)
     monkeypatch.setattr(session, "stop_plasmashell", lambda _how: events.append("stop") and False)
     monkeypatch.setattr(session, "start_plasmashell", lambda _how: events.append("start") or True)
     assert cli.main(["restore", str(backup), "--yes"]) == cli.EXIT_OK
-    # systemd may still be stopping it: started again all the same. A shell of its own is
-    # still running; starting it would make two.
-    assert events == (["stop", "start"] if started else ["stop"])
+    # Started again all the same: systemd may still be stopping it, and a shell of its own
+    # is only started once it has ended (see test_session).
+    assert events == ["stop", "start"]
+    assert "could not stop the Plasma shell" in capsys.readouterr().out
 
 
 def test_settings_reach_the_disk_but_data_files_go_without(backup, monkeypatch):

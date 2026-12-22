@@ -63,10 +63,19 @@ def stop_plasmashell(how: Shell) -> bool:
 
 
 def start_plasmashell(how: Shell) -> bool:
-    """Start the shell again as it ran before. Outside systemd, it is started on its own,
-    so it keeps running after Keepsake ends."""
+    """Start Plasmashell after it was stopped by Keepsake the same way it ran before.
+    Without systemd it is started on its own, so it keeps running after Keepsake ends.
+    If the old shell is still running (the stop timed out or was interrupted), wait
+    up to STOP_TIMEOUT seconds for it to end. No second shell is started if it is still
+    running after the timeout."""
     if how == "systemd":
+        # A start of a running unit does nothing; one still stopping comes back after.
         return _run("systemctl", "--user", "start", PLASMASHELL)
+    deadline = time.monotonic() + STOP_TIMEOUT
+    while _shell_processes():
+        if time.monotonic() > deadline:
+            return True
+        time.sleep(0.1)
     if shutil.which("plasmashell") is None:
         return False
     try:

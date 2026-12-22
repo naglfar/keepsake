@@ -15,7 +15,7 @@ import signal
 import tempfile
 import threading
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Generator, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
@@ -59,9 +59,10 @@ class Step(Enum):
 
 class Progress(Protocol):
     """Told what a restore is doing: ``done`` of ``total`` (0 when a step cannot be
-    counted); ``detail`` names what the step is about, such as an installer's entry."""
+    counted); ``detail`` names what the step is about, such as an installer's entry.
+    Passed by position only, so an implementation may name them as it likes."""
 
-    def __call__(self, step: Step, done: int, total: int, detail: str = "") -> None: ...
+    def __call__(self, step: Step, done: int, total: int, detail: str = "", /) -> None: ...
 
 
 # Ways to be asked to quit: Ctrl+C, a plain kill, the terminal closing.
@@ -184,16 +185,11 @@ def execute(
 
         changes_favourites = plan.changes_favourites()
         shell = session.plasmashell() if reload and (config or changes_favourites) else None
-        if shell is not None:
-            progress(Step.STOP_SHELL, 0, 0)
-            if not session.stop_plasmashell(shell):
-                shell = _still_running(shell)
-                result.warnings.append(
-                    "could not stop the Plasma shell; panels may need a re-login"
-                )
         counter = _Counter(progress, len(data))
         folders = _Folders()
-        try:
+        with _shell_stopped(
+            shell, result, progress, "could not stop the Plasma shell; panels may need a re-login"
+        ):
             # Settings once the shell is stopped: it writes its state as it exits.
             settings = [c.path for c, _ in config] + registries + records
             if missed is not None:
@@ -232,12 +228,6 @@ def execute(
                 complete = _write_entry(archive, entry, result, home, counter, folders)
                 if complete and entry.command is None:
                     _register(entry, result, data_home or home / ".local/share", home)
-        finally:
-            if shell is not None:
-                progress(Step.START_SHELL, 0, 0)
-                result.plasmashell_restarted = session.start_plasmashell(shell)
-                if not result.plasmashell_restarted:
-                    result.warnings.append("could not start the Plasma shell again")
 
         # Installers run with the session back, as they do from KNewStuff: they may open a
         # terminal or restart services. Only a successful one registers the entry.
@@ -272,11 +262,45 @@ def execute(
     return result
 
 
-def _still_running(shell: session.Shell) -> session.Shell | None:
-    """After a stop that did not finish: a systemd shell is started again all the same (a
-    start of a running unit does nothing; one that ended late comes back). A shell of its
-    own is still running, and starting it would make two."""
-    return shell if shell == "systemd" else None
+@contextlib.contextmanager
+def _shell_stopped(
+    shell: session.Shell | None, result: Result, progress: Progress, warning: str
+) -> Generator[None, None, None]:
+    """Stops Plasma shell for the block, restarts it afterwards, when the block fails
+    or when the stop itself is interrupted. ``warning`` is added when it does not stop."""
+    if shell is None:
+        yield
+        return
+    try:
+        progress(Step.STOP_SHELL, 0, 0)
+        if not session.stop_plasmashell(shell):
+            result.warnings.append(warning)
+        yield
+    finally:
+        progress(Step.START_SHELL, 0, 0)
+        with _quit_held():
+            result.plasmashell_restarted = session.start_plasmashell(shell)
+        if not result.plasmashell_restarted:
+            result.warnings.append("could not start the Plasma shell again")
+
+
+@contextlib.contextmanager
+def _quit_held() -> Generator[None, None, None]:
+    """A request to quit that arrives in the block waits until it is over, and is then
+    handled as usual: starting the shell again must not be cut short. Held by a handler
+    that only notes it; an ignored signal would be inherited by a shell started here."""
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+    held: list[int] = []
+    before = {n: signal.signal(n, lambda number, _: held.append(number)) for n in QUIT_SIGNALS}
+    try:
+        yield
+    finally:
+        for number, handler in before.items():
+            signal.signal(number, signal.SIG_DFL if handler is None else handler)
+        if held:
+            signal.raise_signal(held[0])
 
 
 FAILURES_IN_A_ROW = 3
@@ -372,10 +396,9 @@ def edit_files(
     try:
         result.backup = _new_folder(result.backup)
         shell = session.plasmashell() if reload else None
-        if shell is not None and not session.stop_plasmashell(shell):
-            shell = _still_running(shell)
-            result.warnings.append("could not stop the Plasma shell; the change may be overwritten")
-        try:
+        with _shell_stopped(
+            shell, result, _quiet, "could not stop the Plasma shell; the change may be overwritten"
+        ):
             # Once the shell is stopped: it writes these files as it exits.
             backup = _Backup(result.backup)
             backup.copy([through_links(p) for p in paths])
@@ -386,11 +409,6 @@ def edit_files(
                 path.parent.mkdir(parents=True, exist_ok=True)
                 _atomic_write(path, data, mode)
                 result.config_files.append(link.name)
-        finally:
-            if shell is not None:
-                result.plasmashell_restarted = session.start_plasmashell(shell)
-                if not result.plasmashell_restarted:
-                    result.warnings.append("could not start the Plasma shell again")
     except BaseException as error:
         raise _stopped(result, [], error) from error
     (result.backup / "edit.json").write_text(json.dumps(log or {}, indent=2) + "\n")
@@ -824,14 +842,9 @@ def undo(
         result.backup = _new_folder(result.backup)
         (result.backup / "undo.json").write_text(json.dumps({"undid": str(plan.folder)}) + "\n")
         shell = session.plasmashell() if reload else None
-        if shell is not None:
-            progress(Step.STOP_SHELL, 0, 0)
-            if not session.stop_plasmashell(shell):
-                shell = _still_running(shell)
-                result.warnings.append(
-                    "could not stop the Plasma shell; panels may need a re-login"
-                )
-        try:
+        with _shell_stopped(
+            shell, result, progress, "could not stop the Plasma shell; panels may need a re-login"
+        ):
             # Once the shell is stopped: it writes its state as it exits.
             progress(Step.BACK_UP, 0, 0)
             backup = _Backup(result.backup)
@@ -849,12 +862,6 @@ def undo(
             if plan.favourites is not None:
                 progress(Step.FAVOURITES, 0, 0)
                 _turn_back_favourites(plan.favourites, result)
-        finally:
-            if shell is not None:
-                progress(Step.START_SHELL, 0, 0)
-                result.plasmashell_restarted = session.start_plasmashell(shell)
-                if not result.plasmashell_restarted:
-                    result.warnings.append("could not start the Plasma shell again")
         if reload and result.config_files:
             progress(Step.NOTIFY, 0, 0)
             _notify_undone(plan.folder, result)

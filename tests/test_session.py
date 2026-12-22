@@ -47,6 +47,7 @@ def test_a_shell_that_does_not_end_is_reported(monkeypatch):
 
 def test_a_shell_outside_systemd_is_started_on_its_own(monkeypatch):
     started = []
+    monkeypatch.setattr(session, "_shell_processes", lambda: [])
     monkeypatch.setattr(session.shutil, "which", lambda name: f"/usr/bin/{name}")
     monkeypatch.setattr(
         session.subprocess, "Popen", lambda command, **options: started.append((command, options))
@@ -57,5 +58,27 @@ def test_a_shell_outside_systemd_is_started_on_its_own(monkeypatch):
 
 
 def test_without_plasmashell_nothing_is_started(monkeypatch):
+    monkeypatch.setattr(session, "_shell_processes", lambda: [])
     monkeypatch.setattr(session.shutil, "which", lambda name: None)
     assert not session.start_plasmashell("process")
+
+
+def test_a_shell_still_ending_is_waited_for(monkeypatch):
+    running = [[100], [100], []]
+    started = []
+    monkeypatch.setattr(session, "_shell_processes", lambda: running.pop(0))
+    monkeypatch.setattr(session.time, "sleep", lambda _: None)
+    monkeypatch.setattr(session.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(session.subprocess, "Popen", lambda command, **_: started.append(command))
+    assert session.start_plasmashell("process")
+    assert started == [["plasmashell"]]
+
+
+def test_a_shell_that_keeps_running_is_not_started_twice(monkeypatch):
+    started = []
+    monkeypatch.setattr(session, "_shell_processes", lambda: [100])
+    monkeypatch.setattr(session.time, "sleep", lambda _: None)
+    monkeypatch.setattr(session, "STOP_TIMEOUT", -1)
+    monkeypatch.setattr(session.subprocess, "Popen", lambda command, **_: started.append(command))
+    assert session.start_plasmashell("process")  # one runs
+    assert started == []
