@@ -312,3 +312,23 @@ def test_a_linked_file_is_backed_up_where_it_leads(tmp_path, monkeypatch):
     assert (config / "linkedrc").is_symlink()
     assert (dotfiles / "linkedrc").read_text() == "[General]\nOld=1\n"
     assert (config / "nowhererc").is_symlink()
+
+
+def test_a_link_a_script_replaces_by_a_file_is_put_back(tmp_path, monkeypatch):
+    new, archive = script_home(tmp_path, monkeypatch)
+    link, file = new / ".config/linkedrc", new / "dotfiles/linkedrc"
+    file.parent.mkdir()
+    file.write_text("[General]\nOld=1\n")
+    link.symlink_to("../dotfiles/linkedrc")
+    script = tmp_path / "kconf_update"
+    # As sed -i does: a new file, renamed over the link.
+    script.write_text(script.read_text() + f"echo new > {link}.tmp\nmv {link}.tmp {link}\n")
+    assert cli.main(["restore", archive, "--yes", "--no-reload"]) == cli.EXIT_OK
+    assert not link.is_symlink()
+    assert os.readlink(copied(the_backup(new), link)) == "../dotfiles/linkedrc"
+
+    for linked in (True, False, True):  # the undo, its own undo, and once more
+        assert cli.main(["undo", "--yes", "--no-reload"]) == cli.EXIT_OK
+        assert link.is_symlink() == linked
+        assert link.read_text() == ("[General]\nOld=1\n" if linked else "new\n")
+        assert file.read_text() == "[General]\nOld=1\n"

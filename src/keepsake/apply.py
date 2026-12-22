@@ -472,6 +472,8 @@ class _Backup:
         """Files ``snapshot()`` copied."""
         self.present: set[Path] = set()
         """Files ``snapshot()`` found, copied or not."""
+        self.links: dict[Path, str] = {}
+        """The links to files among them, and where they led."""
 
     def copy(self, paths: Sequence[Path]) -> None:
         """Back up files about to be changed; those that do not exist yet count as new."""
@@ -508,14 +510,16 @@ class _Backup:
         """Back up every file directly in ``folders`` that is not backed up yet, before
         something runs that may change any of them; ``keep_changed()`` then drops the
         copies of those it left alone. A link to a file is backed up where it leads, as
-        the settings files are: a script changes the content there, and the link stays as
-        it is. A file that cannot be copied is left out, with a warning: the restore goes
-        on, only undo cannot put that file back. Returns the warnings."""
+        the settings files are: a script usually changes the content there. The link is
+        only noted, for a script that puts a file of its own in its place. A file that
+        cannot be copied is left out, with a warning: the restore goes on, only undo
+        cannot put that file back. Returns the warnings."""
         warnings = []
         for folder in folders:
             for path in _files_in(folder):
                 self.present.add(path)
                 if path.is_symlink() and path.is_file():
+                    self.links[path] = os.readlink(path)
                     path = through_links(path)
                     self.present.add(path)
                 if path in self.seen:
@@ -537,8 +541,9 @@ class _Backup:
         return warnings
 
     def keep_changed(self, folders: Sequence[Path]) -> None:
-        """After ``snapshot()``: keep only the copies of files that changed or went, and
-        list the files that appeared in ``folders``. Saved again."""
+        """After ``snapshot()``: keep only the copies of files that changed or went, back
+        up the links that did, and list the files that appeared in ``folders``. Saved
+        again."""
         for path in self.taken:
             copy = self.folder / "files" / path.relative_to(path.anchor)
             try:
@@ -550,6 +555,11 @@ class _Backup:
                 self.seen.discard(path)
                 with contextlib.suppress(OSError):  # only while empty
                     os.removedirs(copy.parent)
+        for path, led_to in self.links.items():
+            if not path.is_symlink() or os.readlink(path) != led_to:
+                copy = self.folder / "files" / path.relative_to(path.anchor)
+                copy.parent.mkdir(parents=True, exist_ok=True)
+                os.symlink(led_to, copy)
         # New are only files the scripts created. The files the snapshot found existed
         # before, even the unchanged ones that were just taken out of seen.
         self.absent += [
@@ -783,6 +793,9 @@ class UndoPlan:
     folder: Path
     put_back: list[tuple[Path, Path]] = field(default_factory=list)
     """(earlier version under ``files/``, where it goes)."""
+    links_made: set[Path] = field(default_factory=set)
+    """Where an undo had put a link back: undoing that puts the file that was there before
+    in the link's place, not where it leads."""
     remove: list[Path] = field(default_factory=list)
     """What the restore created and is there now; a folder stands for all that is in it."""
     left: list[Path] = field(default_factory=list)
@@ -817,10 +830,17 @@ def backups(state_home: Path) -> list[Path]:
 
 def _undid(folder: Path) -> Path | None:
     """The backup folder an undo took back, if ``folder`` is the backup of an undo."""
+    undid = _undo_log(folder).get("undid")
+    return Path(undid) if isinstance(undid, str) else None
+
+
+def _undo_log(folder: Path) -> dict:
+    """The ``undo.json`` of an undo's backup folder; empty for other folders."""
     try:
-        return Path(json.loads((folder / "undo.json").read_text())["undid"])
-    except (OSError, ValueError, KeyError, TypeError):
-        return None
+        log = json.loads((folder / "undo.json").read_text())
+    except (OSError, ValueError):
+        return {}
+    return log if isinstance(log, dict) else {}
 
 
 def plan_latest_undo(state_home: Path, home: Path) -> UndoPlan | None:
@@ -843,7 +863,7 @@ def plan_latest_undo(state_home: Path, home: Path) -> UndoPlan | None:
 
 def plan_undo(folder: Path, home: Path) -> UndoPlan:
     """Read what undoing the restore whose backup is ``folder`` would do."""
-    plan = UndoPlan(folder)
+    plan = UndoPlan(folder, links_made={Path(p) for p in _undo_log(folder).get("links", [])})
     files = folder / "files"
     for current, folders, names in os.walk(files):
         # Links to folders were saved as links: put back as such, not walked into.
@@ -902,7 +922,9 @@ def undo(
     result.planned_config_files = len(plan.put_back)
     try:
         result.backup = _new_folder(result.backup)
-        (result.backup / "undo.json").write_text(json.dumps({"undid": str(plan.folder)}) + "\n")
+        links = [str(target) for copy, target in plan.put_back if copy.is_symlink()]
+        log = {"undid": str(plan.folder), "links": links}
+        (result.backup / "undo.json").write_text(json.dumps(log) + "\n")
         shell = session.plasmashell() if reload else None
         with _shell_stopped(
             shell, result, progress, "could not stop the Plasma shell; panels may need a re-login"
@@ -910,13 +932,13 @@ def undo(
             # Once the shell is stopped: it writes its state as it exits.
             progress(Step.BACK_UP, 0, 0)
             backup = _Backup(result.backup)
-            backup.copy([_where_to_put(copy, target) for copy, target in plan.put_back])
+            put_back = [(c, t, _where_to_put(c, t, plan.links_made)) for c, t in plan.put_back]
+            backup.copy([where for _, _, where in put_back])
             backup.save()
             registries = data_home / store.REGISTRY_FOLDER
-            for index, (copy, target) in enumerate(plan.put_back):
-                progress(Step.SETTINGS, index, len(plan.put_back))
+            for index, (copy, target, where) in enumerate(put_back):
+                progress(Step.SETTINGS, index, len(put_back))
                 # As with a restore, data files go without; the store's registries do not.
-                where = _where_to_put(copy, target)
                 is_data = below(where, data_home) and not below(where, registries)
                 _put_back(copy, where, sync=not is_data)
                 result.config_files.append(str(target))
@@ -936,11 +958,13 @@ def undo(
     return result
 
 
-def _where_to_put(copy: Path, target: Path) -> Path:
+def _where_to_put(copy: Path, target: Path, links_made: set[Path]) -> Path:
     """Where the earlier version of ``target`` goes: usually there. If the user has made it
     a link to a file since (into a dotfiles repository, say), where that leads, as the
     restore writes settings; otherwise the link would be replaced by a file of its own."""
-    if target.is_symlink() and target.is_file() and not copy.is_symlink():
+    if target in links_made or copy.is_symlink():
+        return target
+    if target.is_symlink() and target.is_file():
         return through_links(target)
     return target
 
