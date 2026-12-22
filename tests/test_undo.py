@@ -184,11 +184,6 @@ def test_running_applications_are_told_also_when_an_undo_is_undone(restored, mon
     assert ("kwinrc", {"Windows": ["FocusPolicy"]}) in told
 
 
-def test_the_shortcut_note_also_after_an_undo(tmp_path):
-    result = running.Result(tmp_path, config_files=[str(tmp_path / ".config/kglobalshortcutsrc")])
-    assert "Global shortcuts take effect only after" in operations.login_note(result)
-
-
 def test_settings_reach_the_disk_but_data_files_go_without(restored, monkeypatch):
     registry = restored / ".local/share/knewstuff3/plasmoids.knsregistry"
     registry.parent.mkdir()

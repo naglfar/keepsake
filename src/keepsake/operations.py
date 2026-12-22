@@ -16,7 +16,6 @@ from keepsake import (
     layout_edit,
     manifest,
     migrations,
-    origin,
     paths,
     plasma,
     running,
@@ -375,13 +374,16 @@ def comparison_report(
 
 
 def login_note(result: running.Result) -> str:
-    """What only takes effect at the next login. Global shortcuts are read by their
-    service only then: neither restarting the shell nor KConfig's change notice reaches it."""
-    # A restore lists file names, an undo the files' paths.
-    if any(Path(f).name == origin.SHORTCUTS for f in result.config_files):
+    """What only takes effect at the next login."""
+    if result.shortcuts == "login":
         return (
-            "Global shortcuts take effect only after logging out and back in, "
-            "as do some other changes."
+            "Global shortcuts of applications that are not in use here yet take effect only "
+            "after logging out and back in, as do some other changes."
+        )
+    if result.shortcuts == "file":
+        return (
+            "Global shortcuts take effect only after logging out and back in, as do some other "
+            "changes. Until then Plasma may overwrite them, so best do it now."
         )
     return "Some changes only take effect after logging out and back in."
 
@@ -429,6 +431,7 @@ def result_report(result: running.Result) -> dict:
         "migrations_run": result.migrations_run,
         "plasmashell_restarted": result.plasmashell_restarted,
         "kwin_reconfigured": result.kwin_reconfigured,
+        "shortcuts": result.shortcuts,
         "notified": result.notified,
         "warnings": result.warnings,
         "incomplete": result.incomplete,

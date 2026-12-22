@@ -2,6 +2,7 @@
 service is missing, the change still lands on disk and applies at the next login."""
 
 import contextlib
+import json
 import os
 import re
 import shutil
@@ -9,7 +10,7 @@ import signal
 import subprocess
 import time
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from keepsake import host
 
@@ -157,6 +158,25 @@ def notify(file: str, changes: dict[str, list[str]]) -> bool:
 def dbus_path(file: str) -> str:
     """``kconfigDBusSanitizePath`` from KConfig."""
     return re.sub(r"[^A-Za-z0-9_/]", "_", "/" + file)
+
+
+def query(service: str, path: str, interface: str, method: str, *args: str) -> Any:
+    """Call a method on the session bus and return its first result; None if that fails.
+    ``args``: signature and arguments. Does not start the service."""
+    if shutil.which("busctl") is None:
+        return None
+    options = ["--user", "--json=short", "--auto-start=no"]
+    try:
+        result = subprocess.run(
+            ["busctl", *options, "call", service, path, interface, method, *args],
+            capture_output=True,
+            timeout=CALL_TIMEOUT,
+            check=True,
+            env=host.environment(),
+        )
+        return json.loads(result.stdout)["data"][0]
+    except (OSError, subprocess.SubprocessError, ValueError, LookupError, TypeError):
+        return None
 
 
 def call(service: str, path: str, interface: str, method: str, signature: str, *args: str) -> bool:

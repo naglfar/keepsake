@@ -9,7 +9,7 @@ from collections.abc import Callable, Generator
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import ParamSpec, Protocol, TypeVar
+from typing import Literal, ParamSpec, Protocol, TypeVar
 
 from keepsake import session
 
@@ -24,7 +24,8 @@ class Step(Enum):
     FILES = ("Writing files", 0.77)
     FAVOURITES = ("Updating launcher favourites", 0.02)
     MIGRATIONS = ("Bringing the restored settings up to date", 0.02)
-    START_SHELL = ("Starting the Plasma shell", 0.05)
+    SHORTCUTS = ("Setting global shortcuts", 0.01)
+    START_SHELL = ("Starting the Plasma shell", 0.04)
     INSTALLER = ("Starting the installer of", 0.02)
     NOTIFY = ("Telling running applications", 0.02)
 
@@ -105,6 +106,9 @@ class Result:
     migrations_run: int = 0
     plasmashell_restarted: bool = False
     kwin_reconfigured: bool = False
+    shortcuts: Literal["", "set", "login", "file"] = ""
+    """What became of changed global shortcuts: in use now (``set``), some only after the
+    next login, or only written to the file, where the session may overwrite them."""
     notified: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     planned_config_files: int = 0

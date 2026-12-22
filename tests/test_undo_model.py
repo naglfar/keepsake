@@ -18,8 +18,19 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
+from shortcut_service import ShortcutService
 
-from keepsake import apply, backup_folder, cli, disk, favourites, migrations, operations, undo
+from keepsake import (
+    apply,
+    backup_folder,
+    cli,
+    disk,
+    favourites,
+    migrations,
+    operations,
+    session,
+    undo,
+)
 
 SEQUENCES = int(os.environ.get("KEEPSAKE_TEST_MODEL", "0"))
 
@@ -27,6 +38,7 @@ Tree = dict[str, tuple]
 """What is in the home: path → ("folder",), ("link", target) or ("file", content)."""
 
 FAVOURITES = "(launcher favourites)"
+SHORTCUTS = "(shortcuts in the session)"
 KWINRC = ("file", "linked inside home", "linked outside home")
 """How the settings file the restore changes is kept."""
 
@@ -70,6 +82,10 @@ class World:
         write(self.data / "color-schemes/Own.colors", "[General]\nName=Own\n")
         self.favourites = {favourite("kate"), favourite("discover")}
         self._add_update_script()
+        write(self.config / "kglobalshortcutsrc", "[kwin]\nExpose=Meta+E,Meta+F9,Expose\n")
+        keys = {("kwin", "Expose"): "Meta+F9", ("kwin", "Overview"): "Meta+X"}
+        self.service = ShortcutService(monkeypatch, self.config, keys)
+        self.service.write()
         for name, value in {
             "read": lambda _data_home: list(self.favourites),
             "link": lambda link: self.favourites.add(link) or True,
@@ -102,7 +118,7 @@ class World:
         self.monkeypatch.setattr(migrations, "replay", replay)
 
     def run(self, *args: object) -> int:
-        return cli.main([*map(str, args), "--yes", "--no-reload"])
+        return cli.main([*map(str, args), "--yes"])
 
     def backups(self) -> list[Path]:
         return backup_folder.backups(self.state)
@@ -110,6 +126,7 @@ class World:
     def tree(self) -> Tree:
         """All there is now, but for Keepsake's own backups."""
         found: Tree = {FAVOURITES: tuple(sorted(link.resource for link in self.favourites))}
+        found[SHORTCUTS] = tuple(f"{a[1]}: {self.service.now(*a)}" for a in self.service.keys)
         found |= {p: what for p, what in self._walk() if "/state/keepsake" not in p}
         return found
 
@@ -160,13 +177,15 @@ def saved(tmp_path, activate, monkeypatch) -> Path:
     write(old / ".config/kwinrc", "[Windows]\nFocusPolicy=FocusFollowsMouse\n")
     write(old / ".config/kwinrulesrc", "[1]\nDescription=rule\n")
     write(old / ".config/kconf_updaterc", "[kwin.upd]\ndone=a\n")
+    # A key that Overview has here, as if by a newer default.
+    write(old / ".config/kglobalshortcutsrc", "[kwin]\nExpose=Meta+X,Meta+F9,Expose\n")
     for name in "AB":
         write(old / f".local/share/color-schemes/{name}.colors", f"[General]\nName={name}\n")
     write(old / ".local/share/aurorae/themes/T/x.svg", "x")
     write(old / ".local/share/aurorae/themes/T/sub/y.svg", "y")
     links = [favourite("kate"), favourite("konsole")]
     monkeypatch.setattr(favourites, "read", lambda _data_home: links)
-    chosen = ["-c", "window-management", "-c", "appearance", "-c", "favourites"]
+    chosen = ["-c", "window-management", "-c", "appearance", "-c", "favourites", "-c", "shortcuts"]
     assert cli.main(["save", *chosen, str(tmp_path / "b")]) == cli.EXIT_OK
     return tmp_path / "b.keepsake.tar.gz"
 
@@ -188,6 +207,7 @@ PLACES: dict[str, tuple[object, str]] = {
     "link favourite": (favourites, "link"),
     "unlink favourite": (favourites, "unlink"),
     "update scripts": (migrations, "replay"),
+    "set shortcut": (session, "call"),
 }
 """Where a restore or an undo may fail or be interrupted."""
 
@@ -249,6 +269,8 @@ def unnamed(report: dict, before: Tree, after: Tree) -> list[str]:
     named |= {os.path.realpath(p) for p in report["put_back"]}
     if report["favourites"]:
         named.add(FAVOURITES)
+    if any(p.endswith("/kglobalshortcutsrc") for p in named):
+        named.add(SHORTCUTS)
     return [
         path
         for path in {*before, *after}
@@ -324,9 +346,13 @@ def test_undo_gets_back_from_any_failure(
 def user_does_something(world: World, chance: random.Random) -> str:
     tree = world.tree()
     files = [p for p, what in tree.items() if what[0] == "file" and "/system/" not in p]
-    action = chance.choice(["add", "add", "edit", "delete", "move and link", "replace link"])
+    files = [p for p in files if not p.endswith("/kglobalshortcutsrc")]  # the session's
+    actions = ["add", "add", "edit", "delete", "move and link", "replace link", "log in"]
+    action = chance.choice(actions)
     path = Path(chance.choice(sorted(files)))
-    if action == "add":
+    if action == "log in":
+        world.service.log_in()
+    elif action == "add":
         folders = [p for p, what in tree.items() if what[0] == "folder" and "/system" not in p]
         path = Path(chance.choice(sorted(folders)), chance.choice(["", "sub"]), world.text())
         world.add(path)

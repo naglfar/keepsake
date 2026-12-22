@@ -7,8 +7,9 @@ import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from keepsake import apply, backup_folder, disk, favourites, running, session, store
-from keepsake.paths import below, inside, is_real_folder, through_links
+from keepsake import apply, backup_folder, disk, favourites, running, session, shortcuts, store
+from keepsake.origin import SHORTCUTS
+from keepsake.paths import below, config_home, inside, is_real_folder, through_links
 
 
 @dataclass
@@ -177,6 +178,7 @@ def undo(
             backup.copy([where for _, _, where in put_back])
             backup.save()
             registries = data_home / store.REGISTRY_FOLDER
+            before = shortcuts.read(config_home())
             for index, (copy, target, where) in enumerate(put_back):
                 progress(running.Step.SETTINGS, index, len(put_back))
                 # As with a restore, data files go without; the store's registries do not.
@@ -186,9 +188,18 @@ def undo(
             for target in plan.remove:
                 _move_into(target, result.backup)
                 result.removed.append(str(target))
+            # Read now: the session may soon overwrite the file (see shortcuts).
+            after = shortcuts.read(config_home())
             if plan.favourites is not None:
                 progress(running.Step.FAVOURITES, 0, 0)
                 _turn_back_favourites(plan.favourites, result, data_home)
+            shortcuts_file = through_links(config_home() / SHORTCUTS)
+            if shortcuts_file in (*(where for _, _, where in put_back), *plan.remove):
+                progress(running.Step.SHORTCUTS, 0, 0)
+                if reload:
+                    shortcuts.put_back(before, after, result)
+                elif shortcuts.changes(before, after):
+                    result.shortcuts = "file"
         if reload and result.config_files:
             progress(running.Step.NOTIFY, 0, 0)
             _notify_undone(plan.folder, result)

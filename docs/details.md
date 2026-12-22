@@ -25,6 +25,15 @@ and `keepsake undo` does not take them back. Among current scripts, some change
 `~/.config/gtk-3.0/gtk.css`, Dolphin's files under `~/.local/share` and Klipper's
 clipboard history there.
 
+KDE's shortcut service keeps all global shortcuts in memory and writes them all to
+`kglobalshortcutsrc` whenever one changes. So a restore and an undo also set the changed
+ones there (over D-Bus, with `busctl`), and they work at once; those of applications the
+service does not know yet work after the next login. Only your own shortcuts are taken
+over: one at its default gets the default of the new system, which may have more keys. A
+key your shortcut needs is taken from another action that has it by a new default, and the
+restore says so. With `--no-reload`, or if the service does not answer, only the file is
+written, and Plasma may overwrite it until you log out.
+
 `keepsake undo` takes the latest restore back: it puts back the files from `files/`, moves
 what the restore created into a new backup folder, and turns the launcher favourites back;
 `-n` shows what it would do first. A run with nothing left to take back is passed over,

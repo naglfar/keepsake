@@ -21,10 +21,11 @@ import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from keepsake import backup_folder, disk, favourites, migrations, running, session, store
+from keepsake import backup_folder, disk, favourites, migrations, running, session, shortcuts, store
 from keepsake.archive import Archive
 from keepsake.kconfig import KConfigFile, Line, LineKind
 from keepsake.manifest import ConfigEntry
+from keepsake.origin import SHORTCUTS
 from keepsake.paths import inside, through_links
 from keepsake.plan import ConfigPlan, DataFile, KeyChange, Plan, StoreEntry
 from keepsake.selection import wants_group
@@ -86,10 +87,16 @@ def execute(
                 settings += migrations.targets(missed)
             backup.copy([through_links(p) for p in settings])
             backup.save()
+            changed_shortcuts = {}
             for index, (item, changes) in enumerate(config):
                 progress(running.Step.SETTINGS, index, len(config))
+                is_shortcuts = item.file == SHORTCUTS
+                before = shortcuts.read(item.path.parent) if is_shortcuts else None
                 _write_config(item, changes, plan.never_groups)
                 result.config_files.append(item.file)
+                if before is not None:
+                    # Read now: the session may soon overwrite the file (see shortcuts).
+                    changed_shortcuts = shortcuts.changes(before, shortcuts.read(item.path.parent))
             for data_plan in plan.data:
                 if data_plan.writes:
                     try:
@@ -125,6 +132,13 @@ def execute(
                 complete = _write_entry(archive, entry, result, home, counter, folders)
                 if complete and entry.command is None:
                     _register(entry, result, data_home, home)
+            # After the update scripts, which take away shortcuts that are gone, and before
+            # the shell starts: it makes the session write all shortcuts to the file.
+            if changed_shortcuts and reload:
+                progress(running.Step.SHORTCUTS, 0, 0)
+                shortcuts.hand_over(changed_shortcuts, result)
+            elif changed_shortcuts:
+                result.shortcuts = "file"
 
         # Installers run with the session back, as they do from KNewStuff: they may open a
         # terminal or restart services. Only a successful one registers the entry.
