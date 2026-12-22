@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import IO, ParamSpec, Protocol, TypeVar
+from typing import IO, Any, ParamSpec, Protocol, TypeVar
 
 from keepsake import favourites, migrations, session, store
 from keepsake.archive import Archive
@@ -341,7 +341,7 @@ def _change_favourites(
                 failed_in_a_row += 1
     finally:
         result.favourites_changed = len(done["removed"]) + len(done["added"])
-        (result.backup / "favourites.json").write_text(json.dumps(done, indent=2) + "\n")
+        _write_log(result.backup / "favourites.json", done)
     failed = len(calls) - result.favourites_changed
     if failed:
         result.warnings.append(
@@ -503,7 +503,13 @@ class _Backup:
                 continue
             copy = self.folder / "files" / path.relative_to(path.anchor)
             copy.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(path, copy, follow_symlinks=False)
+            try:
+                shutil.copy2(path, copy, follow_symlinks=False)
+            except BaseException:
+                # No copy at all, rather than half of one that undo would put back.
+                self.seen.discard(path)
+                copy.unlink(missing_ok=True)
+                raise
 
     def new(self, paths: Sequence[Path]) -> None:
         """Paths about to be created, as the plan has them. What has appeared since the plan
@@ -542,12 +548,7 @@ class _Backup:
                     continue
                 try:
                     self.copy([path])
-                except BaseException as error:
-                    # No copy at all, rather than half of one that undo would put back.
-                    self.seen.discard(path)
-                    (self.folder / "files" / path.relative_to(path.anchor)).unlink(missing_ok=True)
-                    if not isinstance(error, OSError):
-                        raise
+                except OSError as error:
                     warnings.append(
                         f"could not back up {path} before running update scripts "
                         f"({error.strerror or error}); undo cannot put it back"
@@ -588,7 +589,12 @@ class _Backup:
 
     def save(self) -> None:
         listed = [str(p) for p in self.absent]
-        (self.folder / "absent.json").write_text(json.dumps(listed, indent=2) + "\n")
+        _write_log(self.folder / "absent.json", listed)
+
+
+def _write_log(path: Path, content: Any) -> None:
+    """Write a file undo needs, whole or not at all: on a full disk the one before stays."""
+    _atomic_write(path, (json.dumps(content, indent=2) + "\n").encode(), 0o600)
 
 
 def _watched(missed: migrations.Missed, state_home: Path) -> list[Path]:
@@ -824,6 +830,9 @@ class UndoPlan:
     link in it, and their folder is gone (a disk that is not mounted, say). Undo makes no
     folders there."""
 
+    warnings: list[str] = field(default_factory=list)
+    """What cannot be undone because the backup folder is damaged."""
+
     def empty(self) -> bool:
         changes = self.favourites and (self.favourites["removed"] or self.favourites["added"])
         return not (self.put_back or self.remove or changes)
@@ -859,6 +868,36 @@ def _undo_log(folder: Path) -> dict:
     return log if isinstance(log, dict) else {}
 
 
+def _created(folder: Path, plan: UndoPlan) -> set[str]:
+    """The paths a restore created, from ``absent.json``."""
+    path = folder / "absent.json"
+    if not path.exists():
+        return set()
+    try:
+        listed = json.loads(path.read_text())
+        if isinstance(listed, list) and all(isinstance(p, str) for p in listed):
+            return set(listed)
+    except (OSError, ValueError):
+        pass
+    plan.warnings.append(f"{path} is damaged: new files cannot be told from others and stay")
+    return set()
+
+
+def _changed_favourites(folder: Path, plan: UndoPlan) -> dict[str, list[dict[str, str]]] | None:
+    """The launcher favourites a restore changed, from ``favourites.json``."""
+    path = folder / "favourites.json"
+    if not path.exists():
+        return None
+    try:
+        recorded = json.loads(path.read_text())
+        for raw in [*recorded["removed"], *recorded["added"]]:
+            favourites.Link.from_json(raw)
+        return recorded
+    except (OSError, ValueError, KeyError, TypeError):
+        plan.warnings.append(f"{path} is damaged: launcher favourites stay as they are")
+        return None
+
+
 def plan_latest_undo(state_home: Path, home: Path) -> UndoPlan | None:
     """What undoing the latest restore, layout change or undo would do; None if there was
     none. Runs that stopped are looked at more closely:
@@ -871,7 +910,7 @@ def plan_latest_undo(state_home: Path, home: Path) -> UndoPlan | None:
     for folder in reversed(backups(state_home)):
         undid = _undid(folder) if (folder / "stopped.json").is_file() else None
         plan = plan_undo(undid if undid is not None and undid.is_dir() else folder, home)
-        if not plan.empty():
+        if not plan.empty() or plan.warnings:
             return plan
         latest = latest or plan
     return latest
@@ -892,15 +931,12 @@ def plan_undo(folder: Path, home: Path) -> UndoPlan:
             else:
                 plan.outside.append(target)
     plan.put_back.sort(key=lambda pair: pair[1])
-    absent = folder / "absent.json"
-    created = set(json.loads(absent.read_text())) if absent.is_file() else set()
+    created = _created(folder, plan)
     for listed in sorted(created):
         if os.path.dirname(listed) in created or not os.path.lexists(listed):
             continue  # looked at with its folder, or removed since
         _sort_created(listed, created, plan)
-    recorded = folder / "favourites.json"
-    if recorded.is_file():
-        plan.favourites = json.loads(recorded.read_text())
+    plan.favourites = _changed_favourites(folder, plan)
     return plan
 
 
@@ -912,8 +948,12 @@ def _sort_created(path: str, created: set[str], plan: UndoPlan) -> bool:
         return False
     if os.path.isdir(path) and not os.path.islink(path):
         before = len(plan.remove)
-        with os.scandir(path) as entries:
-            inside_it = sorted(entry.path for entry in entries)
+        try:
+            with os.scandir(path) as entries:
+                inside_it = sorted(entry.path for entry in entries)
+        except OSError:  # not readable: what is in it is not known
+            plan.left.append(Path(path))
+            return False
         # A list, not a generator: every entry has to be looked at.
         if not all([_sort_created(entry, created, plan) for entry in inside_it]):
             return False

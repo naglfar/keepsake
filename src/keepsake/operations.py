@@ -411,6 +411,7 @@ def undo_report(plan: apply.UndoPlan) -> dict:
         "left": [str(p) for p in plan.left],
         "favourites": plan.favourites,
         "outside": [str(p) for p in plan.outside],
+        "warnings": plan.warnings,
         "empty": plan.empty(),
     }
 

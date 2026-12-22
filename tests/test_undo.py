@@ -337,3 +337,41 @@ def test_turning_favourites_back_gives_up_on_a_silent_service(tmp_path, monkeypa
     links = [favourites.Link("agent", f"app{n}").to_json() for n in range(6)]
     apply._turn_back_favourites({"removed": [], "added": links}, apply.Result(tmp_path))
     assert tried == ["app0", "app1", "app2"]
+
+
+@pytest.mark.parametrize("content", ["", "[1]", '{"removed": [{}], "added": []}'])
+def test_a_damaged_log_is_a_warning(restored, capsys, content):
+    folder = apply.backups(restored / ".local/state")[-1]
+    (folder / "absent.json").write_text(content)
+    (folder / "favourites.json").write_text(content)
+    last = views.last_restore()
+    assert last is not None and len(last["warnings"]) == 2 and not last["empty"]
+    capsys.readouterr()
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    out = capsys.readouterr().out
+    assert "absent.json is damaged" in out and "favourites.json is damaged" in out
+    # The settings go back all the same, what the restore created stays.
+    assert "ClickToFocus" in kwinrc(restored)
+    assert (restored / ".local/share/color-schemes/A.colors").is_file()
+
+
+def test_a_full_disk_keeps_the_log_and_no_half_copies(tmp_path, monkeypatch):
+    backup = apply._Backup(tmp_path / "backup")
+    backup.folder.mkdir()
+    backup.new([tmp_path / "made"])
+    backup.save()
+
+    def full_disk(source, target, **_options):
+        Path(target).write_text("[Gen")
+        raise OSError(28, "No space left on device")
+
+    (tmp_path / "settings").write_text("[General]\n")
+    monkeypatch.setattr(apply.shutil, "copy2", full_disk)
+    with pytest.raises(OSError, match="No space"):
+        backup.copy([tmp_path / "settings"])
+    monkeypatch.setattr(os, "fsync", lambda _fd: (_ for _ in ()).throw(OSError(28, "full")))
+    with pytest.raises(OSError, match="full"):
+        backup.save()
+    assert json.loads((backup.folder / "absent.json").read_text()) == [str(tmp_path / "made")]
+    assert not [p for p in (backup.folder / "files").rglob("*") if p.is_file()]
+    assert [p.name for p in backup.folder.iterdir() if p.is_file()] == ["absent.json"]

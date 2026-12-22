@@ -492,6 +492,8 @@ def _print_undo(plan: apply.UndoPlan) -> None:
         print("Cannot be put back, their folders outside your home folder are gone:")
         for path in plan.outside:
             print(f"  {path}")
+    for warning in plan.warnings:
+        print(f"Warning: {warning}")
 
 
 def _progress(visible: bool) -> apply.Progress:

@@ -204,13 +204,18 @@ Kirigami.ApplicationWindow {
         show(current)
     }
 
+    function nothingToUndo(target) {
+        return target.warnings.length ? target.warnings.join("\n")
+            : "Nothing to undo: changes are gone or were never written."
+    }
+
     // Ask before undoing the restore (or layout change, or undo) backed up in folder.
     function askUndo(folder) {
         const found = backend.undoView(folder)
         if (!found) {  // None arrives as undefined
             showPassiveNotification(folder + " is not a valid Keepsake backup folder.", "long")
         } else if (found.empty) {
-            showPassiveNotification("Nothing to undo: changes are gone or were never written.", "long")
+            showPassiveNotification(nothingToUndo(found), "long")
         } else {
             undoTarget = found
             undoConfirm.open()
@@ -470,6 +475,7 @@ Kirigami.ApplicationWindow {
                     + " added since to the restored folders " + (target.left === 1 ? "stays. " : "stay. ") : "")
                 + (target.outside.length ? root.count(target.outside.length, "file")
                     + " outside your home folder cannot be put back, as the folder is gone. " : "")
+                + target.warnings.map(w => "Warning: " + w + ". ").join("")
                 + "Keepsake stops the Plasma shell while it writes, so panels and the desktop disappear for a moment. "
                 + "What the undo changes is backed up first, so it can be undone as well."
         }

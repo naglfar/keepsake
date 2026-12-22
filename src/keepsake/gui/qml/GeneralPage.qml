@@ -92,7 +92,7 @@ FormCard.FormCardPage {
                 icon.name: "document-revert"
                 text: !last ? "" : last.kind.charAt(0).toUpperCase() + last.kind.slice(1) + " of " + last.when
                 description: !last ? ""
-                    : last.empty ? "Nothing to undo: changes are gone or were never written."
+                    : last.empty ? root.nothingToUndo(last)
                     : "Undoing it puts back " + root.count(last.put_back, "file")
                         + (last.remove > 0 ? " and takes away " + root.count(last.remove, "new one", "new ones") : "")
                         + "."

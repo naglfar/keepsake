@@ -371,6 +371,7 @@ def _undo_counts(plan: apply.UndoPlan) -> dict[str, Any]:
         "left": len(report["left"]),
         "favourites": len(changes["added"]) + len(changes["removed"]),
         "outside": report["outside"],
+        "warnings": report["warnings"],
         "empty": report["empty"],
     }
 
