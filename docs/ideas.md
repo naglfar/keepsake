@@ -209,3 +209,11 @@ should not block it:
   so the real shell applies the test image). A check for missing wallpaper files would
   help the consistency of the running system more than the backup, so it is left out
   for now.
+- **Large KConfig files.** Looking up a key in a KConfig document walks its lines, so
+  planning and writing a file grows with the square of its changed keys. A real home
+  takes 0.09 s; a single file with 3,000 / 10,000 changed keys took 1.0 / 10.5 s. A
+  prototype with a key index per document, dropped whenever a line is inserted or
+  removed, brought that down to 0.07 / 0.24 s in about 40 lines; every change to the
+  lines happens in `kconfig/document.py`, so the index would stay in one place. Worth it
+  only once files that large turn up, a big `plasma-org.kde.plasma.desktop-appletsrc`
+  being the likeliest.
