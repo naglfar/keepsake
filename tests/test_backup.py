@@ -38,7 +38,8 @@ def test_new_files_are_listed_to_be_removed_again(backup):
     assert (schemes / "A.colors").is_file()
     # The new folder stands for the files in it.
     assert str(schemes) in absent
-    assert not any(a.startswith(f"{schemes}/") for a in absent)
+    # Each file too: undo has to tell them from what is added to the folder later.
+    assert any(a.startswith(f"{schemes}/") for a in absent)
 
 
 def test_settings_are_backed_up_as_the_stopped_shell_left_them(backup, shell, monkeypatch):

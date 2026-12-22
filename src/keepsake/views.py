@@ -363,6 +363,7 @@ def undo_view(folder: Path) -> dict[str, Any]:
         "when": made.strftime("%Y-%m-%d %H:%M") if made else folder.name,
         "put_back": len(report["put_back"]),
         "remove": len(report["remove"]),
+        "left": len(report["left"]),
         "favourites": len(changes["added"]) + len(changes["removed"]),
         "outside": report["outside"],
         "empty": report["empty"],

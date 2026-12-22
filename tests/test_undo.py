@@ -190,3 +190,29 @@ def test_what_appeared_since_the_plan_is_kept(tmp_path, activate, restored):
     assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
     assert (schemes / "A.colors").read_text() == "mine"
     assert (schemes / "Other.colors").read_text() == "other"
+
+
+def test_what_was_added_to_a_restored_folder_stays(restored, capsys):
+    schemes = restored / ".local/share/color-schemes"
+    (schemes / "Mine.colors").write_text("mine")
+    (schemes / "sub").mkdir()
+    (schemes / "sub/Also.colors").write_text("mine too")
+    capsys.readouterr()
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    out = capsys.readouterr().out
+    left = out[out.index("Left in place") :]
+    assert "~/.local/share/color-schemes/Mine.colors" in left
+    assert "~/.local/share/color-schemes/sub\n" in left
+    assert not (schemes / "A.colors").exists()
+    assert (schemes / "Mine.colors").read_text() == "mine"
+    assert (schemes / "sub/Also.colors").read_text() == "mine too"
+    # And back: only the restored scheme returns.
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    assert (schemes / "A.colors").is_file() and (schemes / "Mine.colors").is_file()
+
+
+def test_no_empty_folders_are_left_after_several_undos(restored):
+    schemes = restored / ".local/share/color-schemes"
+    for there in (False, True, False, True, False):
+        assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+        assert schemes.exists() == there

@@ -408,6 +408,7 @@ def undo_report(plan: apply.UndoPlan) -> dict:
         "kind": undo_kind(plan.folder).removeprefix("the ").removesuffix(" of"),
         "put_back": [str(target) for _, target in plan.put_back],
         "remove": [str(p) for p in plan.remove],
+        "left": [str(p) for p in plan.left],
         "favourites": plan.favourites,
         "outside": [str(p) for p in plan.outside],
         "empty": plan.empty(),

@@ -27,7 +27,8 @@ clipboard history there.
 
 `keepsake undo` takes the latest restore back: it puts back the files from `files/`,
 moves what the restore created into a new backup folder, and turns the launcher
-favourites back; `-n` shows what it would do first. It works the same for a layout change
+favourites back; `-n` shows what it would do first. What you or an application have added
+since to a folder the restore created stays there, with the folder. It works the same for a layout change
 (`keepsake layout restore`), and for an undo, so `keepsake undo` again brings the restore
 back. An older restore is undone by naming its folder: `keepsake undo
 ~/.local/state/keepsake/backups/<time>`; what changed in the same files since then is

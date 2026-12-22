@@ -460,9 +460,9 @@ def _new_folder(folder: Path) -> Path:
 class _Backup:
     """What a restore needs to be undone, in its backup folder: ``files/`` holds a copy of
     each file it changes, as it was; ``absent.json`` lists the paths it may create, which
-    did not exist before and go again to undo it. A path inside a folder that is listed
-    itself is left out: a restore of an icon theme lists the theme's folder, not each of
-    its thousands of files."""
+    did not exist before and go again to undo it. Every file and folder is listed, also the
+    thousands of an icon theme: only so can undo tell them from what the user has added to
+    the same folders since."""
 
     def __init__(self, folder: Path) -> None:
         self.folder = folder
@@ -481,7 +481,7 @@ class _Backup:
             self.seen.add(path)
             # lexists: a symbolic link is copied as a link, also one that leads nowhere.
             if not os.path.lexists(path):
-                self.absent.append(path)
+                self._add_absent(path)
                 continue
             copy = self.folder / "files" / path.relative_to(path.anchor)
             copy.parent.mkdir(parents=True, exist_ok=True)
@@ -491,14 +491,18 @@ class _Backup:
         """Paths about to be created, as the plan has them. What has appeared since the plan
         was made is no longer new: a file is backed up as one that changes, a folder stays
         out of ``absent.json``, so undo leaves it and what else is in it alone."""
-        absent = set()
-        for path in set(paths) - self.seen:
-            if not os.path.lexists(path):
-                self.seen.add(path)
-                absent.add(path)
-            elif path.is_symlink() or not path.is_dir():
+        for path in paths:
+            if path not in self.seen and (path.is_symlink() or not path.is_dir()):
                 self.copy([path])
-        self.absent += sorted(p for p in absent if not any(a in absent for a in p.parents))
+
+    def _add_absent(self, path: Path) -> None:
+        """List ``path``, and the folders above it that have to be made for it."""
+        self.absent.append(path)
+        for folder in path.parents:
+            if folder in self.seen or folder.exists():
+                break
+            self.seen.add(folder)
+            self.absent.append(folder)
 
     def snapshot(self, folders: Sequence[Path]) -> list[str]:
         """Back up every file directly in ``folders`` that is not backed up yet, before
@@ -780,7 +784,10 @@ class UndoPlan:
     put_back: list[tuple[Path, Path]] = field(default_factory=list)
     """(earlier version under ``files/``, where it goes)."""
     remove: list[Path] = field(default_factory=list)
-    """What the restore created and is there now."""
+    """What the restore created and is there now; a folder stands for all that is in it."""
+    left: list[Path] = field(default_factory=list)
+    """What others have added to folders the restore created. It stays, and so do those
+    folders."""
     favourites: dict[str, list[dict[str, str]]] | None = None
     """``favourites.json``: the launcher favourites it removed and added."""
     outside: list[Path] = field(default_factory=list)
@@ -822,15 +829,36 @@ def plan_undo(folder: Path, home: Path) -> UndoPlan:
                 plan.outside.append(target)
     plan.put_back.sort(key=lambda pair: pair[1])
     absent = folder / "absent.json"
-    for listed in json.loads(absent.read_text()) if absent.is_file() else []:
-        target = Path(listed)
-        if not os.path.lexists(target):
-            continue  # removed since
-        (plan.remove if below(target, home) else plan.outside).append(target)
+    created = set(json.loads(absent.read_text())) if absent.is_file() else set()
+    for listed in sorted(created):
+        if os.path.dirname(listed) in created or not os.path.lexists(listed):
+            continue  # looked at with its folder, or removed since
+        if below(listed, home):
+            _sort_created(listed, created, plan)
+        else:
+            plan.outside.append(Path(listed))
     recorded = folder / "favourites.json"
     if recorded.is_file():
         plan.favourites = json.loads(recorded.read_text())
     return plan
+
+
+def _sort_created(path: str, created: set[str], plan: UndoPlan) -> bool:
+    """Sort what is at ``path`` now into ``plan.remove`` and ``plan.left``, by whether the
+    restore created it. Whether all of it goes: then it is listed as one, not each file."""
+    if path not in created:
+        plan.left.append(Path(path))
+        return False
+    if os.path.isdir(path) and not os.path.islink(path):
+        before = len(plan.remove)
+        with os.scandir(path) as entries:
+            inside_it = sorted(entry.path for entry in entries)
+        # A list, not a generator: every entry has to be looked at.
+        if not all([_sort_created(entry, created, plan) for entry in inside_it]):
+            return False
+        del plan.remove[before:]
+    plan.remove.append(Path(path))
+    return True
 
 
 @_finish_on_quit

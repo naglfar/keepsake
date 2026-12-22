@@ -466,6 +466,8 @@ Kirigami.ApplicationWindow {
             }
             const said = changes.join(", ")
             return "This " + said.replace(/, ([^,]*)$/, " and $1") + ". "
+                + (target.left > 0 ? root.count(target.left, "file or folder", "files or folders")
+                    + " added since to the restored folders " + (target.left === 1 ? "stays. " : "stay. ") : "")
                 + (target.outside.length ? "Files outside your home folder stay as they are. " : "")
                 + "Keepsake stops the Plasma shell while it writes, so panels and the desktop disappear for a moment. "
                 + "What the undo changes is backed up first, so it can be undone as well."
