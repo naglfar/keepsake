@@ -42,14 +42,38 @@ def test_plasma5_shortcuts_without_a_default():
     assert (added.origin, added.note) == ("changed", "default: none")
 
 
-def test_same_shortcut_compares_the_shortcut_in_use():
-    assert origin.same_shortcut("none,none,Decrease Opacity", "none,,Deckkraft verringern")
-    assert origin.same_shortcut("Meta+Alt+K,Meta+Alt+K,Switch", "Meta+Alt+K,none,Umschalten")
-    assert not origin.same_shortcut("Meta+W,Meta+W,Overview", "Meta+Tab,Meta+W,Overview")
-    # Not registered here: only an entry without any shortcut is moot.
-    assert origin.same_shortcut(None, ",none,Suchen")
-    assert not origin.same_shortcut(None, "none,Meta+E,Removed by the user")
-    assert not origin.same_shortcut(None, "Meta+E,none,Added by the user")
+def restored(current: str | None, saved: str, key: str = "Overview") -> str | None:
+    return origin.restored_shortcut(("kwin",), key, current, saved)
+
+
+def test_only_the_keys_of_a_shortcut_count():
+    for current, saved in [
+        ("Meta+Alt+K,Meta+Alt+K,Switch", "Meta+Alt+K,none,Umschalten"),
+        ("Screensaver\tMeta+L,none,Lock", "Meta+L\tScreensaver,none,Sperren"),  # the order
+        ("Meta+\\,,none,Comma", "Meta+\\,,none,Komma"),
+    ]:
+        assert restored(current, saved) == current
+    assert restored("Meta+W,Meta+W,Overview", "Meta+Tab,Meta+W,Overview").startswith("Meta+Tab,")
+    # Not registered here: restored all the same, for when the application comes.
+    for saved in ("none,Meta+E,Removed by the user", "Meta+E,none,Added by the user"):
+        assert restored(None, saved) == saved
+
+
+def test_a_shortcut_at_its_default_gets_the_default_of_this_system():
+    walk = "Alt+Tab,Alt+Tab,Fenster wechseln"
+    newer = "Alt+Tab\tMeta+Tab,Alt+Tab\tMeta+Tab,Walk Through Windows"
+    assert restored(newer, walk) == newer
+    assert restored("Meta+X,Alt+Tab\tMeta+Tab,Walk", walk) == (
+        "Alt+Tab\tMeta+Tab,Alt+Tab\tMeta+Tab,Walk"
+    )
+    assert restored(None, walk) is None and restored(None, ",none,Suchen") is None
+
+
+def test_defaults_plasma5_did_not_record():
+    group, now = ("plasmashell",), "Meta+A,Meta+A,Next"
+    assert origin.restored_shortcut(group, "next activity", now, "Meta+Tab,none,Nächste") == now
+    own = "Meta+N,none,Nächste"
+    assert origin.restored_shortcut(group, "next activity", now, own) == own
 
 
 def test_kconfigxt_defaults(tmp_path):
@@ -123,6 +147,5 @@ def test_plan_marks_the_origin_of_backup_values(tmp_path, monkeypatch, capsys):
     assert cli.main(["restore", str(tmp_path / "b.keepsake.tar.gz"), "-n", "--json"]) == 0
     (config,) = json.loads(capsys.readouterr().out)["config"]
     assert {c["key"]: c["origin"] for c in config["changes"]} == {
-        "Overview": "default",
         "Expose": "changed",
     }

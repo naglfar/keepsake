@@ -551,15 +551,12 @@ def _plan_config(
                 if (group, key) in decided and locale is None:
                     continue
                 now = current.get(group, key, locale)
-                if now == item.value or (  # also covers a deleted entry that is not set here
-                    file == origin.SHORTCUTS
-                    and item.value is not None
-                    and not item.deleted
-                    and origin.same_shortcut(now, item.value)
-                ):
+                target = None if item.deleted else item.value
+                if file == origin.SHORTCUTS and target is not None:
+                    target = origin.restored_shortcut(group, key, now, target)
+                if now in (target, item.value):  # also a deleted entry that is not set here
                     config.unchanged += 1
                 else:
-                    target = None if item.deleted else item.value
                     config.changes.append(
                         KeyChange(group, key, locale, now, target, "backup", item.expand)
                     )

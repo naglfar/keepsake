@@ -14,6 +14,7 @@ the user their own changes and leaving the rest one click away.
 """
 
 import hashlib
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,6 +25,12 @@ from keepsake.kconfig import GroupPath, KConfigFile
 Origin = Literal["changed", "default", "derived", "unknown"]
 
 SHORTCUTS = "kglobalshortcutsrc"
+UNRECORDED = {
+    (("plasmashell",), "next activity"): frozenset({"Meta+Tab"}),
+    (("plasmashell",), "previous activity"): frozenset({"Meta+Shift+Tab"}),
+}
+"""Defaults that Plasma 5 saved as if the user had set them, with "none" as the default.
+Plasma 6 uses these keys to switch windows."""
 GLOBALS = "kdeglobals"
 RULES = "kwinrulesrc"
 COLOUR_GROUPS = ("Colors:", "ColorEffects:")
@@ -137,32 +144,55 @@ def _shortcut(group: GroupPath, key: str, value: str | None) -> Verdict:
         if (value or "").strip() in ("", "none"):
             return Verdict("default", "no shortcut")
         return Verdict("changed", "added by you")
-    parts = (value or "").split(",", 2)
+    parts = shortcut_fields(value)
     if len(parts) < 3:
         return Verdict("unknown")
-    active, default = _keys(parts[0]), _keys(parts[1])
-    if active == default:
+    if at_default(group, key, value):
         return Verdict("default")
-    return Verdict("changed", f"default: {default.replace(chr(9), ' / ')}")
+    return Verdict("changed", f"default: {parts[1].strip().replace(chr(9), ' / ') or 'none'}")
 
 
-def _keys(field: str) -> str:
-    """One field of a shortcut entry; Plasma 5 writes no shortcut as "", 6 as "none"."""
-    field = field.strip()
-    return "none" if field in ("", "none") else field
+def shortcut_fields(value: str | None) -> list[str]:
+    """``active,default,display name`` as its three fields; a comma that is a key itself is
+    written ``\\,`` and does not separate them. Fewer fields: not such an entry."""
+    return re.split(r"(?<!\\),", value or "", maxsplit=2)
 
 
-def same_shortcut(current: str | None, saved: str) -> bool:
-    """Whether restoring a ``kglobalshortcutsrc`` entry would change nothing that counts:
-    the shortcut in use. Its default and display name come from the application, which
-    writes them again (translated, and in its version's format) when it registers."""
-    parts = saved.split(",", 2)
+def key_names(field: str) -> frozenset[str]:
+    """The keys in one field of a shortcut entry. Their order means nothing: Plasma 5 and 6
+    sort them differently. No shortcut is "" in Plasma 5, "none" in 6."""
+    names = (name.strip().replace("\\,", ",") for name in field.split("\t"))
+    return frozenset(name for name in names if name not in ("", "none"))
+
+
+def at_default(group: GroupPath, key: str, value: str | None) -> bool:
+    """Whether a shortcut entry has its default keys."""
+    parts = shortcut_fields(value)
     if len(parts) < 3:
-        return current == saved
-    if current is None:  # not registered here: only "no shortcut, none by default" is moot
-        return _keys(parts[0]) == "none" and _keys(parts[1]) == "none"
-    now = current.split(",", 2)
-    return len(now) == 3 and _keys(now[0]) == _keys(parts[0])
+        return False
+    active, default = key_names(parts[0]), key_names(parts[1])
+    return active == default or (not default and active == UNRECORDED.get((group, key)))
+
+
+def restored_shortcut(group: GroupPath, key: str, current: str | None, saved: str) -> str | None:
+    """The value a saved shortcut gets here; ``current`` if nothing has to change.
+
+    Only the user's own shortcuts are taken over. One at its default gets the default of
+    this system: a newer Plasma may have added keys, which the old default would take
+    away. Default and display name are the application's, which writes them again when it
+    registers, so differences in them do not count."""
+    if key == "_k_friendly_name":
+        return current
+    parts, now = shortcut_fields(saved), shortcut_fields(current)
+    if len(parts) < 3:
+        return saved
+    if at_default(group, key, saved):
+        if len(now) < 3 or at_default(group, key, current):
+            return current  # not registered here: the application brings its default
+        return ",".join([now[1], *now[1:]])
+    if len(now) == 3 and key_names(now[0]) == key_names(parts[0]):
+        return current
+    return saved
 
 
 def same(a: str | None, b: str | None, kind: str) -> bool:
