@@ -496,11 +496,16 @@ class _Backup:
                 self.seen.discard(path)
                 with contextlib.suppress(OSError):  # only while empty
                     os.removedirs(copy.parent)
+        # New are only files the scripts created. The files in the snapshot existed before,
+        # even the unchanged ones that were just taken out of seen.
+        before = set(taken)
         appeared = [
             path
             for folder in folders
             for path in (sorted(folder.iterdir()) if folder.is_dir() else [])
-            if path not in self.seen and (path.is_symlink() or path.is_file())
+            if path not in self.seen
+            and path not in before
+            and (path.is_symlink() or path.is_file())
         ]
         self.new(appeared)
         self.save()

@@ -191,12 +191,13 @@ def test_files_a_script_changes_are_backed_up_and_undone(tmp_path, monkeypatch):
     files = backup / "files"
     assert (files / str(config / "otherrc").lstrip("/")).read_text() == "[General]\nOld=1\n"
     assert not (files / str(config / "untouchedrc").lstrip("/")).exists()
+    # Only what the script made counts as new, not the files it left alone.
     absent = json.loads((backup / "absent.json").read_text())
-    assert str(config / "madebyscriptrc") in absent
-    assert str(state / "madebyscriptstaterc") in absent
+    assert set(absent) == {str(config / "madebyscriptrc"), str(state / "madebyscriptstaterc")}
 
     assert cli.main(["undo", "--yes", "--no-reload"]) == cli.EXIT_OK
     assert (config / "otherrc").read_text() == "[General]\nOld=1\n"
+    assert (config / "untouchedrc").read_text() == "[General]\nSame=1\n"
     assert not (config / "madebyscriptrc").exists()
     assert not (state / "madebyscriptstaterc").exists()
 
@@ -236,3 +237,4 @@ def test_unchanged_copies_go_also_when_the_scripts_stop(tmp_path, monkeypatch):
     assert cli.main(["restore", archive, "--yes", "--no-reload"]) != cli.EXIT_OK
     (backup,) = (new / ".local/state/keepsake/backups").iterdir()
     assert not (backup / "files" / str(config / "untouchedrc").lstrip("/")).exists()
+    assert str(config / "untouchedrc") not in json.loads((backup / "absent.json").read_text())
