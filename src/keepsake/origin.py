@@ -26,11 +26,11 @@ Origin = Literal["changed", "default", "derived", "unknown"]
 
 SHORTCUTS = "kglobalshortcutsrc"
 UNRECORDED = {
-    (("plasmashell",), "next activity"): frozenset({"Meta+Tab"}),
-    (("plasmashell",), "previous activity"): frozenset({"Meta+Shift+Tab"}),
+    (("plasmashell",), "next activity"): ({"Meta+Tab"}, {"Meta+A"}),
+    (("plasmashell",), "previous activity"): ({"Meta+Shift+Tab"}, {"Meta+Shift+A"}),
 }
-"""Defaults that Plasma 5 saved as if the user had set them, with "none" as the default.
-Plasma 6 uses these keys to switch windows."""
+"""Defaults of Plasma 5 and 6 that Plasma saves as if the user had set them, with "none" as
+the default. Plasma 6 uses the older keys to switch windows."""
 GLOBALS = "kdeglobals"
 RULES = "kwinrulesrc"
 COLOUR_GROUPS = ("Colors:", "ColorEffects:")
@@ -171,7 +171,7 @@ def at_default(group: GroupPath, key: str, value: str | None) -> bool:
     if len(parts) < 3:
         return False
     active, default = key_names(parts[0]), key_names(parts[1])
-    return active == default or (not default and active == UNRECORDED.get((group, key)))
+    return active == default or (not default and active in UNRECORDED.get((group, key), ()))
 
 
 def restored_shortcut(group: GroupPath, key: str, current: str | None, saved: str) -> str | None:
@@ -189,6 +189,8 @@ def restored_shortcut(group: GroupPath, key: str, current: str | None, saved: st
     if at_default(group, key, saved):
         if len(now) < 3 or at_default(group, key, current):
             return current  # not registered here: the application brings its default
+        if key_names(parts[0]) and not key_names(now[1]):
+            return current  # it has a default, but which one is not recorded here
         return ",".join([now[1], *now[1:]])
     if len(now) == 3 and key_names(now[0]) == key_names(parts[0]):
         return current

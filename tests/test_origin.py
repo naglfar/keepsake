@@ -69,11 +69,20 @@ def test_a_shortcut_at_its_default_gets_the_default_of_this_system():
     assert restored(None, walk) is None and restored(None, ",none,Suchen") is None
 
 
-def test_defaults_plasma5_did_not_record():
-    group, now = ("plasmashell",), "Meta+A,Meta+A,Next"
-    assert origin.restored_shortcut(group, "next activity", now, "Meta+Tab,none,Nächste") == now
-    own = "Meta+N,none,Nächste"
-    assert origin.restored_shortcut(group, "next activity", now, own) == own
+def test_a_shortcut_removed_in_the_backup_is_removed():
+    """Most actions have no default: "none" is then what the user had."""
+    assert restored("Meta+V,none,Maximize", "none,none,Maximieren") == "none,none,Maximize"
+
+
+def test_defaults_that_are_not_recorded():
+    def restored(current: str, saved: str) -> str | None:
+        return origin.restored_shortcut(("plasmashell",), "next activity", current, saved)
+
+    # Neither Plasma 5 (Meta+Tab) nor 6 (Meta+A) records it: it must not become "none".
+    for current in ("Meta+A,none,Next", "Meta+N,none,Next"):
+        for saved in ("Meta+Tab,none,Nächste", "Meta+A,none,Next"):
+            assert restored(current, saved) == current
+    assert restored("Meta+A,none,Next", "Meta+N,none,Nächste") == "Meta+N,none,Nächste"
 
 
 def test_kconfigxt_defaults(tmp_path):
