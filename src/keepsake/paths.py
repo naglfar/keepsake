@@ -19,6 +19,11 @@ def through_links(path: Path) -> Path:
     return Path(os.path.realpath(path)) if path.is_symlink() else path
 
 
+def is_real_folder(path: str | Path) -> bool:
+    """Whether ``path`` is a folder itself, not a link to one."""
+    return os.path.isdir(path) and not os.path.islink(path)
+
+
 def inside(path: str | Path, root: str | Path) -> bool:
     """Whether ``path`` is ``root`` or lies below it. Both are compared as written, with
     ``..`` and repeated slashes taken out; links are not followed."""

@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from keepsake import disk, running
-from keepsake.paths import inside, through_links
+from keepsake.paths import inside, is_real_folder, through_links
 
 
 def named_now(state_home: Path) -> Path:
@@ -73,6 +73,11 @@ def undo_log(folder: Path) -> dict:
     return log if isinstance(log, dict) else {}
 
 
+def copy_of(path: Path, folder: Path) -> Path:
+    """Where the backup folder keeps its copy of ``path``."""
+    return folder / "files" / path.relative_to(path.anchor)
+
+
 def write_log(path: Path, content: Any) -> None:
     """Write a file undo needs, whole or not at all: on a full disk the one before stays."""
     disk.atomic_write(path, (json.dumps(content, indent=2) + "\n").encode(), 0o600)
@@ -104,7 +109,7 @@ class Backup:
             if not os.path.lexists(path):
                 self._add_absent(path)
                 continue
-            copy = self.folder / "files" / path.relative_to(path.anchor)
+            copy = copy_of(path, self.folder)
             copy.parent.mkdir(parents=True, exist_ok=True)
             try:
                 shutil.copy2(path, copy, follow_symlinks=False)
@@ -118,9 +123,7 @@ class Backup:
         """Paths about to be created, as the plan has them. What has appeared since the plan
         was made is no longer new: a file is backed up as one that changes, a folder stays
         out of ``absent.json``, so undo leaves it and what else is in it alone."""
-        for path in paths:
-            if path not in self.seen and (path.is_symlink() or not path.is_dir()):
-                self.copy([path])
+        self.copy([path for path in paths if not is_real_folder(path)])
 
     def _add_absent(self, path: Path) -> None:
         """List ``path``, and the folders above it that have to be made for it."""
@@ -168,7 +171,7 @@ class Backup:
             self.absent += [p for p in _files_in(folder) if p not in before | self.seen]
         self.save()
         for path in self.taken:
-            copy = self.folder / "files" / path.relative_to(path.anchor)
+            copy = copy_of(path, self.folder)
             with contextlib.suppress(OSError):  # one that cannot be read now: keep the copy
                 if _same(copy, path):
                     copy.unlink()

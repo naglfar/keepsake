@@ -169,7 +169,7 @@ def _select_data(
     store_paths: frozenset[str],
 ) -> None:
     source = data_home / path
-    if not source.exists() and not source.is_symlink():
+    if not os.path.lexists(source):
         selection.skipped.append(Skipped(category.id, path, "not present"))
         return
     if excluded(path, store_paths):

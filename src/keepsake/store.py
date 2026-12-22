@@ -30,7 +30,7 @@ from urllib.parse import urlparse
 
 from keepsake import host
 from keepsake.kconfig import KConfigFile
-from keepsake.paths import below, through_links, to_disk
+from keepsake.paths import below, is_real_folder, through_links, to_disk
 
 KNSRC_FOLDER = "knsrcfiles"
 REGISTRY_FOLDER = "knewstuff3"
@@ -253,7 +253,7 @@ def _value(config: KConfigFile, key: str) -> str:
 
 def bundle_sources(item: StoreItem, home: Path) -> list[Path]:
     """The installed files and folders of an entry that exist, for the archive."""
-    return [home / p for p in item.installed if (home / p).exists() or (home / p).is_symlink()]
+    return [home / p for p in item.installed if os.path.lexists(home / p)]
 
 
 # -- registering bundled entries ----------------------------------------------------------
@@ -292,7 +292,7 @@ def register(data_home: Path, item: StoreItem, home: Path) -> Path:
             record.remove(element)
     for relative in item.installed:
         target = home / relative
-        default = "/*" if target.is_dir() and not target.is_symlink() else ""
+        default = "/*" if is_real_folder(target) else ""
         ET.SubElement(record, "installedfile").text = str(target) + suffixes.get(relative, default)
     root.append(record)
 

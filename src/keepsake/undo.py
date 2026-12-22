@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from keepsake import apply, backup_folder, disk, favourites, running, session, store
-from keepsake.paths import below, inside, through_links
+from keepsake.paths import below, inside, is_real_folder, through_links
 
 
 @dataclass
@@ -84,7 +84,7 @@ def plan_undo(folder: Path, home: Path) -> UndoPlan:
             continue
         for name in names:
             copy, target = Path(current, name), place / name
-            if target.is_dir() and not target.is_symlink():
+            if is_real_folder(target):
                 plan.warnings.append(f"{target} is a folder now; the earlier file is {copy}")
             else:
                 plan.put_back.append((copy, target))
@@ -93,7 +93,9 @@ def plan_undo(folder: Path, home: Path) -> UndoPlan:
     for listed in sorted(created):
         if os.path.dirname(listed) in created or not os.path.lexists(listed):
             continue  # looked at with its folder, or removed since
-        _sort_created(listed, created, plan)
+        remove, left = _sort_created(listed, created)
+        plan.remove += remove
+        plan.left += left
     plan.favourites = _changed_favourites(folder, plan)
     return plan
 
@@ -128,27 +130,23 @@ def _changed_favourites(folder: Path, plan: UndoPlan) -> dict[str, list[dict[str
         return None
 
 
-def _sort_created(path: str, created: set[str], plan: UndoPlan) -> bool:
-    """Sort what is at ``path`` now into ``plan.remove``, which the restore created, and
-    ``plan.left``, which it did not. A folder that goes with all that is in it is listed as
-    one, not file by file. Returns whether all of ``path`` goes."""
+def _sort_created(path: str, created: set[str]) -> tuple[list[Path], list[Path]]:
+    """What is at ``path`` now: what of it the restore created, and what it did not. A
+    folder with nothing else in it is listed as one, not file by file."""
     if path not in created:
-        plan.left.append(Path(path))
-        return False
-    if os.path.isdir(path) and not os.path.islink(path):
-        before = len(plan.remove)
+        return [], [Path(path)]
+    remove: list[Path] = []
+    left: list[Path] = []
+    if is_real_folder(path):
         try:
-            with os.scandir(path) as entries:
-                inside_it = sorted(entry.path for entry in entries)
+            entries = sorted(os.listdir(path))
         except OSError:  # not readable: what is in it is not known
-            plan.left.append(Path(path))
-            return False
-        # A list, not a generator: every entry has to be looked at.
-        if not all([_sort_created(entry, created, plan) for entry in inside_it]):
-            return False
-        del plan.remove[before:]
-    plan.remove.append(Path(path))
-    return True
+            return [], [Path(path)]
+        for entry in entries:
+            found = _sort_created(os.path.join(path, entry), created)
+            remove += found[0]
+            left += found[1]
+    return (remove, left) if left else ([Path(path)], [])
 
 
 @running.finish_on_quit
@@ -203,7 +201,7 @@ def _move_into(path: Path, backup: Path) -> None:
     """Move a file or folder into a backup folder's ``files/``. From another disk it has to
     be copied: first beside ``files/``, so that a copy cut short never gets there, where
     undo would put it back; the original goes only after that."""
-    kept = backup / "files" / path.relative_to(path.anchor)
+    kept = backup_folder.copy_of(path, backup)
     kept.parent.mkdir(parents=True, exist_ok=True)
     try:
         os.rename(path, kept)
@@ -211,7 +209,7 @@ def _move_into(path: Path, backup: Path) -> None:
     except OSError as error:
         if error.errno != errno.EXDEV:
             raise
-    is_folder = path.is_dir() and not path.is_symlink()
+    is_folder = is_real_folder(path)
     partial = backup / "partial"
     try:
         if is_folder:
@@ -235,9 +233,8 @@ def _where_to_put(copy: Path, target: Path, links_made: set[Path]) -> Path:
     """Where the earlier version of ``target`` goes: usually there. If the user has made it
     a link to a file since (into a dotfiles repository, say), where that leads, as the
     restore writes settings; otherwise the link would be replaced by a file of its own."""
-    if target in links_made or copy.is_symlink():
-        return target
-    if target.is_symlink() and target.is_file():
+    linked_by_user = target.is_symlink() and target not in links_made
+    if linked_by_user and target.is_file() and not copy.is_symlink():
         return through_links(target)
     return target
 

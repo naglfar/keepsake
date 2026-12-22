@@ -3,6 +3,16 @@
 Order: back up everything that will be touched, stop the Plasma shell (it writes its
 state on exit), re-read and change the config files, write the assets, then bring the
 session back and tell running applications about the changes.
+
+Symbolic links are treated in three ways, each for a reason:
+
+- Settings are written where a link leads (``paths.through_links``). The user keeps the
+  file there, in a dotfiles repository say, and KConfig does the same.
+- Data from the archive stays in the folder it is meant for (``_write_data``,
+  ``_Folders``). It is never written through a link in there that leads out of it: an
+  archive may bring such a link to have files written elsewhere.
+- Undo puts a link back as a link, and a file where a link leads that the user has made
+  since. Only a link an undo has made itself is replaced again (``undo._where_to_put``).
 """
 
 import json
@@ -242,7 +252,7 @@ def _write_entry(
             result.warnings.append(f"{entry.item.name}: skipped {write.member.path}: {error}")
             continue
         result.data_files += 1
-    if all((home / p).exists() or (home / p).is_symlink() for p in entry.item.installed):
+    if all(os.path.lexists(home / p) for p in entry.item.installed):
         return True
     result.incomplete.append(entry.item.name)
     result.warnings.append(f"{entry.item.name}: incomplete, not installed")
@@ -423,7 +433,7 @@ class _Folders:
             current = current / part
             if current in self.checked:
                 continue
-            if current.exists() or current.is_symlink():
+            if os.path.lexists(current):
                 self.check_inside(current, root)
                 if not current.is_dir():
                     raise UnsafeMemberError(f"{current} is not a directory")
