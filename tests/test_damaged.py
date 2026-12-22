@@ -106,6 +106,9 @@ def test_metadata_that_is_no_object(saved, tmp_path, capsys):
     [
         ("defaults.json", {"kwinrc": {"Windows": {"Delay": "300"}}}),
         ("defaults.json", ["kwinrc"]),
+        ("defaults.json", {"kwinrc": {"Windows": {"Delay": {}}}}),
+        ("defaults.json", {"kwinrc": {"Windows": {"Delay": {"value": 300, "type": "Int"}}}}),
+        ("defaults.json", {"kwinrc": {"Windows": {"Delay": {"value": "300"}}}}),
         ("store.json", {"not": "a list"}),
         ("favourites.json", [1, 2]),
     ],

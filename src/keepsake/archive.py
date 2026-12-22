@@ -445,5 +445,10 @@ METADATA: Check = lambda meta: all(  # noqa: E731 - reads as the table it is
 )
 """What ``metadata()`` writes."""
 
-# file → group → key → {"value": …, "type": …}
-_defaults = _map_of(_map_of(_map_of(lambda d: isinstance(d, dict) and _scalar(d.get("value")))))
+# file → group → key → {"value": …, "type": …}, both text, as ``defaults.to_json`` writes
+# them. The plan uses both directly.
+_defaults = _map_of(
+    _map_of(
+        _map_of(lambda d: isinstance(d, dict) and _text(d.get("value")) and _text(d.get("type")))
+    )
+)
