@@ -791,7 +791,9 @@ class UndoPlan:
     favourites: dict[str, list[dict[str, str]]] | None = None
     """``favourites.json``: the launcher favourites it removed and added."""
     outside: list[Path] = field(default_factory=list)
-    """Paths outside the home folder, left alone: a restore never writes there."""
+    """Files that cannot be put back: they are outside the home folder, reached through a
+    link in it, and their folder is gone (a disk that is not mounted, say). Undo makes no
+    folders there."""
 
     def empty(self) -> bool:
         changes = self.favourites and (self.favourites["removed"] or self.favourites["added"])
@@ -849,7 +851,7 @@ def plan_undo(folder: Path, home: Path) -> UndoPlan:
         for name in names:
             copy = Path(current, name)
             target = Path("/") / copy.relative_to(files)
-            if inside(target, home):
+            if inside(target, home) or target.parent.is_dir():
                 plan.put_back.append((copy, target))
             else:
                 plan.outside.append(target)
@@ -859,10 +861,7 @@ def plan_undo(folder: Path, home: Path) -> UndoPlan:
     for listed in sorted(created):
         if os.path.dirname(listed) in created or not os.path.lexists(listed):
             continue  # looked at with its folder, or removed since
-        if below(listed, home):
-            _sort_created(listed, created, plan)
-        else:
-            plan.outside.append(Path(listed))
+        _sort_created(listed, created, plan)
     recorded = folder / "favourites.json"
     if recorded.is_file():
         plan.favourites = json.loads(recorded.read_text())
@@ -986,7 +985,9 @@ def _notify_undone(folder: Path, result: Result) -> None:
     """Tell running applications about the keys the restore had changed (its
     ``restore.json``), as the restore itself did."""
     entries = _restore_log(folder)
-    if any(Path(p).name == "kwinrc" for p in result.config_files):
+    # By the log too: a link may lead to a file of another name.
+    files = {Path(p).name for p in result.config_files} | {entry["file"] for entry in entries}
+    if "kwinrc" in files:
         result.kwin_reconfigured = session.reconfigure_kwin()
     for entry in entries:
         groups: dict[str, list[str]] = {}

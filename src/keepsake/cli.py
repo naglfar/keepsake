@@ -489,7 +489,9 @@ def _print_undo(plan: apply.UndoPlan) -> None:
         added, removed = len(plan.favourites["added"]), len(plan.favourites["removed"])
         print(f"Launcher favourites: {added} unlinked again, {removed} linked again")
     if plan.outside:
-        print(f"Left alone, outside your home folder: {', '.join(map(str, plan.outside))}")
+        print("Cannot be put back, their folders outside your home folder are gone:")
+        for path in plan.outside:
+            print(f"  {path}")
 
 
 def _progress(visible: bool) -> apply.Progress:

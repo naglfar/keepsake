@@ -75,19 +75,42 @@ def test_nothing_to_undo_without_a_restore(tmp_path, activate, capsys):
     assert "no restore was made here" in capsys.readouterr().err
 
 
-def test_paths_outside_the_home_folder_are_left_alone(tmp_path, activate):
-    home = activate(tmp_path / "home")
-    elsewhere = tmp_path / "elsewhere"
-    elsewhere.mkdir()
-    (elsewhere / "file").write_text("mine\n")
-    folder = tmp_path / "made-up"
-    copy = folder / "files" / (elsewhere / "file").relative_to("/")
-    copy.parent.mkdir(parents=True)
-    copy.write_text("theirs\n")
-    (folder / "absent.json").write_text(json.dumps([str(elsewhere)]))
-    plan = apply.plan_undo(folder, home)
-    assert plan.empty() and set(plan.outside) == {elsewhere / "file", elsewhere}
-    assert (elsewhere / "file").read_text() == "mine\n"
+@pytest.fixture
+def linked_outside(tmp_path, activate) -> tuple[Path, Path]:
+    """A kwinrc that is a link to a file outside the home folder, just restored; the file
+    and the home."""
+    old = activate(tmp_path / "old")
+    (old / ".config/kwinrc").write_text("[Windows]\nFocusPolicy=FocusFollowsMouse\n")
+    assert cli.main(["save", "-c", "window-management", str(tmp_path / "b")]) == cli.EXIT_OK
+    new = activate(tmp_path / "new")
+    file = tmp_path / "dotfiles/kwin"
+    file.parent.mkdir()
+    file.write_text("[Windows]\nFocusPolicy=ClickToFocus\n")
+    (new / ".config/kwinrc").symlink_to(file)
+    assert cli.main(["restore", str(tmp_path / "b.keepsake.tar.gz"), "--yes"]) == cli.EXIT_OK
+    assert "FocusFollowsMouse" in file.read_text()
+    return file, new
+
+
+def test_a_file_linked_outside_the_home_folder_is_put_back(linked_outside, monkeypatch):
+    file, home = linked_outside
+    kwin = []
+    monkeypatch.setattr(session, "reconfigure_kwin", lambda: kwin.append(1) or True)
+    for value in ("ClickToFocus", "FocusFollowsMouse"):  # the undo, and its own undo
+        assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+        assert value in file.read_text() and (home / ".config/kwinrc").is_symlink()
+    assert len(kwin) == 2
+
+
+def test_no_folders_are_made_outside_the_home_folder(linked_outside, capsys):
+    file, _home = linked_outside
+    file.unlink()
+    file.parent.rmdir()  # not mounted
+    capsys.readouterr()
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    out = capsys.readouterr().out
+    assert f"are gone:\n  {file}\n" in out and "Nothing to undo" in out
+    assert not file.parent.exists()
 
 
 def test_favourites_are_turned_back(tmp_path, monkeypatch):

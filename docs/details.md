@@ -25,16 +25,17 @@ and `keepsake undo` does not take them back. Among current scripts, some change
 `~/.config/gtk-3.0/gtk.css`, Dolphin's files under `~/.local/share` and Klipper's
 clipboard history there.
 
-`keepsake undo` takes the latest restore back: it puts back the files from `files/`,
-moves what the restore created into a new backup folder, and turns the launcher
-favourites back; `-n` shows what it would do first. What you or an application have added
-since to a folder the restore created stays there, with the folder. It works the same for a layout change
-(`keepsake layout restore`), and for an undo, so `keepsake undo` again brings the restore
-back. An older restore is undone by naming its folder: `keepsake undo
-~/.local/state/keepsake/backups/<time>`; what changed in the same files since then is
-kept in the undo's own backup. If an undo stops part-way, `keepsake undo` finishes it;
-undoing that brings back only what the second run changed, the rest is in the backup of
-the one that stopped. What installers of KDE Store entries did is not
+`keepsake undo` takes the latest restore back: it puts back the files from `files/`, moves
+what the restore created into a new backup folder, and turns the launcher favourites back;
+`-n` shows what it would do first. What you or an application have added since to a folder
+the restore created stays there, with the folder. A settings file that is a link is put
+back where the link leads, also outside your home folder, unless the folder there is gone.
+It works the same for a layout change (`keepsake layout restore`), and for an undo, so
+`keepsake undo` again brings the restore back. An older restore is undone by naming its
+folder: `keepsake undo ~/.local/state/keepsake/backups/<time>`; what changed in the same
+files since then is kept in the undo's own backup. If an undo stops part-way, `keepsake
+undo` finishes it; undoing that brings back only what the second run changed, the rest is
+in the backup of the one that stopped. What installers of KDE Store entries did is not
 undone.
 
 Where you kept a default that is different on the new system, the restore asks whether to
