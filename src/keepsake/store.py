@@ -30,7 +30,7 @@ from urllib.parse import urlparse
 
 from keepsake import host
 from keepsake.kconfig import KConfigFile
-from keepsake.paths import through_links, to_disk
+from keepsake.paths import below, through_links, to_disk
 
 KNSRC_FOLDER = "knsrcfiles"
 REGISTRY_FOLDER = "knewstuff3"
@@ -163,14 +163,8 @@ def installed(data_home: Path, home: Path) -> list[StoreItem]:
 
 def data_paths(items: list[StoreItem], data_home: Path, home: Path) -> set[str]:
     """The installed paths that lie below ``$XDG_DATA_HOME``, relative to it."""
-    paths = set()
-    for item in items:
-        for path in item.installed:
-            absolute = os.path.normpath(home / path)
-            base = os.path.normpath(data_home)
-            if absolute.startswith(base + os.sep):
-                paths.add(os.path.relpath(absolute, base))
-    return paths
+    installed = {home / path for item in items for path in item.installed}
+    return {os.path.relpath(path, data_home) for path in installed if below(path, data_home)}
 
 
 # -- where an entry is installed --------------------------------------------------------
@@ -370,10 +364,4 @@ def _host(provider: str) -> str:
 def _relative(path: str, home: Path) -> str | None:
     """``/home/me/.local/share/icons/Tela/*`` → ``.local/share/icons/Tela``."""
     path = path.strip().removesuffix("*").rstrip("/")
-    if not path:
-        return None
-    absolute = os.path.normpath(path)
-    base = os.path.normpath(home)
-    if not absolute.startswith(base + os.sep):
-        return None
-    return os.path.relpath(absolute, base)
+    return os.path.relpath(path, home) if path and below(path, home) else None

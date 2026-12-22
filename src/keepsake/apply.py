@@ -328,14 +328,10 @@ def _apply_favourites(plan: Plan, result: Result) -> None:
     failed = len(plan.favourites.add) + len(plan.favourites.remove) - result.favourites_changed
     if failed:
         result.warnings.append(
-            f"{_count(failed, 'launcher favourite')} could not be changed "
+            f"launcher favourites that could not be changed: {failed} "
             "(is kactivitymanagerd running?)"
         )
     (result.backup / "favourites.json").write_text(json.dumps(done, indent=2) + "\n")
-
-
-def _count(number: int, word: str) -> str:
-    return f"{number} {word}" + ("" if number == 1 else "s")
 
 
 class _Counter:
@@ -395,6 +391,8 @@ def edit_files(
     result.planned_config_files = len(paths)
     try:
         result.backup = _new_folder(result.backup)
+        # First: it also marks the folder as a layout change's if this stops part-way.
+        (result.backup / "edit.json").write_text(json.dumps(log or {}, indent=2) + "\n")
         shell = session.plasmashell() if reload else None
         with _shell_stopped(
             shell, result, _quiet, "could not stop the Plasma shell; the change may be overwritten"
@@ -411,7 +409,6 @@ def edit_files(
                 result.config_files.append(link.name)
     except BaseException as error:
         raise _stopped(result, [], error) from error
-    (result.backup / "edit.json").write_text(json.dumps(log or {}, indent=2) + "\n")
     return result
 
 
@@ -909,7 +906,7 @@ def _turn_back_favourites(recorded: dict[str, list[dict[str, str]]], result: Res
     result.favourites_changed = len(done["removed"]) + len(done["added"])
     if failed:
         result.warnings.append(
-            f"{_count(failed, 'launcher favourite')} could not be changed back "
+            f"launcher favourites that could not be changed back: {failed} "
             "(is kactivitymanagerd running?)"
         )
     (result.backup / "favourites.json").write_text(json.dumps(done, indent=2) + "\n")

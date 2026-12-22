@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import apply, cli
+from keepsake import apply, cli, operations
 
 
 @pytest.fixture
@@ -114,3 +114,29 @@ def test_two_restores_in_one_second_keep_their_own_backups(backup, monkeypatch):
     log = json.loads((first / "restore.json").read_text())
     [change] = [c for f in log if f["file"] == "kwinrc" for c in f["changes"]]
     assert change["from"] == "ClickToFocus"
+
+
+def test_an_undo_that_stops_says_so(backup, monkeypatch, capsys):
+    assert cli.main(["restore", str(backup), "--yes"]) == cli.EXIT_OK
+
+    def full_disk(*_args, **_options):
+        raise OSError(28, "No space left on device")
+
+    # The settings are put back; taking away the colour schemes fails.
+    monkeypatch.setattr(apply.shutil, "move", full_disk)
+    capsys.readouterr()
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_ERROR
+    err = capsys.readouterr().err
+    assert "the undo stopped: [Errno 28] No space left on device" in err
+    assert "Written until then: 1 of 1 files" in err
+
+
+def test_a_layout_change_that_stops_is_known_as_one(tmp_path, activate):
+    target = activate(tmp_path / "home") / ".config/plasmashellrc"
+
+    def fails():
+        raise OSError(28, "No space left on device")
+
+    with pytest.raises(apply.RestoreError) as stopped:
+        apply.edit_files([target], fails, tmp_path / "home/.local/state")
+    assert operations.undo_kind(stopped.value.result.backup) == "the layout change of"

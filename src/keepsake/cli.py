@@ -1,6 +1,6 @@
 """Command line interface.
 
-Exit codes: 0 success, 1 error, 2 invalid usage (argparse).
+Exit codes: 0 success, 1 error, 2 invalid usage (argparse), 130 interrupted (Ctrl+C).
 """
 
 import argparse
@@ -45,7 +45,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     except apply.RestoreError as error:
         if getattr(args, "json", False):
             print(json.dumps(operations.result_report(error.result), indent=2))
-        _print_stopped(error)
+        _print_stopped(error, args.command)
         return EXIT_INTERRUPTED if error.interrupted else EXIT_ERROR
     except (
         manifest.ManifestError,
@@ -79,7 +79,9 @@ def _parser() -> argparse.ArgumentParser:
         f"or {manifest.DEFAULT_PLASMA})",
     )
 
-    commands = parser.add_subparsers(title="commands", metavar="<command>", required=True)
+    commands = parser.add_subparsers(
+        title="commands", dest="command", metavar="<command>", required=True
+    )
 
     cmd = commands.add_parser("categories", parents=[common], help="list known categories")
     cmd.set_defaults(handler=_categories)
@@ -734,28 +736,31 @@ def _repr(value: object) -> str:
     return re.sub(r"\\udc([89a-f][0-9a-f])", r"\\x\1", repr(value))
 
 
-def _print_stopped(error: apply.RestoreError) -> None:
-    """A restore that stopped part-way: what it changed by then, and where the earlier
-    versions are. On stderr, as an error."""
+def _print_stopped(error: apply.RestoreError, command: str) -> None:
+    """A restore, undo or layout change (``command``) that stopped part-way: what it
+    changed by then, and where the earlier versions are. On stderr, as an error."""
     result = error.result
 
     def say(line: str) -> None:
         print(line, file=sys.stderr)
 
-    say(f"keepsake: the restore stopped: {error}")
+    what = "layout change" if command == "layout" else command
+    say(f"keepsake: the {what} stopped: {error}")
     written = result.config_files
-    if not written and not result.data_files:
+    if not written and not result.data_files and not result.removed:
         say("Nothing was changed.")
     else:
         files = f", {result.data_files} of {result.planned_data_files} other files"
+        # An undo does not tell settings and other files apart.
+        kind = "files" if command == "undo" else "config files"
         say(
-            f"Written until then: {len(written)} of {result.planned_config_files} config files"
+            f"Written until then: {len(written)} of {result.planned_config_files} {kind}"
             + (f" ({', '.join(written)})" if written else "")
             + (files if result.planned_data_files else "")
             + "."
         )
         say(f"Their previous versions: {result.backup}")
-        say("  (restore.json lists each changed key; stopped.json what was written)")
+        say("  (keepsake undo puts them back; stopped.json lists what was written)")
     for warning in result.warnings:
         say(f"Warning: {warning}")
 

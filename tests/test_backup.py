@@ -118,5 +118,5 @@ def test_favourites_stop_after_failures_in_a_row(monkeypatch, tmp_path):
     apply._apply_favourites(plan, result)
     assert tried == ["app0", "app1", "app2"]
     assert result.warnings == [
-        "6 launcher favourites could not be changed (is kactivitymanagerd running?)"
+        "launcher favourites that could not be changed: 6 (is kactivitymanagerd running?)"
     ]
