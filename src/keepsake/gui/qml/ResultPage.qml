@@ -28,7 +28,6 @@ FormCard.FormCardPage {
             text: page.undo ? "Undo the undo" : "Undo"
             icon.name: "edit-undo"
             visible: page.changedAny
-            enabled: !root.blocked
             onTriggered: root.askUndo(page.result.backup)
         },
         Kirigami.Action {

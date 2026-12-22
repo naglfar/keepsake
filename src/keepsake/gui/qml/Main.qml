@@ -42,7 +42,11 @@ Kirigami.ApplicationWindow {
     readonly property bool comparing: plan !== null && plan.base !== undefined
     // While reading, opening, saving or restoring, the window shows only that: navigating
     // the old state in the meantime would be confusing.
-    readonly property bool blocked: system === null || opening || saving || restoring
+    // So does the result of a restore or an undo, until "Done" reads this system again:
+    // the pages and the open backup's plan still show it as it was before.
+    readonly property bool blocked: system === null || opening || saving || restoring || shownResult !== null
+    // What the result page shows; null when there is none.
+    property var shownResult: null
     property bool restoring: false
     // An undo runs as a restore does (shell stopped, files written), only named otherwise.
     property bool undoing: false
@@ -218,11 +222,18 @@ Kirigami.ApplicationWindow {
         return "the " + target.kind + " of " + target.when
     }
 
+    function showResult(shown) {
+        shownResult = shown
+        pageStack.clear()
+        pageStack.push(resultPage, shown)
+    }
+
     function finishRestore() {
         if (!idle()) {
             return
         }
         backend.closeArchive()
+        shownResult = null
         plan = null
         choices = {}
         installs = {}
@@ -312,18 +323,18 @@ Kirigami.ApplicationWindow {
         }
         function onRestored(report) {
             root.restoring = false
-            root.pageStack.clear()
-            root.pageStack.push(resultPage, { result: report, plan: root.plan })
+            root.showResult({ result: report, plan: root.plan, undo: false })
         }
         function onUndone(report) {
             root.restoring = root.undoing = false
-            root.pageStack.clear()
-            root.pageStack.push(resultPage, { result: report, plan: null, undo: true })
+            root.showResult({ result: report, plan: null, undo: true })
         }
         function onFailed(message) {
             const wasBlocked = root.opening || root.saving || root.restoring
             root.opening = root.saving = root.restoring = root.undoing = false
-            if (wasBlocked && root.system !== null) {
+            if (root.shownResult !== null) {
+                root.showResult(root.shownResult)  // an undo from there that did not start
+            } else if (wasBlocked && root.system !== null) {
                 root.show(root.current)
             }
             root.showPassiveNotification(message, "long")
