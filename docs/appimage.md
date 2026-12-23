@@ -36,7 +36,7 @@ Stumbling blocks along the way:
 - qqc2-desktop-style's QML imports `org.kde.sonnet`, so Sonnet is built (no backends).
 - Breeze requires KCMUtils only for its settings module; the build makes it optional.
 - `libxcb-cursor` and `libgomp` are bundled, the rest is on every desktop.
-- Icons come from the host's theme.
+- Icons come from the host: the user's icon theme, and Breeze, which Plasma always has.
 
 ## Versions
 
@@ -45,8 +45,8 @@ on PyPI. `KF` requires a minimum Qt version, `KIRIGAMI_ADDONS` and `PLASMA` a mi
 version (and Breeze its own minimum Qt); the `*_VERSION` variables at the top of each
 project's `CMakeLists.txt` say which.
 
-The stage markers carry the versions: a new `QT` or `KF` rebuilds all of KF6, a new
-`KIRIGAMI_ADDONS` or `PLASMA` only that part.
+The stage markers carry the versions and the build options: a new `QT` or `KF` rebuilds all
+of KF6, a new `KIRIGAMI_ADDONS` or `PLASMA`, or another option, only that part.
 
 ## In Keepsake
 
@@ -64,6 +64,5 @@ The stage markers carry the versions: a new `QT` or `KF` rebuilds all of KF6, a 
 
 ## Open
 
-- Bundle Breeze icons for systems without them.
 - Update info for zsync (`appimagetool -u "gh-releases-zsync|…"`).
 - KDE Craft could do the same build, but its PySide6 leaves out QtQml and QtQuick on Linux.

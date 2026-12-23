@@ -10,8 +10,6 @@ How the finished parts work is described in [details.md](details.md) and
 - **AppStream metainfo** under the app id (`org.amilias.keepsake`), for Discover and later
   Flathub, which verifies the id with
   `https://amilias.org/.well-known/org.flathub.VerifiedApps.txt`.
-- **Breeze icons in the AppImage.** It takes the icons of the host; without Breeze there,
-  some are missing.
 - **CI.** The tests and ruff on each push, with Python 3.11 and the current one. Later a job
   that loads the GUI offscreen in a container of the oldest supported distribution, to
   notice a missing QML module before a user does.
@@ -202,6 +200,12 @@ should not block it:
   - Stopping the shell, reconfiguring KWin, DBus notifications and kactivitymanagerd must
     all be skipped without errors or warnings that alarm.
   - The GUI runs outside Plasma (Kirigami, desktop style, file dialog via the portal).
+  - The AppImage takes its icons from the host. Without Breeze there, which only Plasma
+    brings for sure, the window has none at all. Tried, and left out as long as this is not
+    supported: build `breeze-icons` (`-DSKIP_INSTALL_ICONS=ON -DWITH_ICON_GENERATION=OFF`),
+    KIconThemes with `-DUSE_BreezeIcons=ON`, and call `KIconTheme::initTheme()` (through
+    ctypes) before the application is created, or icons of one color stay dark on a dark
+    window. It adds 3 MB.
   - KDE applications from Flathub keep their settings under
     `~/.var/app/<app id>/config` and `.../data`, not in `~/.config`; a manifest entry
     would need to know both places, and which one the installed application uses.

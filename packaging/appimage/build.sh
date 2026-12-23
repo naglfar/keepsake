@@ -53,7 +53,10 @@ fi
 build() {
     local name=$1 repo=$2 tag=$3
     shift 3
-    stage "kf-$name@$tag" && return 0
+    # The options are part of the marker: a changed one rebuilds the project.
+    local version="$tag"
+    [ $# -gt 0 ] && version+="-$(printf '%s\n' "$@" | cksum | cut -d ' ' -f 1)"
+    stage "kf-$name@$version" && return 0
     rm -f "$WORK/.done-kf-$name@"*
     log "$name $tag"
     rm -rf "$WORK/src/$name" "$WORK/build/$name"
@@ -77,7 +80,7 @@ build() {
         "$@"
     cmake --build "$WORK/build/$name" -j "$JOBS"
     cmake --install "$WORK/build/$name"
-    done_ "kf-$name@$tag"
+    done_ "kf-$name@$version"
 }
 
 F=frameworks
