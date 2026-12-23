@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import kcm_sources, kwin_addons, migrations, plasma, session, store
+from keepsake import i18n, kcm_sources, kwin_addons, migrations, plasma, session, store
 
 
 @pytest.fixture(autouse=True)
@@ -19,6 +19,14 @@ def no_real_state(monkeypatch, tmp_path):
     """Backups of restored files and the last-save record go to a temporary place unless
     a test sets its own."""
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "default-state"))
+
+
+@pytest.fixture(autouse=True)
+def english(monkeypatch):
+    """The same texts whatever the language of the session running the tests."""
+    monkeypatch.setenv("LANGUAGE", "C")
+    yield
+    i18n.use([])
 
 
 @pytest.fixture(autouse=True)

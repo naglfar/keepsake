@@ -8,7 +8,7 @@ import org.kde.kirigamiaddons.formcard as FormCard
 FormCard.FormCardPage {
     id: page
 
-    title: "KDE Store"
+    title: i18n("KDE Store")
     actions: root.pageActions
 
     readonly property var bundled: root.plan ? root.plan.store.filter(e => e.status === "bundled") : []
@@ -20,7 +20,7 @@ FormCard.FormCardPage {
 
     FormCard.FormHeader {
         visible: !root.backupMode
-        title: "Installed from the store"
+        title: i18n("Installed from the store")
     }
     FormCard.FormCard {
         visible: !root.backupMode
@@ -29,20 +29,22 @@ FormCard.FormCardPage {
             delegate: FormCard.FormTextDelegate {
                 required property var modelData
                 text: modelData.name
-                description: modelData.kind + (modelData.version ? ", version " + modelData.version : "")
+                description: modelData.version
+                    ? i18nc("%1 is a kind of thing, such as Icon theme", "%1, version %2", modelData.kind, modelData.version)
+                    : modelData.kind
             }
         }
     }
     FormCard.FormSectionText {
         visible: !root.backupMode
-        text: "A backup notes these, or includes their files if you choose so when saving."
+        text: i18n("A backup notes these, or includes their files if you choose so when saving.")
     }
 
     // -- an opened backup ---------------------------------------------------------------
 
     FormCard.FormHeader {
         visible: page.bundled.length > 0 && !root.comparing
-        title: "Install from the backup"
+        title: i18n("Install from the backup")
     }
     FormCard.FormCard {
         visible: page.bundled.length > 0 && !root.comparing
@@ -52,11 +54,12 @@ FormCard.FormCardPage {
                 required property var modelData
                 text: modelData.name
                 description: {
-                    let lines = [modelData.kind + ", " + root.count(modelData.files, "file")]
+                    let lines = [i18ncp("%2 is a kind of thing, such as Icon theme",
+                                        "%2, %1 file", "%2, %1 files", modelData.files, modelData.kind)]
                     if (modelData.installer) {
-                        lines.push("Then runs its installer: " + modelData.installer.join(" "))
+                        lines.push(i18n("Then runs its installer: %1", modelData.installer.join(" ")))
                     } else if (modelData.executables) {
-                        lines.push("Contains code")
+                        lines.push(i18n("Contains code"))
                     }
                     return lines.join("\n")
                 }
@@ -68,7 +71,7 @@ FormCard.FormCardPage {
 
     FormCard.FormHeader {
         visible: page.missing.length > 0 || (root.comparing && page.bundled.length > 0)
-        title: root.comparing ? "Only in this backup" : "Install from the KDE Store"
+        title: root.comparing ? i18n("Only in this backup") : i18n("Install from the KDE Store")
     }
     FormCard.FormCard {
         visible: page.missing.length > 0 || (root.comparing && page.bundled.length > 0)
@@ -78,7 +81,7 @@ FormCard.FormCardPage {
             delegate: FormCard.FormButtonDelegate {
                 required property var modelData
                 text: modelData.name
-                description: modelData.kind + (modelData.reason ? "; " + modelData.reason : "")
+                description: [modelData.kind, modelData.reason].filter(s => s).join("; ")
                 icon.name: root.comparing ? "" : "plasmadiscover"
                 onClicked: if (!root.comparing) backend.showInDiscover(modelData.index)
             }
@@ -87,7 +90,7 @@ FormCard.FormCardPage {
 
     FormCard.FormHeader {
         visible: page.onlyInBase.length > 0
-        title: "Only in " + (root.comparing ? root.plan.base.file : "")
+        title: root.comparing ? i18nc("%1 is a file name", "Only in %1", root.plan.base.file) : ""
     }
     FormCard.FormCard {
         visible: page.onlyInBase.length > 0
@@ -102,7 +105,7 @@ FormCard.FormCardPage {
 
     FormCard.FormHeader {
         visible: page.present.length > 0
-        title: root.comparing ? "In both backups" : "Already installed here"
+        title: root.comparing ? i18n("In both backups") : i18n("Already installed here")
     }
     FormCard.FormCard {
         visible: page.present.length > 0

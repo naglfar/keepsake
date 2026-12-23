@@ -8,10 +8,10 @@ import org.kde.kirigamiaddons.formcard as FormCard
 FormCard.FormCardPage {
     id: page
 
-    title: "All restores"
+    title: i18n("All restores")
     actions: [
         Kirigami.Action {
-            text: "Back"
+            text: i18n("Back")
             icon.name: "go-previous"
             onTriggered: root.show("general")
         }
@@ -20,7 +20,7 @@ FormCard.FormCardPage {
     readonly property var restores: backend.restores()
 
     FormCard.FormHeader {
-        title: "Undo one, or bring it back"
+        title: i18n("Undo one, or bring it back")
     }
     FormCard.FormCard {
         Repeater {
@@ -29,19 +29,23 @@ FormCard.FormCardPage {
                 required property var modelData
                 icon.name: modelData.undone ? "edit-redo" : "edit-undo"
                 text: modelData.title
-                description: (modelData.undone ? "Undone" : modelData.stopped ? "Stopped part-way" : "In effect")
-                    + " · changed " + root.count(modelData.changed, "file")
-                    + (modelData.added > 0 ? ", added " + modelData.added : "")
+                description: [
+                    modelData.undone ? i18nc("state of a restore", "Undone")
+                        : modelData.stopped ? i18nc("state of a restore", "Stopped part-way")
+                        : i18nc("state of a restore", "In effect"),
+                    i18np("%1 file changed", "%1 files changed", modelData.changed),
+                    modelData.added > 0 ? i18np("%1 file added", "%1 files added", modelData.added) : ""
+                ].filter(s => s).join(" · ")
                 onClicked: root.askUndo(modelData.folder)
             }
         }
         FormCard.FormButtonDelegate {
             icon.name: "folder-open"
-            text: "Open the folder with all backups"
+            text: i18n("Open the folder with all backups")
             onClicked: backend.openBackups()
         }
     }
     FormCard.FormSectionText {
-        text: "Each is undone from its own backup. If later ones have changed the same files, the question before the undo says so."
+        text: i18n("Each is undone from its own backup. If later ones have changed the same files, the question before the undo says so.")
     }
 }

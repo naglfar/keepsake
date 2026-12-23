@@ -154,6 +154,23 @@ desktop file from `data/` and the icon into `~/.local/share` (`tools/install_des
 icon is installed under the application id, `org.amilias.keepsake`, so an icon theme with
 an icon of that name replaces it.
 
+## Translations
+
+Keepsake's texts go through `i18n()`, `i18np()` (plural), `i18nc()` and `i18ncp()` (with a
+context), named as in KDE's programs, from `src/keepsake/i18n.py` in Python and
+`gui/translation.py` in QML. Behind them is Python's gettext, with one catalogue for CLI
+and GUI. Rules for texts:
+
+- Whole sentences with placeholders, `{name}` in Python and `%1` in QML; not joined from
+  parts, as other languages order them differently. Independent facts may be listed with
+  " · " between them.
+- A number that decides the form goes through `i18np()`; no "s" is appended.
+- A single word gets a context that says what it is.
+- The JSON output stays English.
+
+`tools/collect_texts.py` writes all texts to `po/keepsake.pot` and updates the translations
+beside it. Not all texts are converted yet, and there is no translation so far.
+
 ## Development
 
 Without uv: `python -m venv .venv && .venv/bin/pip install -e . pytest`.

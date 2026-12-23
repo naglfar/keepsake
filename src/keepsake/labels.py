@@ -23,6 +23,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from keepsake.i18n import languages
 from keepsake.kcm_sources import Module
 from keepsake.known import setting_names
 from keepsake.kwin_addons import Addon
@@ -397,7 +398,7 @@ class Translator:
 
     def __init__(self, locale_dirs: list[Path] | None = None) -> None:
         self.dirs = locale_dirs if locale_dirs is not None else _locale_dirs()
-        self.languages = _languages()
+        self.languages = languages()
         self._catalogues: dict[str, gettext.NullTranslations | None] = {}
 
     def _catalogue(self, domain: str) -> gettext.NullTranslations | None:
@@ -425,14 +426,6 @@ class Translator:
             if translated != text.msgid:
                 return _clean(translated)
         return _clean(text.msgid)
-
-
-def _languages() -> list[str]:
-    for name in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
-        value = os.environ.get(name)
-        if value:
-            return [v.split(".")[0] for v in value.split(":") if v]
-    return ["en"]
 
 
 def _locale_dirs() -> list[Path]:

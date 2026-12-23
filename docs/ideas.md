@@ -51,16 +51,20 @@ Collected along the way; not planned in any particular order.
   - Values are named for combo boxes, radio buttons and title bar buttons; a checkbox's
     true and false show as "on" and "off", and theme ids (cursor theme `breeze_cursors`)
     are not yet looked up by their theme's name.
-- **Translating Keepsake itself.** Setting names already come in the session's language
-  (from System Settings' catalogues), Keepsake's own texts are English only, so a German
-  Plasma shows a mix ("Default changed: Linksklick"). Once the GUI's texts settle:
-  - One gettext catalogue (`keepsake`) for CLI and GUI. Python has gettext; the QML would get
-    its texts through the backend, which needs no further library in the AppImage either.
-  - Whole sentences with placeholders, and gettext's plural forms: about 70 lines of QML join
-    parts with `+`, and `count(n, "file")` appends an "s". New texts should not do so.
-  - The TOML files in `known/` and the manifests stay English; the English text is the key.
-    A small script has to collect them for the catalogue, as xgettext does not read TOML.
-  - The JSON output and what is saved in backups stay untranslated.
+- **Translating Keepsake itself** (under way; how it works is in `docs/details.md`).
+  Setting names already come in the session's language, Keepsake's own texts are English
+  only, so a German Plasma shows a mix ("Default changed: Linksklick"). Done: the functions,
+  the script that collects the texts, `RestoresPage.qml` and `StorePage.qml`. In this order:
+  1. The other QML files. Many lines join parts with `+`, and `root.count(n, "file")`
+     appends an "s"; it goes once nothing uses it.
+  2. Texts from Python that the GUI shows: steps, errors, notes of the plan, kinds of store
+     entries and designs.
+  3. The TOML files (`known/`, manifests). They stay English, the English text is the key.
+     `tools/collect_texts.py` has to read them itself, as xgettext does not know TOML.
+  4. The CLI with its help.
+  5. German: `po/de.po`, compiled when a wheel or the AppImage is built. A checkout needs
+     it as well, or shows English.
+  - The JSON output and what is saved in backups stay English.
 - **Wallpapers outside the data directories.** A wallpaper in `~/Pictures` is only a path
   in the layout; it could be saved along with the layout.
 - **GUI, next steps.** The prototype has a save and a restore page. Open: a layout page

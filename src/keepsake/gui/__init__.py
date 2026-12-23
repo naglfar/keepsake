@@ -26,8 +26,11 @@ def main() -> int:
         )
         return 1
 
-    from keepsake import APP_ID
+    from keepsake import APP_ID, i18n
+    from keepsake.gui import translation
     from keepsake.gui.backend import Backend
+
+    i18n.start()
 
     # A QApplication, not a QGuiApplication, as in KDE's own Kirigami applications: the KDE
     # platform theme only offers its file dialog to one (KdePlatformTheme::
@@ -65,6 +68,7 @@ def main() -> int:
     if own_theme:
         _follow_colours(app)
     engine = QQmlApplicationEngine()
+    translation.install(engine)
     engine.rootContext().setContextProperty("backend", backend)
     # Loaded from a file: Kirigami does not load into QML given as data without a URL.
     engine.load(QUrl.fromLocalFile(str(Path(__file__).with_name("qml") / "Main.qml")))

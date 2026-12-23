@@ -17,6 +17,7 @@ from keepsake import (
     __version__,
     apply,
     archive,
+    i18n,
     layout_edit,
     manifest,
     operations,
@@ -37,7 +38,10 @@ EXIT_INTERRUPTED = 130  # as shells report Ctrl+C
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    i18n.start()  # before the parser, as it has the help texts
     args = _parser().parse_args(argv)
+    if getattr(args, "json", False):
+        i18n.use([])  # for programs, so the same in every language
     # Settings may hold bytes that are not UTF-8; they are printed as \xNN, not a crash.
     for stream in (sys.stdout, sys.stderr):
         if isinstance(stream, io.TextIOWrapper):

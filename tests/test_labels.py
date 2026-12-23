@@ -1,6 +1,6 @@
-import struct
 import tomllib
-from pathlib import Path
+
+from catalogue import write_mo
 
 from keepsake import labels
 from keepsake.kcm_sources import Module
@@ -123,31 +123,6 @@ def test_the_same_setting_with_two_labels_gets_none():
     )
     assert found.get("BounceKeys") is None
     assert found.get("CommandWindow1") is not None
-
-
-def write_mo(path: Path, messages: dict[str, str]) -> None:
-    """A minimal gettext catalogue; a context is written as ``context\\x04msgid``."""
-    keys = sorted(messages)
-    ids = b"".join(k.encode() + b"\0" for k in keys)
-    strs = b"".join(messages[k].encode() + b"\0" for k in keys)
-    start = 7 * 4 + 16 * len(keys)
-    offsets, position = [], start
-    for k in keys:
-        offsets += [len(k.encode()), position]
-        position += len(k.encode()) + 1
-    values, position = [], start + len(ids)
-    for k in keys:
-        values += [len(messages[k].encode()), position]
-        position += len(messages[k].encode()) + 1
-    header = struct.pack("Iiiiiii", 0x950412DE, 0, len(keys), 28, 28 + 8 * len(keys), 0, 0)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(
-        header
-        + struct.pack(f"{len(offsets)}i", *offsets)
-        + struct.pack(f"{len(values)}i", *values)
-        + ids
-        + strs
-    )
 
 
 def test_translated_with_the_systems_catalogues(tmp_path, monkeypatch):
