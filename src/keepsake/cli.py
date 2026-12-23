@@ -453,12 +453,13 @@ def _compute_plan(
     args: argparse.Namespace, source: archive.Archive
 ) -> tuple[planning.Plan, str | None]:
     """The restore plan, and the Plasma version of this system."""
-    return operations.compute_plan(
+    plan, here = operations.compute_plan(
         source,
         categories=args.category,
         missing_screens=args.missing_screens,
         plasma_major=args.plasma,
     )
+    return plan.without(plan.left_out) if plan.left_out else plan, here
 
 
 def _diff(args: argparse.Namespace) -> int:
@@ -505,9 +506,13 @@ def _restore(args: argparse.Namespace) -> int:
             return EXIT_OK
 
         if plan.is_empty():
-            print(
-                style.headline(i18n("Nothing to restore: this system already matches the archive."))
+            _print_left_out(plan)
+            nothing = (
+                i18n("Nothing else to restore.")
+                if plan.left_out
+                else i18n("Nothing to restore: this system already matches the archive.")
             )
+            print(style.headline(nothing))
             return EXIT_OK
 
         if not args.json:
@@ -905,6 +910,7 @@ def _print_plan(
         if note := operations.version_note(source.meta.get("plasma"), here):
             newer = plasma.relation(source.meta.get("plasma"), here) == "newer"
             print(_warning(note) if newer else note)
+    _print_left_out(plan)
     _print_changes(plan, detail=detail, comparing=base is not None)
     if plan.decisions and base is not None:
         print(
@@ -999,6 +1005,16 @@ def _print_plan(
         for s in plan.skipped:
             path = s.path or i18nc("everything in a category", "(all)")
             print(style.faint(f"  {s.category}: {path}: {s.reason}"))
+
+
+def _print_left_out(plan: planning.Plan) -> None:
+    for category in plan.left_out:
+        print(
+            i18n(
+                "Left out: {category}. To restore it anyway, use --category {category}.",
+                category=category,
+            )
+        )
 
 
 def _print_changes(plan: planning.Plan, *, detail: bool, comparing: bool) -> None:

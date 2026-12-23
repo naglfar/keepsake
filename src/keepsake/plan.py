@@ -154,6 +154,8 @@ class Plan:
     skipped: list[Skipped] = field(default_factory=list)
     notes: list[layout.Note] = field(default_factory=list)
     never_groups: tuple[str, ...] = ()
+    left_out: list[str] = field(default_factory=list)
+    """Categories that are only restored if the user chooses them (``risky()``)."""
     store: list[StoreEntry] = field(default_factory=list)
     favorites: FavoritesPlan | None = None
     migrations: Missed | None = None
@@ -192,8 +194,14 @@ class Plan:
         favorites = self.favorites
         if favorites is not None and favorites.category in out:
             favorites = None
+        notes, missing_apps = self.notes, self.missing_apps
+        if layouts and layouts <= out:
+            notes = [n for n in notes if n.about == "migrations"]
+            missing_apps = [replace(m, places=m.places[-1:]) for m in missing_apps if m.favorite]
         return replace(
             self,
+            notes=notes,
+            missing_apps=missing_apps,
             config=[c for c in self.config if c.category not in out],
             data=[d for d in self.data if d.category not in out],
             decisions=[d for d in self.decisions if d.category not in out],
@@ -239,6 +247,21 @@ class Plan:
     def is_empty(self) -> bool:
         """True if the plan neither writes files nor has KDE Store items to offer."""
         return not (self.writes_files() or self.missing_store or self.bundled_store)
+
+
+def risky(archive: Archive, manifest: Manifest, here: str | None) -> list[str]:
+    """The categories of the backup better left alone on this Plasma: the panel layout, if
+    it comes from a newer major version. Tried with a backup of 6.8 on 5.27: the panel was
+    gone afterwards."""
+    saved = archive.meta.get("plasma")
+    if plasma.relation(saved, here) != "newer" or plasma.major(saved) == plasma.major(here):
+        return []
+    held = archive_categories(archive, manifest)
+    return [
+        c.id
+        for c in manifest.categories
+        if c.id in held and any(e.file == layout.LAYOUT for e in c.config)
+    ]
 
 
 def archive_categories(archive: Archive, manifest: Manifest) -> list[str]:

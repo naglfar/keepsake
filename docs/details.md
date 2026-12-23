@@ -61,6 +61,11 @@ more, there is no question. A backup from a newer Plasma than the running one is
 only after a warning (`--allow-newer` with `--yes`), and no update scripts are run on it:
 those of an older Plasma are not made for its settings.
 
+If it even comes from a newer major version, the panel layout is left out unless you choose
+it (its switch in the GUI, `--category panels`). Tried with a backup of 6.8.4 on 5.27.12: the
+panel was gone after the restore, and `undo` brought it back. Why was not looked into, as
+Plasma has no way back from 6 to 5 and the layout would have to be converted.
+
 ## Desktops and panels
 
 Desktops and panels of a screen the new machine does not have are kept for when such a

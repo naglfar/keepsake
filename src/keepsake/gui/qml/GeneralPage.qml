@@ -293,7 +293,7 @@ FormCard.FormCardPage {
                         if (open > 0) {
                             parts.push(i18ncp("settings", "%1 to decide", "%1 to decide", open))
                         }
-                        return parts.join(", ")
+                        return [parts.join(", "), root.leftOutText(modelData.id)].filter(s => s).join("\n")
                     }
                     enabled: changes + files > 0
                     checked: changes + files > 0 && root.isRestored(modelData.id)
@@ -316,7 +316,7 @@ FormCard.FormCardPage {
         }
 
         FormCard.FormHeader {
-            visible: root.plan !== null && (root.plan.notes.length > 0 || root.plan.missing_apps.length > 0
+            visible: root.plan !== null && (root.notes.length > 0 || root.missingApps.length > 0
                 || root.missingDesigns.length > 0
                 || (root.plan.version !== "older" && !!root.plan.migrations && root.plan.migrations.count > 0))
             title: i18n("Good to know")
@@ -336,7 +336,7 @@ FormCard.FormCardPage {
                 : ""
         }
         Repeater {
-            model: root.plan ? root.plan.notes : []
+            model: root.notes
             delegate: Kirigami.InlineMessage {
                 required property var modelData
                 Layout.fillWidth: true
@@ -353,17 +353,17 @@ FormCard.FormCardPage {
         FormCard.FormCard {
             id: launchers
             property bool expanded: false
-            visible: root.plan !== null && root.plan.missing_apps.length > 0
+            visible: root.missingApps.length > 0
 
             FormCard.FormButtonDelegate {
-                text: root.plan ? i18np("%1 launcher will not work here", "%1 launchers will not work here", root.plan.missing_apps.length) : ""
-                description: root.plan && root.plan.missing_apps.length === 1
+                text: root.plan ? i18np("%1 launcher will not work here", "%1 launchers will not work here", root.missingApps.length) : ""
+                description: root.missingApps.length === 1
                     ? i18n("Its application is not installed on this system.")
                     : i18n("Their applications are not installed on this system.")
                 onClicked: launchers.expanded = !launchers.expanded
             }
             Repeater {
-                model: launchers.expanded && root.plan ? root.plan.missing_apps : []
+                model: launchers.expanded ? root.missingApps : []
                 delegate: FormCard.FormTextDelegate {
                     required property var modelData
                     text: modelData.app
@@ -399,7 +399,9 @@ FormCard.FormCardPage {
 
         FormCard.FormSectionText {
             visible: root.anythingToRestore && !root.comparing
-            text: i18n("Restoring replaces your panels and restarts the Plasma shell. Every file it changes is backed up first.")
+            text: root.layoutRestored
+                ? i18n("Restoring replaces your panels and restarts the Plasma shell. Every file it changes is backed up first.")
+                : i18n("Restoring restarts the Plasma shell. Every file it changes is backed up first.")
         }
     }
 }

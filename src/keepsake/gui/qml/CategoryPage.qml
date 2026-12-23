@@ -103,7 +103,7 @@ Kirigami.ScrollablePage {
                 FormCard.FormSwitchDelegate {
                     text: i18n("Restore this category")
                     readonly property int total: root.changeCount(page.categoryId) + root.fileCount(page.categoryId)
-                    description: total === 0 ? i18n("Nothing changes") : ""
+                    description: total === 0 ? i18n("Nothing changes") : root.leftOutText(page.categoryId)
                     enabled: total > 0
                     checked: total > 0 && root.isRestored(page.categoryId)
                     onToggled: root.setRestored(page.categoryId, checked)

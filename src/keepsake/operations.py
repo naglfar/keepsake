@@ -230,7 +230,9 @@ def compute_plan(
     missing_screens: layout.MissingScreens = "keep",
     plasma_major: int | None = None,
 ) -> tuple[planning.Plan, str | None]:
-    """The restore plan for this system, and the Plasma version found here."""
+    """The restore plan for this system, and the Plasma version found here. The plan has all
+    categories; those in its ``left_out`` are for the caller to leave out, unless the user
+    chooses them."""
     detected = plasma.version()
     loaded = manifest.load_builtin(manifest_version(plasma_major, detected))
     here = planning.Target(
@@ -246,6 +248,8 @@ def compute_plan(
         plasma=detected,
     )
     plan = planning.compute(source, loaded, here, categories, missing_screens)
+    if not categories:  # else the user has chosen
+        plan.left_out = planning.risky(source, loaded, detected)
     return plan, detected
 
 
@@ -261,16 +265,22 @@ def version_note(saved: str | None, here: str | None) -> str:
             here=here,
         )
     if relation == "newer":
-        text = i18n(
+        if plasma.major(saved) != plasma.major(here):
+            return i18n(
+                "This backup comes from a newer major version of Plasma ({saved}) than this "
+                "system has ({here}). Plasma cannot convert settings back, so some may not "
+                "work. Panels and widgets are left out unless you choose them, as the panel may "
+                "be gone afterwards.",
+                saved=saved,
+                here=here,
+            )
+        return i18n(
             "This backup comes from a newer Plasma ({saved}) than this system ({here}). "
             "Plasma cannot convert settings back, so panels and some settings may not come "
             "back as saved.",
             saved=saved,
             here=here,
         )
-        if plasma.major(saved) != plasma.major(here):
-            text += " " + i18n("Settings of another major version may not work at all.")
-        return text
     return ""
 
 
@@ -301,6 +311,7 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
             {
                 "category": c.category,
                 "file": c.file,
+                "layout": c.file == layout.LAYOUT,
                 "unchanged": c.unchanged,
                 "home_rewritten": c.home_rewritten,
                 "changes": [
@@ -344,7 +355,8 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
             }
             for d in plan.data
         ],
-        "notes": [{"text": n.text, "warning": n.warning} for n in plan.notes],
+        "left_out": plan.left_out,
+        "notes": [{"text": n.text, "warning": n.warning, "about": n.about} for n in plan.notes],
         "migrations": None
         if plan.migrations is None
         else {
@@ -361,7 +373,8 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
             "unchanged": plan.favorites.unchanged,
         },
         "missing_apps": [
-            {"app": m.app, "reason": m.reason, "places": m.places} for m in plan.missing_apps
+            {"app": m.app, "reason": m.reason, "places": m.places, "favorite": m.favorite}
+            for m in plan.missing_apps
         ],
         "missing_designs": [asdict(d) for d in plan.missing_designs],
         "store": [

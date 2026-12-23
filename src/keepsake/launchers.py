@@ -28,6 +28,8 @@ class MissingApp:
     """Where it is used, such as ``taskmanager on panel #26``."""
     reason: str = ""
     """Why it would not work here."""
+    favorite: bool = False
+    """Also, or only, a launcher favorite; that place is then the last one."""
 
 
 def desktop_ids(data_dirs: list[Path]) -> dict[str, Path]:
@@ -72,6 +74,7 @@ def missing(
         if reason is not None:
             entry = found.setdefault(app, MissingApp(app, reason=reason))
             entry.places.append(i18nc("a launcher is in the", "favorites"))
+            entry.favorite = True
     return list(found.values())
 
 

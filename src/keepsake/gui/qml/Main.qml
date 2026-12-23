@@ -63,6 +63,18 @@ Kirigami.ApplicationWindow {
     readonly property var missingDesigns: plan
         ? plan.missing_designs.filter(d => isRestored(d.category)) : []
 
+    // Notes and launchers of a panel layout that is not restored say nothing.
+    readonly property bool layoutRestored: !plan
+        || plan.config.filter(c => c.layout).every(c => isRestored(c.category))
+    readonly property var notes: plan ? plan.notes.filter(n => layoutRestored || n.about === "migrations") : []
+    readonly property var missingApps: plan ? plan.missing_apps.filter(a => layoutRestored || a.favorite) : []
+
+    // The warning at a category that is off until the user switches it on; empty for most.
+    function leftOutText(id) {
+        return plan && plan.left_out.indexOf(id) >= 0
+            ? i18n("From a newer major version of Plasma: the panel may be gone afterwards.") : ""
+    }
+
     // -- what the pages share -----------------------------------------------------------
 
     function settings(n) {
@@ -353,7 +365,11 @@ Kirigami.ApplicationWindow {
             root.plan = view
             root.choices = {}
             root.installs = {}
-            root.restored = {}
+            const off = {}
+            for (const id of view.left_out) {
+                off[id] = false
+            }
+            root.restored = off
             root.show("general")
         }
         function onSaved(path, size) {

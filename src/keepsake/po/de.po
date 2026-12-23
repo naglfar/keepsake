@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 17:57+0100\n"
+"POT-Creation-Date: 2026-12-23 19:12+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -453,6 +453,10 @@ msgid "Dry run: nothing was changed."
 msgstr "Probelauf: Es wurde nichts geändert."
 
 #: src/keepsake/cli.py
+msgid "Nothing else to restore."
+msgstr "Sonst gibt es nichts wiederherzustellen."
+
+#: src/keepsake/cli.py
 msgid "Nothing to restore: this system already matches the archive."
 msgstr "Nichts wiederherzustellen: Dieses System entspricht bereits dem Archiv."
 
@@ -762,6 +766,11 @@ msgstr "Ausgelassen:"
 msgctxt "everything in a category"
 msgid "(all)"
 msgstr "(alles)"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Left out: {category}. To restore it anyway, use --category {category}."
+msgstr "Weggelassen: {category}. Mit --category {category} lässt sich die Kategorie trotzdem wiederherstellen."
 
 #: src/keepsake/cli.py
 #, python-brace-format
@@ -1338,12 +1347,13 @@ msgstr "Diese Sicherung stammt von Plasma {saved}, auf diesem System läuft Plas
 
 #: src/keepsake/operations.py
 #, python-brace-format
-msgid "This backup comes from a newer Plasma ({saved}) than this system ({here}). Plasma cannot convert settings back, so panels and some settings may not come back as saved."
-msgstr "Diese Sicherung stammt von einem neueren Plasma ({saved}) als dem auf diesem System ({here}). Plasma kann Einstellungen nicht zurückwandeln, daher kommen Kontrollleisten und manche Einstellungen möglicherweise nicht so zurück, wie sie gesichert wurden."
+msgid "This backup comes from a newer major version of Plasma ({saved}) than this system has ({here}). Plasma cannot convert settings back, so some may not work. Panels and widgets are left out unless you choose them, as the panel may be gone afterwards."
+msgstr "Diese Sicherung stammt aus einer neueren Hauptversion von Plasma ({saved}) als der auf diesem System ({here}). Plasma kann Einstellungen nicht zurückwandeln, daher funktionieren manche möglicherweise nicht. Kontrollleisten und Miniprogramme werden weggelassen, sofern Sie sie nicht auswählen, denn danach kann die Kontrollleiste fehlen."
 
 #: src/keepsake/operations.py
-msgid "Settings of another major version may not work at all."
-msgstr "Einstellungen einer anderen Hauptversion funktionieren möglicherweise gar nicht."
+#, python-brace-format
+msgid "This backup comes from a newer Plasma ({saved}) than this system ({here}). Plasma cannot convert settings back, so panels and some settings may not come back as saved."
+msgstr "Diese Sicherung stammt von einem neueren Plasma ({saved}) als dem auf diesem System ({here}). Plasma kann Einstellungen nicht zurückwandeln, daher kommen Kontrollleisten und manche Einstellungen möglicherweise nicht so zurück, wie sie gesichert wurden."
 
 #: src/keepsake/operations.py
 msgid "Global shortcuts of applications that are not in use here yet take effect only after logging out and back in, as do some other changes."
@@ -2115,9 +2125,17 @@ msgstr "Teil des KDE-Store-Eintrags „%1“ dieser Sicherung"
 msgid "Restoring replaces your panels and restarts the Plasma shell. Every file it changes is backed up first."
 msgstr "Beim Wiederherstellen werden Ihre Kontrollleisten ersetzt und die Plasma-Shell neu gestartet. Jede Datei, die sich ändert, wird vorher gesichert."
 
+#: src/keepsake/gui/qml/GeneralPage.qml
+msgid "Restoring restarts the Plasma shell. Every file it changes is backed up first."
+msgstr "Beim Wiederherstellen wird die Plasma-Shell neu gestartet. Jede Datei, die sich ändert, wird vorher gesichert."
+
 #: src/keepsake/gui/qml/Main.qml
 msgid "Restore is in progress: stopping now could leave your system in a broken state."
 msgstr "Die Wiederherstellung läuft noch: Ein Abbruch könnte Ihr System in einem unbrauchbaren Zustand hinterlassen."
+
+#: src/keepsake/gui/qml/Main.qml
+msgid "From a newer major version of Plasma: the panel may be gone afterwards."
+msgstr "Aus einer neueren Hauptversion von Plasma: Danach kann die Kontrollleiste fehlen."
 
 #: src/keepsake/gui/qml/Main.qml
 msgid "%1 setting"
