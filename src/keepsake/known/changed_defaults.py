@@ -17,7 +17,7 @@ from keepsake.i18n import Message, i18nc
 
 TITLE = "a setting whose default has changed"
 WHERE = "a page of System Settings and the heading on it, as KDE's translation has them"
-VALUE = "what a default does, shown after “As before:” or “New default:”"
+VALUE = "what a default does, shown after “As in the backup:” or “This system's default:”"
 """The contexts of the texts, for translators."""
 
 

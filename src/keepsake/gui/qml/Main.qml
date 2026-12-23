@@ -122,8 +122,8 @@ Kirigami.ApplicationWindow {
         }
         choices = next
         const said = choice === "keep"
-            ? i18np("%1 setting stays as before.", "%1 settings stay as before.", open.length)
-            : i18np("%1 setting gets the new default.", "%1 settings get the new default.", open.length)
+            ? i18np("%1 setting stays as in the backup.", "%1 settings stay as in the backup.", open.length)
+            : i18np("%1 setting gets this system's default.", "%1 settings get this system's default.", open.length)
         showPassiveNotification(said + " " + i18n("You can still change each in its category."))
     }
 
@@ -319,7 +319,7 @@ Kirigami.ApplicationWindow {
             icon.name: "document-revert"
             visible: root.backupMode && !root.comparing
             enabled: root.anythingToRestore && root.undecided === 0 && !root.blocked
-            tooltip: root.undecided > 0 ? i18n("Decide on the changed defaults first") : ""
+            tooltip: root.undecided > 0 ? i18n("Decide on the differing defaults first") : ""
             onTriggered: confirm.open()
         },
         Kirigami.Action {

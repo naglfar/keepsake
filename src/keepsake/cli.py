@@ -232,8 +232,8 @@ def _parser() -> argparse.ArgumentParser:
         choices=["ask", "keep", "adopt"],
         default="ask",
         help=i18n(
-            "where you used a default that differs on this system: keep the old "
-            "behavior, adopt the new default, or ask for each (default)"
+            "where you used a default that differs on this system: keep it as in the backup, "
+            "adopt this system's default, or ask for each (default)"
         ),
     )
     _add_missing_screens(cmd)
@@ -525,9 +525,9 @@ def _restore(args: argparse.Namespace) -> int:
             if not interactive:
                 _error(
                     i18np(
-                        "{n} changed default needs a decision; "
+                        "{n} differing default needs a decision; "
                         "use --changed-defaults=keep or =adopt",
-                        "{n} changed defaults need a decision; "
+                        "{n} differing defaults need a decision; "
                         "use --changed-defaults=keep or =adopt",
                         len(plan.open_decisions),
                     )
@@ -834,17 +834,21 @@ def _ask_decisions(plan: planning.Plan) -> None:
     print()
     print(
         style.headline(
-            i18n("Some defaults have changed. You had left these settings at the old one:")
+            i18n(
+                "These settings have another default on this system. You had not changed them when "
+                "the backup was made:"
+            )
         )
     )
     question = i18nc(
-        "the letters in brackets are the answers", "[k]eep it as before or [a]dopt the new default?"
+        "the letters in brackets are the answers",
+        "[k]eep it as in the backup or [a]dopt this system's default?",
     )
     for decision in plan.open_decisions:
         title, old, new = _in_words(decision)
         print(f"\n  {style.headline(title)}")
-        print("    " + i18n("as before: {text}", text=old))
-        print("    " + i18n("new default: {text}", text=new))
+        print("    " + i18n("as in the backup: {text}", text=old))
+        print("    " + i18n("this system's default: {text}", text=new))
         while decision.choice is None:
             answer = input(f"    {question} ")
             if _is(
@@ -913,14 +917,18 @@ def _print_plan(
             other = i18nc("the backup compared with", "base: {value}", value=new)
             print(f"  {d.file} [{d.group}] {d.key}: {old} ({other})")
     elif plan.decisions:
-        print(style.headline(i18n("Changed defaults of settings you had left as they were:")))
+        print(
+            style.headline(
+                i18n("Settings you had not changed, with another default on this system:")
+            )
+        )
         for d in plan.decisions:
             title, old, new = _in_words(d)
             print(f"  {title}")
             if d.choice != "adopt":
-                print("    " + i18n("as before: {text}", text=old))
+                print("    " + i18n("as in the backup: {text}", text=old))
             if d.choice != "keep":
-                print("    " + i18n("new default: {text}", text=new))
+                print("    " + i18n("this system's default: {text}", text=new))
             if detail:
                 values = f"{_repr(d.old_default)} -> {_repr(d.new_default)}"
                 print(style.faint(f"    ({d.file} [{d.group}] {d.key}: {values})"))

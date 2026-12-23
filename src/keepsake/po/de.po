@@ -254,8 +254,8 @@ msgid "only print the restore plan"
 msgstr "nur anzeigen, was wiederhergestellt würde"
 
 #: src/keepsake/cli.py
-msgid "where you used a default that differs on this system: keep the old behavior, adopt the new default, or ask for each (default)"
-msgstr "wo Sie einen Standardwert verwendet haben, der auf diesem System anders ist: das alte Verhalten behalten (keep), den neuen Standard übernehmen (adopt) oder jeweils nachfragen (ask, Standard)"
+msgid "where you used a default that differs on this system: keep it as in the backup, adopt this system's default, or ask for each (default)"
+msgstr "wo Sie einen Standardwert verwendet haben, der auf diesem System anders ist: ihn wie in der Sicherung behalten (keep), den Standard dieses Systems übernehmen (adopt) oder jeweils nachfragen (ask, Standard)"
 
 #: src/keepsake/cli.py
 msgid "things from the KDE Store this system lacks: ask whether to install those bundled in the archive and to open the others in Discover (default in a terminal); install the bundled ones without asking; only list them (default otherwise); or leave them out"
@@ -462,10 +462,10 @@ msgstr "die Sicherung stammt von einem neueren Plasma als dem auf diesem System;
 
 #: src/keepsake/cli.py
 #, python-brace-format
-msgid "{n} changed default needs a decision; use --changed-defaults=keep or =adopt"
-msgid_plural "{n} changed defaults need a decision; use --changed-defaults=keep or =adopt"
-msgstr[0] "{n} geänderter Standardwert erfordert eine Entscheidung; verwenden Sie --changed-defaults=keep oder =adopt"
-msgstr[1] "{n} geänderte Standardwerte erfordern eine Entscheidung; verwenden Sie --changed-defaults=keep oder =adopt"
+msgid "{n} differing default needs a decision; use --changed-defaults=keep or =adopt"
+msgid_plural "{n} differing defaults need a decision; use --changed-defaults=keep or =adopt"
+msgstr[0] "{n} abweichender Standardwert erfordert eine Entscheidung; verwenden Sie --changed-defaults=keep oder =adopt"
+msgstr[1] "{n} abweichende Standardwerte erfordern eine Entscheidung; verwenden Sie --changed-defaults=keep oder =adopt"
 
 #: src/keepsake/cli.py
 msgid "use --yes to restore without confirmation"
@@ -642,23 +642,23 @@ msgid "could not open Discover; install it from {url}"
 msgstr "Discover ließ sich nicht öffnen; installieren Sie den Eintrag von {url}"
 
 #: src/keepsake/cli.py
-msgid "Some defaults have changed. You had left these settings at the old one:"
-msgstr "Einige Standardwerte haben sich geändert. Sie hatten bei diesen Einstellungen den alten beibehalten:"
+msgid "These settings have another default on this system. You had not changed them when the backup was made:"
+msgstr "Für diese Einstellungen gilt auf diesem System ein anderer Standardwert. Sie hatten sie beim Erstellen der Sicherung nicht verändert:"
 
 #: src/keepsake/cli.py
 msgctxt "the letters in brackets are the answers"
-msgid "[k]eep it as before or [a]dopt the new default?"
-msgstr "Wie bisher [b]ehalten oder den neuen Standard [ü]bernehmen?"
+msgid "[k]eep it as in the backup or [a]dopt this system's default?"
+msgstr "Wie in der Sicherung [b]ehalten oder den Standard dieses Systems [ü]bernehmen?"
 
 #: src/keepsake/cli.py
 #, python-brace-format
-msgid "as before: {text}"
-msgstr "wie bisher: {text}"
+msgid "as in the backup: {text}"
+msgstr "wie in der Sicherung: {text}"
 
 #: src/keepsake/cli.py
 #, python-brace-format
-msgid "new default: {text}"
-msgstr "neuer Standard: {text}"
+msgid "this system's default: {text}"
+msgstr "Standard dieses Systems: {text}"
 
 #: src/keepsake/cli.py
 msgctxt "answers accepted: a letter, a comma and a word"
@@ -696,8 +696,8 @@ msgid "base: {value}"
 msgstr "Vergleichssicherung: {value}"
 
 #: src/keepsake/cli.py
-msgid "Changed defaults of settings you had left as they were:"
-msgstr "Geänderte Standardwerte von Einstellungen, die Sie nicht verändert hatten:"
+msgid "Settings you had not changed, with another default on this system:"
+msgstr "Von Ihnen nicht veränderte Einstellungen, deren Standardwert auf diesem System anders ist:"
 
 #: src/keepsake/cli.py
 #, python-brace-format
@@ -1773,16 +1773,16 @@ msgid "Defaults that differ"
 msgstr "Abweichende Standardwerte"
 
 #: src/keepsake/gui/qml/CategoryPage.qml
-msgid "New defaults in this Plasma version"
-msgstr "Neue Standardwerte in dieser Plasma-Version"
+msgid "Defaults that differ on this system"
+msgstr "Abweichende Standardwerte auf diesem System"
 
 #: src/keepsake/gui/qml/CategoryPage.qml
 msgid "These were left at their default in this backup, and the base backup's Plasma has another default for them."
 msgstr "Diese Einstellungen standen in dieser Sicherung auf dem Standardwert, und das Plasma der Vergleichssicherung hat dafür einen anderen."
 
 #: src/keepsake/gui/qml/CategoryPage.qml
-msgid "Plasma has changed these defaults since the backup was made. You had left them at the old default: keep them as they were, or take the new default."
-msgstr "Plasma hat diese Standardwerte geändert, seit die Sicherung erstellt wurde. Sie hatten den alten Standardwert beibehalten: Lassen Sie es, wie es war, oder übernehmen Sie den neuen."
+msgid "These settings have another default on this system. You had not changed them when the backup was made: keep them as they were then, or take this system's default."
+msgstr "Für diese Einstellungen gilt auf diesem System ein anderer Standardwert. Sie hatten sie beim Erstellen der Sicherung nicht verändert: Lassen Sie sie, wie sie damals waren, oder übernehmen Sie den Standard dieses Systems."
 
 #: src/keepsake/gui/qml/CategoryPage.qml
 msgctxt "a setting is"
@@ -1805,12 +1805,12 @@ msgid "Default in the base: %1"
 msgstr "Standard in der Vergleichssicherung: %1"
 
 #: src/keepsake/gui/qml/CategoryPage.qml
-msgid "As before: %1"
-msgstr "Wie bisher: %1"
+msgid "As in the backup: %1"
+msgstr "Wie in der Sicherung: %1"
 
 #: src/keepsake/gui/qml/CategoryPage.qml
-msgid "New default: %1"
-msgstr "Neuer Standard: %1"
+msgid "This system's default: %1"
+msgstr "Standard dieses Systems: %1"
 
 #: src/keepsake/gui/qml/CategoryPage.qml
 msgid "No settings match “%1”"
@@ -1852,30 +1852,30 @@ msgstr[0] "%1 Aktualisierung, die Plasma auf alte Einstellungen anwendet, wird d
 msgstr[1] "%1 Aktualisierungen, die Plasma auf alte Einstellungen anwendet, werden dabei erneut ausgeführt."
 
 #: src/keepsake/gui/qml/GeneralPage.qml
-msgid "%1 setting needs your decision before restoring, as its default has changed. It is marked in the sidebar."
-msgid_plural "%1 settings need your decision before restoring, as their defaults have changed. They are marked in the sidebar; or decide for all of them here."
-msgstr[0] "Bei %1 Einstellung müssen Sie vor dem Wiederherstellen entscheiden, weil sich ihr Standardwert geändert hat. Sie ist in der Seitenleiste markiert."
-msgstr[1] "Bei %1 Einstellungen müssen Sie vor dem Wiederherstellen entscheiden, weil sich ihre Standardwerte geändert haben. Sie sind in der Seitenleiste markiert; oder entscheiden Sie hier für alle."
+msgid "%1 setting needs your decision before restoring, as its default is different on this system. It is marked in the sidebar."
+msgid_plural "%1 settings need your decision before restoring, as their defaults are different on this system. They are marked in the sidebar; or decide for all of them here."
+msgstr[0] "Bei %1 Einstellung müssen Sie vor dem Wiederherstellen entscheiden, weil ihr Standardwert auf diesem System anders ist. Sie ist in der Seitenleiste markiert."
+msgstr[1] "Bei %1 Einstellungen müssen Sie vor dem Wiederherstellen entscheiden, weil ihre Standardwerte auf diesem System anders sind. Sie sind in der Seitenleiste markiert; oder entscheiden Sie hier für alle."
 
 #: src/keepsake/gui/qml/GeneralPage.qml
-msgid "As before"
-msgstr "Wie bisher"
+msgid "As in the backup"
+msgstr "Wie in der Sicherung"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
-msgid "All as before"
-msgstr "Alle wie bisher"
+msgid "All as in the backup"
+msgstr "Alle wie in der Sicherung"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
-msgid "Keep the old defaults, so these settings work as on the old system"
-msgstr "Die alten Standardwerte behalten, damit sich diese Einstellungen wie auf dem alten System verhalten"
+msgid "Keep the defaults of the system the backup was made on, so these settings work as they did there"
+msgstr "Die Standardwerte des gesicherten Systems behalten, damit sich diese Einstellungen wie dort verhalten"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
-msgid "New default"
-msgstr "Neuer Standard"
+msgid "This system's default"
+msgstr "Standard dieses Systems"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
-msgid "All new defaults"
-msgstr "Alle auf neuen Standard"
+msgid "All to this system's defaults"
+msgstr "Alle auf Standard dieses Systems"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
 msgid "Take the defaults of this system"
@@ -2166,16 +2166,16 @@ msgstr[0] "%2 von %1 Einstellung von Ihnen geändert"
 msgstr[1] "%2 von %1 Einstellungen von Ihnen geändert"
 
 #: src/keepsake/gui/qml/Main.qml
-msgid "%1 setting stays as before."
-msgid_plural "%1 settings stay as before."
-msgstr[0] "%1 Einstellung bleibt wie bisher."
-msgstr[1] "%1 Einstellungen bleiben wie bisher."
+msgid "%1 setting stays as in the backup."
+msgid_plural "%1 settings stay as in the backup."
+msgstr[0] "%1 Einstellung bleibt wie in der Sicherung."
+msgstr[1] "%1 Einstellungen bleiben wie in der Sicherung."
 
 #: src/keepsake/gui/qml/Main.qml
-msgid "%1 setting gets the new default."
-msgid_plural "%1 settings get the new default."
-msgstr[0] "%1 Einstellung erhält den neuen Standardwert."
-msgstr[1] "%1 Einstellungen erhalten den neuen Standardwert."
+msgid "%1 setting gets this system's default."
+msgid_plural "%1 settings get this system's default."
+msgstr[0] "%1 Einstellung erhält den Standardwert dieses Systems."
+msgstr[1] "%1 Einstellungen erhalten den Standardwert dieses Systems."
 
 #: src/keepsake/gui/qml/Main.qml
 msgid "You can still change each in its category."
@@ -2216,8 +2216,8 @@ msgid "Restore…"
 msgstr "Wiederherstellen …"
 
 #: src/keepsake/gui/qml/Main.qml
-msgid "Decide on the changed defaults first"
-msgstr "Entscheiden Sie zuerst über die geänderten Standardwerte"
+msgid "Decide on the differing defaults first"
+msgstr "Entscheiden Sie zuerst über die abweichenden Standardwerte"
 
 #: src/keepsake/gui/qml/Main.qml
 msgid "Close backup"
@@ -2687,12 +2687,12 @@ msgid "General Behavior › Clicking"
 msgstr "Allgemeines Verhalten › Klicken"
 
 #: src/keepsake/known/changed_defaults.toml
-msgctxt "what a default does, shown after “As before:” or “New default:”"
+msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "a single click opens them"
 msgstr "ein einfacher Klick öffnet sie"
 
 #: src/keepsake/known/changed_defaults.toml
-msgctxt "what a default does, shown after “As before:” or “New default:”"
+msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "a single click selects them, a double click opens them"
 msgstr "ein einfacher Klick wählt sie aus, ein Doppelklick öffnet sie"
 
@@ -2707,12 +2707,12 @@ msgid "General Behavior › Scrolling"
 msgstr "Allgemeines Verhalten › Bildlauf"
 
 #: src/keepsake/known/changed_defaults.toml
-msgctxt "what a default does, shown after “As before:” or “New default:”"
+msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "scrolls one page up or down"
 msgstr "blättert eine Seite nach oben oder unten"
 
 #: src/keepsake/known/changed_defaults.toml
-msgctxt "what a default does, shown after “As before:” or “New default:”"
+msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "scrolls to the clicked location"
 msgstr "springt zur angeklickten Stelle"
 
@@ -2727,12 +2727,12 @@ msgid "Window Decorations › Titlebar"
 msgstr "Fensterdekoration › Titelleiste"
 
 #: src/keepsake/known/changed_defaults.toml
-msgctxt "what a default does, shown after “As before:” or “New default:”"
+msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "not in the titlebar"
 msgstr "nicht in der Titelleiste"
 
 #: src/keepsake/known/changed_defaults.toml
-msgctxt "what a default does, shown after “As before:” or “New default:”"
+msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "appears on the left while a window is hidden from them"
 msgstr "erscheint links, solange ein Fenster davor verborgen ist"
 
@@ -2747,12 +2747,12 @@ msgid "Pointers"
 msgstr "Mauszeiger"
 
 #: src/keepsake/known/changed_defaults.toml
-msgctxt "what a default does, shown after “As before:” or “New default:”"
+msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "Breeze"
 msgstr "Breeze"
 
 #: src/keepsake/known/changed_defaults.toml
-msgctxt "what a default does, shown after “As before:” or “New default:”"
+msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "the one your distribution has chosen, probably Breeze"
 msgstr "das von Ihrer Distribution gewählte, wahrscheinlich Breeze"
 
@@ -2767,12 +2767,12 @@ msgid "Window Behavior › Unfocused Inner Window Actions"
 msgstr "Fensterverhalten › Aktionen für nicht fokussiertes, inneres Fenster"
 
 #: src/keepsake/known/changed_defaults.toml
-msgctxt "what a default does, shown after “As before:” or “New default:”"
+msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "focus, raise, and click through"
 msgstr "fokussieren, nach vorn holen und mit Klick ansprechen"
 
 #: src/keepsake/known/changed_defaults.toml
-msgctxt "what a default does, shown after “As before:” or “New default:”"
+msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "focus, click through, and raise on release, so you can drag something out of a window behind others"
 msgstr "fokussieren, mit Klick ansprechen und erst beim Loslassen nach vorn holen; so lässt sich etwas aus einem verdeckten Fenster ziehen"
 
@@ -2787,12 +2787,12 @@ msgid "Window Behavior › Inner Window, Titlebar, and Frame Actions"
 msgstr "Fensterverhalten › Aktionen für inneres Fenster, Titelleiste und Rahmen"
 
 #: src/keepsake/known/changed_defaults.toml
-msgctxt "what a default does, shown after “As before:” or “New default:”"
+msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "move it, without raising it above other windows"
 msgstr "verschieben, ohne es vor andere Fenster zu holen"
 
 #: src/keepsake/known/changed_defaults.toml
-msgctxt "what a default does, shown after “As before:” or “New default:”"
+msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "focus, raise, and move it"
 msgstr "fokussieren, nach vorn holen und verschieben"
 
@@ -2802,12 +2802,12 @@ msgid "Meta + right click on a window"
 msgstr "Meta + Rechtsklick auf ein Fenster"
 
 #: src/keepsake/known/changed_defaults.toml
-msgctxt "what a default does, shown after “As before:” or “New default:”"
+msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "resize it, without raising it above other windows"
 msgstr "Größe ändern, ohne es vor andere Fenster zu holen"
 
 #: src/keepsake/known/changed_defaults.toml
-msgctxt "what a default does, shown after “As before:” or “New default:”"
+msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "focus, raise, and resize it"
 msgstr "fokussieren, nach vorn holen und Größe ändern"
 
@@ -2822,12 +2822,12 @@ msgid "Window Behavior"
 msgstr "Fensterverhalten"
 
 #: src/keepsake/known/changed_defaults.toml
-msgctxt "what a default does, shown after “As before:” or “New default:”"
+msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "off: after closing a window, the last one used on any screen gets the focus"
 msgstr "aus: Wird ein Fenster geschlossen, erhält das zuletzt benutzte auf einem beliebigen Bildschirm den Fokus"
 
 #: src/keepsake/known/changed_defaults.toml
-msgctxt "what a default does, shown after “As before:” or “New default:”"
+msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "on: after closing a window, the last one used on the same screen gets the focus"
 msgstr "an: Wird ein Fenster geschlossen, erhält das zuletzt benutzte auf demselben Bildschirm den Fokus"
 
@@ -2842,12 +2842,12 @@ msgid "Screen Edges"
 msgstr "Bildschirmränder"
 
 #: src/keepsake/known/changed_defaults.toml
-msgctxt "what a default does, shown after “As before:” or “New default:”"
+msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "150 ms"
 msgstr "150 ms"
 
 #: src/keepsake/known/changed_defaults.toml
-msgctxt "what a default does, shown after “As before:” or “New default:”"
+msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "75 ms, so they react sooner"
 msgstr "75 ms, sie reagieren also schneller"
 

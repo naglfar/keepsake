@@ -1,9 +1,9 @@
 # Describes changed default settings between Plasma versions in an understandable manner:
-# a restore asks whether to keep the old one or take the new. See changed_defaults.py.
+# a restore asks whether to keep the backup's or take this system's, which may also be the older. See changed_defaults.py.
 #
 # Under "values", every default of a setting gets a short text that explains
-# what the user will notice. Keepsake shows it as "As before: <text>" or "New default: <text>",
-# so start in lower case and leave out the full stop.
+# what the user will notice. Keepsake shows it as "As in the backup: <text>" or
+# "This system's default: <text>", so start in lower case and leave out the full stop.
 #
 # Describe single values, not changes: Keepsake looks up the old and the new default on its own.
 # If a default changes again, add a line for the new value.

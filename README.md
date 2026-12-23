@@ -26,8 +26,8 @@ deeper:
 - **A plan before every change.** A restore is first computed as a plan, shown key by
   key, and only then written. The files it touches are backed up beforehand.
 - **Changed defaults are a decision.** A backup records Plasma's defaults. If you kept
-  a default that a newer Plasma changed, the restore asks whether to keep the old
-  behavior or take the new default.
+  a default that is different on the new system, the restore asks whether to keep the
+  setting as it was or take that system's default.
 - **Migrations are run again.** Settings from an older Plasma go through the same
   update scripts a fresh system already ran.
 - **Command line first.** Everything works without the GUI, with `--json`, dry runs and

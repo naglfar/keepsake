@@ -53,17 +53,17 @@ FormCard.FormCardPage {
             position: Kirigami.InlineMessage.Position.Header
             visible: root.undecided > 0
             type: Kirigami.MessageType.Information
-            text: i18np("%1 setting needs your decision before restoring, as its default has changed. It is marked in the sidebar.",
-                        "%1 settings need your decision before restoring, as their defaults have changed. They are marked in the sidebar; or decide for all of them here.",
+            text: i18np("%1 setting needs your decision before restoring, as its default is different on this system. It is marked in the sidebar.",
+                        "%1 settings need your decision before restoring, as their defaults are different on this system. They are marked in the sidebar; or decide for all of them here.",
                         root.undecided)
             actions: [
                 Kirigami.Action {
-                    text: root.undecided === 1 ? i18n("As before") : i18n("All as before")
-                    tooltip: i18n("Keep the old defaults, so these settings work as on the old system")
+                    text: root.undecided === 1 ? i18n("As in the backup") : i18n("All as in the backup")
+                    tooltip: i18n("Keep the defaults of the system the backup was made on, so these settings work as they did there")
                     onTriggered: root.chooseOpen("keep")
                 },
                 Kirigami.Action {
-                    text: root.undecided === 1 ? i18n("New default") : i18n("All new defaults")
+                    text: root.undecided === 1 ? i18n("This system's default") : i18n("All to this system's defaults")
                     tooltip: i18n("Take the defaults of this system")
                     onTriggered: root.chooseOpen("adopt")
                 }

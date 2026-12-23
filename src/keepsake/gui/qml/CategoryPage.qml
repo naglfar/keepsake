@@ -113,13 +113,13 @@ Kirigami.ScrollablePage {
             // Changed defaults, to decide before restoring.
             FormCard.FormHeader {
                 visible: page.decisions.length > 0
-                title: root.comparing ? i18n("Defaults that differ") : i18n("New defaults in this Plasma version")
+                title: root.comparing ? i18n("Defaults that differ") : i18n("Defaults that differ on this system")
             }
             FormCard.FormSectionText {
                 visible: page.decisions.length > 0
                 text: root.comparing
                     ? i18n("These were left at their default in this backup, and the base backup's Plasma has another default for them.")
-                    : i18n("Plasma has changed these defaults since the backup was made. You had left them at the old default: keep them as they were, or take the new default.")
+                    : i18n("These settings have another default on this system. You had not changed them when the backup was made: keep them as they were then, or take this system's default.")
             }
             Repeater {
                 model: page.decisions
@@ -154,13 +154,13 @@ Kirigami.ScrollablePage {
                     }
                     FormCard.FormRadioDelegate {
                         visible: !root.comparing
-                        text: i18n("As before: %1", decision.shown(decision.modelData.old_default, decision.modelData.old_text))
+                        text: i18n("As in the backup: %1", decision.shown(decision.modelData.old_default, decision.modelData.old_text))
                         checked: root.choices[decision.modelData.index] === "keep"
                         onToggled: if (checked) root.choose(decision.modelData.index, "keep")
                     }
                     FormCard.FormRadioDelegate {
                         visible: !root.comparing
-                        text: i18n("New default: %1", decision.shown(decision.modelData.new_default, decision.modelData.new_text))
+                        text: i18n("This system's default: %1", decision.shown(decision.modelData.new_default, decision.modelData.new_text))
                         checked: root.choices[decision.modelData.index] === "adopt"
                         onToggled: if (checked) root.choose(decision.modelData.index, "adopt")
                     }
