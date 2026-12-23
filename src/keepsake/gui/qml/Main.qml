@@ -155,9 +155,11 @@ Kirigami.ApplicationWindow {
             page = generalPage
         } else if (id === "store") {
             page = storePage
+        } else if (id === "restores") {
+            page = restoresPage
         }
         pageStack.clear()
-        pageStack.push(page, id === "general" || id === "store" ? {} : { categoryId: id })
+        pageStack.push(page, page === categoryPage ? { categoryId: id } : {})
     }
 
     function wait() {
@@ -240,7 +242,6 @@ Kirigami.ApplicationWindow {
         }
     }
 
-    // "the restore of 2026-12-22 14:03"
     function showResult(shown) {
         shownResult = shown
         pageStack.clear()
@@ -376,6 +377,11 @@ Kirigami.ApplicationWindow {
         StorePage {}
     }
 
+    Component {
+        id: restoresPage
+        RestoresPage {}
+    }
+
     // While Keepsake works: the keepsake box over what is being done and how far it got.
     component BusyView: ColumnLayout {
         property alias text: placeholder.text
@@ -493,6 +499,8 @@ Kirigami.ApplicationWindow {
                     + " added since to the restored folders " + (target.left === 1 ? "stays. " : "stay. ") : "")
                 + (target.outside.length ? root.count(target.outside.length, "file")
                     + " outside your home folder cannot be put back, as the folder is gone. " : "")
+                + (target.later.length ? "Some of these files were changed again by "
+                    + target.later.join(" and ") + "; that goes as well. " : "")
                 + target.warnings.map(w => "Warning: " + w + ". ").join("")
                 + "Keepsake stops the Plasma shell while it writes, so panels and the desktop disappear for a moment. "
                 + "What the undo changes is backed up first, so it can be undone as well."

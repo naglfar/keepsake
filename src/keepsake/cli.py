@@ -436,7 +436,7 @@ def _undo(args: argparse.Namespace) -> int:
         if not sys.stdin.isatty() or args.json:
             print("keepsake: use --yes to undo without confirmation", file=sys.stderr)
             return EXIT_ERROR
-        question = "Bring it back?" if operations.undone(plan.folder)[1] else "Undo it?"
+        question = "Bring it back?" if undo.about(plan.folder)[1] else "Undo it?"
         if input(f"{question} [y/N] ").strip().lower() not in ("y", "yes"):
             print("Nothing was changed.")
             return EXIT_OK
@@ -473,7 +473,7 @@ def _print_undo(plan: undo.UndoPlan) -> None:
         when = made.strftime("%Y-%m-%d %H:%M:%S") if made else folder.name
         return f"{operations.undo_kind(folder)} {when}"
 
-    about, brings_back = operations.undone(plan.folder)
+    about, brings_back = undo.about(plan.folder)
     if brings_back:
         print(f"Bringing back {title(about)}, by undoing {title(plan.folder)}")
     else:
@@ -484,13 +484,13 @@ def _print_undo(plan: undo.UndoPlan) -> None:
     def shown(path: Path) -> str:
         return "~/" + str(path.relative_to(home)) if path.is_relative_to(home) else str(path)
 
-    for title, found in (
+    for heading, found in (
         ("Put back as it was", [target for _, target in plan.put_back]),
         ("Taken away again (moved into the new backup)", plan.remove),
         ("Left in place, added since the restore", plan.left),
     ):
         if found:
-            print(f"{title}:")
+            print(f"{heading}:")
             for path in found[:UNDO_LISTED]:
                 print(f"  {shown(path)}")
             if len(found) > UNDO_LISTED:
@@ -502,6 +502,11 @@ def _print_undo(plan: undo.UndoPlan) -> None:
         print("Cannot be put back, their folders outside your home folder are gone:")
         for path in plan.outside:
             print(f"  {path}")
+    later = undo.later_changes(plan, paths.state_home())
+    if later:
+        print("Some of these files were changed again since; that goes as well, from:")
+        for folder in later:
+            print(f"  {title(folder)}")
     for warning in plan.warnings:
         print(f"Warning: {warning}")
 

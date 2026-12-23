@@ -43,19 +43,81 @@ class UndoPlan:
         return not (self.put_back or self.remove or changes)
 
 
+@dataclass
+class Change:
+    """A restore or layout change, with all undos since that were about it."""
+
+    start: Path
+    """Its own backup folder."""
+    last: Path
+    """That of the latest run about it."""
+    folder: Path
+    """The one to undo next: this takes the change back, or brings it back if ``undone``."""
+    undone: bool
+
+
+def changes_made(state_home: Path) -> list[Change]:
+    """The restores and layout changes made here, the latest first."""
+    last_about: dict[Path, Path] = {}
+    for folder in backup_folder.backups(state_home):
+        last_about[about(folder)[0]] = folder
+    found = []
+    for start, last in last_about.items():
+        folder = _to_undo(last)
+        found.append(Change(start, last, folder, undone=about(folder)[1]))
+    return sorted(found, key=lambda change: backup_folder.order(change.start), reverse=True)
+
+
+def about(folder: Path) -> tuple[Path, bool]:
+    """What undoing the run of ``folder`` is about in the end: the restore or layout change
+    at the start of a chain of undos, and whether this brings it back. The undo of an undo
+    does; to the user it is about the restore, not about the steps between."""
+    seen, back = {folder}, False
+    while (before := backup_folder.undid(folder)) is not None and before not in seen:
+        seen.add(before)
+        folder, back = before, not back
+    return folder, back
+
+
+def _to_undo(folder: Path) -> Path:
+    """The run to undo when ``folder`` is the latest: that one, or if it is an undo that
+    stopped, what it was undoing. The user does not want that undone but finished."""
+    undid = backup_folder.undid(folder) if (folder / "stopped.json").is_file() else None
+    return undid if undid is not None and undid.is_dir() else folder
+
+
+def later_changes(plan: UndoPlan, state_home: Path) -> list[Path]:
+    """Other restores and layout changes, made later and still in effect, that changed some
+    of the same files: ``plan`` puts back versions from before them."""
+    changes = changes_made(state_home)
+    mine = about(plan.folder)[0]
+    places = set(backup_folder.copied(plan.folder)) | created_paths(plan.folder)
+    return [
+        change.start
+        for change in changes
+        if change.start != mine
+        and not change.undone
+        and backup_folder.order(change.last) > backup_folder.order(plan.folder)
+        and places & (set(backup_folder.copied(change.start)) | created_paths(change.start))
+    ]
+
+
+def created_paths(folder: Path) -> set[Path]:
+    """The paths in ``absent.json``; none if it is damaged."""
+    return {Path(p) for p in _created(folder, UndoPlan(folder))}
+
+
 def plan_latest_undo(state_home: Path, home: Path) -> UndoPlan | None:
     """What undoing the latest restore, layout change or undo would do; None if there was
     none.
 
-    An undo that stopped is not what the user wants undone: they want it finished, so this
-    is the plan for what it was taking back. Runs with nothing to undo are passed over, as
+    Runs with nothing to undo are passed over, as
     they would hide the restore before them: those that stopped before they changed
     anything, and those whose changes are all gone by now. If there are no others, the
     latest is returned, with nothing in its plan."""
     latest = None
     for folder in reversed(backup_folder.backups(state_home)):
-        undid = backup_folder.undid(folder) if (folder / "stopped.json").is_file() else None
-        plan = plan_undo(undid if undid is not None and undid.is_dir() else folder, home)
+        plan = plan_undo(_to_undo(folder), home)
         if not plan.empty() or plan.warnings:
             return plan
         latest = latest or plan
@@ -91,7 +153,7 @@ def plan_undo(folder: Path, home: Path) -> UndoPlan:
 def _finished(folder: Path) -> list[Path]:
     """The backups of the stopped undos that the undo of ``folder`` finished."""
     listed = backup_folder.undo_log(folder).get("finished", [])
-    return [Path(p) for p in listed if Path(p).is_dir()]
+    return [f for f in (backup_folder.beside(folder, p) for p in listed) if f.is_dir()]
 
 
 def _stopped_undos(undoing: Path, state_home: Path) -> list[Path]:

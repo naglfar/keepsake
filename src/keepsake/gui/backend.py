@@ -334,6 +334,18 @@ class Backend(QObject):
 
     # -- undo ---------------------------------------------------------------------------
 
+    @Slot(result="QVariant")
+    def restores(self) -> list[dict[str, Any]]:
+        """All restores and layout changes made here, for the page that lists them."""
+        return views.shown(views.restores())
+
+    @Slot()
+    def openBackups(self) -> None:
+        """Show the folder of all backups in the file manager."""
+        QDesktopServices.openUrl(
+            QUrl.fromLocalFile(str(paths.state_home() / "keepsake" / "backups"))
+        )
+
     @Slot(str, result="QVariant")
     def undoView(self, folder: str) -> dict[str, Any] | None:
         """What undoing the restore backed up in ``folder`` would change; None if it is

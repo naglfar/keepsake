@@ -9,7 +9,6 @@ from typing import Any
 from keepsake import (
     apply,
     archive,
-    backup_folder,
     defaults,
     favourites,
     known,
@@ -398,17 +397,6 @@ def undo_kind(folder: Path) -> str:
     return "the restore of"
 
 
-def undone(folder: Path) -> tuple[Path, bool]:
-    """What undoing the run of ``folder`` is about in the end: the restore or layout change
-    at the start of a chain of undos, and whether this brings it back. The undo of an undo
-    does; to the user it is about the restore, not about the steps between."""
-    seen, back = {folder}, False
-    while (before := backup_folder.undid(folder)) is not None and before not in seen:
-        seen.add(before)
-        folder, back = before, not back
-    return folder, back
-
-
 def backup_time(folder: Path) -> datetime | None:
     """When a restore's backup folder was made, from its name (``20261221-101500``)."""
     try:
@@ -422,7 +410,8 @@ def undo_report(plan: undo.UndoPlan) -> dict:
     return {
         "folder": str(plan.folder),
         "kind": undo_kind(plan.folder).removeprefix("the ").removesuffix(" of"),
-        "brings_back": undone(plan.folder)[1],
+        "brings_back": undo.about(plan.folder)[1],
+        "later": [str(p) for p in undo.later_changes(plan, paths.state_home())],
         "put_back": [str(target) for _, target in plan.put_back],
         "remove": [str(p) for p in plan.remove],
         "left": [str(p) for p in plan.left],

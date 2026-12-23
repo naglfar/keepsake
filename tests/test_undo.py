@@ -561,3 +561,70 @@ def test_favourites_of_several_runs_together():
     first, second = {"removed": [a], "added": [b]}, {"removed": [b], "added": [c]}
     assert undo._together([first, second]) == {"removed": [a], "added": [c]}
     assert undo._together([]) is None
+
+
+def test_all_restores_with_their_state_now(restored, tmp_path, capsys):
+    """One entry each, however often it was undone, and each can be undone by itself."""
+    kwinrc_file = restored / ".config/kwinrc"
+    state = restored / ".local/state"
+    first = backup_folder.backups(state)[0]
+    kwinrc_file.write_text("[Windows]\nFocusPolicy=FocusUnderMouse\n")
+    assert cli.main(["restore", str(tmp_path / "b.keepsake.tar.gz"), "--yes"]) == cli.EXIT_OK
+    second = backup_folder.backups(state)[1]
+
+    def entries() -> list[tuple[Path, bool]]:
+        return [(c.start, c.undone) for c in undo.changes_made(state)]
+
+    assert entries() == [(second, False), (first, False)]
+    for _ in range(3):
+        assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    assert entries() == [(second, True), (first, False)]
+    listed = views.restores()
+    assert [(e["undone"], e["title"].startswith("Restore of ")) for e in listed] == [
+        (True, True),
+        (False, True),
+    ]
+    last = views.last_restore()
+    assert last is not None and last["others"] == 1
+
+    # The entry of the older one takes it back, that of the newer brings it back.
+    for entry, value in ((listed[1], "ClickToFocus"), (listed[0], "FocusFollowsMouse")):
+        assert cli.main(["undo", entry["folder"], "--yes"]) == cli.EXIT_OK
+        assert value in kwinrc(restored)
+    assert entries() == [(second, False), (first, True)]
+
+
+def test_an_undo_names_later_restores_of_the_same_files(restored, tmp_path, capsys):
+    state = restored / ".local/state"
+    first = backup_folder.backups(state)[0]
+    (restored / ".config/kwinrc").write_text("[Windows]\nFocusPolicy=FocusUnderMouse\n")
+    archive = str(tmp_path / "b.keepsake.tar.gz")
+    assert cli.main(["restore", archive, "-c", "window-management", "--yes"]) == cli.EXIT_OK
+    second = backup_folder.backups(state)[1]
+    plan = undo.plan_undo(first, restored)
+    assert undo.later_changes(plan, state) == [second]
+    assert len(views.undo_view(first)["later"]) == 1
+    capsys.readouterr()
+    assert cli.main(["undo", str(first), "-n"]) == cli.EXIT_OK
+    assert "changed again since" in capsys.readouterr().out
+    # Not for the latest, nor once the later one is undone.
+    assert undo.later_changes(undo.plan_undo(second, restored), state) == []
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    assert undo.later_changes(plan, state) == []
+
+
+def test_restores_that_changed_nothing_are_not_listed(restored):
+    folder = restored / ".local/state/keepsake/backups/20300101-000000"
+    folder.mkdir()
+    (folder / "stopped.json").write_text("{}")
+    assert len(views.restores()) == 1
+
+
+def test_backups_that_were_moved_still_belong_together(restored, tmp_path):
+    """An undo names its restore by path; copied from elsewhere, that path is another."""
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    folder = restored / ".local/state/keepsake/backups"
+    folder.rename(tmp_path / "elsewhere")
+    shutil.copytree(tmp_path / "elsewhere", tmp_path / "state/keepsake/backups", symlinks=True)
+    [change] = undo.changes_made(tmp_path / "state")
+    assert change.undone and change.start.parent == tmp_path / "state/keepsake/backups"

@@ -43,17 +43,19 @@ def make(folder: Path) -> Path:
             folder = base.with_name(f"{base.name}-{number}")
 
 
+def order(folder: Path) -> tuple[str, int]:
+    """To sort backup folders by when they were made."""
+    # 20261221-101500, and 20261221-101500-2 for a second one in the same second.
+    day, _, rest = folder.name.partition("-")
+    time, _, number = rest.partition("-")
+    return f"{day}-{time}", int(number) if number.isdigit() else 1
+
+
 def backups(state_home: Path) -> list[Path]:
     """The backup folders of restores, layout changes and undos, the latest last."""
     folder = state_home / "keepsake" / "backups"
     if not folder.is_dir():
         return []
-
-    def order(path: Path) -> tuple[str, int]:
-        # 20261221-101500, and 20261221-101500-2 for a second one in the same second.
-        day, _, rest = path.name.partition("-")
-        time, _, number = rest.partition("-")
-        return f"{day}-{time}", int(number) if number.isdigit() else 1
 
     return sorted((p for p in folder.iterdir() if p.is_dir()), key=order)
 
@@ -61,7 +63,15 @@ def backups(state_home: Path) -> list[Path]:
 def undid(folder: Path) -> Path | None:
     """The backup folder an undo took back, if ``folder`` is the backup of an undo."""
     undid = undo_log(folder).get("undid")
-    return Path(undid) if isinstance(undid, str) else None
+    return beside(folder, undid) if isinstance(undid, str) else None
+
+
+def beside(folder: Path, recorded: str) -> Path:
+    """Another backup folder that ``folder`` names: the one next to it, if there is one.
+    The recorded path is from when it was written; the backups may have been moved."""
+    path = Path(recorded)
+    here = folder.parent / path.name
+    return here if here.is_dir() else path
 
 
 def undo_log(folder: Path) -> dict:

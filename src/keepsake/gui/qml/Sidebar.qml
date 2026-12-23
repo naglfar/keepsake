@@ -167,7 +167,7 @@ Kirigami.GlobalDrawer {
                     + (root.plan.archive.plasma ? " · Plasma " + root.plan.archive.plasma : "")
                 : (root.system ? "Plasma " + root.system.plasma : "Reading…")
             icon.name: root.comparing ? "document-compare" : root.backupMode ? "document-revert" : "computer"
-            highlighted: root.current === "general"
+            highlighted: root.current === "general" || root.current === "restores"
             badge: root.backupMode && root.undecided > 0 ? String(root.undecided) : ""
             badgeWarning: true
             onClicked: root.show("general")

@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from keepsake import (
+    backup_folder,
     defaults,
     favourites,
     kxmlgui,
@@ -360,7 +361,7 @@ def undo_view(folder: Path) -> dict[str, Any]:
 def _undo_counts(plan: undo.UndoPlan) -> dict[str, Any]:
     """An undo counted: the GUI shows numbers, the backup folder shows the files."""
     report = operations.undo_report(plan)
-    about, brings_back = operations.undone(plan.folder)
+    about, brings_back = undo.about(plan.folder)
     changes = report["favourites"] or {"added": [], "removed": []}
     return {
         "folder": report["folder"],
@@ -372,6 +373,7 @@ def _undo_counts(plan: undo.UndoPlan) -> dict[str, Any]:
         "remove": len(report["remove"]),
         "left": len(report["left"]),
         "favourites": len(changes["added"]) + len(changes["removed"]),
+        "later": [f"{operations.undo_kind(Path(p))} {_when(Path(p))}" for p in report["later"]],
         "outside": report["outside"],
         "warnings": report["warnings"],
         "empty": report["empty"],
@@ -387,7 +389,31 @@ def last_restore() -> dict[str, Any] | None:
     """The latest restore, layout change or undo here, for the overview: what undoing it
     would change. None when there's nothing to undo."""
     plan = undo.plan_latest_undo(paths.state_home(), Path.home())
-    return _undo_counts(plan) if plan is not None else None
+    if plan is None:
+        return None
+    return {**_undo_counts(plan), "others": max(0, len(restores()) - 1)}
+
+
+def restores() -> list[dict[str, Any]]:
+    """All restores and layout changes made here, the latest first, to undo one or to bring
+    it back; but for those that stopped before they changed anything."""
+    found = []
+    for change in undo.changes_made(paths.state_home()):
+        changed = len(backup_folder.copied(change.start))
+        added = len(undo.created_paths(change.start))
+        if changed or added or (change.start / "favourites.json").is_file():
+            kind = operations.undo_kind(change.start).removeprefix("the ")
+            found.append(
+                {
+                    "folder": str(change.folder),
+                    "title": f"{kind[0].upper()}{kind[1:]} {_when(change.start)}",
+                    "changed": changed,
+                    "added": added,
+                    "stopped": (change.start / "stopped.json").is_file(),
+                    "undone": change.undone,
+                }
+            )
+    return found
 
 
 def last_save() -> dict[str, Any] | None:

@@ -95,7 +95,7 @@ FormCard.FormCardPage {
         // The latest restore (or layout change, or undo).
         FormCard.FormHeader {
             visible: !!backend.lastRestore
-            title: "Last restore"
+            title: !!backend.lastRestore && backend.lastRestore.others > 0 ? "Last restores" : "Last restore"
         }
         FormCard.FormCard {
             visible: !!backend.lastRestore
@@ -103,19 +103,29 @@ FormCard.FormCardPage {
             FormCard.FormTextDelegate {
                 readonly property var last: backend.lastRestore
                 icon.name: "document-revert"
-                text: !last ? "" : last.kind.charAt(0).toUpperCase() + last.kind.slice(1) + " of " + last.when
+                // The restore itself, also if the latest run was an undo of it: "Restore of …".
+                text: !last ? "" : last.about.charAt(4).toUpperCase() + last.about.slice(5)
                 description: !last ? ""
                     : last.empty ? root.nothingToUndo(last)
-                    : last.brings_back ? "Undoing it brings back " + last.about + "."
+                    : last.brings_back ? "Undone on " + last.when + "."
                     : "Undoing it puts back " + root.count(last.put_back, "file")
                         + (last.remove > 0 ? " and takes away " + root.count(last.remove, "new one", "new ones") : "")
                         + "."
+                trailing: QQC2.Button {
+                    visible: !!backend.lastRestore && !backend.lastRestore.empty
+                    enabled: !root.blocked
+                    icon.name: !!backend.lastRestore && backend.lastRestore.brings_back ? "edit-redo" : "edit-undo"
+                    text: !!backend.lastRestore && backend.lastRestore.brings_back ? "Bring it back" : "Undo"
+                    onClicked: root.askUndo(backend.lastRestore.folder)
+                }
             }
             FormCard.FormButtonDelegate {
-                icon.name: "edit-undo"
-                text: !!backend.lastRestore && backend.lastRestore.brings_back ? "Bring it back" : "Undo"
-                enabled: !!backend.lastRestore && !backend.lastRestore.empty && !root.blocked
-                onClicked: root.askUndo(backend.lastRestore.folder)
+                visible: !!backend.lastRestore && backend.lastRestore.others > 0
+                icon.name: "view-history"
+                text: "All restores…"
+                description: "Undo an earlier one, or bring it back"
+                enabled: !root.blocked
+                onClicked: root.show("restores")
             }
             FormCard.FormButtonDelegate {
                 icon.name: "folder-open"
