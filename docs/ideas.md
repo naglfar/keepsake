@@ -155,14 +155,6 @@ Collected along the way; not planned in any particular order.
   fresh container per distribution and keeps what it wrote, which works for any
   application without reading its sources. Doing that on the user's machine instead
   would be version-exact but too risky (services started, sessions restored).
-- **A CLI that is easier to read** (later). The output is plain text throughout: the plan of
-  a restore is a long, even list, in which warnings and the line that says what is being
-  done are easy to miss. Noticed when `grep` happened to color the first word of each
-  line. Bold headlines ("Undoing the restore of …"), warnings in yellow, errors in red,
-  and paths or unchanged items dimmed would do. Only in a terminal, not with `--json` or
-  into a pipe, and off with `NO_COLOR` (https://no-color.org); the 16 basic colors, which
-  follow the terminal's scheme; and nothing told by color alone. A few escape codes in
-  one place are enough, without a new dependency.
 - **Konsave import.** Read `.knsv` archives as a migration path.
 - **Compare two archives.** Done as `diff --base` and "Compare with…" in the GUI: the
   restore plan with another backup as its base (`compare.py`). Open: a side by side view

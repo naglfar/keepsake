@@ -187,6 +187,12 @@ the mark. For a new language, copy `keepsake.pot`, such as to `fr.po`, and fill 
 The German translation follows KDE's: "Sie", "Kontrollleiste", "Arbeitsfläche", "Globales
 Design", "Knopf", and a space before "…".
 
+## Command line output
+
+In a terminal, headlines and results are bold, warnings yellow, errors red, and what does
+not change is dimmed (`src/keepsake/style.py`). A pipe, a file and `--json` get plain text,
+and `NO_COLOR=1` turns it off.
+
 ## Development
 
 Without uv: `python -m venv .venv && .venv/bin/pip install -e . pytest`.

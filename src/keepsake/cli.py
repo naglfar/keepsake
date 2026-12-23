@@ -11,7 +11,7 @@ import shlex
 import sys
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, TextIO
 
 from keepsake import (
     __version__,
@@ -25,6 +25,7 @@ from keepsake import (
     plasma,
     running,
     store,
+    style,
     undo,
 )
 from keepsake import compare as comparing
@@ -90,11 +91,11 @@ class _Parser(argparse.ArgumentParser):
 
 
 def _error(text: str) -> None:
-    print(f"keepsake: {text}", file=sys.stderr)
+    print(style.error(f"keepsake: {text}"), file=sys.stderr)
 
 
-def _warning(text: str) -> str:
-    return i18n("Warning: {text}", text=text)
+def _warning(text: str, stream: TextIO | None = None) -> str:
+    return style.warning(i18n("Warning: {text}", text=text), stream)
 
 
 def _named(design: designs.OutsideDesign | designs.MissingDesign) -> str:
@@ -113,7 +114,7 @@ def _agreed(question: str, *, unless_no: bool = False) -> bool:
         if unless_no
         else i18nc("yes or no; the capital letter is what Enter means", "[y/N]")
     )
-    return _is_yes(input(f"{question} {choices} "), unless_no)
+    return _is_yes(input(f"{style.headline(question)} {choices} "), unless_no)
 
 
 def _is_yes(answer: str, by_default: bool = False) -> bool:
@@ -394,11 +395,15 @@ def _save(args: argparse.Namespace) -> int:
             )
         )
         if job.unbundled:
-            print(i18n("As references only:"))
+            print(style.headline(i18n("As references only:")))
         for item, reason in job.unbundled:
             print(f"  {item.name}: {reason}")
     if job.designs_outside:
-        print(i18n("In use, but not in the backup, as they are not among your own files:"))
+        print(
+            style.headline(
+                i18n("In use, but not in the backup, as they are not among your own files:")
+            )
+        )
         for design in job.designs_outside:
             print(f"  {_named(design)} ({design.path})")
         print(
@@ -409,10 +414,10 @@ def _save(args: argparse.Namespace) -> int:
             )
         )
     if args.dry_run:
-        print(i18n("Dry run: nothing was written."))
+        print(style.headline(i18n("Dry run: nothing was written.")))
     else:
         size = operations.size_text(target.stat().st_size)
-        print(i18n("Saved to {path} ({size}).", path=target, size=size))
+        print(style.headline(i18n("Saved to {path} ({size}).", path=target, size=size)))
     return EXIT_OK
 
 
@@ -422,7 +427,7 @@ def _print_save_report(report: dict[str, Any]) -> None:
     skipped = i18nc("something left out, in the first column", "skipped")
     kinds = max(len(kind) for kind in (config, data, skipped))
     for name, content in report.items():
-        print(name)
+        print(style.headline(name))
         rows: list[tuple[str, str, str]] = []
         for file, groups in content["config"].items():
             rows.append((config, file, i18np("{n} group", "{n} groups", len(groups))))
@@ -433,7 +438,8 @@ def _print_save_report(report: dict[str, Any]) -> None:
             rows.append((skipped, path, reason))
         width = max(len(row[1]) for row in rows)
         for kind, path, details in rows:
-            print(f"  {kind:<{kinds}} {path:<{width}}  {details}")
+            line = f"  {kind:<{kinds}} {path:<{width}}  {details}"
+            print(style.faint(line) if kind == skipped else line)
 
 
 def _files(count: int) -> str:
@@ -495,11 +501,13 @@ def _restore(args: argparse.Namespace) -> int:
                 print(json.dumps(operations.plan_report(plan, source, here), indent=2))
             else:
                 _print_plan(plan, source, detail=False, here=here)
-                print(i18n("Dry run: nothing was changed."))
+                print(style.headline(i18n("Dry run: nothing was changed.")))
             return EXIT_OK
 
         if plan.is_empty():
-            print(i18n("Nothing to restore: this system already matches the archive."))
+            print(
+                style.headline(i18n("Nothing to restore: this system already matches the archive."))
+            )
             return EXIT_OK
 
         if not args.json:
@@ -535,7 +543,7 @@ def _restore(args: argparse.Namespace) -> int:
                 _error(i18n("use --yes to restore without confirmation"))
                 return EXIT_ERROR
             if not _agreed(i18n("Apply these changes?")):
-                print(i18n("Nothing was changed."))
+                print(style.headline(i18n("Nothing was changed.")))
                 return EXIT_OK
 
         result = (
@@ -579,10 +587,14 @@ def _undo(args: argparse.Namespace) -> int:
         _print_undo(plan)
     if plan.empty():
         if not args.json:
-            print(i18n("Nothing to undo: what it changed is gone or was never written."))
+            print(
+                style.headline(
+                    i18n("Nothing to undo: what it changed is gone or was never written.")
+                )
+            )
         return EXIT_OK
     if args.dry_run:
-        print(i18n("Dry run: nothing was changed."))
+        print(style.headline(i18n("Dry run: nothing was changed.")))
         return EXIT_OK
     if not args.yes:
         if not sys.stdin.isatty() or args.json:
@@ -590,7 +602,7 @@ def _undo(args: argparse.Namespace) -> int:
             return EXIT_ERROR
         brings_back = undo.about(plan.folder)[1]
         if not _agreed(i18n("Bring it back?") if brings_back else i18n("Undo it?")):
-            print(i18n("Nothing was changed."))
+            print(style.headline(i18n("Nothing was changed.")))
             return EXIT_OK
     result = undo.undo(
         plan,
@@ -603,9 +615,11 @@ def _undo(args: argparse.Namespace) -> int:
         print(json.dumps(operations.result_report(result), indent=2))
         return EXIT_OK
     if result.config_files or not result.removed:
-        print(i18np("Put back {n} file.", "Put back {n} files.", len(result.config_files)))
+        count = len(result.config_files)
+        print(style.headline(i18np("Put back {n} file.", "Put back {n} files.", count)))
     if count := len(result.removed):
-        print(i18np("Took away {n} file or folder.", "Took away {n} files or folders.", count))
+        said = i18np("Took away {n} file or folder.", "Took away {n} files or folders.", count)
+        print(style.headline(said))
     if count := result.favorites_changed:
         print(
             i18np(
@@ -632,23 +646,21 @@ def _print_undo(plan: undo.UndoPlan) -> None:
         return operations.change_title(folder, seconds=True)
 
     about, brings_back = undo.about(plan.folder)
-    if brings_back:
-        print(
-            i18nc(
-                "both are changes, such as Restore of 2026-12-23 16:45:00",
-                "Bringing back: {change} (by undoing: {undo})",
-                change=title(about),
-                undo=title(plan.folder),
-            )
+    said = (
+        i18nc(
+            "both are changes, such as Restore of 2026-12-23 16:45:00",
+            "Bringing back: {change} (by undoing: {undo})",
+            change=title(about),
+            undo=title(plan.folder),
         )
-    else:
-        print(
-            i18nc(
-                "a change, such as Restore of 2026-12-23 16:45:00",
-                "Undoing: {change}",
-                change=title(about),
-            )
+        if brings_back
+        else i18nc(
+            "a change, such as Restore of 2026-12-23 16:45:00",
+            "Undoing: {change}",
+            change=title(about),
         )
+    )
+    print(style.headline(said))
     print(i18n("Its backup: {path}", path=plan.folder))
     home = Path.home()
 
@@ -661,7 +673,7 @@ def _print_undo(plan: undo.UndoPlan) -> None:
         (i18n("Left in place, added since the restore:"), plan.left),
     ):
         if found:
-            print(heading)
+            print(style.headline(heading))
             for path in found[:UNDO_LISTED]:
                 print(f"  {shown(path)}")
             if (more := len(found) - UNDO_LISTED) > 0:
@@ -675,12 +687,20 @@ def _print_undo(plan: undo.UndoPlan) -> None:
             )
         )
     if plan.outside:
-        print(i18n("Cannot be put back, their folders outside your home folder are gone:"))
+        print(
+            style.headline(
+                i18n("Cannot be put back, their folders outside your home folder are gone:")
+            )
+        )
         for path in plan.outside:
             print(f"  {path}")
     later = undo.later_changes(plan, paths.state_home())
     if later:
-        print(i18n("Some of these files were changed again since; that goes as well, from:"))
+        print(
+            style.headline(
+                i18n("Some of these files were changed again since; that goes as well, from:")
+            )
+        )
         for folder in later:
             print(f"  {title(folder)}")
     for warning in plan.warnings:
@@ -700,7 +720,7 @@ def _progress(visible: bool) -> running.Progress:
             count = i18nc("numbers of files", "{done} of {total}", done=done, total=total)
             print(f"\r{text}: {count}", end=end, flush=True)
         elif text != last[0]:
-            print(f"{text} …", flush=True)
+            print(style.faint(f"{text} …"), flush=True)
         last[0] = text
 
     return show
@@ -723,7 +743,11 @@ def _store_install(
     declined: list[store.StoreItem] = []
     if plain:
         print()
-        print(i18n("The archive contains these things from the KDE Store, missing here:"))
+        print(
+            style.headline(
+                i18n("The archive contains these things from the KDE Store, missing here:")
+            )
+        )
         for entry in plain:
             code = i18n("contains code") if entry.executables else ""
             print(f"  {entry.item.name}" + (f" ({code})" if code else ""))
@@ -808,13 +832,17 @@ def _in_words(decision: planning.DefaultDecision) -> tuple[str, str, str]:
 
 def _ask_decisions(plan: planning.Plan) -> None:
     print()
-    print(i18n("Some defaults have changed. You had left these settings at the old one:"))
+    print(
+        style.headline(
+            i18n("Some defaults have changed. You had left these settings at the old one:")
+        )
+    )
     question = i18nc(
         "the letters in brackets are the answers", "[k]eep it as before or [a]dopt the new default?"
     )
     for decision in plan.open_decisions:
         title, old, new = _in_words(decision)
-        print(f"\n  {title}")
+        print(f"\n  {style.headline(title)}")
         print("    " + i18n("as before: {text}", text=old))
         print("    " + i18n("new default: {text}", text=new))
         while decision.choice is None:
@@ -875,13 +903,17 @@ def _print_plan(
             print(_warning(note) if newer else note)
     _print_changes(plan, detail=detail, comparing=base is not None)
     if plan.decisions and base is not None:
-        print(i18n("Left at the default in this archive; the base has another default:"))
+        print(
+            style.headline(
+                i18n("Left at the default in this archive; the base has another default:")
+            )
+        )
         for d in plan.decisions:
             old, new = _repr(d.old_default), _repr(d.new_default)
             other = i18nc("the backup compared with", "base: {value}", value=new)
             print(f"  {d.file} [{d.group}] {d.key}: {old} ({other})")
     elif plan.decisions:
-        print(i18n("Changed defaults of settings you had left as they were:"))
+        print(style.headline(i18n("Changed defaults of settings you had left as they were:")))
         for d in plan.decisions:
             title, old, new = _in_words(d)
             print(f"  {title}")
@@ -891,7 +923,7 @@ def _print_plan(
                 print("    " + i18n("new default: {text}", text=new))
             if detail:
                 values = f"{_repr(d.old_default)} -> {_repr(d.new_default)}"
-                print(f"    ({d.file} [{d.group}] {d.key}: {values})")
+                print(style.faint(f"    ({d.file} [{d.group}] {d.key}: {values})"))
     if plan.favorites is not None:
         f = plan.favorites
         print(
@@ -908,7 +940,7 @@ def _print_plan(
             for link in f.remove:
                 print(f"      - {link.resource}")
     if plan.store:
-        print(i18n("KDE Store:"))
+        print(style.headline(i18n("KDE Store:")))
         for entry in plan.store:
             print(f"  {entry.item.name}: {_store_state(entry, comparing=base is not None)}")
             if entry.reason and base is None:
@@ -929,15 +961,19 @@ def _print_plan(
             )
         print(i18n("Migrations the backup missed, run again: {list}", list=", ".join(parts)))
     if plan.notes:
-        print(i18n("Layout:"))
+        print(style.headline(i18n("Layout:")))
         for note in plan.notes:
             print(f"  {_warning(note.text) if note.warning else note.text}")
     if plan.missing_apps:
-        print(i18n("Launchers that will not work here:"))
+        print(style.headline(i18n("Launchers that will not work here:")))
         for missing in plan.missing_apps:
             print(f"  {missing.app} ({missing.reason}): {', '.join(missing.places)}")
     if plan.missing_designs:
-        print(i18n("Designs missing on this system (best install them before restoring):"))
+        print(
+            style.headline(
+                i18n("Designs missing on this system (best install them before restoring):")
+            )
+        )
         for design in plan.missing_designs:
             used_by = i18nc("a list", "used by: {users}", users=", ".join(design.used_by))
             print(f"  {_named(design)}, {used_by}")
@@ -951,10 +987,10 @@ def _print_plan(
                     )
                 )
     if plan.skipped:
-        print(i18n("Skipped:"))
+        print(style.headline(i18n("Skipped:")))
         for s in plan.skipped:
             path = s.path or i18nc("everything in a category", "(all)")
-            print(f"  {s.category}: {path}: {s.reason}")
+            print(style.faint(f"  {s.category}: {path}: {s.reason}"))
 
 
 def _print_changes(plan: planning.Plan, *, detail: bool, comparing: bool) -> None:
@@ -964,7 +1000,7 @@ def _print_changes(plan: planning.Plan, *, detail: bool, comparing: bool) -> Non
     width = max(len(config_kind), len(data_kind))
     categories = dict.fromkeys([c.category for c in plan.config] + [d.category for d in plan.data])
     for category in categories:
-        print(category)
+        print(style.headline(category))
         for config in (c for c in plan.config if c.category == category):
             summary = [
                 i18np("{n} change", "{n} changes", len(config.changes)),
@@ -974,7 +1010,8 @@ def _print_changes(plan: planning.Plan, *, detail: bool, comparing: bool) -> Non
                 summary.append(i18nc("the settings are", "replaced as a whole"))
             if count := config.home_rewritten:
                 summary.append(i18np("{n} home path adjusted", "{n} home paths adjusted", count))
-            print(f"  {config_kind:<{width}}  {config.file}: {', '.join(summary)}")
+            line = f"  {config_kind:<{width}}  {config.file}: {', '.join(summary)}"
+            print(line if config.changes else style.faint(line))
             if detail:
                 for change in config.changes:
                     name = change.key + (f"[{change.locale}]" if change.locale else "")
@@ -995,7 +1032,8 @@ def _print_changes(plan: planning.Plan, *, detail: bool, comparing: bool) -> Non
                 summary.append(
                     i18ncp("files", "{n} only in the base", "{n} only in the base", removed)
                 )
-            print(f"  {data_kind:<{width}}  {data.path}: {', '.join(summary)}")
+            line = f"  {data_kind:<{width}}  {data.path}: {', '.join(summary)}"
+            print(line if data.writes or data.removed else style.faint(line))
 
 
 def _store_state(entry: planning.StoreEntry, *, comparing: bool) -> str:
@@ -1023,11 +1061,9 @@ def _show(value: str | None) -> str:
 
 
 def _print_result(result: running.Result) -> None:
-    print(
-        i18np(
-            "Restored {n} settings file.", "Restored {n} settings files.", len(result.config_files)
-        )
-    )
+    count = len(result.config_files)
+    said = i18np("Restored {n} settings file.", "Restored {n} settings files.", count)
+    print(style.headline(said))
     if count := result.data_files:
         print(i18np("Restored {n} other file.", "Restored {n} other files.", count))
     if count := result.migrations_run:
@@ -1115,7 +1151,7 @@ def _print_stopped(error: running.RestoreError, command: str) -> None:
             )
         )
     for warning in result.warnings:
-        say(_warning(warning))
+        say(_warning(warning, sys.stderr))
 
 
 # -- layout -------------------------------------------------------------------------------
@@ -1141,7 +1177,8 @@ def _layout_show(args: argparse.Namespace) -> int:
             screen = i18n("screen {number}", number=entry["screen"])
             name = f": {entry['screen_name']}" if entry.get("screen_name") else ""
             missing = f"  ({i18n('not present on this system')})"
-            print(f"{screen}{name}{missing if entry['screen_present'] is False else ''}")
+            line = style.headline(f"{screen}{name}")
+            print(line + (style.faint(missing) if entry["screen_present"] is False else ""))
         widgets = ", ".join(f"{_short(w['plugin'])} #{w['id']}" for w in entry["widgets"])
         if entry["kind"] == "panel":
             edge = layout_edit.edge_name(entry["edge"] or "")
@@ -1195,16 +1232,16 @@ def _layout_restore(args: argparse.Namespace) -> int:
         if not sys.stdin.isatty() or args.json:
             _error(i18n("use --yes to change the layout without confirmation"))
             return EXIT_ERROR
-        print(i18n("About to add: {what}", what=preview.summary))
+        print(style.headline(i18n("About to add: {what}", what=preview.summary)))
         if not _agreed(i18n("Apply?")):
-            print(i18n("Nothing was changed."))
+            print(style.headline(i18n("Nothing was changed.")))
             return EXIT_OK
 
     summary, result = operations.apply_layout_change(change, reload=not args.no_reload)
     if args.json:
         print(json.dumps({"summary": summary, **operations.result_report(result)}, indent=2))
     else:
-        print(i18n("Added: {what}", what=summary))
+        print(style.headline(i18n("Added: {what}", what=summary)))
         print(i18n("The layout before: {path} (keepsake undo puts it back)", path=result.backup))
         for warning in result.warnings:
             print(_warning(warning))
