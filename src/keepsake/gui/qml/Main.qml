@@ -226,10 +226,6 @@ Kirigami.ApplicationWindow {
     }
 
     // "the restore of 2026-12-22 14:03"
-    function undoTitle(target) {
-        return "the " + target.kind + " of " + target.when
-    }
-
     function showResult(shown) {
         shownResult = shown
         pageStack.clear()
@@ -335,7 +331,8 @@ Kirigami.ApplicationWindow {
         }
         function onUndone(report) {
             root.restoring = root.undoing = false
-            root.showResult({ result: report, plan: null, undo: true })
+            root.showResult({ result: report, plan: null, undo: true,
+                broughtBack: !!root.undoTarget && root.undoTarget.brings_back })
         }
         function onFailed(message) {
             const wasBlocked = root.opening || root.saving || root.restoring
@@ -457,7 +454,8 @@ Kirigami.ApplicationWindow {
     Kirigami.PromptDialog {
         id: undoConfirm
         maximumWidth: root.dialogWidth
-        title: "Undo " + (root.undoTarget ? root.undoTitle(root.undoTarget) : "") + "?"
+        title: !root.undoTarget ? ""
+            : (root.undoTarget.brings_back ? "Bring back " : "Undo ") + root.undoTarget.about + "?"
         subtitle: {
             const target = root.undoTarget
             if (!target) {

@@ -93,13 +93,14 @@ FormCard.FormCardPage {
                 text: !last ? "" : last.kind.charAt(0).toUpperCase() + last.kind.slice(1) + " of " + last.when
                 description: !last ? ""
                     : last.empty ? root.nothingToUndo(last)
+                    : last.brings_back ? "Undoing it brings back " + last.about + "."
                     : "Undoing it puts back " + root.count(last.put_back, "file")
                         + (last.remove > 0 ? " and takes away " + root.count(last.remove, "new one", "new ones") : "")
                         + "."
             }
             FormCard.FormButtonDelegate {
                 icon.name: "edit-undo"
-                text: "Undo"
+                text: !!backend.lastRestore && backend.lastRestore.brings_back ? "Bring it back" : "Undo"
                 enabled: !!backend.lastRestore && !backend.lastRestore.empty && !root.blocked
                 onClicked: root.askUndo(backend.lastRestore.folder)
             }

@@ -516,3 +516,48 @@ def test_a_link_cut_short_leaves_nothing_behind(tmp_path, monkeypatch):
     with pytest.raises(KeyboardInterrupt):
         undo._put_back(copy, tmp_path / "home/link", sync=True)
     assert list((tmp_path / "home").iterdir()) == []
+
+
+def test_an_undo_that_stopped_and_was_finished_is_one(restored, monkeypatch, capsys):
+    """Interrupted as the shell started, with all written: the next one had nothing left
+    to do, and each after that only undid that nothing."""
+    before = "ClickToFocus"
+    scheme = restored / ".local/share/color-schemes/A.colors"
+
+    def interrupted(_how: str) -> bool:
+        signal.raise_signal(signal.SIGINT)
+        return True
+
+    with monkeypatch.context() as patched:
+        patched.setattr(session, "plasmashell", lambda: "systemd")
+        patched.setattr(session, "stop_plasmashell", lambda _how: True)
+        patched.setattr(session, "start_plasmashell", interrupted)
+        for _ in range(2):  # also if the second one stops too
+            assert cli.main(["undo", "--yes"]) == cli.EXIT_INTERRUPTED
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    assert before in kwinrc(restored) and not scheme.exists()
+    for there in (True, False, True):
+        assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+        assert (before not in kwinrc(restored)) == there and scheme.exists() == there
+
+
+def test_the_undo_of_an_undo_is_about_the_restore(restored, capsys):
+    """What counts for the user is the restore, not the steps since."""
+    for brings_back, headline in (
+        (False, "Undoing the restore of "),
+        (True, "Bringing back the restore of "),
+        (False, "Undoing the restore of "),
+    ):
+        last = views.last_restore()
+        assert last is not None and last["brings_back"] == brings_back
+        assert last["about"].startswith("the restore of ")
+        capsys.readouterr()
+        assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+        assert capsys.readouterr().out.startswith(headline)
+
+
+def test_favourites_of_several_runs_together():
+    a, b, c = ({"resource": name} for name in "abc")
+    first, second = {"removed": [a], "added": [b]}, {"removed": [b], "added": [c]}
+    assert undo._together([first, second]) == {"removed": [a], "added": [c]}
+    assert undo._together([]) is None

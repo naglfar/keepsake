@@ -8,12 +8,14 @@ import org.kde.kirigamiaddons.formcard as FormCard
 FormCard.FormCardPage {
     id: page
 
-    title: undo ? (stopped ? "Undo stopped" : "Undone") : (stopped ? "Restore stopped" : "Restored")
+    title: undo ? (stopped ? "Undo stopped" : broughtBack ? "Brought back" : "Undone") : (stopped ? "Restore stopped" : "Restored")
 
     property var result
     property var plan
     // The result of an undo rather than of a restore.
     property bool undo: false
+    // The undo of an undo: it brought back what the first one had taken back.
+    property bool broughtBack: false
     // Stopped part-way: some files are written, the rest not.
     readonly property bool stopped: !!result.error
     readonly property bool changedAny: result.config_files.length > 0 || result.data_files > 0
@@ -25,7 +27,7 @@ FormCard.FormCardPage {
     actions: [
         Kirigami.Action {
             // Also after an undo: that takes the undo back.
-            text: page.undo ? "Undo the undo" : "Undo"
+            text: page.undo && !page.broughtBack ? "Bring it back" : "Undo"
             icon.name: "edit-undo"
             visible: page.changedAny
             onTriggered: root.askUndo(page.result.backup)
@@ -42,7 +44,7 @@ FormCard.FormCardPage {
         Layout.topMargin: Kirigami.Units.gridUnit * 2
         icon.name: page.stopped ? "data-error" : page.result.warnings.length ? "data-warning" : "data-success"
         text: page.stopped ? (page.undo ? "The undo stopped part-way" : "The restore stopped part-way")
-            : page.undo ? "Your earlier settings are back" : "Your settings are back"
+            : page.undo && !page.broughtBack ? "Your earlier settings are back" : "Your settings are back"
         explanation: !page.stopped
             ? (page.undo
                 ? "Put back " + root.count(page.result.config_files.length, "file")
@@ -58,7 +60,7 @@ FormCard.FormCardPage {
                     + (page.result.planned_data_files
                         ? " and " + page.result.data_files + " of " + root.count(page.result.planned_data_files, "other file") : "")
                     + ". Their earlier versions are kept below."
-                    + (page.undo ? " \"Undo it…\" on the start page finishes the undo." : ""))
+                    + (page.undo ? " The start page offers to finish it." : ""))
     }
 
     Repeater {

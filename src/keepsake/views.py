@@ -360,12 +360,14 @@ def undo_view(folder: Path) -> dict[str, Any]:
 def _undo_counts(plan: undo.UndoPlan) -> dict[str, Any]:
     """An undo counted: the GUI shows numbers, the backup folder shows the files."""
     report = operations.undo_report(plan)
-    made = operations.backup_time(plan.folder)
+    about, brings_back = operations.undone(plan.folder)
     changes = report["favourites"] or {"added": [], "removed": []}
     return {
         "folder": report["folder"],
         "kind": report["kind"],
-        "when": made.strftime("%Y-%m-%d %H:%M") if made else plan.folder.name,
+        "when": _when(plan.folder),
+        "brings_back": brings_back,
+        "about": f"{operations.undo_kind(about)} {_when(about)}",
         "put_back": len(report["put_back"]),
         "remove": len(report["remove"]),
         "left": len(report["left"]),
@@ -374,6 +376,11 @@ def _undo_counts(plan: undo.UndoPlan) -> dict[str, Any]:
         "warnings": report["warnings"],
         "empty": report["empty"],
     }
+
+
+def _when(folder: Path) -> str:
+    made = operations.backup_time(folder)
+    return made.strftime("%Y-%m-%d %H:%M") if made else folder.name
 
 
 def last_restore() -> dict[str, Any] | None:

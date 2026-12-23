@@ -336,6 +336,14 @@ def test_undo_gets_back_from_any_failure(
         lost += world.lost(middle)
         if lost or world.tree() != wanted:
             problems.append(f"{failure}: lost {lost}; {differences(wanted, world.tree())}")
+        elif stage != "restore":
+            # Both together are one undo, which another one takes back.
+            world.run("undo")
+            back = world.tree()
+            if ("restore", failure[0], failure[3]) in BEYOND_UNDO:
+                back[FAVOURITES] = before[FAVOURITES]  # not recorded, for want of room
+            if back != before:
+                problems.append(f"{failure}, then back: {differences(before, back)}")
     capsys.readouterr()
     assert not problems, "\n".join(problems)
 
@@ -384,10 +392,13 @@ def test_any_sequence_keeps_the_rules(saved, tmp_path, activate, monkeypatch, ca
     done: list[str] = []
     undoable: tuple[Path, Tree] | None = None
     """The backup of a step that ran to its end just now, and how it was before."""
+    stopped: tuple[str, Tree] | None = None
+    """What an undo that stopped just now was undoing, and how it was before: the next one
+    finishes it, and both are undone as one."""
     for _ in range(12):
         if chance.random() < 0.45:
             done.append(user_does_something(world, chance))
-            undoable = None
+            undoable = stopped = None
             continue
         named = chance.choice([*world.backups(), None]) if chance.random() < 0.3 else None
         command = chance.choice([("restore", saved), ("undo", named) if named else ("undo",)])
@@ -413,6 +424,11 @@ def test_any_sequence_keeps_the_rules(saved, tmp_path, activate, monkeypatch, ca
         assert {p: after.get(p) for p in world.added} == world.added, story
         if failed or code != cli.EXIT_OK:
             undoable = None
+            if command[0] == "undo" and code != cli.EXIT_OK and made_one:
+                same = stopped is not None and stopped[0] == report["folder"]
+                stopped = stopped if same else (report["folder"], before)
+            else:
+                stopped = None
             continue
         if command[0] == "undo":
             assert unnamed(report, before, after) == [], story
@@ -421,6 +437,10 @@ def test_any_sequence_keeps_the_rules(saved, tmp_path, activate, monkeypatch, ca
             if undoable is not None and report["folder"] == str(undoable[0]):
                 assert differences(undoable[1], after) == "", story
         undoable = (world.backups()[-1], before) if made_one else None
+        if made_one and undo._finished(world.backups()[-1]):
+            # With what the user did in between, how it was before is no single state.
+            undoable = (world.backups()[-1], stopped[1]) if stopped is not None else None
+        stopped = None
 
 
 def test_the_dry_run_report_is_the_plan(saved, tmp_path, activate, monkeypatch):

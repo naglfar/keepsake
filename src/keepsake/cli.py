@@ -436,7 +436,8 @@ def _undo(args: argparse.Namespace) -> int:
         if not sys.stdin.isatty() or args.json:
             print("keepsake: use --yes to undo without confirmation", file=sys.stderr)
             return EXIT_ERROR
-        if input("Undo it? [y/N] ").strip().lower() not in ("y", "yes"):
+        question = "Bring it back?" if operations.undone(plan.folder)[1] else "Undo it?"
+        if input(f"{question} [y/N] ").strip().lower() not in ("y", "yes"):
             print("Nothing was changed.")
             return EXIT_OK
     result = undo.undo(
@@ -467,9 +468,16 @@ UNDO_LISTED = 20
 
 
 def _print_undo(plan: undo.UndoPlan) -> None:
-    made = operations.backup_time(plan.folder)
-    when = made.strftime("%Y-%m-%d %H:%M:%S") if made else plan.folder.name
-    print(f"Undoing {operations.undo_kind(plan.folder)} {when}")
+    def title(folder: Path) -> str:
+        made = operations.backup_time(folder)
+        when = made.strftime("%Y-%m-%d %H:%M:%S") if made else folder.name
+        return f"{operations.undo_kind(folder)} {when}"
+
+    about, brings_back = operations.undone(plan.folder)
+    if brings_back:
+        print(f"Bringing back {title(about)}, by undoing {title(plan.folder)}")
+    else:
+        print(f"Undoing {title(about)}")
     print(f"Its backup: {plan.folder}")
     home = Path.home()
 

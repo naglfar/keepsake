@@ -48,9 +48,8 @@ link leads, also outside your home folder, unless the folder there is gone. It w
 same for a layout change (`keepsake layout restore`), and for an undo, so `keepsake undo`
 again brings the restore back. An older restore is undone by naming its folder: `keepsake
 undo ~/.local/state/keepsake/backups/<time>`; what changed in the same files since then is
-kept in the undo's own backup. If an undo stops part-way, `keepsake undo` finishes it;
-undoing that brings back only what the second run changed, the rest is in the backup of
-the one that stopped. What installers of KDE Store entries did is not undone.
+kept in the undo's own backup. If an undo stops part-way, `keepsake undo` finishes it, and
+both count as one from then on. What installers of KDE Store entries did is not undone.
 
 Where you kept a default that is different on the new system, the restore asks whether to
 keep the old behaviour or take the new default; `--changed-defaults=keep|adopt` answers

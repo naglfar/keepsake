@@ -63,42 +63,104 @@ def plan_latest_undo(state_home: Path, home: Path) -> UndoPlan | None:
 
 
 def plan_undo(folder: Path, home: Path) -> UndoPlan:
-    """Read what undoing the restore whose backup is ``folder`` would do."""
-    plan = UndoPlan(
-        folder, links_made={Path(p) for p in backup_folder.undo_log(folder).get("links", [])}
-    )
-    files = folder / "files"
-    for current, folders, names in os.walk(files):
-        place = Path("/") / Path(current).relative_to(files)
-        if not folders and not names:  # an empty folder
-            if not os.path.lexists(place) and (inside(place, home) or place.parent.is_dir()):
-                plan.put_back.append((Path(current), place))
-            continue
-        # Links to folders were saved as links: put back as such, not walked into.
-        names += [n for n in folders if os.path.islink(os.path.join(current, n))]
-        if names and not inside(place, home) and not place.is_dir():
-            plan.outside += [place / name for name in names]
-            continue
-        blocked = disk.in_the_way(place)
-        if names and blocked is not None:
-            plan.warnings.append(f"{blocked} is no folder any more; what was in it is in {current}")
-            continue
-        for name in names:
-            copy, target = Path(current, name), place / name
-            if is_real_folder(target):
-                plan.warnings.append(f"{target} is a folder now; the earlier file is {copy}")
-            else:
-                plan.put_back.append((copy, target))
+    """Read what undoing the restore whose backup is ``folder`` would do. An undo that
+    finished others that had stopped is undone together with them."""
+    plan = UndoPlan(folder)
+    created: set[str] = set()
+    seen: set[str] = set()
+    changed_favourites = []
+    # The oldest first: it has a file as it was before all of them.
+    for part in (*_finished(folder), folder):
+        plan.links_made |= {Path(p) for p in backup_folder.undo_log(part).get("links", [])}
+        _add_copies(part, seen, home, plan)
+        listed = _created(part, plan)
+        created |= listed - seen
+        seen |= listed | {str(p) for p in _copied(part)}
+        changed_favourites.append(_changed_favourites(part, plan))
     plan.put_back.sort(key=lambda pair: pair[1])
-    created = _created(folder, plan)
-    for listed in sorted(created):
-        if os.path.dirname(listed) in created or not os.path.lexists(listed):
+    for path in sorted(created):
+        if os.path.dirname(path) in created or not os.path.lexists(path):
             continue  # looked at with its folder, or removed since
-        remove, left = _sort_created(listed, created)
+        remove, left = _sort_created(path, created)
         plan.remove += remove
         plan.left += left
-    plan.favourites = _changed_favourites(folder, plan)
+    plan.favourites = _together([f for f in changed_favourites if f is not None])
     return plan
+
+
+def _finished(folder: Path) -> list[Path]:
+    """The backups of the stopped undos that the undo of ``folder`` finished."""
+    listed = backup_folder.undo_log(folder).get("finished", [])
+    return [Path(p) for p in listed if Path(p).is_dir()]
+
+
+def _stopped_undos(undoing: Path, state_home: Path) -> list[Path]:
+    """The latest runs, as far as they are undos of ``undoing`` that stopped: another one
+    now finishes them."""
+    found: list[Path] = []
+    for folder in reversed(backup_folder.backups(state_home)):
+        if not (folder / "stopped.json").is_file() or backup_folder.undid(folder) != undoing:
+            break
+        found.insert(0, folder)
+    return found
+
+
+def _copied(folder: Path) -> list[Path]:
+    """The places of the files, links and empty folders a backup folder has copies of."""
+    files = folder / "files"
+    found = []
+    for current, folders, names in os.walk(files):
+        place = Path("/") / Path(current).relative_to(files)
+        if not folders and not names:
+            found.append(place)
+        # Links to folders were saved as links: put back as such, not walked into.
+        links = [n for n in folders if os.path.islink(os.path.join(current, n))]
+        found += [place / name for name in (*names, *links)]
+    return found
+
+
+def _add_copies(folder: Path, seen: set[str], home: Path, plan: UndoPlan) -> None:
+    """Add the copies in ``folder`` to the plan, but for the places in ``seen``."""
+    in_the_way: set[Path] = set()
+    for place in _copied(folder):
+        if str(place) in seen:
+            continue
+        copy, parent = backup_folder.copy_of(place, folder), place.parent
+        if is_real_folder(copy):  # an empty one
+            if not os.path.lexists(place) and (inside(place, home) or parent.is_dir()):
+                plan.put_back.append((copy, place))
+            continue
+        if not inside(place, home) and not parent.is_dir():
+            plan.outside.append(place)
+            continue
+        blocked = disk.in_the_way(parent)
+        if blocked is not None:
+            if parent not in in_the_way:  # once, not for each file in it
+                in_the_way.add(parent)
+                plan.warnings.append(
+                    f"{blocked} is no folder any more; what was in it is in {copy.parent}"
+                )
+        elif is_real_folder(place):
+            plan.warnings.append(f"{place} is a folder now; the earlier file is {copy}")
+        else:
+            plan.put_back.append((copy, place))
+
+
+def _together(
+    recorded: list[dict[str, list[dict[str, str]]]],
+) -> dict[str, list[dict[str, str]]] | None:
+    """The favourites several runs have changed, one after the other, as one change."""
+    if not recorded:
+        return None
+    total: dict[str, list[dict[str, str]]] = {"removed": [], "added": []}
+    for changes in recorded:
+        for kind, other in (("removed", "added"), ("added", "removed")):
+            for link in changes[kind]:
+                if link in total[other]:  # back as it was
+                    total[other].remove(link)
+                else:
+                    total[kind].append(link)
+    return total
 
 
 def _created(folder: Path, plan: UndoPlan) -> set[str]:
@@ -162,12 +224,13 @@ def undo(
     """Put back the earlier versions of what a restore changed, take away what it created,
     and turn its launcher favourites back. Its own backup folder holds what it changes, in
     the same form, so an undo can be undone in turn; what it takes away is moved there."""
+    finished = [str(f) for f in _stopped_undos(plan.folder, state_home)]
     result = running.Result(backup=backup_folder.named_now(state_home))
     result.planned_config_files = len(plan.put_back)
     try:
         result.backup = backup_folder.make(result.backup)
         links = [str(target) for copy, target in plan.put_back if copy.is_symlink()]
-        log = {"undid": str(plan.folder), "links": links}
+        log = {"undid": str(plan.folder), "links": links, "finished": finished}
         (result.backup / "undo.json").write_text(json.dumps(log) + "\n")
         shell = session.plasmashell() if reload else None
         backup = backup_folder.Backup(result.backup)
