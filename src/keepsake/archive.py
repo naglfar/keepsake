@@ -113,7 +113,7 @@ def write(
         # 2 % smaller, with the hundred thousand icons a theme may bring.
         with (
             os.fdopen(descriptor, "wb") as raw,
-            tarfile.open(fileobj=raw, mode="w:gz", compresslevel=6) as tar,
+            _Writer.open(fileobj=raw, mode="w:gz", compresslevel=6) as tar,
         ):
             _add_bytes(tar, METADATA_NAME, json.dumps(meta, indent=2).encode() + b"\n")
             _add_bytes(tar, DEFAULTS_NAME, json.dumps(defaults, indent=1).encode() + b"\n")
@@ -139,6 +139,16 @@ def write(
     except BaseException:
         Path(temporary).unlink(missing_ok=True)
         raise
+
+
+class _Writer(tarfile.TarFile):
+    """Stores each file with its content. By itself, tarfile stores a further hard link to
+    a file only as a reference to the first, and a restore takes no hard links from an
+    archive."""
+
+    def gettarinfo(self, *args: Any, **kwargs: Any) -> tarfile.TarInfo:
+        self.inodes.clear()  # the files seen so far
+        return super().gettarinfo(*args, **kwargs)
 
 
 def _add_bytes(tar: tarfile.TarFile, name: str, data: bytes) -> None:

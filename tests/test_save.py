@@ -274,3 +274,17 @@ def test_a_linked_data_folder_is_saved_with_its_content(tmp_path, activate, caps
         theme = tar.getmember("categories/appearance/data/icons/T/index.theme")
         folder = tar.getmember("categories/appearance/data/icons")
     assert theme.isfile() and folder.isdir()
+
+
+def test_further_hard_links_to_a_file_are_saved_with_their_content(home, tmp_path):
+    icons = tmp_path / "data/icons/Mine"
+    icons.mkdir(parents=True, exist_ok=True)
+    (icons / "a.svg").write_text("drawing")
+    (icons / "b.svg").hardlink_to(icons / "a.svg")
+    target = tmp_path / "links.tar.gz"
+    assert cli.main(["save", str(target)]) == 0
+    with tarfile.open(target) as saved:
+        for name in ("a.svg", "b.svg"):
+            content = saved.extractfile(f"categories/appearance/data/icons/Mine/{name}")
+            assert content is not None and content.read() == b"drawing"
+            assert saved.getmember(f"categories/appearance/data/icons/Mine/{name}").isfile()
