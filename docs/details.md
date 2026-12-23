@@ -54,11 +54,12 @@ lists all restores under "All restores…" on the start page. If an undo stops p
 Store entries did is not undone.
 
 Where you kept a default that is different on the new system, the restore asks whether to
-keep the old behavior or take the new default; `--changed-defaults=keep|adopt` answers
+keep it as in the backup or take that system's default; `--changed-defaults=keep|adopt` answers
 that for scripts. What each one changes is explained in Keepsake's own words
 (`src/keepsake/known/changed_defaults.toml`); where the old default has no effect any
 more, there is no question. A backup from a newer Plasma than the running one is restored
-only after a warning (`--allow-newer` with `--yes`).
+only after a warning (`--allow-newer` with `--yes`), and no update scripts are run on it:
+those of an older Plasma are not made for its settings.
 
 ## Desktops and panels
 

@@ -243,6 +243,7 @@ def compute_plan(
             screens=plasma.screens(), activities=plasma.activities(paths.config_home())
         ),
         installed_store=store.installed(paths.data_home(), Path.home()),
+        plasma=detected,
     )
     plan = planning.compute(source, loaded, here, categories, missing_screens)
     return plan, detected

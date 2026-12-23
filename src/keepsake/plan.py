@@ -23,6 +23,7 @@ from keepsake import (
     migrations,
     origin,
     paths,
+    plasma,
     store,
 )
 from keepsake.archive import MAX_SETTINGS_FILE, MAX_SETTINGS_TOTAL, Archive, DataMember
@@ -261,6 +262,8 @@ class Target:
     """The KConfigXT defaults there."""
     system: layout.System
     installed_store: list[StoreItem]
+    plasma: str | None = None
+    """The Plasma version there; None if unknown."""
     baseline: Archive | None = None
     """The other backup, when comparing. Its settings are in ``config_home``; its
     favorites and data files are read from it; what only concerns this system
@@ -331,7 +334,10 @@ def compute(
             restored_layout or KConfigFile(), data_dirs, favorites=apps
         )
     _classify(plan, archive, data_dirs)
-    if baseline is None:
+    # Settings of a newer Plasma are past the migrations of this one. Those that fit its own
+    # older settings (Plasma 5 still brings its first ones) would only damage them.
+    newer = plasma.relation(archive.meta.get("plasma"), target.plasma) == "newer"
+    if baseline is None and not newer:
         _plan_migrations(plan, archive, manifest, wanted, config_home, data_dirs)
     _plan_store(
         plan,

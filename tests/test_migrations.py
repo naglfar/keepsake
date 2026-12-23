@@ -161,6 +161,29 @@ def test_restore_runs_what_the_backup_missed(tmp_path, monkeypatch, capsys):
     assert (backups[0] / "files" / str(new / ".config/kconf_updaterc").lstrip("/")).is_file()
 
 
+def test_none_are_run_on_settings_of_a_newer_plasma(tmp_path, monkeypatch, capsys):
+    """Plasma 5 has migrations a fresh Plasma 6 never knew; its settings are past them."""
+    old = home(tmp_path / "old", {"kwin.upd": ["b"]}, [])
+    use(monkeypatch, old)
+    monkeypatch.setattr(plasma, "version", lambda: "6.8.4")
+    assert cli.main(["save", "-c", "window-management", str(tmp_path / "b")]) == cli.EXIT_OK
+
+    new = home(tmp_path / "new", {"kwin.upd": ["a"]}, [])
+    (new / ".config/kwinrc").write_text("[Windows]\nFocusPolicy=FocusFollowsMouse\n")
+    use(monkeypatch, new)
+    monkeypatch.setattr(migrations, "binary", lambda: pytest.fail("nothing to run"))
+    archive = str(tmp_path / "b.keepsake.tar.gz")
+    for version, planned in (("6.8.4", {"kwin.upd": ["a"]}), ("5.27.12", None)):
+        monkeypatch.setattr(plasma, "version", lambda version=version: version)
+        capsys.readouterr()
+        assert cli.main(["restore", archive, "-n", "--json"]) == cli.EXIT_OK
+        found = json.loads(capsys.readouterr().out)["migrations"]
+        assert (found and found["kconf_update"]) == planned
+    args = ["restore", archive, "--yes", "--allow-newer", "--no-reload"]
+    assert cli.main(args) == cli.EXIT_OK
+    assert KConfigFile.read(new / ".config/kconf_updaterc").get(("kwin.upd",), "done") == "a"
+
+
 def script_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, str]:
     """A backup of window management from a system that missed kwin.upd's Script= line,
     and a new home to restore it in, with files the script does and does not touch.
