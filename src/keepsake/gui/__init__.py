@@ -54,7 +54,13 @@ def main() -> int:
     # An icon theme that has one of the same name replaces Keepsake's own; installed,
     # Keepsake's own comes from hicolor, the theme every other one falls back to.
     app.setWindowIcon(QIcon.fromTheme(APP_ID) if QIcon.hasThemeIcon(APP_ID) else _icon())
-    backend = Backend()
+    if own_theme:
+        from keepsake.gui import fonts
+
+        app.setFont(fonts.general())
+        backend = Backend(fonts.small())
+    else:
+        backend = Backend()
     _quit_on_signals(app, backend)
     if own_theme:
         _follow_colours(app)

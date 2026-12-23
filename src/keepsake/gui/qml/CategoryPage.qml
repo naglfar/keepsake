@@ -239,7 +239,7 @@ Kirigami.ScrollablePage {
                             Layout.maximumWidth: Math.round(parent.width * 0.3)
                             text: page.originText(modelData)
                             elide: Text.ElideRight
-                            font: Kirigami.Theme.smallFont
+                            font: backend.smallFont || Kirigami.Theme.smallFont
                             opacity: 0.6
                         }
                     }

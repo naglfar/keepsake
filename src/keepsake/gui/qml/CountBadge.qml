@@ -21,7 +21,7 @@ Rectangle {
     QQC2.Label {
         id: label
         anchors.centerIn: parent
-        font: Kirigami.Theme.smallFont
+        font: backend.smallFont || Kirigami.Theme.smallFont
         color: Kirigami.Theme.textColor
     }
 }

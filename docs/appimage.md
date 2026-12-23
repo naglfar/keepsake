@@ -56,6 +56,8 @@ The stage markers carry the versions: a new `QT` or `KF` rebuilds all of KF6, a 
 - The GUI uses the `xdgdesktopportal` platform theme, for the system's file dialog. On
   Kubuntu 24.04 the portal picks GTK's dialog for every application; KDE's comes with
   `[preferred] default=kde;gtk;` in `~/.config/xdg-desktop-portal/kde-portals.conf`.
+- The general and the small font are read from kdeglobals when the GUI starts
+  (`gui/fonts.py`), as plasma-integration, which does this elsewhere, is not in it.
 - Setting names come from the host's System Settings modules, which are read as files, as
   its KCM plugins cannot be loaded into the bundled Qt. Packed ones need the host's
   `libzstd.so.1`, as the bundled Python has no Zstandard.

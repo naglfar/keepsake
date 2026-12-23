@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, TypeVar
 
 from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QDesktopServices, QFont
 
 from keepsake import (
     apply,
@@ -85,8 +85,10 @@ class Backend(QObject):
     """A worker's result, as a call that takes it over in the GUI thread."""
     _done = Signal()
 
-    def __init__(self) -> None:
+    def __init__(self, small_font: QFont | None = None) -> None:
+        """``small_font``: for small text, where Kirigami does not know the user's."""
         super().__init__()
+        self._small_font = small_font
         self._busy = False
         self._step = ""
         self._fraction = -1.0
@@ -152,6 +154,10 @@ class Backend(QObject):
     @Property("QVariant", constant=True)
     def categories(self) -> list[dict[str, Any]]:
         return views.categories()
+
+    @Property("QVariant", constant=True)
+    def smallFont(self) -> QFont | None:
+        return self._small_font
 
     @Property(str, constant=True)
     def suggestedName(self) -> str:

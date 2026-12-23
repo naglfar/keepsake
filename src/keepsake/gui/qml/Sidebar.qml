@@ -107,7 +107,7 @@ Kirigami.GlobalDrawer {
                     visible: entry.subtitle !== ""
                     text: entry.subtitle
                     elide: Text.ElideRight
-                    font: Kirigami.Theme.smallFont
+                    font: backend.smallFont || Kirigami.Theme.smallFont
                     opacity: 0.7
                     color: entry.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
                 }

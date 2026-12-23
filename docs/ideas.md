@@ -37,14 +37,6 @@ Collected along the way; not planned in any particular order.
     QtWidgets and PySide6 from PyPI, which needs no Kirigami from the system.
   - An AppImage brings its own Qt and KF6 too, without a sandbox: built, open points in
     [appimage.md](appimage.md).
-  - Fonts in the AppImage: without plasma-integration, kdeglobals' fonts are not read.
-    Qt's generic theme gives `Sans Serif 9` instead of Noto Sans 10, and as small font its
-    fallback `DejaVu LGC Sans 12`, which Kubuntu 24.04 shows in a spaced, narrow face
-    (the sidebar's "Plasma 5.27.12"). Fix: from an AppImage, read `font`,
-    `smallestReadableFont` and `fixed` from `[General]` in kdeglobals (with `/etc/xdg`,
-    Plasma's defaults when missing; `QFont.fromString` reads Qt 5 and Qt 6 strings), set
-    the general font with `QApplication.setFont()`, and hand the small and fixed fonts to
-    the QML through the backend, as qqc2-desktop-style asks the platform theme for them.
   - A CI job in a container of the oldest supported distribution that loads the GUI
     offscreen would catch such things before a user does.
 - **Names of settings.** The GUI names Plasma settings as System Settings does, from the
