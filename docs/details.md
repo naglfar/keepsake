@@ -176,6 +176,8 @@ milliseconds, so nothing has to be compiled and a checkout shows them, too. Rule
   them in `texts()`, as xgettext cannot read TOML. Texts KDE translates come from its own
   catalogs and are not listed.
 - The JSON output stays English.
+- A question in the terminal takes the translated answers and always the English ones, too.
+  Options and their values (`--store=skip`) are not translated.
 
 After changing a text, run `tools/collect_texts.py`: it writes all texts to `keepsake.pot`
 beside the translations and brings these up to date. Texts that are new or marked `fuzzy`

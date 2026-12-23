@@ -51,10 +51,9 @@ Collected along the way; not planned in any particular order.
   - Values are named for combo boxes, radio buttons and title bar buttons; a checkbox's
     true and false show as "on" and "off", and theme ids (cursor theme `breeze_cursors`)
     are not yet looked up by their theme's name.
-- **Translating Keepsake itself** (how it works is in `docs/details.md`). The GUI is
-  translated into German. Open:
-  - The CLI with its help, and `layout_edit.py`. Until then it mixes both languages.
-  - Dates and sizes look the same in every language (`2026-12-23 16:45`, `98.3 MiB`).
+- **Translating Keepsake itself** (how it works is in `docs/details.md`). GUI and CLI are
+  translated into German. Open: dates and sizes look the same in every language
+  (`2026-12-23 16:45`, `98.3 MiB`), and argparse's errors about wrong arguments are English.
 - **Wallpapers outside the data directories.** A wallpaper in `~/Pictures` is only a path
   in the layout; it could be saved along with the layout.
 - **GUI, next steps.** The prototype has a save and a restore page. Open: a layout page

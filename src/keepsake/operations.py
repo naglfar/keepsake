@@ -415,6 +415,10 @@ def login_note(result: running.Result) -> str:
     return i18n("Some changes only take effect after logging out and back in.")
 
 
+KINDS = {"restore": "restore", "layout": "layout change", "undo": "undo"}
+"""``change_kind`` as the JSON output calls it."""
+
+
 def change_kind(folder: Path) -> Literal["restore", "layout", "undo"]:
     """What a backup folder is the backup of, from the log it holds."""
     if (folder / "undo.json").is_file():
@@ -422,10 +426,21 @@ def change_kind(folder: Path) -> Literal["restore", "layout", "undo"]:
     return "layout" if (folder / "edit.json").is_file() else "restore"
 
 
-def undo_kind(folder: Path) -> str:
-    """The same in words, to be followed by the time."""
-    kinds = {"undo": "the undo of", "layout": "the layout change of", "restore": "the restore of"}
-    return kinds[change_kind(folder)]
+def change_title(folder: Path, *, seconds: bool = False) -> str:
+    """What the change backed up in ``folder`` was, such as "Restore of 2026-12-23 16:45"."""
+    when = change_time(folder, seconds=seconds)
+    match change_kind(folder):
+        case "undo":
+            return i18n("Undo of {when}", when=when)
+        case "layout":
+            return i18n("Layout change of {when}", when=when)
+        case _:
+            return i18n("Restore of {when}", when=when)
+
+
+def change_time(folder: Path, *, seconds: bool = False) -> str:
+    made = backup_time(folder)
+    return made.strftime(f"%Y-%m-%d %H:%M{':%S' if seconds else ''}") if made else folder.name
 
 
 def backup_time(folder: Path) -> datetime | None:
@@ -440,7 +455,7 @@ def undo_report(plan: undo.UndoPlan) -> dict:
     """What undoing would change, as JSON-ready data."""
     return {
         "folder": str(plan.folder),
-        "kind": undo_kind(plan.folder).removeprefix("the ").removesuffix(" of"),
+        "kind": KINDS[change_kind(plan.folder)],
         "brings_back": undo.about(plan.folder)[1],
         "later": [str(p) for p in undo.later_changes(plan, paths.state_home())],
         "put_back": [str(target) for _, target in plan.put_back],
@@ -535,7 +550,7 @@ class LayoutChange:
         current, current_shell = _current(layout.LAYOUT), _current(layout.SHELL)
         if self.panel:
             if self.screen is None:
-                raise layout_edit.LayoutEditError("a panel needs the screen to put it on")
+                raise layout_edit.LayoutEditError(i18n("a panel needs the screen to put it on"))
             return layout_edit.restore_panel(
                 self.saved,
                 self.saved_shell,
@@ -547,7 +562,7 @@ class LayoutChange:
                 self.screens,
             )
         if self.widget is None:
-            raise layout_edit.LayoutEditError("neither a panel nor a widget was chosen")
+            raise layout_edit.LayoutEditError(i18n("neither a panel nor a widget was chosen"))
         return layout_edit.restore_widget(
             self.saved,
             current,

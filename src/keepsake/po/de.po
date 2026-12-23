@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 17:42+0100\n"
+"POT-Creation-Date: 2026-12-23 17:57+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -131,6 +131,886 @@ msgstr "{path}: unerwarteter Inhalt"
 #, python-brace-format
 msgid "could not back up {path} before running update scripts ({reason}); undo cannot put it back"
 msgstr "{path} ließ sich vor den Aktualisierungsskripten nicht sichern ({reason}); beim Rückgängigmachen kommt die Datei nicht zurück"
+
+#: src/keepsake/cli.py src/keepsake/running.py
+msgid "interrupted"
+msgstr "unterbrochen"
+
+#: src/keepsake/cli.py
+msgctxt "before how a command is called"
+msgid "usage: "
+msgstr "Aufruf: "
+
+#: src/keepsake/cli.py
+msgid "arguments"
+msgstr "Argumente"
+
+#: src/keepsake/cli.py
+msgid "options"
+msgstr "Optionen"
+
+#: src/keepsake/cli.py
+msgid "show this help message and exit"
+msgstr "diese Hilfe anzeigen und beenden"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Warning: {text}"
+msgstr "Warnung: {text}"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgctxt "a kind of thing and its name, such as Icon theme “Papirus”"
+msgid "{kind} “{name}”"
+msgstr "{kind} „{name}“"
+
+#: src/keepsake/cli.py
+msgctxt "yes or no; the capital letter is what Enter means"
+msgid "[Y/n]"
+msgstr "[J/n]"
+
+#: src/keepsake/cli.py
+msgctxt "yes or no; the capital letter is what Enter means"
+msgid "[y/N]"
+msgstr "[j/N]"
+
+#: src/keepsake/cli.py
+msgctxt "answers accepted: a letter, a comma and a word"
+msgid "y,yes"
+msgstr "j,ja"
+
+#: src/keepsake/cli.py
+msgid "A keepsake box for your Plasma desktop. Back up your settings, compare them, and restore them when you need to."
+msgstr "Eine Andenkenkiste für Ihre Plasma-Arbeitsfläche. Sichern Sie Ihre Einstellungen, vergleichen Sie sie und stellen Sie sie wieder her, wenn Sie sie brauchen."
+
+#: src/keepsake/cli.py
+msgid "show the version and exit"
+msgstr "die Version anzeigen und beenden"
+
+#: src/keepsake/cli.py
+msgid "machine-readable output"
+msgstr "maschinenlesbare Ausgabe"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Plasma major version of the manifest (default: the installed one, or {n})"
+msgstr "Hauptversion von Plasma, deren Kategorien gelten (Standard: die installierte, sonst {n})"
+
+#: src/keepsake/cli.py
+msgid "commands"
+msgstr "Befehle"
+
+#: src/keepsake/cli.py
+msgid "list known categories"
+msgstr "bekannte Kategorien auflisten"
+
+#: src/keepsake/cli.py
+msgid "save current settings to an archive"
+msgstr "aktuelle Einstellungen in ein Archiv sichern"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "archive file to write ({suffix} is appended unless it ends in .tar.gz)"
+msgstr "zu schreibende Archivdatei (endet sie nicht auf .tar.gz, wird {suffix} angehängt)"
+
+#: src/keepsake/cli.py
+msgid "only this category (repeatable)"
+msgstr "nur diese Kategorie (mehrfach möglich)"
+
+#: src/keepsake/cli.py
+msgid "only show what would be saved"
+msgstr "nur zeigen, was gesichert würde"
+
+#: src/keepsake/cli.py
+msgid "overwrite an existing archive"
+msgstr "ein vorhandenes Archiv überschreiben"
+
+#: src/keepsake/cli.py
+msgid "also store the files of things installed from the KDE Store, so a restore can install them without the store (by default they are saved as references)"
+msgstr "auch die Dateien von Einträgen aus dem KDE Store sichern, damit sie sich beim Wiederherstellen ohne den Store installieren lassen (sonst werden sie nur als Verweise gesichert)"
+
+#: src/keepsake/cli.py
+msgid "show key by key what a restore would change"
+msgstr "Schlüssel für Schlüssel zeigen, was eine Wiederherstellung ändern würde"
+
+#: src/keepsake/cli.py
+msgid "archive file to compare against"
+msgstr "Archivdatei, mit der verglichen wird"
+
+#: src/keepsake/cli.py
+msgid "compare with this other backup instead of the running system: what differs from it in ARCHIVE"
+msgstr "mit dieser anderen Sicherung statt mit dem laufenden System vergleichen: zeigt, was in ARCHIVE anders ist"
+
+#: src/keepsake/cli.py
+msgid "restore settings from an archive"
+msgstr "Einstellungen aus einem Archiv wiederherstellen"
+
+#: src/keepsake/cli.py
+msgid "archive file to restore from"
+msgstr "Archivdatei, aus der wiederhergestellt wird"
+
+#: src/keepsake/cli.py
+msgid "only print the restore plan"
+msgstr "nur anzeigen, was wiederhergestellt würde"
+
+#: src/keepsake/cli.py
+msgid "where you used a default that differs on this system: keep the old behavior, adopt the new default, or ask for each (default)"
+msgstr "wo Sie einen Standardwert verwendet haben, der auf diesem System anders ist: das alte Verhalten behalten (keep), den neuen Standard übernehmen (adopt) oder jeweils nachfragen (ask, Standard)"
+
+#: src/keepsake/cli.py
+msgid "things from the KDE Store this system lacks: ask whether to install those bundled in the archive and to open the others in Discover (default in a terminal); install the bundled ones without asking; only list them (default otherwise); or leave them out"
+msgstr "Einträge aus dem KDE Store, die diesem System fehlen: nachfragen, ob die im Archiv enthaltenen installiert und die anderen in Discover geöffnet werden sollen (ask, Standard im Terminal); die enthaltenen ohne Rückfrage installieren (install); sie nur auflisten (list, sonst Standard); oder sie weglassen (skip)"
+
+#: src/keepsake/cli.py
+msgid "apply without asking"
+msgstr "ohne Rückfrage anwenden"
+
+#: src/keepsake/cli.py
+msgid "with --yes: restore a backup from a newer Plasma than this system's, whose settings Plasma cannot convert back"
+msgstr "mit --yes: auch eine Sicherung von einem neueren Plasma als dem auf diesem System wiederherstellen, deren Einstellungen Plasma nicht zurückwandeln kann"
+
+#: src/keepsake/cli.py
+msgid "only write files; do not stop the Plasma shell or notify running applications"
+msgstr "nur Dateien schreiben; die Plasma-Shell nicht beenden und laufende Anwendungen nicht benachrichtigen"
+
+#: src/keepsake/cli.py
+msgid "undo a restore, a layout change or an undo: put back what it changed"
+msgstr "eine Wiederherstellung, eine Layoutänderung oder eine Rücknahme rückgängig machen: zurücksetzen, was sie geändert hat"
+
+#: src/keepsake/cli.py
+msgid "its backup folder in ~/.local/state/keepsake/backups (default: the latest)"
+msgstr "ihr Sicherungsordner in ~/.local/state/keepsake/backups (Standard: der neueste)"
+
+#: src/keepsake/cli.py
+msgid "only show what would change"
+msgstr "nur zeigen, was sich ändern würde"
+
+#: src/keepsake/cli.py
+msgid "undo without asking"
+msgstr "ohne Rückfrage rückgängig machen"
+
+#: src/keepsake/cli.py
+msgid "show desktops and panels, restore single ones"
+msgstr "Arbeitsflächen und Kontrollleisten anzeigen, einzelne wiederherstellen"
+
+#: src/keepsake/cli.py
+msgid "actions"
+msgstr "Aktionen"
+
+#: src/keepsake/cli.py
+msgid "list desktops, panels and their widgets"
+msgstr "Arbeitsflächen, Kontrollleisten und ihre Miniprogramme auflisten"
+
+#: src/keepsake/cli.py
+msgid "an archive (default: the current layout)"
+msgstr "ein Archiv (Standard: das aktuelle Layout)"
+
+#: src/keepsake/cli.py
+msgid "add one panel or widget from an archive"
+msgstr "eine Kontrollleiste oder ein Miniprogramm aus einem Archiv hinzufügen"
+
+#: src/keepsake/cli.py
+msgid "archive file to take it from"
+msgstr "Archivdatei, aus der sie stammen"
+
+#: src/keepsake/cli.py
+msgid "a panel, with all its widgets"
+msgstr "eine Kontrollleiste mit all ihren Miniprogrammen"
+
+#: src/keepsake/cli.py
+msgid "a single widget"
+msgstr "ein einzelnes Miniprogramm"
+
+#: src/keepsake/cli.py
+msgid "screen for --panel"
+msgstr "Bildschirm für --panel"
+
+#: src/keepsake/cli.py
+msgid "edge for --panel"
+msgstr "Bildschirmrand für --panel"
+
+#: src/keepsake/cli.py
+msgid "current panel for --widget"
+msgstr "vorhandene Kontrollleiste für --widget"
+
+#: src/keepsake/cli.py
+msgid "desktop of screen N"
+msgstr "Arbeitsfläche von Bildschirm N"
+
+#: src/keepsake/cli.py
+msgid "only say what would happen"
+msgstr "nur sagen, was geschehen würde"
+
+#: src/keepsake/cli.py
+msgid "only write; do not stop the Plasma shell"
+msgstr "nur schreiben; die Plasma-Shell nicht beenden"
+
+#: src/keepsake/cli.py
+msgid "desktops and panels of screens this system does not have: keep them for when such a screen is connected (default), or drop them"
+msgstr "Arbeitsflächen und Kontrollleisten von Bildschirmen, die dieses System nicht hat: behalten, bis ein solcher Bildschirm angeschlossen ist (keep, Standard), oder weglassen (drop)"
+
+#: src/keepsake/cli.py
+msgid "nothing to save"
+msgstr "nichts zu sichern"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Defaults recorded for {n} key in scope."
+msgid_plural "Defaults recorded for {n} keys in scope."
+msgstr[0] "Standardwert für {n} Schlüssel vermerkt."
+msgstr[1] "Standardwerte für {n} Schlüssel vermerkt."
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{n} launcher favorite saved."
+msgid_plural "{n} launcher favorites saved."
+msgstr[0] "{n} Favorit im Anwendungsstarter gesichert."
+msgstr[1] "{n} Favoriten im Anwendungsstarter gesichert."
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "KDE Store: {n} entry saved as a reference."
+msgid_plural "KDE Store: {n} entries saved as references."
+msgstr[0] "KDE Store: {n} Eintrag als Verweis gesichert."
+msgstr[1] "KDE Store: {n} Einträge als Verweise gesichert."
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{n} file left out."
+msgid_plural "{n} files left out."
+msgstr[0] "{n} Datei ausgelassen."
+msgstr[1] "{n} Dateien ausgelassen."
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "KDE Store: {n} entry saved with its files."
+msgid_plural "KDE Store: {n} entries saved with their files."
+msgstr[0] "KDE Store: {n} Eintrag mit seinen Dateien gesichert."
+msgstr[1] "KDE Store: {n} Einträge mit ihren Dateien gesichert."
+
+#: src/keepsake/cli.py
+msgid "As references only:"
+msgstr "Nur als Verweise:"
+
+#: src/keepsake/cli.py
+msgid "In use, but not in the backup, as they are not among your own files:"
+msgstr "In Verwendung, aber nicht in der Sicherung, weil es nicht zu Ihren eigenen Dateien gehört:"
+
+#: src/keepsake/cli.py
+msgid "On a new system, install them before restoring, usually from the packages of your distribution."
+msgstr "Installieren Sie dies auf einem neuen System, bevor Sie wiederherstellen, meist aus den Paketen Ihrer Distribution."
+
+#: src/keepsake/cli.py
+msgid "Dry run: nothing was written."
+msgstr "Probelauf: Es wurde nichts geschrieben."
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Saved to {path} ({size})."
+msgstr "Gesichert in {path} ({size})."
+
+#: src/keepsake/cli.py
+msgctxt "a settings file, in the first column"
+msgid "config"
+msgstr "Datei"
+
+#: src/keepsake/cli.py
+msgctxt "a folder with other files, in the first column"
+msgid "data"
+msgstr "Ordner"
+
+#: src/keepsake/cli.py
+msgctxt "something left out, in the first column"
+msgid "skipped"
+msgstr "ausgelassen"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{n} group"
+msgid_plural "{n} groups"
+msgstr[0] "{n} Gruppe"
+msgstr[1] "{n} Gruppen"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{n} file"
+msgid_plural "{n} files"
+msgstr[0] "{n} Datei"
+msgstr[1] "{n} Dateien"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Only in the base backup: {names}"
+msgstr "Nur in der Vergleichssicherung: {names}"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "KDE Store, only in the base backup: {names}"
+msgstr "KDE Store, nur in der Vergleichssicherung: {names}"
+
+#: src/keepsake/cli.py
+msgid "Dry run: nothing was changed."
+msgstr "Probelauf: Es wurde nichts geändert."
+
+#: src/keepsake/cli.py
+msgid "Nothing to restore: this system already matches the archive."
+msgstr "Nichts wiederherzustellen: Dieses System entspricht bereits dem Archiv."
+
+#: src/keepsake/cli.py
+msgid "the backup comes from a newer Plasma than this system; use --allow-newer to restore it anyway"
+msgstr "die Sicherung stammt von einem neueren Plasma als dem auf diesem System; mit --allow-newer lässt sie sich trotzdem wiederherstellen"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{n} changed default needs a decision; use --changed-defaults=keep or =adopt"
+msgid_plural "{n} changed defaults need a decision; use --changed-defaults=keep or =adopt"
+msgstr[0] "{n} geänderter Standardwert erfordert eine Entscheidung; verwenden Sie --changed-defaults=keep oder =adopt"
+msgstr[1] "{n} geänderte Standardwerte erfordern eine Entscheidung; verwenden Sie --changed-defaults=keep oder =adopt"
+
+#: src/keepsake/cli.py
+msgid "use --yes to restore without confirmation"
+msgstr "zum Wiederherstellen ohne Rückfrage verwenden Sie --yes"
+
+#: src/keepsake/cli.py
+msgid "Apply these changes?"
+msgstr "Diese Änderungen anwenden?"
+
+#: src/keepsake/cli.py
+msgid "Nothing was changed."
+msgstr "Es wurde nichts geändert."
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{path}: not a backup folder"
+msgstr "{path}: kein Sicherungsordner"
+
+#: src/keepsake/cli.py
+msgid "nothing to undo: no restore was made here"
+msgstr "nichts rückgängig zu machen: Hier wurde noch nichts wiederhergestellt"
+
+#: src/keepsake/cli.py
+msgid "Nothing to undo: what it changed is gone or was never written."
+msgstr "Nichts rückgängig zu machen: Die Änderungen sind nicht mehr vorhanden oder wurden nie geschrieben."
+
+#: src/keepsake/cli.py
+msgid "use --yes to undo without confirmation"
+msgstr "zum Rückgängigmachen ohne Rückfrage verwenden Sie --yes"
+
+#: src/keepsake/cli.py
+msgid "Bring it back?"
+msgstr "Wieder anwenden?"
+
+#: src/keepsake/cli.py
+msgid "Undo it?"
+msgstr "Rückgängig machen?"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Put back {n} file."
+msgid_plural "Put back {n} files."
+msgstr[0] "{n} Datei zurückgesetzt."
+msgstr[1] "{n} Dateien zurückgesetzt."
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Took away {n} file or folder."
+msgid_plural "Took away {n} files or folders."
+msgstr[0] "{n} Eintrag (Datei oder Ordner) entfernt."
+msgstr[1] "{n} Dateien oder Ordner entfernt."
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Changed back {n} launcher favorite."
+msgid_plural "Changed back {n} launcher favorites."
+msgstr[0] "{n} Favorit im Anwendungsstarter zurückgesetzt."
+msgstr[1] "{n} Favoriten im Anwendungsstarter zurückgesetzt."
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "The state before this undo: {path} (keepsake undo takes it back)"
+msgstr "Der Stand vor dieser Rücknahme: {path} (keepsake undo stellt ihn wieder her)"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgctxt "both are changes, such as Restore of 2026-12-23 16:45:00"
+msgid "Bringing back: {change} (by undoing: {undo})"
+msgstr "Wird wieder angewendet: {change} (rückgängig gemacht wird: {undo})"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgctxt "a change, such as Restore of 2026-12-23 16:45:00"
+msgid "Undoing: {change}"
+msgstr "Wird rückgängig gemacht: {change}"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Its backup: {path}"
+msgstr "Zugehörige Sicherung: {path}"
+
+#: src/keepsake/cli.py
+msgid "Put back as it was:"
+msgstr "Wird auf den früheren Stand zurückgesetzt:"
+
+#: src/keepsake/cli.py
+msgid "Taken away again (moved into the new backup):"
+msgstr "Wird wieder entfernt (und in die neue Sicherung verschoben):"
+
+#: src/keepsake/cli.py
+msgid "Left in place, added since the restore:"
+msgstr "Bleibt erhalten, seit der Wiederherstellung hinzugekommen:"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "… and {n} more"
+msgid_plural "… and {n} more"
+msgstr[0] "… und {n} weitere"
+msgstr[1] "… und {n} weitere"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Launcher favorites: unlinked again: {added}, linked again: {removed}"
+msgstr "Favoriten im Anwendungsstarter: wieder entfernt: {added}, wieder hinzugefügt: {removed}"
+
+#: src/keepsake/cli.py
+msgid "Cannot be put back, their folders outside your home folder are gone:"
+msgstr "Lässt sich nicht zurücksetzen, weil es die Ordner außerhalb Ihres persönlichen Ordners nicht mehr gibt:"
+
+#: src/keepsake/cli.py
+msgid "Some of these files were changed again since; that goes as well, from:"
+msgstr "Einige dieser Dateien wurden seither erneut geändert; auch das geht dabei verloren, und zwar von:"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgctxt "numbers of files"
+msgid "{done} of {total}"
+msgstr "{done} von {total}"
+
+#: src/keepsake/cli.py
+msgid "The archive contains these things from the KDE Store, missing here:"
+msgstr "Das Archiv enthält diese Einträge aus dem KDE Store, die hier fehlen:"
+
+#: src/keepsake/cli.py
+msgid "contains code"
+msgstr "enthält Programmcode"
+
+#: src/keepsake/cli.py
+msgid "Install them from the archive?"
+msgstr "Aus dem Archiv installieren?"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "“{name}” is installed by running its installer on the saved files:"
+msgstr "„{name}“ wird installiert, indem das zugehörige Installationsprogramm mit den gesicherten Dateien ausgeführt wird:"
+
+#: src/keepsake/cli.py
+msgid "Install it this way?"
+msgstr "Auf diese Weise installieren?"
+
+#: src/keepsake/cli.py
+msgid "Install these from the KDE Store, in Discover (plasma-discover <url>) or on the web:"
+msgstr "Installieren Sie diese Einträge aus dem KDE Store, in Discover (plasma-discover <url>) oder im Web:"
+
+#: src/keepsake/cli.py
+msgid "Install these from the KDE Store, on the web:"
+msgstr "Installieren Sie diese Einträge aus dem KDE Store, im Web:"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{n} entry from the KDE Store is not installed here."
+msgid_plural "{n} entries from the KDE Store are not installed here."
+msgstr[0] "{n} Eintrag aus dem KDE Store ist hier nicht installiert."
+msgstr[1] "{n} Einträge aus dem KDE Store sind hier nicht installiert."
+
+#: src/keepsake/cli.py
+msgctxt "yes, no or quit; the capital letter is what Enter means"
+msgid "[Y/n/q]"
+msgstr "[J/n/b]"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Show “{name}” in Discover?"
+msgstr "„{name}“ in Discover anzeigen?"
+
+#: src/keepsake/cli.py
+msgctxt "answers accepted: a letter, a comma and a word"
+msgid "q,quit"
+msgstr "b,beenden"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "could not open Discover; install it from {url}"
+msgstr "Discover ließ sich nicht öffnen; installieren Sie den Eintrag von {url}"
+
+#: src/keepsake/cli.py
+msgid "Some defaults have changed. You had left these settings at the old one:"
+msgstr "Einige Standardwerte haben sich geändert. Sie hatten bei diesen Einstellungen den alten beibehalten:"
+
+#: src/keepsake/cli.py
+msgctxt "the letters in brackets are the answers"
+msgid "[k]eep it as before or [a]dopt the new default?"
+msgstr "Wie bisher [b]ehalten oder den neuen Standard [ü]bernehmen?"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "as before: {text}"
+msgstr "wie bisher: {text}"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "new default: {text}"
+msgstr "neuer Standard: {text}"
+
+#: src/keepsake/cli.py
+msgctxt "answers accepted: a letter, a comma and a word"
+msgid "k,keep"
+msgstr "b,behalten"
+
+#: src/keepsake/cli.py
+msgctxt "answers accepted: a letter, a comma and a word"
+msgid "a,adopt"
+msgstr "ü,übernehmen"
+
+#: src/keepsake/cli.py src/keepsake/gui/qml/GeneralPage.qml
+msgctxt "a version is"
+msgid "unknown"
+msgstr "unbekannt"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Archive from {created}, Plasma {saved}; base: archive from {base_created}, Plasma {base}"
+msgstr "Archiv vom {created}, Plasma {saved}; verglichen mit: Archiv vom {base_created}, Plasma {base}"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Archive from {created}, Plasma {saved}; this system: Plasma {here}"
+msgstr "Archiv vom {created}, Plasma {saved}; dieses System: Plasma {here}"
+
+#: src/keepsake/cli.py
+msgid "Left at the default in this archive; the base has another default:"
+msgstr "In diesem Archiv auf dem Standardwert belassen; die Vergleichssicherung hat einen anderen:"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgctxt "the backup compared with"
+msgid "base: {value}"
+msgstr "Vergleichssicherung: {value}"
+
+#: src/keepsake/cli.py
+msgid "Changed defaults of settings you had left as they were:"
+msgstr "Geänderte Standardwerte von Einstellungen, die Sie nicht verändert hatten:"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Launcher favorites: {add} to add, {remove} to remove, {unchanged} unchanged"
+msgstr "Favoriten im Anwendungsstarter: {add} hinzuzufügen, {remove} zu entfernen, {unchanged} unverändert"
+
+#: src/keepsake/cli.py
+msgid "KDE Store:"
+msgstr "KDE Store:"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "files in the archive not used: {reason}"
+msgstr "Dateien im Archiv werden nicht verwendet: {reason}"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgctxt "a number of updates and their file"
+msgid "{count} from {file}"
+msgstr "{count} aus {file}"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{n} layout script of the Plasma shell"
+msgid_plural "{n} layout scripts of the Plasma shell"
+msgstr[0] "{n} Layout-Skript der Plasma-Shell"
+msgstr[1] "{n} Layout-Skripte der Plasma-Shell"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Migrations the backup missed, run again: {list}"
+msgstr "Aktualisierungen, die der Sicherung fehlen, werden erneut ausgeführt: {list}"
+
+#: src/keepsake/cli.py
+msgid "Layout:"
+msgstr "Layout:"
+
+#: src/keepsake/cli.py
+msgid "Launchers that will not work here:"
+msgstr "Starter, die hier nicht funktionieren:"
+
+#: src/keepsake/cli.py
+msgid "Designs missing on this system (best install them before restoring):"
+msgstr "Designs, die auf diesem System fehlen (am besten vor dem Wiederherstellen installieren):"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgctxt "a list"
+msgid "used by: {users}"
+msgstr "verwendet durch: {users}"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "It is part of the KDE Store entry “{name}” of this backup."
+msgstr "Es ist Teil des KDE-Store-Eintrags „{name}“ dieser Sicherung."
+
+#: src/keepsake/cli.py
+msgid "Skipped:"
+msgstr "Ausgelassen:"
+
+#: src/keepsake/cli.py
+msgctxt "everything in a category"
+msgid "(all)"
+msgstr "(alles)"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{n} change"
+msgid_plural "{n} changes"
+msgstr[0] "{n} Änderung"
+msgstr[1] "{n} Änderungen"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{n} unchanged"
+msgid_plural "{n} unchanged"
+msgstr[0] "{n} unverändert"
+msgstr[1] "{n} unverändert"
+
+#: src/keepsake/cli.py
+msgctxt "the settings are"
+msgid "replaced as a whole"
+msgstr "als Ganzes ersetzt"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{n} home path adjusted"
+msgid_plural "{n} home paths adjusted"
+msgstr[0] "{n} Pfad zum persönlichen Ordner angepasst"
+msgstr[1] "{n} Pfade zum persönlichen Ordner angepasst"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgctxt "files"
+msgid "{n} new"
+msgid_plural "{n} new"
+msgstr[0] "{n} neu"
+msgstr[1] "{n} neu"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgctxt "files"
+msgid "{n} changed"
+msgid_plural "{n} changed"
+msgstr[0] "{n} geändert"
+msgstr[1] "{n} geändert"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgctxt "files"
+msgid "{n} only in the base"
+msgid_plural "{n} only in the base"
+msgstr[0] "{n} nur in der Vergleichssicherung"
+msgstr[1] "{n} nur in der Vergleichssicherung"
+
+#: src/keepsake/cli.py
+msgid "in both"
+msgstr "in beiden"
+
+#: src/keepsake/cli.py
+msgid "only in this archive"
+msgstr "nur in diesem Archiv"
+
+#: src/keepsake/cli.py
+msgid "already installed"
+msgstr "bereits installiert"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "to install from {url}"
+msgstr "zu installieren von {url}"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "in the archive ({n} file to write)"
+msgid_plural "in the archive ({n} files to write)"
+msgstr[0] "im Archiv ({n} Datei zu schreiben)"
+msgstr[1] "im Archiv ({n} Dateien zu schreiben)"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "then runs {program}"
+msgstr "führt danach {program} aus"
+
+#: src/keepsake/cli.py src/keepsake/gui/qml/CategoryPage.qml
+msgid "(not set)"
+msgstr "(nicht festgelegt)"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Restored {n} settings file."
+msgid_plural "Restored {n} settings files."
+msgstr[0] "{n} Einstellungsdatei wiederhergestellt."
+msgstr[1] "{n} Einstellungsdateien wiederhergestellt."
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Restored {n} other file."
+msgid_plural "Restored {n} other files."
+msgstr[0] "{n} weitere Datei wiederhergestellt."
+msgstr[1] "{n} weitere Dateien wiederhergestellt."
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Migrations run again on the restored settings: {count}"
+msgstr "Auf die wiederhergestellten Einstellungen erneut angewendete Aktualisierungen: {count}"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Launcher favorites changed: {count}"
+msgstr "Geänderte Favoriten im Anwendungsstarter: {count}"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Installed from the archive: {names}"
+msgstr "Aus dem Archiv installiert: {names}"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Installers started for: {names}"
+msgstr "Installationsprogramme gestartet für: {names}"
+
+#: src/keepsake/cli.py src/keepsake/gui/qml/ResultPage.qml
+msgid "They run in windows of their own, which can take a moment to appear. Follow and close each one."
+msgstr "Sie laufen in eigenen Fenstern, die erst nach einem Moment erscheinen können. Folgen Sie den Anweisungen und schließen Sie jedes Fenster."
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Previous versions of changed files: {path}"
+msgstr "Frühere Fassungen geänderter Dateien: {path}"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "the layout change stopped: {reason}"
+msgstr "die Layoutänderung wurde abgebrochen: {reason}"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "the undo stopped: {reason}"
+msgstr "das Rückgängigmachen wurde abgebrochen: {reason}"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "the restore stopped: {reason}"
+msgstr "die Wiederherstellung wurde abgebrochen: {reason}"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Written until then: {done} of {n} file"
+msgid_plural "Written until then: {done} of {n} files"
+msgstr[0] "Bis dahin geschrieben: {done} von {n} Datei"
+msgstr[1] "Bis dahin geschrieben: {done} von {n} Dateien"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Written until then: {done} of {n} settings file"
+msgid_plural "Written until then: {done} of {n} settings files"
+msgstr[0] "Bis dahin geschrieben: {done} von {n} Einstellungsdatei"
+msgstr[1] "Bis dahin geschrieben: {done} von {n} Einstellungsdateien"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Of the other files: {done} of {n}"
+msgid_plural "Of the other files: {done} of {n}"
+msgstr[0] "Von den übrigen Dateien: {done} von {n}"
+msgstr[1] "Von den übrigen Dateien: {done} von {n}"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Their previous versions: {path}"
+msgstr "Ihre früheren Fassungen: {path}"
+
+#: src/keepsake/cli.py
+msgid "(keepsake undo finishes it; keepsake undo with this folder takes it back)"
+msgstr "(keepsake undo führt es zu Ende; keepsake undo mit diesem Ordner nimmt es zurück)"
+
+#: src/keepsake/cli.py
+msgid "(keepsake undo puts them back; stopped.json lists what was written)"
+msgstr "(keepsake undo setzt sie zurück; stopped.json führt auf, was geschrieben wurde)"
+
+#: src/keepsake/cli.py
+msgctxt "on a screen"
+msgid "panel"
+msgstr "Kontrollleiste"
+
+#: src/keepsake/cli.py
+msgctxt "on a screen"
+msgid "desktop"
+msgstr "Arbeitsfläche"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "screen {number}"
+msgstr "Bildschirm {number}"
+
+#: src/keepsake/cli.py
+msgid "not present on this system"
+msgstr "auf diesem System nicht vorhanden"
+
+#: src/keepsake/cli.py src/keepsake/gui/qml/CategoryPage.qml
+msgid "(empty)"
+msgstr "(leer)"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "activity {name}"
+msgstr "Aktivität {name}"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "wallpaper {name}"
+msgstr "Hintergrundbild {name}"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "widgets: {names}"
+msgstr "Miniprogramme: {names}"
+
+#: src/keepsake/cli.py
+msgid "--panel needs --screen"
+msgstr "--panel erfordert --screen"
+
+#: src/keepsake/cli.py
+msgid "--widget needs --to-panel or --to-desktop"
+msgstr "--widget erfordert --to-panel oder --to-desktop"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Would add: {what}"
+msgstr "Würde hinzugefügt: {what}"
+
+#: src/keepsake/cli.py
+msgid "use --yes to change the layout without confirmation"
+msgstr "zum Ändern des Layouts ohne Rückfrage verwenden Sie --yes"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "About to add: {what}"
+msgstr "Wird hinzugefügt: {what}"
+
+#: src/keepsake/cli.py
+msgid "Apply?"
+msgstr "Anwenden?"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Added: {what}"
+msgstr "Hinzugefügt: {what}"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "The layout before: {path} (keepsake undo puts it back)"
+msgstr "Das bisherige Layout: {path} (keepsake undo stellt es wieder her)"
 
 #: src/keepsake/designs.py src/keepsake/store.py
 msgid "Global theme"
@@ -358,6 +1238,87 @@ msgstr[1] "{what}: weggelassen, dieses System hat {n} Bildschirme"
 msgid "{what}: kept for when that screen is connected; use “Manage Desktops and Panels” to move it"
 msgstr "{what}: bleibt erhalten, bis dieser Bildschirm angeschlossen ist; verschieben können Sie sie mit „Arbeitsflächen und Kontrollleisten verwalten“"
 
+#: src/keepsake/layout_edit.py
+msgctxt "an edge of the screen"
+msgid "top"
+msgstr "oben"
+
+#: src/keepsake/layout_edit.py
+msgctxt "an edge of the screen"
+msgid "bottom"
+msgstr "unten"
+
+#: src/keepsake/layout_edit.py
+msgctxt "an edge of the screen"
+msgid "left"
+msgstr "links"
+
+#: src/keepsake/layout_edit.py
+msgctxt "an edge of the screen"
+msgid "right"
+msgstr "rechts"
+
+#: src/keepsake/layout_edit.py
+#, python-brace-format
+msgid "#{id} is not a panel; use --widget for the widgets on it"
+msgstr "Nr. {id} ist keine Kontrollleiste; für die Miniprogramme darauf verwenden Sie --widget"
+
+#: src/keepsake/layout_edit.py
+#, python-brace-format
+msgid "this system has no screen {screen} (it has {count})"
+msgstr "dieses System hat keinen Bildschirm {screen} (es hat {count})"
+
+#: src/keepsake/layout_edit.py
+#, python-brace-format
+msgctxt "an edge such as top"
+msgid "screen {screen} already has a panel at this edge: {edge} (#{id}); choose another --edge"
+msgstr "Bildschirm {screen} hat an diesem Rand bereits eine Kontrollleiste: {edge} (Nr. {id}); wählen Sie mit --edge einen anderen"
+
+#: src/keepsake/layout_edit.py
+#, python-brace-format
+msgctxt "an edge such as top"
+msgid "panel #{id} as #{new} on screen {screen}, edge: {edge}"
+msgstr "Kontrollleiste Nr. {id} als Nr. {new} auf Bildschirm {screen}, Rand: {edge}"
+
+#: src/keepsake/layout_edit.py
+#, python-brace-format
+msgid "#{id} is not a panel"
+msgstr "Nr. {id} ist keine Kontrollleiste"
+
+#: src/keepsake/layout_edit.py
+msgid "say where the widget goes: --to-panel or --to-desktop"
+msgstr "geben Sie an, wohin das Miniprogramm soll: --to-panel oder --to-desktop"
+
+#: src/keepsake/layout_edit.py
+#, python-brace-format
+msgid "{widget} #{id} as #{new} to the end of panel #{panel}"
+msgstr "{widget} Nr. {id} als Nr. {new} ans Ende der Kontrollleiste Nr. {panel}"
+
+#: src/keepsake/layout_edit.py
+#, python-brace-format
+msgid "{widget} #{id} as #{new} to the desktop of screen {screen}"
+msgstr "{widget} Nr. {id} als Nr. {new} auf die Arbeitsfläche von Bildschirm {screen}"
+
+#: src/keepsake/layout_edit.py
+#, python-brace-format
+msgid "there is no desktop or panel #{id}"
+msgstr "es gibt keine Arbeitsfläche oder Kontrollleiste Nr. {id}"
+
+#: src/keepsake/layout_edit.py
+#, python-brace-format
+msgid "there is no desktop on screen {screen}; log in once first"
+msgstr "auf Bildschirm {screen} gibt es keine Arbeitsfläche; melden Sie sich zuerst einmal an"
+
+#: src/keepsake/layout_edit.py
+#, python-brace-format
+msgid "widget #{id} sits inside another widget (such as the system tray); restore the panel instead"
+msgstr "das Miniprogramm Nr. {id} steckt in einem anderen (etwa im Systemabschnitt der Kontrollleiste); stellen Sie stattdessen die Kontrollleiste wieder her"
+
+#: src/keepsake/layout_edit.py
+#, python-brace-format
+msgid "there is no widget #{id}"
+msgstr "es gibt kein Miniprogramm Nr. {id}"
+
 #: src/keepsake/migrations.py
 msgid "kconf_update not found; the migrations run at the next login"
 msgstr "kconf_update wurde nicht gefunden; die Einstellungen werden bei der nächsten Anmeldung aktualisiert"
@@ -397,8 +1358,31 @@ msgid "Some changes only take effect after logging out and back in."
 msgstr "Einige Änderungen gelten erst nach dem Ab- und Anmelden."
 
 #: src/keepsake/operations.py
+#, python-brace-format
+msgid "Undo of {when}"
+msgstr "Rücknahme vom {when}"
+
+#: src/keepsake/operations.py
+#, python-brace-format
+msgid "Layout change of {when}"
+msgstr "Layoutänderung vom {when}"
+
+#: src/keepsake/operations.py
+#, python-brace-format
+msgid "Restore of {when}"
+msgstr "Wiederherstellung vom {when}"
+
+#: src/keepsake/operations.py
 msgid "the archive has no panel layout (category panels)"
 msgstr "das Archiv enthält kein Layout der Kontrollleisten (Kategorie panels)"
+
+#: src/keepsake/operations.py
+msgid "a panel needs the screen to put it on"
+msgstr "für eine Kontrollleiste muss der Bildschirm angegeben sein"
+
+#: src/keepsake/operations.py
+msgid "neither a panel nor a widget was chosen"
+msgstr "weder eine Kontrollleiste noch ein Miniprogramm wurde gewählt"
 
 #: src/keepsake/origin.py
 msgid "menu bar hidden by you"
@@ -547,10 +1531,6 @@ msgstr "Das Installationsprogramm von {name} wird gestartet"
 #: src/keepsake/running.py
 msgid "Telling running applications"
 msgstr "Laufende Anwendungen werden benachrichtigt"
-
-#: src/keepsake/running.py
-msgid "interrupted"
-msgstr "unterbrochen"
 
 #: src/keepsake/running.py
 msgid "could not stop the Plasma shell; panels may need a re-login"
@@ -720,21 +1700,6 @@ msgstr "Kurzbefehl in der Anwendung"
 
 #: src/keepsake/views.py
 #, python-brace-format
-msgid "Undo of {when}"
-msgstr "Rücknahme vom {when}"
-
-#: src/keepsake/views.py
-#, python-brace-format
-msgid "Layout change of {when}"
-msgstr "Layoutänderung vom {when}"
-
-#: src/keepsake/views.py
-#, python-brace-format
-msgid "Restore of {when}"
-msgstr "Wiederherstellung vom {when}"
-
-#: src/keepsake/views.py
-#, python-brace-format
 msgid "Undo the undo of {when}?"
 msgstr "Die Rücknahme vom {when} rückgängig machen?"
 
@@ -786,14 +1751,6 @@ msgstr "abgeleitet"
 #: src/keepsake/gui/qml/CategoryPage.qml
 msgid "no default known"
 msgstr "Standard nicht bekannt"
-
-#: src/keepsake/gui/qml/CategoryPage.qml
-msgid "(not set)"
-msgstr "(nicht festgelegt)"
-
-#: src/keepsake/gui/qml/CategoryPage.qml
-msgid "(empty)"
-msgstr "(leer)"
 
 #: src/keepsake/gui/qml/CategoryPage.qml
 msgid "Show all settings"
@@ -887,11 +1844,6 @@ msgstr "Aus dieser Sicherung wiederherstellen"
 #: src/keepsake/gui/qml/GeneralPage.qml src/keepsake/gui/qml/Sidebar.qml
 msgid "This system"
 msgstr "Dieses System"
-
-#: src/keepsake/gui/qml/GeneralPage.qml
-msgctxt "a version is"
-msgid "unknown"
-msgstr "unbekannt"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
 msgid "%1 update that Plasma applies to old settings is run again on them."
@@ -1522,10 +2474,6 @@ msgstr "Noch zu erledigen"
 #: src/keepsake/gui/qml/ResultPage.qml
 msgid "Installers are running"
 msgstr "Installationsprogramme laufen"
-
-#: src/keepsake/gui/qml/ResultPage.qml
-msgid "They run in windows of their own, which can take a moment to appear. Follow and close each one."
-msgstr "Sie laufen in eigenen Fenstern, die erst nach einem Moment erscheinen können. Folgen Sie den Anweisungen und schließen Sie jedes Fenster."
 
 #: src/keepsake/gui/qml/ResultPage.qml
 msgctxt "%1 is a kind of thing, such as Icon theme"

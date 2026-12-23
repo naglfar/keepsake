@@ -48,7 +48,7 @@ def test_a_failure_part_way_tells_what_was_written(backup, shell, monkeypatch, c
     assert cli.main(["restore", str(backup), "--yes"]) == cli.EXIT_ERROR
     err = capsys.readouterr().err
     assert "the restore stopped: No space left on device" in err
-    assert "1 of 3 other files" in err  # the folder and its two schemes
+    assert "Of the other files: 1 of 3" in err  # the folder and its two schemes
     [folder] = backups()
     assert f"Their previous versions: {folder}" in err
     assert shell == ["stop", "start"]
@@ -128,7 +128,7 @@ def test_an_undo_that_stops_says_so(backup, monkeypatch, capsys):
     assert cli.main(["undo", "--yes"]) == cli.EXIT_ERROR
     err = capsys.readouterr().err
     assert "the undo stopped: No space left on device" in err
-    assert "Written until then: 1 of 1 files" in err
+    assert "Written until then: 1 of 1 file" in err
 
 
 def test_a_layout_change_that_stops_is_known_as_one(tmp_path, activate):
@@ -139,7 +139,7 @@ def test_a_layout_change_that_stops_is_known_as_one(tmp_path, activate):
 
     with pytest.raises(running.RestoreError) as stopped:
         apply.edit_files([target], fails, tmp_path / "home/.local/state")
-    assert operations.undo_kind(stopped.value.result.backup) == "the layout change of"
+    assert operations.change_kind(stopped.value.result.backup) == "layout"
 
 
 def test_errors_in_words():

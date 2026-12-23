@@ -220,3 +220,39 @@ def test_translations_keep_the_placeholders(path):
                 for text in (entry["msgid"], entry[field])
             )
             assert found == wanted, entry[field]
+
+
+@pytest.mark.parametrize(
+    ("typed", "agreed"),
+    [("j", True), ("Ja ", True), ("y", True), ("yes", True), ("n", False), ("", False)],
+)
+def test_questions_take_translated_and_english_answers(tmp_path, monkeypatch, typed, agreed):
+    write_po(
+        tmp_path / "de.po", {"answers accepted: a letter, a comma and a word\x04y,yes": "j,ja"}
+    )
+    i18n.use(["de"], tmp_path)
+    monkeypatch.setattr("builtins.input", lambda _question: typed)
+    assert cli._agreed("Apply?") is agreed
+    assert cli._agreed("Show?", unless_no=True) is (agreed or typed == "")
+
+
+def test_the_help_is_translated_as_a_whole(tmp_path, monkeypatch, capsys):
+    write_po(
+        tmp_path / "de.po",
+        {
+            "options": "Optionen",
+            "show this help message and exit": "diese Hilfe anzeigen",
+            "apply without asking": "ohne Rückfrage anwenden",
+            "before how a command is called\x04usage: ": "Aufruf: ",
+        },
+    )
+    monkeypatch.setattr(i18n, "FOLDER", tmp_path)
+    monkeypatch.setenv("LANGUAGE", "de")
+    monkeypatch.setenv("NO_COLOR", "1")
+    with pytest.raises(SystemExit):
+        cli.main(["restore", "--help"])
+    out = capsys.readouterr().out
+    assert out.startswith("Aufruf: keepsake restore")
+    for text in ("Optionen:", "diese Hilfe anzeigen", "ohne Rückfrage anwenden"):
+        assert out.count(text) == 1
+    assert "options:" not in out

@@ -12,11 +12,23 @@ to the nearest free spot when it lays them out, so a copied widget never covers 
 import re
 from dataclasses import dataclass
 
+from keepsake.i18n import i18n, i18nc
 from keepsake.kconfig import GroupPath, KConfigFile
 from keepsake.layout import Containment, containments
 
 EDGES = {"top": "3", "bottom": "4", "left": "5", "right": "6"}
 EDGE_NAMES = {value: name for name, value in EDGES.items()}
+
+
+def edge_name(edge: str) -> str:
+    """An edge of ``EDGES`` in the user's language; the options keep the English names."""
+    names = {
+        "top": i18nc("an edge of the screen", "top"),
+        "bottom": i18nc("an edge of the screen", "bottom"),
+        "left": i18nc("an edge of the screen", "left"),
+        "right": i18nc("an edge of the screen", "right"),
+    }
+    return names.get(edge, edge)
 
 
 class LayoutEditError(ValueError):
@@ -43,17 +55,29 @@ def restore_panel(
     source = _containment(saved_layout, panel)
     if source.kind != "panel":
         raise LayoutEditError(
-            f"#{panel} is a {source.kind}, not a panel; use --widget for its widgets"
+            i18n("#{id} is not a panel; use --widget for the widgets on it", id=panel)
         )
     if screen_count is not None and screen >= screen_count:
-        raise LayoutEditError(f"this system has no screen {screen} (it has {screen_count})")
+        raise LayoutEditError(
+            i18n(
+                "this system has no screen {screen} (it has {count})",
+                screen=screen,
+                count=screen_count,
+            )
+        )
     location = EDGES[edge] if edge else source.location
     for other in containments(layout):
         if other.kind == "panel" and other.screen == screen and other.location == location:
-            where = EDGE_NAMES.get(location or "", location)
+            where = edge_name(EDGE_NAMES.get(location or "", location or ""))
             raise LayoutEditError(
-                f"screen {screen} already has a panel at the {where} edge (#{other.id}); "
-                "choose another --edge"
+                i18nc(
+                    "an edge such as top",
+                    "screen {screen} already has a panel at this edge: {edge} (#{id}); "
+                    "choose another --edge",
+                    screen=screen,
+                    edge=where,
+                    id=other.id,
+                )
             )
 
     numbers = _Numbers(layout)
@@ -69,8 +93,15 @@ def restore_panel(
             layout.set(group, "location", location or "4")
 
     _copy(saved_shell, ("PlasmaViews", f"Panel {panel}"), shell, ("PlasmaViews", f"Panel {new}"))
-    where = EDGE_NAMES.get(location or "", location)
-    return Edit(layout, shell, f"panel #{panel} as #{new} at the {where} of screen {screen}")
+    summary = i18nc(
+        "an edge such as top",
+        "panel #{id} as #{new} on screen {screen}, edge: {edge}",
+        id=panel,
+        new=new,
+        screen=screen,
+        edge=edge_name(EDGE_NAMES.get(location or "", location or "")),
+    )
+    return Edit(layout, shell, summary)
 
 
 def restore_widget(
@@ -87,11 +118,11 @@ def restore_widget(
     if to_panel is not None:
         target = _containment(layout, to_panel)
         if target.kind != "panel":
-            raise LayoutEditError(f"#{to_panel} is not a panel")
+            raise LayoutEditError(i18n("#{id} is not a panel", id=to_panel))
     elif to_desktop is not None:
         target = _desktop(layout, to_desktop, activity)
     else:
-        raise LayoutEditError("say where the widget goes: --to-panel or --to-desktop")
+        raise LayoutEditError(i18n("say where the widget goes: --to-panel or --to-desktop"))
 
     numbers = _Numbers(layout)
     new = numbers.next()
@@ -108,11 +139,23 @@ def restore_widget(
         order = layout.get(general, "AppletOrder")
         if order is not None:
             layout.set(general, "AppletOrder", ";".join([*filter(None, order.split(";")), new]))
-        where = f"the end of panel #{target.id}"
+        summary = i18n(
+            "{widget} #{id} as #{new} to the end of panel #{panel}",
+            widget=plugin,
+            id=widget,
+            new=new,
+            panel=target.id,
+        )
     else:
         _copy_geometry(saved_layout, holder, widget, layout, target.id, new)
-        where = f"the desktop of screen {to_desktop}"
-    return Edit(layout, shell, f"{plugin} #{widget} as #{new} to {where}")
+        summary = i18n(
+            "{widget} #{id} as #{new} to the desktop of screen {screen}",
+            widget=plugin,
+            id=widget,
+            new=new,
+            screen=to_desktop,
+        )
+    return Edit(layout, shell, summary)
 
 
 # -- helpers ------------------------------------------------------------------------------
@@ -138,7 +181,7 @@ def _containment(layout: KConfigFile, containment: str) -> Containment:
     for item in containments(layout):
         if item.id == containment:
             return item
-    raise LayoutEditError(f"there is no desktop or panel #{containment}")
+    raise LayoutEditError(i18n("there is no desktop or panel #{id}", id=containment))
 
 
 def _desktop(layout: KConfigFile, screen: int, activity: str | None) -> Containment:
@@ -147,7 +190,9 @@ def _desktop(layout: KConfigFile, screen: int, activity: str | None) -> Containm
         mine = [c for c in desktops if layout.get(("Containments", c.id), "activityId") == activity]
         desktops = mine or desktops
     if not desktops:
-        raise LayoutEditError(f"there is no desktop on screen {screen}; log in once first")
+        raise LayoutEditError(
+            i18n("there is no desktop on screen {screen}; log in once first", screen=screen)
+        )
     return desktops[0]
 
 
@@ -158,10 +203,13 @@ def _find_widget(layout: KConfigFile, widget: str) -> tuple[str, GroupPath]:
     for group in layout.groups():
         if group[-2:] == ("Applets", widget):
             raise LayoutEditError(
-                f"widget #{widget} sits inside another widget (such as the system tray); "
-                "restore the panel instead"
+                i18n(
+                    "widget #{id} sits inside another widget (such as the system tray); "
+                    "restore the panel instead",
+                    id=widget,
+                )
             )
-    raise LayoutEditError(f"there is no widget #{widget}")
+    raise LayoutEditError(i18n("there is no widget #{id}", id=widget))
 
 
 def _copy(

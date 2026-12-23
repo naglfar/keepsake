@@ -57,7 +57,7 @@ def test_undo_puts_back_what_the_restore_changed(restored, capsys):
     assert json.loads((undo_backup / "undo.json").read_text())["undid"].endswith(
         backup_folder.backups(restored / ".local/state")[0].name
     )
-    assert "Put back 1 file, took away 1 file or folder." in out
+    assert "Put back 1 file.\nTook away 1 file or folder." in out
 
 
 def test_an_undo_can_be_undone(restored):
@@ -71,7 +71,7 @@ def test_a_dry_run_only_lists(restored, capsys):
     capsys.readouterr()
     assert cli.main(["undo", "--dry-run"]) == cli.EXIT_OK
     out = capsys.readouterr().out
-    assert "Undoing the restore of" in out
+    assert "Undoing: Restore of" in out
     assert "~/.config/kwinrc" in out and "~/.local/share/color-schemes" in out
     assert "FocusFollowsMouse" in kwinrc(restored)
 
@@ -544,9 +544,9 @@ def test_an_undo_that_stopped_and_was_finished_is_one(restored, monkeypatch, cap
 def test_the_undo_of_an_undo_is_about_the_restore(restored, capsys):
     """What counts for the user is the restore, not the steps since."""
     for brings_back, headline in (
-        (False, "Undoing the restore of "),
-        (True, "Bringing back the restore of "),
-        (False, "Undoing the restore of "),
+        (False, "Undoing: Restore of "),
+        (True, "Bringing back: Restore of "),
+        (False, "Undoing: Restore of "),
     ):
         last = views.last_restore()
         assert last is not None and last["brings_back"] == brings_back

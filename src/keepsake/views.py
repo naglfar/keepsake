@@ -416,41 +416,25 @@ def _undo_counts(plan: undo.UndoPlan) -> dict[str, Any]:
     return {
         "folder": report["folder"],
         "kind": report["kind"],
-        "when": _when(plan.folder),
+        "when": operations.change_time(plan.folder),
         "brings_back": brings_back,
-        "title": change_title(about),
+        "title": operations.change_title(about),
         "question": _undo_question(about, brings_back),
         "put_back": len(report["put_back"]),
         "remove": len(report["remove"]),
         "left": len(report["left"]),
         "favorites": len(changes["added"]) + len(changes["removed"]),
-        "later": [change_title(Path(p)) for p in report["later"]],
+        "later": [operations.change_title(Path(p)) for p in report["later"]],
         "outside": report["outside"],
         "warnings": report["warnings"],
         "empty": report["empty"],
     }
 
 
-def _when(folder: Path) -> str:
-    made = operations.backup_time(folder)
-    return made.strftime("%Y-%m-%d %H:%M") if made else folder.name
-
-
-def change_title(folder: Path) -> str:
-    """What the change backed up in ``folder`` was, such as "Restore of 2026-12-23 16:45"."""
-    match operations.change_kind(folder):
-        case "undo":
-            return i18n("Undo of {when}", when=_when(folder))
-        case "layout":
-            return i18n("Layout change of {when}", when=_when(folder))
-        case _:
-            return i18n("Restore of {when}", when=_when(folder))
-
-
 def _undo_question(folder: Path, brings_back: bool) -> str:
     """Each a text of its own, as the words around the kind of change depend on it in many
     languages."""
-    when = _when(folder)
+    when = operations.change_time(folder)
     match operations.change_kind(folder), brings_back:
         case "undo", False:
             return i18n("Undo the undo of {when}?", when=when)
@@ -486,7 +470,7 @@ def restores() -> list[dict[str, Any]]:
             found.append(
                 {
                     "folder": str(change.folder),
-                    "title": change_title(change.start),
+                    "title": operations.change_title(change.start),
                     "changed": changed,
                     "added": added,
                     "stopped": (change.start / "stopped.json").is_file(),

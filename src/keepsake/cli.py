@@ -17,7 +17,7 @@ from keepsake import (
     __version__,
     apply,
     archive,
-    i18n,
+    designs,
     layout_edit,
     manifest,
     operations,
@@ -28,7 +28,9 @@ from keepsake import (
     undo,
 )
 from keepsake import compare as comparing
+from keepsake import i18n as language
 from keepsake import plan as planning
+from keepsake.i18n import i18n, i18nc, i18ncp, i18np
 from keepsake.kconfig.escape import PRINTABLE_ERRORS
 from keepsake.selection import UnknownCategoryError
 
@@ -38,10 +40,10 @@ EXIT_INTERRUPTED = 130  # as shells report Ctrl+C
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    i18n.start()  # before the parser, as it has the help texts
+    language.start()  # before the parser, as it has the help texts
     args = _parser().parse_args(argv)
     if getattr(args, "json", False):
-        i18n.use([])  # for programs, so the same in every language
+        language.use([])  # for programs, so the same in every language
     # Settings may hold bytes that are not UTF-8; they are printed as \xNN, not a crash.
     for stream in (sys.stdout, sys.stderr):
         if isinstance(stream, io.TextIOWrapper):
@@ -60,145 +62,253 @@ def main(argv: Sequence[str] | None = None) -> int:
         UnknownCategoryError,
         OSError,
     ) as error:
-        print(f"keepsake: {running.describe(error)}", file=sys.stderr)
+        _error(running.describe(error))
         return EXIT_ERROR
     except KeyboardInterrupt:
-        print("keepsake: interrupted", file=sys.stderr)
+        _error(i18n("interrupted"))
         return EXIT_INTERRUPTED
 
 
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="keepsake",
-        description="A keepsake box for your Plasma desktop. Back up your settings, compare "
-        "them, and restore them when you need to.",
-    )
-    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+class _Formatter(argparse.HelpFormatter):
+    def add_usage(self, usage, actions, groups, prefix=None) -> None:
+        prefix = i18nc("before how a command is called", "usage: ") if prefix is None else prefix
+        super().add_usage(usage, actions, groups, prefix)
 
+
+class _Parser(argparse.ArgumentParser):
+    """argparse has no translations. The texts of its help are given to it here; its errors
+    about wrong arguments stay English."""
+
+    def __init__(self, *, add_help: bool = True, **options: Any) -> None:
+        super().__init__(add_help=False, formatter_class=_Formatter, **options)
+        self._positionals.title = i18n("arguments")
+        self._optionals.title = i18n("options")
+        if add_help:
+            self.add_argument(
+                "-h", "--help", action="help", help=i18n("show this help message and exit")
+            )
+
+
+def _error(text: str) -> None:
+    print(f"keepsake: {text}", file=sys.stderr)
+
+
+def _warning(text: str) -> str:
+    return i18n("Warning: {text}", text=text)
+
+
+def _named(design: designs.OutsideDesign | designs.MissingDesign) -> str:
+    return i18nc(
+        "a kind of thing and its name, such as Icon theme “Papirus”",
+        "{kind} “{name}”",
+        kind=design.kind,
+        name=design.name,
+    )
+
+
+def _agreed(question: str, *, unless_no: bool = False) -> bool:
+    """Ask for a yes; just Enter means no, or yes with ``unless_no``."""
+    choices = (
+        i18nc("yes or no; the capital letter is what Enter means", "[Y/n]")
+        if unless_no
+        else i18nc("yes or no; the capital letter is what Enter means", "[y/N]")
+    )
+    return _is_yes(input(f"{question} {choices} "), unless_no)
+
+
+def _is_yes(answer: str, by_default: bool = False) -> bool:
+    answer = answer.strip()
+    return (
+        by_default
+        if not answer
+        else _is(
+            answer, "y", "yes", i18nc("answers accepted: a letter, a comma and a word", "y,yes")
+        )
+    )
+
+
+def _is(answer: str, *accepted: str) -> bool:
+    """Whether an answer is one of these; the last one is the translated list. The English
+    answers count in every language, as many type them from habit."""
+    *english, translated = accepted
+    return answer.strip().lower() in (*english, *translated.lower().split(","))
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = _Parser(
+        prog="keepsake",
+        description=i18n(
+            "A keepsake box for your Plasma desktop. Back up your settings, compare them, and "
+            "restore them when you need to."
+        ),
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
+        help=i18n("show the version and exit"),
+    )
+
+    # Not a _Parser: its options join those of a command only under argparse's own heading.
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--json", action="store_true", help="machine-readable output")
+    common.add_argument("--json", action="store_true", help=i18n("machine-readable output"))
     common.add_argument(
         "--plasma",
         type=int,
         metavar="N",
-        help="Plasma major version of the manifest (default: the installed one, "
-        f"or {manifest.DEFAULT_PLASMA})",
+        help=i18n(
+            "Plasma major version of the manifest (default: the installed one, or {n})",
+            n=manifest.DEFAULT_PLASMA,
+        ),
     )
 
     commands = parser.add_subparsers(
-        title="commands", dest="command", metavar="<command>", required=True
+        title=i18n("commands"), dest="command", metavar="<command>", required=True
     )
 
-    cmd = commands.add_parser("categories", parents=[common], help="list known categories")
+    cmd = commands.add_parser("categories", parents=[common], help=i18n("list known categories"))
     cmd.set_defaults(handler=_categories)
 
-    cmd = commands.add_parser("save", parents=[common], help="save current settings to an archive")
+    cmd = commands.add_parser(
+        "save", parents=[common], help=i18n("save current settings to an archive")
+    )
     cmd.add_argument(
         "archive",
-        help=f"archive file to write ({archive.SUFFIX} is appended unless it ends in .tar.gz)",
+        help=i18n(
+            "archive file to write ({suffix} is appended unless it ends in .tar.gz)",
+            suffix=archive.SUFFIX,
+        ),
     )
-    cmd.add_argument("-c", "--category", action="append", help="only this category (repeatable)")
-    cmd.add_argument("-n", "--dry-run", action="store_true", help="only show what would be saved")
-    cmd.add_argument("-f", "--force", action="store_true", help="overwrite an existing archive")
+    cmd.add_argument(
+        "-c", "--category", action="append", help=i18n("only this category (repeatable)")
+    )
+    cmd.add_argument(
+        "-n", "--dry-run", action="store_true", help=i18n("only show what would be saved")
+    )
+    cmd.add_argument(
+        "-f", "--force", action="store_true", help=i18n("overwrite an existing archive")
+    )
     cmd.add_argument(
         "--bundle-store",
         action="store_true",
-        help="also store the files of things installed from the KDE Store, so a restore "
-        "can install them without the store (by default they are saved as references)",
+        help=i18n(
+            "also store the files of things installed from the KDE Store, so a restore "
+            "can install them without the store (by default they are saved as references)"
+        ),
     )
     cmd.set_defaults(handler=_save)
 
     cmd = commands.add_parser(
-        "diff", parents=[common], help="show key by key what a restore would change"
+        "diff", parents=[common], help=i18n("show key by key what a restore would change")
     )
-    cmd.add_argument("archive", help="archive file to compare against")
+    cmd.add_argument("archive", help=i18n("archive file to compare against"))
     cmd.add_argument(
         "--base",
         metavar="ARCHIVE",
-        help="compare with this other backup instead of the running system: what differs "
-        "from it in ARCHIVE",
+        help=i18n(
+            "compare with this other backup instead of the running system: what differs "
+            "from it in ARCHIVE"
+        ),
     )
-    cmd.add_argument("-c", "--category", action="append", help="only this category (repeatable)")
+    cmd.add_argument(
+        "-c", "--category", action="append", help=i18n("only this category (repeatable)")
+    )
     _add_missing_screens(cmd)
     cmd.set_defaults(handler=_diff)
 
-    cmd = commands.add_parser("restore", parents=[common], help="restore settings from an archive")
-    cmd.add_argument("archive", help="archive file to restore from")
-    cmd.add_argument("-c", "--category", action="append", help="only this category (repeatable)")
-    cmd.add_argument("-n", "--dry-run", action="store_true", help="only print the restore plan")
+    cmd = commands.add_parser(
+        "restore", parents=[common], help=i18n("restore settings from an archive")
+    )
+    cmd.add_argument("archive", help=i18n("archive file to restore from"))
+    cmd.add_argument(
+        "-c", "--category", action="append", help=i18n("only this category (repeatable)")
+    )
+    cmd.add_argument(
+        "-n", "--dry-run", action="store_true", help=i18n("only print the restore plan")
+    )
     cmd.add_argument(
         "--changed-defaults",
         choices=["ask", "keep", "adopt"],
         default="ask",
-        help="where you used a default that differs on this system: keep the old "
-        "behavior, adopt the new default, or ask for each (default)",
+        help=i18n(
+            "where you used a default that differs on this system: keep the old "
+            "behavior, adopt the new default, or ask for each (default)"
+        ),
     )
     _add_missing_screens(cmd)
     cmd.add_argument(
         "--store",
         choices=["ask", "install", "list", "skip"],
-        help="things from the KDE Store this system lacks: ask whether to install those "
-        "bundled in the archive and to open the others in Discover (default in a "
-        "terminal); install the bundled ones without asking; only list them (default "
-        "otherwise); or leave them out",
+        help=i18n(
+            "things from the KDE Store this system lacks: ask whether to install those "
+            "bundled in the archive and to open the others in Discover (default in a "
+            "terminal); install the bundled ones without asking; only list them (default "
+            "otherwise); or leave them out"
+        ),
     )
-    cmd.add_argument("-y", "--yes", action="store_true", help="apply without asking")
+    cmd.add_argument("-y", "--yes", action="store_true", help=i18n("apply without asking"))
     cmd.add_argument(
         "--allow-newer",
         action="store_true",
-        help="with --yes: restore a backup from a newer Plasma than this system's, whose "
-        "settings Plasma cannot convert back",
+        help=i18n(
+            "with --yes: restore a backup from a newer Plasma than this system's, whose "
+            "settings Plasma cannot convert back"
+        ),
     )
     cmd.add_argument(
         "--no-reload",
         action="store_true",
-        help="only write files; do not stop the Plasma shell or notify running applications",
+        help=i18n("only write files; do not stop the Plasma shell or notify running applications"),
     )
     cmd.set_defaults(handler=_restore)
 
     cmd = commands.add_parser(
         "undo",
         parents=[common],
-        help="undo a restore, a layout change or an undo: put back what it changed",
+        help=i18n("undo a restore, a layout change or an undo: put back what it changed"),
     )
     cmd.add_argument(
         "backup",
         nargs="?",
-        help="its backup folder in ~/.local/state/keepsake/backups (default: the latest)",
+        help=i18n("its backup folder in ~/.local/state/keepsake/backups (default: the latest)"),
     )
-    cmd.add_argument("-n", "--dry-run", action="store_true", help="only show what would change")
-    cmd.add_argument("-y", "--yes", action="store_true", help="undo without asking")
+    cmd.add_argument(
+        "-n", "--dry-run", action="store_true", help=i18n("only show what would change")
+    )
+    cmd.add_argument("-y", "--yes", action="store_true", help=i18n("undo without asking"))
     cmd.add_argument(
         "--no-reload",
         action="store_true",
-        help="only write files; do not stop the Plasma shell or notify running applications",
+        help=i18n("only write files; do not stop the Plasma shell or notify running applications"),
     )
     cmd.set_defaults(handler=_undo)
 
-    cmd = commands.add_parser("layout", help="show desktops and panels, restore single ones")
-    actions = cmd.add_subparsers(title="actions", metavar="<action>", required=True)
+    cmd = commands.add_parser("layout", help=i18n("show desktops and panels, restore single ones"))
+    actions = cmd.add_subparsers(title=i18n("actions"), metavar="<action>", required=True)
 
     show = actions.add_parser(
-        "show", parents=[common], help="list desktops, panels and their widgets"
+        "show", parents=[common], help=i18n("list desktops, panels and their widgets")
     )
-    show.add_argument("archive", nargs="?", help="an archive (default: the current layout)")
+    show.add_argument("archive", nargs="?", help=i18n("an archive (default: the current layout)"))
     show.set_defaults(handler=_layout_show)
 
     take = actions.add_parser(
-        "restore", parents=[common], help="add one panel or widget from an archive"
+        "restore", parents=[common], help=i18n("add one panel or widget from an archive")
     )
-    take.add_argument("archive", help="archive file to take it from")
+    take.add_argument("archive", help=i18n("archive file to take it from"))
     what = take.add_mutually_exclusive_group(required=True)
-    what.add_argument("--panel", metavar="ID", help="a panel, with all its widgets")
-    what.add_argument("--widget", metavar="ID", help="a single widget")
-    take.add_argument("--screen", type=int, metavar="N", help="screen for --panel")
-    take.add_argument("--edge", choices=list(layout_edit.EDGES), help="edge for --panel")
-    take.add_argument("--to-panel", metavar="ID", help="current panel for --widget")
-    take.add_argument("--to-desktop", type=int, metavar="N", help="desktop of screen N")
-    take.add_argument("-n", "--dry-run", action="store_true", help="only say what would happen")
-    take.add_argument("-y", "--yes", action="store_true", help="apply without asking")
+    what.add_argument("--panel", metavar="ID", help=i18n("a panel, with all its widgets"))
+    what.add_argument("--widget", metavar="ID", help=i18n("a single widget"))
+    take.add_argument("--screen", type=int, metavar="N", help=i18n("screen for --panel"))
+    take.add_argument("--edge", choices=list(layout_edit.EDGES), help=i18n("edge for --panel"))
+    take.add_argument("--to-panel", metavar="ID", help=i18n("current panel for --widget"))
+    take.add_argument("--to-desktop", type=int, metavar="N", help=i18n("desktop of screen N"))
     take.add_argument(
-        "--no-reload", action="store_true", help="only write; do not stop the Plasma shell"
+        "-n", "--dry-run", action="store_true", help=i18n("only say what would happen")
+    )
+    take.add_argument("-y", "--yes", action="store_true", help=i18n("apply without asking"))
+    take.add_argument(
+        "--no-reload", action="store_true", help=i18n("only write; do not stop the Plasma shell")
     )
     take.set_defaults(handler=_layout_restore)
 
@@ -210,8 +320,10 @@ def _add_missing_screens(cmd: argparse.ArgumentParser) -> None:
         "--missing-screens",
         choices=["keep", "drop"],
         default="keep",
-        help="desktops and panels of screens this system does not have: keep them for when "
-        "such a screen is connected (default), or drop them",
+        help=i18n(
+            "desktops and panels of screens this system does not have: keep them for when "
+            "such a screen is connected (default), or drop them"
+        ),
     )
 
 
@@ -242,7 +354,7 @@ def _save(args: argparse.Namespace) -> int:
     )
     target = operations.archive_path(args.archive)
     if job.empty:
-        print("keepsake: nothing to save", file=sys.stderr)
+        _error(i18n("nothing to save"))
         return EXIT_ERROR
     if not args.dry_run:
         operations.write_save(job, target, force=args.force)
@@ -253,56 +365,79 @@ def _save(args: argparse.Namespace) -> int:
         print(json.dumps({**payload, **summary}, indent=2))
         return EXIT_OK
     _print_save_report(summary["categories"])
-    print(f"Defaults recorded for {_plural(job.default_count, 'key')} in scope.")
-    if job.favorites:
-        print(f"Launcher favorites: {len(job.favorites)} saved.")
-    if job.from_store and not args.bundle_store:
-        left_out = summary["store_files_left_out"]
-        files = f" ({_plural(left_out, 'file')} left out)" if left_out else ""
-        print(
-            f"KDE Store: {_plural(len(job.from_store), 'entry', 'entries')} "
-            f"saved as references{files}."
+    print(
+        i18np(
+            "Defaults recorded for {n} key in scope.",
+            "Defaults recorded for {n} keys in scope.",
+            job.default_count,
         )
+    )
+    if job.favorites:
+        count = len(job.favorites)
+        print(i18np("{n} launcher favorite saved.", "{n} launcher favorites saved.", count))
+    if job.from_store and not args.bundle_store:
+        print(
+            i18np(
+                "KDE Store: {n} entry saved as a reference.",
+                "KDE Store: {n} entries saved as references.",
+                len(job.from_store),
+            )
+        )
+        if left_out := summary["store_files_left_out"]:
+            print("  " + i18np("{n} file left out.", "{n} files left out.", left_out))
     elif job.from_store:
         print(
-            f"KDE Store: {_plural(len(job.bundles), 'entry', 'entries')} saved with their files"
-            + (f", {len(job.unbundled)} as references only:" if job.unbundled else ".")
+            i18np(
+                "KDE Store: {n} entry saved with its files.",
+                "KDE Store: {n} entries saved with their files.",
+                len(job.bundles),
+            )
         )
+        if job.unbundled:
+            print(i18n("As references only:"))
         for item, reason in job.unbundled:
             print(f"  {item.name}: {reason}")
     if job.designs_outside:
-        print("In use, but not in the backup, as they are not among your own files:")
+        print(i18n("In use, but not in the backup, as they are not among your own files:"))
         for design in job.designs_outside:
-            print(f"  {design.kind} “{design.name}” ({design.path})")
+            print(f"  {_named(design)} ({design.path})")
         print(
-            "  On a new system, install them before restoring, usually from the packages "
-            "of your distribution."
+            "  "
+            + i18n(
+                "On a new system, install them before restoring, usually from the packages of "
+                "your distribution."
+            )
         )
     if args.dry_run:
-        print("Dry run: nothing was written.")
+        print(i18n("Dry run: nothing was written."))
     else:
-        print(f"Saved to {target} ({operations.size_text(target.stat().st_size)}).")
+        size = operations.size_text(target.stat().st_size)
+        print(i18n("Saved to {path} ({size}).", path=target, size=size))
     return EXIT_OK
 
 
 def _print_save_report(report: dict[str, Any]) -> None:
+    config = i18nc("a settings file, in the first column", "config")
+    data = i18nc("a folder with other files, in the first column", "data")
+    skipped = i18nc("something left out, in the first column", "skipped")
+    kinds = max(len(kind) for kind in (config, data, skipped))
     for name, content in report.items():
         print(name)
         rows: list[tuple[str, str, str]] = []
         for file, groups in content["config"].items():
-            rows.append(("config", file, _plural(len(groups), "group")))
+            rows.append((config, file, i18np("{n} group", "{n} groups", len(groups))))
         for path, info in content["data"].items():
-            details = f"{_plural(info['files'], 'file')}, {operations.size_text(info['size'])}"
-            rows.append(("data", path, details))
+            details = f"{_files(info['files'])}, {operations.size_text(info['size'])}"
+            rows.append((data, path, details))
         for path, reason in content["skipped"].items():
-            rows.append(("skipped", path, reason))
+            rows.append((skipped, path, reason))
         width = max(len(row[1]) for row in rows)
         for kind, path, details in rows:
-            print(f"  {kind:<8}{path:<{width}}  {details}")
+            print(f"  {kind:<{kinds}} {path:<{width}}  {details}")
 
 
-def _plural(count: int, word: str, plural: str | None = None) -> str:
-    return f"{count} {word}" if count == 1 else f"{count} {plural or word + 's'}"
+def _files(count: int) -> str:
+    return i18np("{n} file", "{n} files", count)
 
 
 # -- diff and restore ---------------------------------------------------------------------
@@ -340,10 +475,10 @@ def _diff_archives(args: argparse.Namespace) -> int:
             return EXIT_OK
         _print_plan(found.plan, source, detail=True, base=base)
         if found.only_in_base:
-            print(f"Only in the base backup: {', '.join(found.only_in_base)}")
+            print(i18n("Only in the base backup: {names}", names=", ".join(found.only_in_base)))
         if found.store_only_in_base:
             names = ", ".join(i.name for i in found.store_only_in_base)
-            print(f"KDE Store, only in the base backup: {names}")
+            print(i18n("KDE Store, only in the base backup: {names}", names=names))
     return EXIT_OK
 
 
@@ -360,29 +495,34 @@ def _restore(args: argparse.Namespace) -> int:
                 print(json.dumps(operations.plan_report(plan, source, here), indent=2))
             else:
                 _print_plan(plan, source, detail=False, here=here)
-                print("Dry run: nothing was changed.")
+                print(i18n("Dry run: nothing was changed."))
             return EXIT_OK
 
         if plan.is_empty():
-            print("Nothing to restore: this system already matches the archive.")
+            print(i18n("Nothing to restore: this system already matches the archive."))
             return EXIT_OK
 
         if not args.json:
             _print_plan(plan, source, detail=False, here=here)
         newer = plasma.relation(source.meta.get("plasma"), here) == "newer"
         if newer and args.yes and not args.allow_newer:
-            print(
-                "keepsake: the backup comes from a newer Plasma than this system; "
-                "use --allow-newer to restore it anyway",
-                file=sys.stderr,
+            _error(
+                i18n(
+                    "the backup comes from a newer Plasma than this system; "
+                    "use --allow-newer to restore it anyway"
+                )
             )
             return EXIT_ERROR
         if plan.open_decisions:
             if not interactive:
-                print(
-                    f"keepsake: {_plural(len(plan.open_decisions), 'changed default')} "
-                    "need a decision; use --changed-defaults=keep or =adopt",
-                    file=sys.stderr,
+                _error(
+                    i18np(
+                        "{n} changed default needs a decision; "
+                        "use --changed-defaults=keep or =adopt",
+                        "{n} changed defaults need a decision; "
+                        "use --changed-defaults=keep or =adopt",
+                        len(plan.open_decisions),
+                    )
                 )
                 return EXIT_ERROR
             _ask_decisions(plan)
@@ -392,10 +532,10 @@ def _restore(args: argparse.Namespace) -> int:
             entry.install = True
         if not args.yes and (plan.writes_files() or install):
             if not interactive:
-                print("keepsake: use --yes to restore without confirmation", file=sys.stderr)
+                _error(i18n("use --yes to restore without confirmation"))
                 return EXIT_ERROR
-            if input("Apply these changes? [y/N] ").strip().lower() not in ("y", "yes"):
-                print("Nothing was changed.")
+            if not _agreed(i18n("Apply these changes?")):
+                print(i18n("Nothing was changed."))
                 return EXIT_OK
 
         result = (
@@ -424,13 +564,13 @@ def _undo(args: argparse.Namespace) -> int:
     if args.backup:
         folder = Path(args.backup)
         if not folder.is_dir():
-            print(f"keepsake: {folder}: not a backup folder", file=sys.stderr)
+            _error(i18n("{path}: not a backup folder", path=folder))
             return EXIT_ERROR
         plan = undo.plan_undo(folder, Path.home())
     else:
         plan = undo.plan_latest_undo(paths.state_home(), Path.home())
         if plan is None:
-            print("keepsake: nothing to undo: no restore was made here", file=sys.stderr)
+            _error(i18n("nothing to undo: no restore was made here"))
             return EXIT_ERROR
     if args.json and (args.dry_run or plan.empty()):
         print(json.dumps(operations.undo_report(plan), indent=2))
@@ -439,18 +579,18 @@ def _undo(args: argparse.Namespace) -> int:
         _print_undo(plan)
     if plan.empty():
         if not args.json:
-            print("Nothing to undo: what it changed is gone or was never written.")
+            print(i18n("Nothing to undo: what it changed is gone or was never written."))
         return EXIT_OK
     if args.dry_run:
-        print("Dry run: nothing was changed.")
+        print(i18n("Dry run: nothing was changed."))
         return EXIT_OK
     if not args.yes:
         if not sys.stdin.isatty() or args.json:
-            print("keepsake: use --yes to undo without confirmation", file=sys.stderr)
+            _error(i18n("use --yes to undo without confirmation"))
             return EXIT_ERROR
-        question = "Bring it back?" if undo.about(plan.folder)[1] else "Undo it?"
-        if input(f"{question} [y/N] ").strip().lower() not in ("y", "yes"):
-            print("Nothing was changed.")
+        brings_back = undo.about(plan.folder)[1]
+        if not _agreed(i18n("Bring it back?") if brings_back else i18n("Undo it?")):
+            print(i18n("Nothing was changed."))
             return EXIT_OK
     result = undo.undo(
         plan,
@@ -462,19 +602,23 @@ def _undo(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(operations.result_report(result), indent=2))
         return EXIT_OK
-    print(
-        f"Put back {_plural(len(result.config_files), 'file')}"
-        + (
-            f", took away {_plural(len(result.removed), 'file or folder', 'files or folders')}."
-            if result.removed
-            else "."
+    if result.config_files or not result.removed:
+        print(i18np("Put back {n} file.", "Put back {n} files.", len(result.config_files)))
+    if count := len(result.removed):
+        print(i18np("Took away {n} file or folder.", "Took away {n} files or folders.", count))
+    if count := result.favorites_changed:
+        print(
+            i18np(
+                "Changed back {n} launcher favorite.",
+                "Changed back {n} launcher favorites.",
+                count,
+            )
         )
+    print(
+        i18n("The state before this undo: {path} (keepsake undo takes it back)", path=result.backup)
     )
-    if result.favorites_changed:
-        print(f"Launcher favorites changed back: {result.favorites_changed}")
-    print(f"The state before this undo: {result.backup} (keepsake undo takes it back)")
     for warning in result.warnings:
-        print(f"Warning: {warning}")
+        print(_warning(warning))
     print(operations.login_note(result))
     return EXIT_OK
 
@@ -485,46 +629,62 @@ UNDO_LISTED = 20
 
 def _print_undo(plan: undo.UndoPlan) -> None:
     def title(folder: Path) -> str:
-        made = operations.backup_time(folder)
-        when = made.strftime("%Y-%m-%d %H:%M:%S") if made else folder.name
-        return f"{operations.undo_kind(folder)} {when}"
+        return operations.change_title(folder, seconds=True)
 
     about, brings_back = undo.about(plan.folder)
     if brings_back:
-        print(f"Bringing back {title(about)}, by undoing {title(plan.folder)}")
+        print(
+            i18nc(
+                "both are changes, such as Restore of 2026-12-23 16:45:00",
+                "Bringing back: {change} (by undoing: {undo})",
+                change=title(about),
+                undo=title(plan.folder),
+            )
+        )
     else:
-        print(f"Undoing {title(about)}")
-    print(f"Its backup: {plan.folder}")
+        print(
+            i18nc(
+                "a change, such as Restore of 2026-12-23 16:45:00",
+                "Undoing: {change}",
+                change=title(about),
+            )
+        )
+    print(i18n("Its backup: {path}", path=plan.folder))
     home = Path.home()
 
     def shown(path: Path) -> str:
         return "~/" + str(path.relative_to(home)) if path.is_relative_to(home) else str(path)
 
     for heading, found in (
-        ("Put back as it was", [target for _, target in plan.put_back]),
-        ("Taken away again (moved into the new backup)", plan.remove),
-        ("Left in place, added since the restore", plan.left),
+        (i18n("Put back as it was:"), [target for _, target in plan.put_back]),
+        (i18n("Taken away again (moved into the new backup):"), plan.remove),
+        (i18n("Left in place, added since the restore:"), plan.left),
     ):
         if found:
-            print(f"{heading}:")
+            print(heading)
             for path in found[:UNDO_LISTED]:
                 print(f"  {shown(path)}")
-            if len(found) > UNDO_LISTED:
-                print(f"  … and {len(found) - UNDO_LISTED} more")
+            if (more := len(found) - UNDO_LISTED) > 0:
+                print("  " + i18np("… and {n} more", "… and {n} more", more))
     if plan.favorites and (plan.favorites["added"] or plan.favorites["removed"]):
-        added, removed = len(plan.favorites["added"]), len(plan.favorites["removed"])
-        print(f"Launcher favorites: {added} unlinked again, {removed} linked again")
+        print(
+            i18n(
+                "Launcher favorites: unlinked again: {added}, linked again: {removed}",
+                added=len(plan.favorites["added"]),
+                removed=len(plan.favorites["removed"]),
+            )
+        )
     if plan.outside:
-        print("Cannot be put back, their folders outside your home folder are gone:")
+        print(i18n("Cannot be put back, their folders outside your home folder are gone:"))
         for path in plan.outside:
             print(f"  {path}")
     later = undo.later_changes(plan, paths.state_home())
     if later:
-        print("Some of these files were changed again since; that goes as well, from:")
+        print(i18n("Some of these files were changed again since; that goes as well, from:"))
         for folder in later:
             print(f"  {title(folder)}")
     for warning in plan.warnings:
-        print(f"Warning: {warning}")
+        print(_warning(warning))
 
 
 def _progress(visible: bool) -> running.Progress:
@@ -537,7 +697,8 @@ def _progress(visible: bool) -> running.Progress:
         text = step.text(detail)
         if total and step is running.Step.FILES:
             end = "\n" if done + 250 >= total else ""
-            print(f"\r{text}: {done} of {total}", end=end, flush=True)
+            count = i18nc("numbers of files", "{done} of {total}", done=done, total=total)
+            print(f"\r{text}: {count}", end=end, flush=True)
         elif text != last[0]:
             print(f"{text} …", flush=True)
         last[0] = text
@@ -562,20 +723,25 @@ def _store_install(
     declined: list[store.StoreItem] = []
     if plain:
         print()
-        print("The archive contains these things from the KDE Store, missing here:")
+        print(i18n("The archive contains these things from the KDE Store, missing here:"))
         for entry in plain:
-            code = " (contains code)" if entry.executables else ""
-            print(f"  {entry.item.name}{code}")
-        if input("Install them from the archive? [y/N] ").strip().lower() in ("y", "yes"):
+            code = i18n("contains code") if entry.executables else ""
+            print(f"  {entry.item.name}" + (f" ({code})" if code else ""))
+        if _agreed(i18n("Install them from the archive?")):
             chosen += plain
         else:
             declined += [e.item for e in plain]
     for entry in scripted:
         assert entry.command is not None
         print()
-        print(f"{entry.item.name!r} is installed by running its installer on the saved files:")
+        print(
+            i18n(
+                "“{name}” is installed by running its installer on the saved files:",
+                name=entry.item.name,
+            )
+        )
         print(f"  {shlex.join(entry.command)}")
-        if input("Install it this way? [y/N] ").strip().lower() in ("y", "yes"):
+        if _agreed(i18n("Install it this way?")):
             chosen.append(entry)
         else:
             declined.append(entry.item)
@@ -594,22 +760,33 @@ def _store_step(
         return
     print()
     if mode != "ask" or store.discover() is None:
-        how = (
-            "in Discover (plasma-discover <url>) or on the web"
+        print(
+            i18n(
+                "Install these from the KDE Store, in Discover (plasma-discover <url>) or on "
+                "the web:"
+            )
             if store.discover()
-            else "on the web"
+            else i18n("Install these from the KDE Store, on the web:")
         )
-        print(f"Install these from the KDE Store, {how}:")
         for item in missing:
             print(f"  {item.name}: {item.url}  {item.web_url}")
         return
-    print(f"{_plural(len(missing), 'entry', 'entries')} from the KDE Store not installed here.")
+    print(
+        i18np(
+            "{n} entry from the KDE Store is not installed here.",
+            "{n} entries from the KDE Store are not installed here.",
+            len(missing),
+        )
+    )
+    choices = i18nc("yes, no or quit; the capital letter is what Enter means", "[Y/n/q]")
     for item in missing:
-        answer = input(f"Show {item.name!r} in Discover? [Y/n/q] ").strip().lower()
-        if answer in ("q", "quit"):
+        answer = input(f"{i18n('Show “{name}” in Discover?', name=item.name)} {choices} ")
+        if _is(
+            answer, "q", "quit", i18nc("answers accepted: a letter, a comma and a word", "q,quit")
+        ):
             break
-        if answer in ("", "y", "yes") and not store.open_in_discover(item):
-            print(f"  could not open Discover; install it from {item.web_url}")
+        if _is_yes(answer, by_default=True) and not store.open_in_discover(item):
+            print("  " + i18n("could not open Discover; install it from {url}", url=item.web_url))
 
 
 def _in_words(decision: planning.DefaultDecision) -> tuple[str, str, str]:
@@ -631,20 +808,31 @@ def _in_words(decision: planning.DefaultDecision) -> tuple[str, str, str]:
 
 def _ask_decisions(plan: planning.Plan) -> None:
     print()
-    print("Some defaults have changed. You had left these settings at the old one:")
+    print(i18n("Some defaults have changed. You had left these settings at the old one:"))
+    question = i18nc(
+        "the letters in brackets are the answers", "[k]eep it as before or [a]dopt the new default?"
+    )
     for decision in plan.open_decisions:
         title, old, new = _in_words(decision)
         print(f"\n  {title}")
-        print(f"    as before:   {old}")
-        print(f"    new default: {new}")
-        while True:
-            answer = input("    [k]eep it as before or [a]dopt the new default? ").strip()
-            if answer.lower() in ("k", "keep"):
+        print("    " + i18n("as before: {text}", text=old))
+        print("    " + i18n("new default: {text}", text=new))
+        while decision.choice is None:
+            answer = input(f"    {question} ")
+            if _is(
+                answer,
+                "k",
+                "keep",
+                i18nc("answers accepted: a letter, a comma and a word", "k,keep"),
+            ):
                 decision.choice = "keep"
-                break
-            if answer.lower() in ("a", "adopt"):
+            elif _is(
+                answer,
+                "a",
+                "adopt",
+                i18nc("answers accepted: a letter, a comma and a word", "a,adopt"),
+            ):
                 decision.choice = "adopt"
-                break
 
 
 def _print_plan(
@@ -659,28 +847,134 @@ def _print_plan(
 
     ``here`` is the Plasma version of this system; it is not needed when comparing.
     """
-    saved = source.meta.get("plasma") or "unknown"
-    other = (
-        f"base: archive from {base.meta.get('created', '?')}, "
-        f"Plasma {base.meta.get('plasma') or 'unknown'}"
-        if base is not None
-        else f"this system: Plasma {here or 'unknown'}"
-    )
-    print(f"Archive from {source.meta.get('created', '?')}, Plasma {saved}; {other}")
-    # Which Plasma the archive comes from only matters for restoring it on this system.
-    if base is None and (note := operations.version_note(source.meta.get("plasma"), here)):
-        warning = plasma.relation(source.meta.get("plasma"), here) == "newer"
-        print(f"{'Warning: ' if warning else ''}{note}")
+    unknown = i18nc("a version is", "unknown")
+    created, saved = source.meta.get("created", "?"), source.meta.get("plasma") or unknown
+    if base is not None:
+        print(
+            i18n(
+                "Archive from {created}, Plasma {saved}; base: archive from {base_created}, "
+                "Plasma {base}",
+                created=created,
+                saved=saved,
+                base_created=base.meta.get("created", "?"),
+                base=base.meta.get("plasma") or unknown,
+            )
+        )
+    else:
+        print(
+            i18n(
+                "Archive from {created}, Plasma {saved}; this system: Plasma {here}",
+                created=created,
+                saved=saved,
+                here=here or unknown,
+            )
+        )
+        # Which Plasma the archive comes from only matters for restoring it on this system.
+        if note := operations.version_note(source.meta.get("plasma"), here):
+            newer = plasma.relation(source.meta.get("plasma"), here) == "newer"
+            print(_warning(note) if newer else note)
+    _print_changes(plan, detail=detail, comparing=base is not None)
+    if plan.decisions and base is not None:
+        print(i18n("Left at the default in this archive; the base has another default:"))
+        for d in plan.decisions:
+            old, new = _repr(d.old_default), _repr(d.new_default)
+            other = i18nc("the backup compared with", "base: {value}", value=new)
+            print(f"  {d.file} [{d.group}] {d.key}: {old} ({other})")
+    elif plan.decisions:
+        print(i18n("Changed defaults of settings you had left as they were:"))
+        for d in plan.decisions:
+            title, old, new = _in_words(d)
+            print(f"  {title}")
+            if d.choice != "adopt":
+                print("    " + i18n("as before: {text}", text=old))
+            if d.choice != "keep":
+                print("    " + i18n("new default: {text}", text=new))
+            if detail:
+                values = f"{_repr(d.old_default)} -> {_repr(d.new_default)}"
+                print(f"    ({d.file} [{d.group}] {d.key}: {values})")
+    if plan.favorites is not None:
+        f = plan.favorites
+        print(
+            i18n(
+                "Launcher favorites: {add} to add, {remove} to remove, {unchanged} unchanged",
+                add=len(f.add),
+                remove=len(f.remove),
+                unchanged=f.unchanged,
+            )
+        )
+        if detail:
+            for link in f.add:
+                print(f"      + {link.resource}")
+            for link in f.remove:
+                print(f"      - {link.resource}")
+    if plan.store:
+        print(i18n("KDE Store:"))
+        for entry in plan.store:
+            print(f"  {entry.item.name}: {_store_state(entry, comparing=base is not None)}")
+            if entry.reason and base is None:
+                print("    " + i18n("files in the archive not used: {reason}", reason=entry.reason))
+    if plan.migrations is not None and plan.migrations.count:
+        m = plan.migrations
+        parts = [
+            i18nc("a number of updates and their file", "{count} from {file}", count=len(i), file=f)
+            for f, i in m.kconf_update.items()
+        ]
+        if m.shell:
+            parts.append(
+                i18np(
+                    "{n} layout script of the Plasma shell",
+                    "{n} layout scripts of the Plasma shell",
+                    len(m.shell),
+                )
+            )
+        print(i18n("Migrations the backup missed, run again: {list}", list=", ".join(parts)))
+    if plan.notes:
+        print(i18n("Layout:"))
+        for note in plan.notes:
+            print(f"  {_warning(note.text) if note.warning else note.text}")
+    if plan.missing_apps:
+        print(i18n("Launchers that will not work here:"))
+        for missing in plan.missing_apps:
+            print(f"  {missing.app} ({missing.reason}): {', '.join(missing.places)}")
+    if plan.missing_designs:
+        print(i18n("Designs missing on this system (best install them before restoring):"))
+        for design in plan.missing_designs:
+            used_by = i18nc("a list", "used by: {users}", users=", ".join(design.used_by))
+            print(f"  {_named(design)}, {used_by}")
+            print(f"    {design.effect}")
+            if design.store:
+                print(
+                    "    "
+                    + i18n(
+                        "It is part of the KDE Store entry “{name}” of this backup.",
+                        name=design.store,
+                    )
+                )
+    if plan.skipped:
+        print(i18n("Skipped:"))
+        for s in plan.skipped:
+            path = s.path or i18nc("everything in a category", "(all)")
+            print(f"  {s.category}: {path}: {s.reason}")
+
+
+def _print_changes(plan: planning.Plan, *, detail: bool, comparing: bool) -> None:
+    """The settings and files that change, by category."""
+    config_kind = i18nc("a settings file, in the first column", "config")
+    data_kind = i18nc("a folder with other files, in the first column", "data")
+    width = max(len(config_kind), len(data_kind))
     categories = dict.fromkeys([c.category for c in plan.config] + [d.category for d in plan.data])
     for category in categories:
         print(category)
         for config in (c for c in plan.config if c.category == category):
-            summary = f"{_plural(len(config.changes), 'change')}, {config.unchanged} unchanged"
+            summary = [
+                i18np("{n} change", "{n} changes", len(config.changes)),
+                i18np("{n} unchanged", "{n} unchanged", config.unchanged),
+            ]
             if config.replacement is not None:
-                summary += ", replaced as a whole"
-            if config.home_rewritten:
-                summary += f", {config.home_rewritten} home paths adjusted"
-            print(f"  config  {config.file}: {summary}")
+                summary.append(i18nc("the settings are", "replaced as a whole"))
+            if count := config.home_rewritten:
+                summary.append(i18np("{n} home path adjusted", "{n} home paths adjusted", count))
+            print(f"  {config_kind:<{width}}  {config.file}: {', '.join(summary)}")
             if detail:
                 for change in config.changes:
                     name = change.key + (f"[{change.locale}]" if change.locale else "")
@@ -691,110 +985,71 @@ def _print_plan(
         for data in (d for d in plan.data if d.category == category):
             new = sum(w.status == "new" for w in data.writes)
             changed = len(data.writes) - new
-            removed = f", {len(data.removed)} only in the base" if base is not None else ""
-            print(
-                f"  data    {data.path}: {new} new, {changed} changed, "
-                f"{data.unchanged} unchanged{removed}"
-            )
-    if plan.decisions and base is not None:
-        print("Left at the default in this archive; the base has another default:")
-        for d in plan.decisions:
-            old, new = _repr(d.old_default), _repr(d.new_default)
-            print(f"  {d.file} [{d.group}] {d.key}: {old} (base: {new})")
-    elif plan.decisions:
-        print("Changed defaults of settings you had left as they were:")
-        for d in plan.decisions:
-            title, old, new = _in_words(d)
-            chosen = {"keep": "as before: ", "adopt": "new default: "}
-            print(f"  {title}")
-            if d.choice:
-                print(f"    {chosen[d.choice]}{old if d.choice == 'keep' else new}")
-            else:
-                print(f"    as before:   {old}")
-                print(f"    new default: {new}")
-            if detail:
-                values = f"{_repr(d.old_default)} -> {_repr(d.new_default)}"
-                print(f"    ({d.file} [{d.group}] {d.key}: {values})")
-    if plan.favorites is not None:
-        f = plan.favorites
-        print(
-            f"Launcher favorites: {len(f.add)} to add, {len(f.remove)} to remove, "
-            f"{f.unchanged} unchanged"
+            summary = [
+                i18ncp("files", "{n} new", "{n} new", new),
+                i18ncp("files", "{n} changed", "{n} changed", changed),
+                i18np("{n} unchanged", "{n} unchanged", data.unchanged),
+            ]
+            if comparing:
+                removed = len(data.removed)
+                summary.append(
+                    i18ncp("files", "{n} only in the base", "{n} only in the base", removed)
+                )
+            print(f"  {data_kind:<{width}}  {data.path}: {', '.join(summary)}")
+
+
+def _store_state(entry: planning.StoreEntry, *, comparing: bool) -> str:
+    if comparing:
+        both = entry.status == "installed"
+        return i18n("in both") if both else i18n("only in this archive")
+    if entry.status == "installed":
+        return i18n("already installed")
+    if entry.status == "missing":
+        return i18n("to install from {url}", url=entry.item.url)
+    parts = [
+        i18np(
+            "in the archive ({n} file to write)",
+            "in the archive ({n} files to write)",
+            len(entry.writes),
         )
-        if detail:
-            for link in f.add:
-                print(f"      + {link.resource}")
-            for link in f.remove:
-                print(f"      - {link.resource}")
-    if plan.store:
-        print("KDE Store:")
-        for entry in plan.store:
-            if base is not None:
-                state = "in both" if entry.status == "installed" else "only in this archive"
-                print(f"  {entry.item.name}: {state}")
-                continue
-            state = {
-                "installed": "already installed",
-                "bundled": f"in the archive ({_plural(len(entry.writes), 'file')} to write)",
-                "missing": f"to install from {entry.item.url}",
-            }[entry.status]
-            if entry.command:
-                state += f", then runs {Path(entry.command[0]).name}"
-            print(f"  {entry.item.name}: {state}")
-            if entry.reason:
-                print(f"    files in the archive not used: {entry.reason}")
-    if plan.migrations is not None and plan.migrations.count:
-        m = plan.migrations
-        parts = [f"{len(ids)} from {name}" for name, ids in m.kconf_update.items()]
-        if m.shell:
-            parts.append(f"{len(m.shell)} layout scripts of the Plasma shell")
-        print(f"Migrations the backup missed, run again: {', '.join(parts)}")
-    if plan.notes:
-        print("Layout:")
-        for note in plan.notes:
-            print(f"  {'Warning: ' if note.warning else ''}{note.text}")
-    if plan.missing_apps:
-        print("Launchers that will not work here:")
-        for missing in plan.missing_apps:
-            print(f"  {missing.app} ({missing.reason}): {', '.join(missing.places)}")
-    if plan.missing_designs:
-        print("Designs missing on this system (best install them before restoring):")
-        for design in plan.missing_designs:
-            print(f"  {design.kind} “{design.name}”, used by {' and '.join(design.used_by)}")
-            print(f"    {design.effect}")
-            if design.store:
-                print(f"    It is part of the KDE Store entry “{design.store}” of this backup.")
-    if plan.skipped:
-        print("Skipped:")
-        for s in plan.skipped:
-            print(f"  {s.category}: {s.path or '(all)'}: {s.reason}")
+    ]
+    if entry.command:
+        parts.append(i18n("then runs {program}", program=Path(entry.command[0]).name))
+    return ", ".join(parts)
 
 
 def _show(value: str | None) -> str:
-    return "(not set)" if value is None else _repr(value)
+    return i18n("(not set)") if value is None else _repr(value)
 
 
 def _print_result(result: running.Result) -> None:
     print(
-        f"Restored {_plural(len(result.config_files), 'config file')} and "
-        f"{_plural(result.data_files, 'asset file')}."
+        i18np(
+            "Restored {n} settings file.", "Restored {n} settings files.", len(result.config_files)
+        )
     )
-    if result.migrations_run:
-        print(f"Migrations run again on the restored settings: {result.migrations_run}")
-    if result.favorites_changed:
-        print(f"Launcher favorites changed: {result.favorites_changed}")
+    if count := result.data_files:
+        print(i18np("Restored {n} other file.", "Restored {n} other files.", count))
+    if count := result.migrations_run:
+        print(i18n("Migrations run again on the restored settings: {count}", count=count))
+    if count := result.favorites_changed:
+        print(i18n("Launcher favorites changed: {count}", count=count))
     files_only = [n for n in result.store_installed if n not in result.installers_started]
     if files_only:
-        print(f"Installed from the archive: {', '.join(files_only)}")
+        print(i18n("Installed from the archive: {names}", names=", ".join(files_only)))
     if result.installers_started:
-        print(f"Installers started for: {', '.join(result.installers_started)}")
+        names = ", ".join(result.installers_started)
+        print(i18n("Installers started for: {names}", names=names))
         print(
-            "  They run in windows of their own, which can take a moment to appear; "
-            "follow and close each one."
+            "  "
+            + i18n(
+                "They run in windows of their own, which can take a moment to appear. "
+                "Follow and close each one."
+            )
         )
-    print(f"Previous versions of changed files: {result.backup}")
+    print(i18n("Previous versions of changed files: {path}", path=result.backup))
     for warning in result.warnings:
-        print(f"Warning: {warning}")
+        print(_warning(warning))
     print(operations.login_note(result))
 
 
@@ -812,30 +1067,55 @@ def _print_stopped(error: running.RestoreError, command: str) -> None:
     def say(line: str) -> None:
         print(line, file=sys.stderr)
 
-    what = "layout change" if command == "layout" else command
-    say(f"keepsake: the {what} stopped: {error}")
+    if command == "layout":
+        _error(i18n("the layout change stopped: {reason}", reason=error))
+    elif command == "undo":
+        _error(i18n("the undo stopped: {reason}", reason=error))
+    else:
+        _error(i18n("the restore stopped: {reason}", reason=error))
     written = result.config_files
     if not (written or result.data_files or result.removed or result.favorites_changed):
-        say("Nothing was changed.")
+        say(i18n("Nothing was changed."))
     else:
-        files = f", {result.data_files} of {result.planned_data_files} other files"
-        # An undo does not tell settings and other files apart.
-        kind = "files" if command == "undo" else "config files"
-        say(
-            f"Written until then: {len(written)} of {result.planned_config_files} {kind}"
-            + (f" ({', '.join(written)})" if written else "")
-            + (files if result.planned_data_files else "")
-            + "."
+        said = (
+            # An undo does not tell settings and other files apart.
+            i18np(
+                "Written until then: {done} of {n} file",
+                "Written until then: {done} of {n} files",
+                result.planned_config_files,
+                done=len(written),
+            )
+            if command == "undo"
+            else i18np(
+                "Written until then: {done} of {n} settings file",
+                "Written until then: {done} of {n} settings files",
+                result.planned_config_files,
+                done=len(written),
+            )
         )
-        if result.favorites_changed:
-            say(f"Launcher favorites changed: {result.favorites_changed}")
-        say(f"Their previous versions: {result.backup}")
-        if command == "undo":
-            say("  (keepsake undo finishes it; keepsake undo with this folder takes it back)")
-        else:
-            say("  (keepsake undo puts them back; stopped.json lists what was written)")
+        say(said + (f" ({', '.join(written)})" if written else ""))
+        if result.planned_data_files:
+            say(
+                i18np(
+                    "Of the other files: {done} of {n}",
+                    "Of the other files: {done} of {n}",
+                    result.planned_data_files,
+                    done=result.data_files,
+                )
+            )
+        if count := result.favorites_changed:
+            say(i18n("Launcher favorites changed: {count}", count=count))
+        say(i18n("Their previous versions: {path}", path=result.backup))
+        say(
+            "  "
+            + (
+                i18n("(keepsake undo finishes it; keepsake undo with this folder takes it back)")
+                if command == "undo"
+                else i18n("(keepsake undo puts them back; stopped.json lists what was written)")
+            )
+        )
     for warning in result.warnings:
-        say(f"Warning: {warning}")
+        say(_warning(warning))
 
 
 # -- layout -------------------------------------------------------------------------------
@@ -851,25 +1131,32 @@ def _layout_show(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(entries, indent=2))
         return EXIT_OK
+    panel, desktop = i18nc("on a screen", "panel"), i18nc("on a screen", "desktop")
+    width = max(len(panel), len(desktop))
+    edges = max(len(layout_edit.edge_name(edge)) for edge in layout_edit.EDGES)
     last = object()
     for entry in entries:
         if entry["screen"] != last:
             last = entry["screen"]
+            screen = i18n("screen {number}", number=entry["screen"])
             name = f": {entry['screen_name']}" if entry.get("screen_name") else ""
-            missing = "  (not present on this system)" if entry["screen_present"] is False else ""
-            print(f"screen {entry['screen']}{name}{missing}")
+            missing = f"  ({i18n('not present on this system')})"
+            print(f"{screen}{name}{missing if entry['screen_present'] is False else ''}")
         widgets = ", ".join(f"{_short(w['plugin'])} #{w['id']}" for w in entry["widgets"])
         if entry["kind"] == "panel":
-            print(f"  panel   #{entry['id']:<4} {entry['edge'] or '':<7} {widgets or '(empty)'}")
+            edge = layout_edit.edge_name(entry["edge"] or "")
+            print(
+                f"  {panel:<{width}} #{entry['id']:<4} {edge:<{edges}} {widgets or i18n('(empty)')}"
+            )
         else:
             details = []
             if entry.get("activity"):
-                details.append(f"activity {entry['activity']}")
+                details.append(i18n("activity {name}", name=entry["activity"]))
             if entry.get("wallpaper"):
-                details.append(f"wallpaper {entry['wallpaper']}")
-            print(f"  desktop #{entry['id']:<4} {', '.join(details)}")
+                details.append(i18n("wallpaper {name}", name=entry["wallpaper"]))
+            print(f"  {desktop:<{width}} #{entry['id']:<4} {', '.join(details)}")
             if widgets:
-                print(f"               widgets: {widgets}")
+                print(" " * (width + 9) + i18n("widgets: {names}", names=widgets))
     return EXIT_OK
 
 
@@ -879,10 +1166,10 @@ def _short(plugin: str | None) -> str:
 
 def _layout_restore(args: argparse.Namespace) -> int:
     if args.panel and args.screen is None:
-        print("keepsake: --panel needs --screen", file=sys.stderr)
+        _error(i18n("--panel needs --screen"))
         return EXIT_ERROR
     if args.widget and args.to_panel is None and args.to_desktop is None:
-        print("keepsake: --widget needs --to-panel or --to-desktop", file=sys.stderr)
+        _error(i18n("--widget needs --to-panel or --to-desktop"))
         return EXIT_ERROR
 
     with archive.Archive(Path(args.archive)) as source:
@@ -899,26 +1186,26 @@ def _layout_restore(args: argparse.Namespace) -> int:
     preview = change.build()  # checks the request before anything is touched
     if args.dry_run:
         print(
-            f"Would add {preview.summary}."
+            i18n("Would add: {what}", what=preview.summary)
             if not args.json
             else json.dumps({"summary": preview.summary, "dry_run": True})
         )
         return EXIT_OK
     if not args.yes:
         if not sys.stdin.isatty() or args.json:
-            print("keepsake: use --yes to change the layout without confirmation", file=sys.stderr)
+            _error(i18n("use --yes to change the layout without confirmation"))
             return EXIT_ERROR
-        print(f"About to add {preview.summary}.")
-        if input("Apply? [y/N] ").strip().lower() not in ("y", "yes"):
-            print("Nothing was changed.")
+        print(i18n("About to add: {what}", what=preview.summary))
+        if not _agreed(i18n("Apply?")):
+            print(i18n("Nothing was changed."))
             return EXIT_OK
 
     summary, result = operations.apply_layout_change(change, reload=not args.no_reload)
     if args.json:
         print(json.dumps({"summary": summary, **operations.result_report(result)}, indent=2))
     else:
-        print(f"Added {summary}.")
-        print(f"The layout before: {result.backup} (keepsake undo puts it back)")
+        print(i18n("Added: {what}", what=summary))
+        print(i18n("The layout before: {path} (keepsake undo puts it back)", path=result.backup))
         for warning in result.warnings:
-            print(f"Warning: {warning}")
+            print(_warning(warning))
     return EXIT_OK

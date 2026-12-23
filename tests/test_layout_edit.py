@@ -85,7 +85,7 @@ def test_panel_is_copied_with_new_numbers(docs):
     edit = layout_edit.restore_panel(saved, saved_shell, current, shell, "26", 0, None, 1)
     # Highest number in the current layout is 5, so the panel becomes #6 and its widgets
     # (including the one inside the system tray) follow.
-    assert edit.summary == "panel #26 as #6 at the top of screen 0"
+    assert edit.summary == "panel #26 as #6 on screen 0, edge: top"
     groups = current.groups()
     assert ("Containments", "6", "Applets", "7") in groups
     assert ("Containments", "6", "Applets", "8", "Applets", "9") in groups
@@ -109,7 +109,9 @@ def test_panel_edge_can_be_chosen(docs):
 
 def test_occupied_edge_is_refused(docs):
     saved, saved_shell, current, shell = docs
-    with pytest.raises(layout_edit.LayoutEditError, match="already has a panel at the bottom"):
+    with pytest.raises(
+        layout_edit.LayoutEditError, match="already has a panel at this edge: bottom"
+    ):
         layout_edit.restore_panel(saved, saved_shell, current, shell, "26", 0, "bottom", 1)
 
 
@@ -121,7 +123,7 @@ def test_missing_screen_is_refused(docs):
 
 def test_desktop_is_no_panel(docs):
     saved, saved_shell, current, shell = docs
-    with pytest.raises(layout_edit.LayoutEditError, match="is a desktop"):
+    with pytest.raises(layout_edit.LayoutEditError, match="is not a panel"):
         layout_edit.restore_panel(saved, saved_shell, current, shell, "1", 0, None, 1)
 
 
@@ -184,7 +186,7 @@ def test_cli_show_archive(home, capsys):
     capsys.readouterr()
     assert cli.main(["layout", "show", str(home / "backup.keepsake.tar.gz")]) == cli.EXIT_OK
     out = capsys.readouterr().out
-    assert "panel   #26   top     kickoff #27, systemtray #31" in out
+    assert "panel   #26   top    kickoff #27, systemtray #31" in out
     assert "weather #40" in out
 
 
@@ -296,7 +298,7 @@ def test_a_tray_that_is_not_in_the_backup_is_not_named():
 def test_system_trays_are_no_panels():
     saved = parsed(PLASMA5)
     assert [e["id"] for e in layout.describe(saved, None)] == ["25"]
-    with pytest.raises(layout_edit.LayoutEditError, match="#8 is a system tray"):
+    with pytest.raises(layout_edit.LayoutEditError, match="#8 is not a panel"):
         layout_edit.restore_panel(
             saved, KConfigFile(), parsed(CURRENT), KConfigFile(), "8", 0, "left", 1
         )

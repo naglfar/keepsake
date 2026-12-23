@@ -173,7 +173,7 @@ def test_changed_default_needs_a_decision(machines, capsys):
     _old, new, archive = machines
     new.focus_default("FocusFollowsMouse")
     assert restore(archive) == cli.EXIT_ERROR
-    assert "need a decision" in capsys.readouterr().err
+    assert "needs a decision" in capsys.readouterr().err
     assert not (new.config / "kwinrc").exists()
 
 
