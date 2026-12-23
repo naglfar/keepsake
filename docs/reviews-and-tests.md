@@ -1,0 +1,357 @@
+# Reviews and tests, December 2026
+
+In December 2026, Keepsake was reviewed four times and then tried in virtual machines with a
+real Plasma session. This documents what was found and what became of it,
+what was tested and how, and what was not. Everything listed here is closed; open ideas are
+in [ideas.md](ideas.md).
+
+- [Summary](#summary)
+- [First review: restore, speed, code](#first-review-restore-speed-code)
+- [Second to fourth review: the fixes and undo](#second-to-fourth-review-the-fixes-and-undo)
+- [Test in virtual machines](#test-in-virtual-machines)
+- [Known limits and what was not tested](#known-limits-and-what-was-not-tested)
+- [Repeating the test in virtual machines](#repeating-the-test-in-virtual-machines)
+
+## Summary
+
+| When | What | Findings |
+|---|---|---|
+| 18 December | Review of the restore, of speed and of the code (R, P, Q) | 38 |
+| 22 December | Second review: are they really fixed? (N) | 13 |
+| 22 December | Third review: undo as a whole (U) | 9 |
+| 22 December | Fourth review: the fixes for undo together (V) | 9 |
+| 22 and 23 December | Test in virtual machines, Plasma 5.27 to 6.8 (W) | 5 |
+
+The reviews were done by AI agents (Claude) that were given the code but not the reasoning
+behind it; the more serious findings were reproduced before they were fixed. Where it was
+possible, a fix came with a test that fails without it. The window itself has no
+automated tests: it was driven offscreen by scripts, and by hand in the virtual machines.
+
+The most valuable lesson: the five problems of the last row did not show in any of the
+automated tests, as these replace the Plasma session. Two of the five were serious and easy
+to run into.
+
+## First review: restore, speed, code
+
+### Restore (R)
+
+- **R1 Interrupted restore.** Ctrl+C, SIGTERM, SIGHUP or closing the window ended the process
+  on the spot: the Plasma shell stayed stopped, files were half done. Requests to quit now
+  end a restore in an orderly way, and the window stays open until it is over.
+- **R2 Failure part-way without a word.** A full or read-only disk gave only an error number.
+  The restore now says what was written and where the earlier versions are, and records it in
+  `stopped.json`.
+- **R3 The backup was not enough to undo a restore.** New files were not recorded, nor what
+  update scripts changed, and the layout was backed up before the shell had written its last
+  state. All of that is recorded now, and `keepsake undo` was built on it.
+- **R4 Two restores in the same second** shared a backup folder, and the second replaced the
+  originals. Each gets a folder of its own.
+- **R5 Plasma shell outside systemd** was neither stopped nor mentioned, and later wrote its
+  old layout back. It is found, stopped and started again.
+- **R6 Other running services** might overwrite what was restored. Judged harmless for global
+  shortcuts from reading the source, which was wrong: see W1.
+- **R7 Settings files that are links** (dotfiles repositories) were replaced by files. They
+  are written and backed up where the link leads.
+- **R8 Odd archive entries**, such as the same path twice, stopped the restore after the
+  settings had been written. They are skipped with a warning.
+- **R9 Damaged metadata and truncated archives** gave a traceback. They are refused with a
+  message, before anything is written.
+- **R10 No size limits.** A made-up archive of 146 KB used 11.5 GB of memory. Settings files
+  are limited, each and together; data files are streamed.
+- **R11 Keys that are not UTF-8** crashed the notification and the output.
+- **R12 A data folder that is itself a link** was saved as a link, without its contents.
+- **R13 A store entry that claims a whole installation folder** was accepted; removing it
+  later in Discover would have deleted everything in it. Paths must lie strictly below.
+- **R14 The window after a failure** stayed on "Restoring". Early returns are reported.
+- **R15 Timeouts and fsync.** A slow stop of the shell left it stopped; a silent service
+  could block for minutes; settings were not synced to disk before replacing the old file.
+
+Found to be sound: nothing can be written outside the data folders, writes are atomic, and
+groups that are not restored stay byte for byte as they were.
+
+### Speed (P)
+
+Measured with a real home of 84,000 files.
+
+- **P1 Time stamps with fractions** forced an extra header for every file: saving 20.1 → 9.3 s,
+  opening 3.7 → 2.1 s.
+- **P2 Folders checked again for every file:** writing 22.7 → 6.2 s, with the shell stopped.
+- **P3 Every existing file read to compare it:** size and time decide now, 3.1 → 1.2 s.
+- **P4 `plasmashell --version` started on every page and key press:** cached, 80 calls → 0.
+- **P5 "Stop comparing" computed everything again:** 5.8 → 0.3 s.
+- **P6 Preparing a backup:** 3.35 → 0.46 s.
+- **P7 An index in the archive** would open it in 0.7 instead of 1.9 s. Built, but not merged:
+  see [ideas.md](ideas.md).
+- **P8 Names of settings read on every start:** the window is ready after 1.1 instead of 2.25 s.
+- **P9 Quadratic key lookup in large KConfig files.** Not changed, as a real home needs only
+  0.09 s: see [ideas.md](ideas.md).
+- **P10 Archive entries searched for each path:** comparing 0.61 → 0.30 s.
+
+### Code (Q)
+
+- **Q1** Leaving out categories changed the plan that was shown; it works on a copy.
+- **Q2, Q5** Logic moved from QML into Python without Qt (`views.py`), where it is tested.
+- **Q3, Q4** Progress steps and notes are types instead of texts that were searched.
+- **Q6** Layout logic moved out of the CLI, for the window to use later.
+- **Q7, Q8, Q9** One shape for reports, one place that reads the archive's JSON, and a
+  `Target` instead of twelve parameters.
+- **Q10, Q11, Q12** Duplicates, leftovers and imprecise types removed.
+- **Q13** Worker threads hand over a result instead of changing the window's state; expected
+  failures are told from faults of Keepsake's own.
+
+## Second to fourth review: the fixes and undo
+
+### Second review: are the findings fixed? (N)
+
+- **N1 Undo took away untouched files.** With update scripts that run programs, every file in
+  `~/.config` that they had *not* changed was recorded as new. The most serious one.
+- **N2 An unreadable file** in `~/.config` stopped such a restore half-way.
+- **N3 Ticks for store entries** were lost in the window when changing pages, but still acted on.
+- **N4 A request to quit while the shell was stopping** left it stopped.
+- **N5 Linked files** were backed up only as links before the update scripts.
+- **N6, N7, N8** More damaged or odd archives that gave a traceback or stopped a restore late.
+- **N9** After an undo, the note about a new login and the notification of applications were
+  missing.
+- **N10 Undo synced every file to disk:** 2,000 files took 8.1 s, now 0.17 s. Settings are
+  still synced.
+- **N11** Colour schemes in an archive had no limit together.
+- **N12** The window could wait for work that the busy backend had silently refused.
+- **N13** Notes and documentation.
+
+### Third review: undo as a whole (U)
+
+- **U1 A file overwritten without a copy.** After a restore the window still offered the old
+  plan; restoring again replaced files changed since, and no backup had them. The restore
+  looks again before it writes, and the result page leads on only by "Done" or "Undo".
+- **U2 Undo took away what was added later.** A folder the restore had created went as a
+  whole, with the user's own files in it. Every created path is recorded, and only those go.
+- **U3 A stopped run hid the restore before it.** Undo finishes one that stopped, and passes
+  over runs that changed nothing.
+- **U4 Linked settings outside the home folder** were restored but not put back by undo.
+- **U5 Undo replaced a link by a file** if the file had been moved into a dotfiles repository
+  since. It writes through links the user has made.
+- **U6** An update script that puts a file in the place of a link left nothing to undo.
+- **U7** Launcher favourites changed before an interruption were not recorded.
+- **U8 A damaged backup folder** gave a traceback, in the window already on the start page.
+  Undo says what it cannot take back and does the rest.
+- **U9 Half a copy** could stay in the backup when files were moved from another disk and
+  that was cut short.
+
+### Fourth review: the fixes together (V)
+
+This review brought a model test: a small home goes through restores, undos and changes by
+the user, with a failure at every place where something is written. More than 4,200 runs with
+one failure each and 2,300 random sequences lost no content. A shorter version is part of the
+test suite (`tests/test_undo_model.py`, see [details.md](details.md)); as a check, seven
+earlier mistakes were put back in, and it found each of them.
+
+- **V1 Undo took away the user's own settings** after Ctrl+C at the moment when files were
+  backed up for the update scripts. A second undo brought them back.
+- **V2** Files that a restore could have created, but did not, were taken away by undo if an
+  application had made them later.
+- **V3** After an interruption, undoing an undo could add a favourite that had never existed.
+- **V4** Recording what the update scripts had done was not safe against failures itself.
+- **V5** A data folder that is a link to a disk not mounted stopped the restore.
+- **V6** Empty folders did not come back; something else in the place of a file stopped every
+  undo.
+- **V7** Wrong or unclear descriptions.
+- **V8 A full disk before the update scripts** gave only a warning, and the scripts ran without
+  a backup of what they change. Found by the model test.
+- **V9** A file that a script creates through a dangling link stayed after an undo. Found by
+  the model test.
+
+Afterwards the code was tidied up without changing what it does: `apply.py` was split into
+`apply`, `undo`, `backup_folder`, `running` and `disk`, and the three rules for symbolic links
+are explained in one place, at the top of `apply.py`.
+
+## Test in virtual machines
+
+A backup from Kubuntu 24.04 (Plasma 5.27.12) was restored on Fedora KDE (Plasma 6.8.1), with
+AppImages from 0.1.0a1 to 0.1.0a4. The backup had a panel at the top with extra widgets, a
+colour scheme of its own, focus that follows the mouse, a shortcut, favourites, and changes
+in Dolphin and Konsole.
+
+### Found and fixed (W)
+
+- **W1 Shortcuts did not last.** KDE's shortcut service keeps all shortcuts in memory and
+  writes them all whenever one changes, over what a restore or an undo has just written.
+  After the restore, 15 shortcuts of KWin and the Plasma shell had their old keys again;
+  after the undo, the restored one was back. Changed shortcuts are now also set in the
+  running service, and work at once. Shortcuts at their default get the default of the new
+  system. *Confirmed.*
+- **W2 Undo had no effect any more** after one that was interrupted when everything was
+  already written, and then finished by another. Both now count as one. *The fix was tested
+  only automatically.*
+- **W3 The Plasma shell did not come back** after several restores and undos in a row: systemd
+  starts it three times a minute at most. That count is reset before each start. *Confirmed
+  with five undos in a row.*
+- **W4 A full disk was noticed only after the settings had been written.** All backups are
+  made before anything is changed. *Confirmed.*
+- **W5 Restoring a single panel from Plasma 5 could delete another one.** The copied panel
+  named its system tray by the old number, and Plasma 6 takes over and deletes whatever has
+  that number. The tray is copied too, under a new number. Found while preparing the test.
+  *Confirmed.*
+
+Smaller things that came up: undoing an undo is named for what it does ("Bringing back the
+restore of …"), all restores can be listed and undone in the window, all changed defaults can
+be decided at once, ids that `kconf_update` notes for the wrong file are ignored, dialogs are
+no longer as wide as the window, and expected errors come without a traceback.
+
+### Confirmed in a real session
+
+- Restore and undo, on the command line and in the window; the panels, the colour scheme and
+  the shortcuts are right at once and after a new login.
+- The real update scripts of Plasma and Dolphin run on the restored settings: Dolphin's hidden
+  status bar, stored differently since 25.04, stayed hidden, and the panel does not float.
+- Applications that are open change their colours at once, and so does Keepsake's window.
+- The user's own changes between a restore and its undo: colour schemes saved and installed
+  since stay, and a `kwinrc` that was moved and linked stays a link, with the old content.
+- A restore interrupted while the update scripts ran, and one while the shell started: the
+  shell came back, the message was right, and undo took the restore back.
+- A Plasma shell that runs outside systemd.
+- A disk without room for the backups: "Nothing was changed".
+- A single panel added next to the existing one, and its undo.
+
+## Known limits and what was not tested
+
+- **SIGKILL or a power cut** during a restore. Settings files are synced and replaced as a
+  whole, but the run leaves no note that it was cut off.
+- **A disk that is full at the very moment** something just done is to be recorded: files made
+  by update scripts, or changed favourites, may then stay after an undo. Nothing is lost.
+- **Update scripts that change files in subfolders** or outside `~/.config` and
+  `~/.local/state`: see [details.md](details.md).
+- **An application's shortcut from Plasma 5** that is changed again before the next login: the
+  restored one returns at that login.
+- **Archives have no checksum** for each entry; a damaged one is noticed when it is read.
+- Only in automated tests: undo with the backups on another disk, more than one screen, store
+  entries with installers, archives that are damaged or made to harm.
+- Only one pair of versions (5.27 to 6.8) and of distributions was tested.
+
+## Repeating the test in virtual machines
+
+Worth doing for a new major version of Plasma, or after changes to restore, undo or the
+handling of the session. **Only in virtual machines, never on a system in use.**
+
+### Preparation
+
+Two machines, each with Plasma and a test user: an *old* one, where the backup is made, and a
+*new* one with a newer Plasma, where it is restored. Build the AppImage
+([appimage.md](appimage.md)), copy it to both and link it as `keepsake` and `keepsake-gui`
+into a folder of the `PATH`.
+
+On the **old** one, change something of each kind that is easy to recognise: the panel's edge
+and widgets, a colour scheme saved under a name of its own, the focus policy, a global
+shortcut, the launcher's favourites, a setting each in Dolphin and Konsole. Then:
+
+```bash
+keepsake save ~/old
+```
+
+On the **new** one, log in, choose *other* settings, log out and in again, and take a snapshot
+of the machine to return to. Keep a copy to compare with:
+
+```bash
+mkdir ~/before && cp -a ~/.config ~/.local ~/before/
+```
+
+```bash
+diff -rq --no-dereference -x keepsake ~/before/.config ~/.config
+```
+
+Window sizes, recent files and caches always differ. Suspicious is what is missing, and every
+setting that was chosen on purpose.
+
+### 1. Restore and undo
+
+```bash
+keepsake restore -n ~/old.keepsake.tar.gz
+```
+
+- The preview lists `.upd` files under "Migrations the backup missed"; otherwise this does not
+  test the update scripts.
+- After `keepsake restore ~/old.keepsake.tar.gz`: panel and desktop disappear for a moment and
+  come back by themselves. There is no unexpected warning. The settings are those of the old
+  system, and shortcuts work at once.
+- The same is still true after logging out and in. This matters: services write their files
+  at that time.
+- The new folder in `~/.local/state/keepsake/backups` holds only files that have really
+  changed, and `absent.json` nothing that was there before.
+- `keepsake undo -n` names what `keepsake undo` then does. All is as before, also after
+  logging out and in. Another `keepsake undo` brings the restore back.
+
+### 2. With changes in between
+
+After a restore, save a colour scheme and install another one, start an application that makes
+a new file in `~/.config`, and move a settings file elsewhere:
+
+```bash
+mkdir -p ~/dotfiles && mv ~/.config/kwinrc ~/dotfiles/ && ln -s ~/dotfiles/kwinrc ~/.config/kwinrc
+```
+
+Undo must leave the new files alone and name those in restored folders under "Left in place".
+`kwinrc` must still be a link, with the old content where it leads.
+
+### 3. In the window
+
+- The window cannot be closed during a restore, and stays open when the shell restarts.
+- On the result page the sidebar is disabled. "Undo" and "Bring it back" work from there and
+  from the start page, and the start page shows the new state after "Done".
+- "All restores…" lists each restore once, with its state now.
+
+### 4. Interruptions
+
+With different times, to hit different moments, and from the snapshot each time:
+
+```bash
+timeout -s INT 1 keepsake restore --yes --changed-defaults keep --store list ~/old.keepsake.tar.gz
+```
+
+- **The Plasma shell runs again every time.** This is the most important point.
+- The message says how far it got, and `keepsake undo` returns to the state before.
+
+The same with `timeout -s INT 1 keepsake undo --yes` after a complete restore: a second
+`keepsake undo` finishes it, and a third brings the restore back.
+
+Several in a row must not run into systemd's limit for starting the shell:
+
+```bash
+for i in 1 2 3 4 5; do keepsake undo --yes; sleep 3; done
+```
+
+### 5. Special cases
+
+**Shell outside systemd.** Restore and undo work, and one shell runs afterwards
+(`pgrep -c -u "$USER" -x plasmashell`):
+
+```bash
+systemctl --user stop plasma-plasmashell.service; setsid plasmashell >/dev/null 2>&1 &
+```
+
+**Full disk.** The restore stops with "Nothing was changed":
+
+```bash
+sudo mount -t tmpfs -o size=64k,uid=$(id -u),mode=700 tmpfs ~/.local/state/keepsake
+```
+
+**Backups on another disk.** The same with `size=500m`: restore, undo and its undo work.
+Afterwards `sudo umount ~/.local/state/keepsake`; backups made there are gone then.
+
+**A single panel.** `layout show` tells its number. It appears next to the existing panels,
+which stay as they are, also after a new login, and undo removes only the new one:
+
+```bash
+keepsake layout show ~/old.keepsake.tar.gz
+```
+
+```bash
+keepsake layout restore --panel ID --screen 0 --edge right ~/old.keepsake.tar.gz
+```
+
+### If something is wrong
+
+Before returning to the snapshot, keep the output, `~/.local/state/keepsake`, the comparison
+with `~/before`, and for trouble with the shell its log:
+
+```bash
+journalctl --user -u plasma-plasmashell.service --since "10 minutes ago"
+```
