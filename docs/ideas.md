@@ -107,6 +107,73 @@ Collected along the way; not planned in any particular order.
 - **Installed applications.** The original request also asked for "your apps": a list of
   installed packages and Flatpaks, offered for installation on restore (Flatpak directly,
   distribution packages through PackageKit or as a list). Ties in with the launcher check.
+- **Designs missing on the new system** (next, after the test in a VM). The settings name
+  a colour scheme, a Plasma theme, icons and a cursor; a global theme names them once more
+  in its `contents/defaults`. Those installed by a distribution's package are not in the
+  backup, and nothing says so: on a real Manjaro system the user's own global theme in
+  `~/.local/share/plasma/look-and-feel` is saved, but refers to the colour scheme
+  `BreathDark` and the Plasma theme `breath-dark` from `plasma6-themes-breath`. On another
+  distribution it arrives without them.
+  - The restore should name what is missing before it starts, as it does for launchers
+    (`plan.missing_apps`, `launchers.missing`, shown by the CLI and GeneralPage.qml): not
+    in the data folders of this system, nor among what the backup brings (files, and store
+    entries ticked for installation).
+  - Where the names are, in the user's files and as `[file][group] key` in the global
+    theme's `contents/defaults`, and what has to exist for them:
+
+    | Setting | Below the data folders |
+    |---|---|
+    | `kdeglobals [KDE] LookAndFeelPackage`, `DefaultLightLookAndFeel`, `DefaultDarkLookAndFeel` | `plasma/look-and-feel/<name>/` |
+    | `kdeglobals [General] ColorScheme` | `color-schemes/<name>.colors` |
+    | `plasmarc [Theme] name` | `plasma/desktoptheme/<name>/` (`default` is built in) |
+    | `kdeglobals [Icons] Theme` | `icons/<name>/index.theme`, also in `~/.icons` |
+    | `kcminputrc [Mouse] cursorTheme` | `icons/<name>/cursors/`, also in `~/.icons` |
+    | `kwinrc [org.kde.kdecoration2] theme` | for Aurorae (`__aurorae__svg__<name>`) `aurorae/themes/<name>/` |
+    | `ksplashrc [KSplash] Theme` (not saved today) | `plasma/look-and-feel/<name>/` |
+
+    `widgetStyle` and other decorations are compiled plugins and harder to look for.
+  - To find out first: what Plasma does without them. `startplasma` skips a colour scheme
+    whose file it does not find, and applying a scheme copies its colours into
+    `kdeglobals`, which is saved, so the colours may well survive; the Plasma theme
+    probably falls back to the default. The VM can show it.
+  - Perhaps later: save such designs along, which would make a move complete. Icon themes
+    can be very large, and the licence has to allow it.
+- **Defaults of the distribution and of the global theme** (after the entry above). KConfig
+  knows a layer between a program's defaults and the user's files: the folders in
+  `XDG_CONFIG_DIRS`, the first of which wins. Distributions and administrators set
+  defaults there. Keepsake only knows the `.kcfg` files. Found while comparing with
+  [KConfigEditor](https://invent.kde.org/system/kconfigeditor), which browses settings by
+  the same `.kcfg` files.
+  - On Manjaro the variable reads `~/.config/kdedefaults`, `/etc/xdg`,
+    `/usr/share/manjaro-kde-settings/xdg`. `/etc/xdg` had nothing that mattered.
+  - `kdedefaults` holds what the global theme sets and need not be saved. At login
+    `startplasma` compares its file `package` with `LookAndFeelPackage` and writes the
+    folder anew if they differ (`startkde/startplasma.cpp`, `KLookAndFeelManager` in mode
+    `Defaults`; read in the source, not tried). So a restored global theme shows fully only
+    after the next login.
+  - Untouched defaults of the old distribution should not be restored: they are its style,
+    not the user's settings.
+  - What is wrong today is only the origin shown for a value, for 3 of 1,290 saved entries
+    on that system: a number of desktops set by Manjaro is "unknown" instead of default; a
+    window switcher put back to Plasma's default, against the global theme's, counts as
+    default and is hidden; a Konsole profile chosen instead of Manjaro's is "unknown".
+    All three are restored.
+  - Idea: `defaults.load` lays these folders over the values from the `.kcfg` files. The
+    backup's `defaults.json` then holds the defaults that really applied, and a restore on
+    a system with others asks through the existing question about changed defaults
+    (`plan.DefaultDecision`). Older backups stay readable.
+  - Open: values from `kdedefaults` must not lead to such questions, as Plasma writes them
+    itself once `LookAndFeelPackage` is restored; they are needed only to judge the origin,
+    so `defaults.json` has to mark where a default came from. Keys without a `.kcfg` entry
+    have no known type. `XDG_CONFIG_DIRS` is set by the session, so it is missing in a
+    cron job or over SSH: then `~/.config/kdedefaults` and `/etc/xdg` have to do. In a
+    Flatpak they are the host's.
+  - A key an administrator has locked there (`[$i]`) ignores the user's value; a restore
+    could say that such a setting will have no effect.
+- **Flatpak applications.** Each has a config folder of its own
+  (`~/.var/app/<app id>/config`), so KDE applications installed that way are not covered;
+  KConfigEditor lists them separately for that reason. See also the test case without
+  Plasma below.
 - **More defaults for "changed by you".** A value's origin is known from KConfigXT
   defaults, from how its writer writes (KConfigXT and KMainWindow only store what
   differs), and for KTextEditor from a table generated from its sources per version.
@@ -116,27 +183,14 @@ Collected along the way; not planned in any particular order.
   fresh container per distribution and keeps what it wrote, which works for any
   application without reading its sources. Doing that on the user's machine instead
   would be version-exact but too risky (services started, sessions restored).
-- **Restored global shortcuts without a new login.** kglobalacceld reads
-  `kglobalshortcutsrc` only at login; restarting the shell, `org.kde.KWin.reconfigure` and
-  KConfig's `ConfigChanged` do not reach it, so a restore says that shortcuts need a new
-  login. System Settings applies a shortcut at once with
-  `org.kde.KGlobalAccel.setForeignShortcutKeys(as actionId, a(ai) keys)` on `/kglobalaccel`:
-  it becomes active, is written to the file and the owning application gets
-  `yourShortcutsChanged`. After a restore, Keepsake could call it for every changed entry
-  of `kglobalshortcutsrc`. Needed:
-  - The action id from the file: component (the group, or `services/<desktop file>`),
-    action (the key), and the component's and action's friendly names
-    (`allActionsForComponent` gives the exact ids of what is registered).
-  - The keys from text ("Meta+A", several separated by `\t`) to Qt key codes, without Qt
-    (the CLI runs without it): modifiers as Qt's flags plus a table of key names. Each key
-    sequence goes as four codes, unused ones 0; shorter lists can crash `kwin_wayland`
-    with older Frameworks.
-  - A caller that can pass `a(ai)`: `busctl` and Python's DBus can, `qdbus` cannot.
-    `shortcutKeys` reads a shortcut back to check it.
-  - Trying it in a VM, never in tests: it changes the running session.
-  Source: a user's post from December 2026 (Plasma 6.6 and 6.8), worked out from the
-  sources, not documented by KDE:
-  https://discuss.kde.org/t/plasma-6-method-to-refresh-kglobalaccel-shortcuts/17995
+- **A CLI that is easier to read** (later). The output is plain text throughout: the plan of
+  a restore is a long, even list, in which warnings and the line that says what is being
+  done are easy to miss. Noticed when `grep` happened to colour the first word of each
+  line. Bold headlines ("Undoing the restore of …"), warnings in yellow, errors in red,
+  and paths or unchanged items dimmed would do. Only in a terminal, not with `--json` or
+  into a pipe, and off with `NO_COLOR` (https://no-color.org); the 16 basic colours, which
+  follow the terminal's scheme; and nothing told by colour alone. A few escape codes in
+  one place are enough, without a new dependency.
 - **Konsave import.** Read `.knsv` archives as a migration path.
 - **Compare two archives.** Done as `diff --base` and "Compare with…" in the GUI: the
   restore plan with another backup as its base (`compare.py`). Open: a side by side view
