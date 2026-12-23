@@ -451,8 +451,12 @@ def _undo(args: argparse.Namespace) -> int:
         print(json.dumps(operations.result_report(result), indent=2))
         return EXIT_OK
     print(
-        f"Put back {_plural(len(result.config_files), 'file')}, "
-        f"took away {_plural(len(result.removed), 'file or folder', 'files or folders')}."
+        f"Put back {_plural(len(result.config_files), 'file')}"
+        + (
+            f", took away {_plural(len(result.removed), 'file or folder', 'files or folders')}."
+            if result.removed
+            else "."
+        )
     )
     if result.favourites_changed:
         print(f"Launcher favourites changed back: {result.favourites_changed}")
@@ -850,7 +854,7 @@ def _layout_restore(args: argparse.Namespace) -> int:
     preview = change.build()  # checks the request before anything is touched
     if args.dry_run:
         print(
-            f"Would add: {preview.summary}."
+            f"Would add {preview.summary}."
             if not args.json
             else json.dumps({"summary": preview.summary, "dry_run": True})
         )
@@ -859,7 +863,7 @@ def _layout_restore(args: argparse.Namespace) -> int:
         if not sys.stdin.isatty() or args.json:
             print("keepsake: use --yes to change the layout without confirmation", file=sys.stderr)
             return EXIT_ERROR
-        print(f"About to add: {preview.summary}.")
+        print(f"About to add {preview.summary}.")
         if input("Apply? [y/N] ").strip().lower() not in ("y", "yes"):
             print("Nothing was changed.")
             return EXIT_OK
@@ -868,8 +872,8 @@ def _layout_restore(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps({"summary": summary, **operations.result_report(result)}, indent=2))
     else:
-        print(f"Added: {summary}.")
-        print(f"Previous layout: {result.backup}")
+        print(f"Added {summary}.")
+        print(f"The layout before: {result.backup} (keepsake undo puts it back)")
         for warning in result.warnings:
             print(f"Warning: {warning}")
     return EXIT_OK

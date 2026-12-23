@@ -85,7 +85,7 @@ def test_panel_is_copied_with_new_numbers(docs):
     edit = layout_edit.restore_panel(saved, saved_shell, current, shell, "26", 0, None, 1)
     # Highest number in the current layout is 5, so the panel becomes #6 and its widgets
     # (including the one inside the system tray) follow.
-    assert edit.summary == "panel #26 added as #6 at the top of screen 0"
+    assert edit.summary == "panel #26 as #6 at the top of screen 0"
     groups = current.groups()
     assert ("Containments", "6", "Applets", "7") in groups
     assert ("Containments", "6", "Applets", "8", "Applets", "9") in groups
@@ -128,7 +128,7 @@ def test_desktop_is_no_panel(docs):
 def test_widget_to_panel(docs):
     saved, _, current, shell = docs
     edit = layout_edit.restore_widget(saved, current, shell, "27", to_panel="2")
-    assert edit.summary == "org.kde.plasma.kickoff #27 added as #6 to the end of panel #2"
+    assert edit.summary == "org.kde.plasma.kickoff #27 as #6 to the end of panel #2"
     assert current.get(("Containments", "2", "Applets", "6"), "plugin") == "org.kde.plasma.kickoff"
     assert current.get(("Containments", "2", "General"), "AppletOrder") == "3;6"
 

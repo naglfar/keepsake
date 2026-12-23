@@ -70,7 +70,7 @@ def restore_panel(
 
     _copy(saved_shell, ("PlasmaViews", f"Panel {panel}"), shell, ("PlasmaViews", f"Panel {new}"))
     where = EDGE_NAMES.get(location or "", location)
-    return Edit(layout, shell, f"panel #{panel} added as #{new} at the {where} of screen {screen}")
+    return Edit(layout, shell, f"panel #{panel} as #{new} at the {where} of screen {screen}")
 
 
 def restore_widget(
@@ -112,7 +112,7 @@ def restore_widget(
     else:
         _copy_geometry(saved_layout, holder, widget, layout, target.id, new)
         where = f"the desktop of screen {to_desktop}"
-    return Edit(layout, shell, f"{plugin} #{widget} added as #{new} to {where}")
+    return Edit(layout, shell, f"{plugin} #{widget} as #{new} to {where}")
 
 
 # -- helpers ------------------------------------------------------------------------------
