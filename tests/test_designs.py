@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import cli, designs
+from keepsake import cli, designs, operations, views
 
 GLOBALS = """\
 [Colors:View]
@@ -248,3 +248,11 @@ def test_what_a_missing_global_theme_names_is_known_from_the_backup(old, found):
         "Plasma style": "breath-dark",
     }
     assert missing["Plasma style"]["used_by"] == ["the global theme “Packaged”"]
+
+
+def test_the_save_dialog_names_them_with_their_category(old):
+    write(old / "system/icons/papirus/index.theme")
+    write(old / "system/color-schemes/BreathDark.colors")
+    view = views.system_view(operations.prepare_save(None), views.classifier())
+    assert set(view["designs_outside"]) == {"appearance"}
+    assert set(view["designs_outside"]["appearance"]) == {"BreathDark", "papirus"}

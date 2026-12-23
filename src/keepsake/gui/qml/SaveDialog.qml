@@ -14,9 +14,16 @@ Kirigami.Dialog {
     title: "Save a backup"
     padding: 0
     preferredWidth: root.dialogWidth
+    maximumWidth: root.dialogWidth
     standardButtons: Kirigami.Dialog.Save | Kirigami.Dialog.Cancel
 
     property var chosen: []
+
+    // Themes from the distribution's packages are only named in a backup.
+    function leftOut(id) {
+        const names = root.system && root.system.designs_outside[id]
+        return names ? "\nNot included: %1. Install them on the new system before restoring.".arg(names.join(", ")) : ""
+    }
 
     onOpened: chosen = root.categories.filter(c => c.section !== "applications" || c.keys > 0 || c.files > 0).map(c => c.id)
     onAccepted: fileDialog.open()
@@ -30,10 +37,11 @@ Kirigami.Dialog {
                 required property var modelData
                 Layout.fillWidth: true
                 text: modelData.title
-                description: modelData.favourites
+                description: (modelData.favourites
                     ? root.count(modelData.keys, "favourite")
                     : root.count(modelData.keys, "setting")
-                        + (modelData.files > 0 ? ", " + root.count(modelData.files, "file") + ", " + modelData.size : "")
+                        + (modelData.files > 0 ? ", " + root.count(modelData.files, "file") + ", " + modelData.size : ""))
+                    + dialog.leftOut(modelData.id)
                 checked: dialog.chosen.indexOf(modelData.id) >= 0
                 onToggled: {
                     const ids = dialog.chosen.filter(x => x !== modelData.id)

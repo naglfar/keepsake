@@ -193,6 +193,13 @@ def system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict[
             {"name": i.name, "kind": i.kind, "version": i.version, "url": i.url, "web": i.web_url}
             for i in job.from_store
         ],
+        # By category: the names of designs in use that a backup does not contain.
+        "designs_outside": {
+            category: list(
+                dict.fromkeys(d.name for d in job.designs_outside if d.category == category)
+            )
+            for category in {d.category for d in job.designs_outside}
+        },
         "screens": [s.get("label") or s.get("name") for s in screens],
         "activities": list((activities.get("ids") or {}).values()),
     }

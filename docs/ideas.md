@@ -105,14 +105,13 @@ Collected along the way; not planned in any particular order.
   distribution packages through PackageKit or as a list). Ties in with the launcher check.
 - **Designs missing on the new system.** `save` names those the backup does not contain,
   the restore those that are missing (`designs.py`, "Designs" in `docs/details.md`).
-  - Next: take them along if the user wants. Not by default: on the same distribution the
-    package is the better way, as copies get no updates and may not fit another version of
-    Plasma. To choose from: none, those in use, or single ones, including others that are
-    installed, each with its size and with the themes it needs (`Papirus-Dark` links to
-    `Papirus`, 220 MB). The choice explains when it makes sense. A restore offers only what
-    is missing, each to be left out, so that a copy never hides an installed package.
-    First in the CLI (`--bundle-themes`, `--bundle-theme NAME`), then in the GUI, which
-    does not show yet what `save` leaves out.
+  - Tried and dropped: taking them along in the backup. The code, with CLI and GUI, is on
+    the local branch `feat/bundle-themes`. Where a copy lasts, it helps little: the colors
+    in use are saved anyway, and well-known icon themes are large and packaged by many
+    distributions. Where it would help, for a Plasma style or global theme of the old
+    distribution, it is tied to the version of Plasma, gets no updates and will break some
+    day. A copy in the user's folder also hides a package installed later. Naming what to
+    install is enough.
   - Not looked for: `widgetStyle` and window decorations other than Aurorae, as they are
     compiled plugins; the splash screen (`ksplashrc`, not saved today); the window and
     desktop switchers a global theme names (`[kwinrc][WindowSwitcher] LayoutName`).

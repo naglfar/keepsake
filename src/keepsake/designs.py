@@ -173,6 +173,7 @@ class OutsideDesign:
     kind: str
     name: str
     path: str
+    category: str
     used_by: list[str]
 
 
@@ -359,7 +360,7 @@ def outside_backup(saved: Settings, files: Files) -> list[OutsideDesign]:
         path = files.find(setting, name)
         if path is None or paths.inside(path, files.data_home):
             continue
-        found.append(OutsideDesign(setting.kind, name, str(path), design.used_by))
+        found.append(OutsideDesign(setting.kind, name, str(path), design.category, design.used_by))
     return found
 
 
