@@ -30,7 +30,8 @@ def home(root: Path, done: dict[str, list[str]], performed: list[str]) -> Path:
     upd = root / "system/kconf_update"
     upd.mkdir(parents=True)
     for name in ("kwin.upd", "spectacle.upd", "plasmashell-6.0-keep.upd"):
-        (upd / name).write_text("Version=6\n")
+        ids = "".join(f"Id={i}\n" for i in done.get(name, []))
+        (upd / name).write_text("Version=6\n" + ids)
     return root
 
 
@@ -389,3 +390,20 @@ def test_a_file_an_application_makes_later_stays(tmp_path, monkeypatch, shell):
     made[1].write_text("by an application, days later")
     assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
     assert all(path.exists() for path in made)
+
+
+def test_ids_of_another_file_in_the_records_do_not_count(tmp_path):
+    """As kconf_update leaves them: the last id of the file it ran before comes first."""
+    folder = tmp_path / "system/kconf_update"
+    folder.mkdir(parents=True)
+    (folder / "kwin.upd").write_text("Version=6\nId=a\nScript=a\nId=b\nScript=b\n")
+    (tmp_path / "kconf_updaterc").write_text("[kwin.upd]\ndone=stray,a,b\n")
+
+    def missed(*done: str) -> dict[str, list[str]]:
+        saved = {"kconf_update": {"kwin.upd": list(done)}}
+        patterns = {"window-management": ("kwin.upd",)}
+        folders = [tmp_path / "system"]
+        return migrations.missed(saved, tmp_path, folders, patterns, False).kconf_update
+
+    assert missed("a") == {"kwin.upd": ["b"]}
+    assert missed("a", "b") == {}  # nothing to run again

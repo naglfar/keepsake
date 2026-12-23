@@ -123,7 +123,8 @@ def missed(
         if name not in installed or not owners:
             continue
         before = set(old_done.get(name) or [])
-        missing = [i for i in ids if i not in before]
+        own = _ids(installed[name])
+        missing = [i for i in ids if i not in before and i in own]
         if missing:
             result.kconf_update[name] = missing
             result.files[name] = installed[name]
@@ -132,6 +133,16 @@ def missed(
         before = set(saved.get("shell") or [])
         result.shell = [s for s in now["shell"] if s not in before]
     return result
+
+
+def _ids(path: Path) -> set[str]:
+    """The ids in a ``.upd`` file. The records may have others too: kconf_update notes the
+    last id of one file also for the next file it runs."""
+    try:
+        lines = path.read_text(errors="replace").splitlines()
+    except OSError:
+        return set()
+    return {line.strip()[3:] for line in lines if line.strip().startswith("Id=")}
 
 
 def _lines(plan: Missed) -> list[tuple[str, str]]:
