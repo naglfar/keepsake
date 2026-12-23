@@ -260,6 +260,12 @@ def _brief(file: str, value: str | None) -> str | None:
     return display(file, value) if value else value
 
 
+def _colours_last(rows: list[tuple[bool, dict[str, Any]]]) -> list[dict[str, Any]]:
+    """The rows without their mark for a colour, those marked at the end. kdeglobals begins
+    with over a hundred colours, which would hide the settings that mean something."""
+    return [row for _colour, row in sorted(rows, key=lambda marked: marked[0])]
+
+
 def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """What a restore changes, per category: the rows of its page, how many settings
     (``changes``) and files (``files``) change, and how many rows are ``quiet``."""
@@ -268,34 +274,36 @@ def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
     def entry(category: str) -> dict[str, Any]:
         return found.setdefault(category, {"rows": [], "changes": 0, "files": 0, "quiet": 0})
 
+    marked: dict[str, list[tuple[bool, dict[str, Any]]]] = {}
     for config in view["config"]:
-        rows = entry(config["category"])["rows"]
+        rows = marked.setdefault(config["category"], [])
         for k in config["changes"]:
             group = "][".join(k["group"])
             key = k["key"] + (f"[{k['locale']}]" if k["locale"] else "")
-            rows.append(
-                _row(
-                    _heading(config["file"], group, k.get("group_name")),
-                    k.get("label") or key,
-                    k.get("to_text") or _brief(config["file"], k["to"]),
-                    k["origin"],
-                    k["note"] or "",
-                    raw=key,
-                    where=k.get("where") or "",
-                    old=k.get("from_text") or _brief(config["file"], k["from"]),
-                    diff=True,
-                    search=(
-                        key,
-                        k.get("label"),
-                        k["to"],
-                        k["from"],
-                        k.get("to_text"),
-                        k.get("from_text"),
-                        group,
-                        k.get("group_name"),
-                    ),
-                )
+            row = _row(
+                _heading(config["file"], group, k.get("group_name")),
+                k.get("label") or key,
+                k.get("to_text") or _brief(config["file"], k["to"]),
+                k["origin"],
+                k["note"] or "",
+                raw=key,
+                where=k.get("where") or "",
+                old=k.get("from_text") or _brief(config["file"], k["from"]),
+                diff=True,
+                search=(
+                    key,
+                    k.get("label"),
+                    k["to"],
+                    k["from"],
+                    k.get("to_text"),
+                    k.get("from_text"),
+                    group,
+                    k.get("group_name"),
+                ),
             )
+            rows.append((origin.is_colour(config["file"], tuple(k["group"]), k["key"]), row))
+    for category, rows in marked.items():
+        entry(category)["rows"] += _colours_last(rows)
     if view["favourites"] is not None:
         favourites_ids = [c.id for c in operations.load_manifest().categories if c.favourites]
         for category in favourites_ids:
@@ -323,7 +331,7 @@ def system_entries(
     """The settings of a category on this system: its rows (as ``_row``) and folders."""
     loaded = operations.load_manifest()
     sections = {c.id: c.section for c in loaded.categories}
-    rows = []
+    marked: list[tuple[bool, dict[str, Any]]] = []
     for item in job.selection.config:
         if item.category != category:
             continue
@@ -345,18 +353,18 @@ def system_entries(
                 )
                 label = found.text if found is not None else None
                 value_text = found.value(entry.value) if found is not None else None
-                rows.append(
-                    _row(
-                        _heading(item.file, group_text, group_name),
-                        label or name,
-                        value_text or value,
-                        verdict.origin,
-                        verdict.note or "",
-                        raw=name,
-                        where=found.where if found is not None else "",
-                        search=(name, label, value, value_text, group_text, group_name),
-                    )
+                row = _row(
+                    _heading(item.file, group_text, group_name),
+                    label or name,
+                    value_text or value,
+                    verdict.origin,
+                    verdict.note or "",
+                    raw=name,
+                    where=found.where if found is not None else "",
+                    search=(name, label, value, value_text, group_text, group_name),
                 )
+                marked.append((origin.is_colour(item.file, group, key), row))
+    rows = _colours_last(marked)
     folders = [d.path for d in job.selection.data if d.category == category]
     for shortcut in kxmlgui.in_folders(paths.data_home(), folders):
         keys = shortcut.shortcut.replace(";", " /").strip(" /") or "none"

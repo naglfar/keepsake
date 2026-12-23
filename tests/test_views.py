@@ -65,6 +65,28 @@ def test_rows_of_a_category(homes):
     assert data == [{"path": "color-schemes", "files": 1, "size": "20 B"}]
 
 
+def test_colours_come_last(tmp_path, activate):
+    """In kdeglobals they come first, and there are over a hundred."""
+    old = activate(tmp_path / "old")
+    (old / ".config/kdeglobals").write_text(
+        "[ColorEffects:Disabled]\nColor=1,1,1\n[Colors:View]\nForegroundNormal=2,2,2\n"
+        "[General]\nfont=A\n[KDE]\nwidgetStyle=B\n[WM]\nactiveBackground=3,3,3\nactiveFont=C\n"
+    )
+    (old / ".config/plasmarc").write_text("[Theme]\nname=D\n")
+    expected = ["font", "widgetStyle", "activeFont", "name",
+                "Color", "ForegroundNormal", "activeBackground"]  # fmt: skip
+    job = operations.prepare_save(None)
+    rows = views.system_entries(job, None, None, "appearance")["rows"]
+    assert [r["raw"] for r in rows] == expected
+    assert cli.main(["save", str(tmp_path / "b")]) == cli.EXIT_OK
+    activate(tmp_path / "new")
+    path = tmp_path / "b.keepsake.tar.gz"
+    with archive.Archive(path) as source:
+        plan, detected = operations.compute_plan(source)
+        view = views.plan_view(operations.plan_report(plan, source, detected), plan, path, names())
+    assert [r["raw"] for r in view["by_category"]["appearance"]["rows"]] == expected
+
+
 def test_a_plan(homes, tmp_path, activate):
     _old, path = homes
     activate(tmp_path / "new")

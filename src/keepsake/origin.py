@@ -52,6 +52,14 @@ class Verdict:
     note: str = ""
 
 
+def is_colour(file: str, group: GroupPath, key: str) -> bool:
+    """Whether it is one of the colours that a colour scheme is copied to."""
+    name = group[0] if group else ""
+    return file == GLOBALS and (
+        name.startswith(COLOUR_GROUPS) or (name == "WM" and key in WM_COLOURS)
+    )
+
+
 class Classifier:
     """Classifies the values of one system (this one, or the one a backup came from).
 
@@ -98,7 +106,7 @@ class Classifier:
             )
         if file == GLOBALS and group == ("General",) and key == "ColorSchemeHash":
             return Verdict("derived", "identifies the colour scheme")
-        if file == GLOBALS and value is not None and self._is_colour(group, key):
+        if value is not None and is_colour(file, group, key):
             return self._colour(group, key, value)
         if locale is not None:
             return Verdict("unknown")
@@ -114,10 +122,6 @@ class Classifier:
             if same(value, old, kind):
                 return Verdict("default", f"the default before version {until}")
         return Verdict("changed", f"default: {known['value']}")
-
-    def _is_colour(self, group: GroupPath, key: str) -> bool:
-        name = group[0] if group else ""
-        return name.startswith(COLOUR_GROUPS) or (name == "WM" and key in WM_COLOURS)
 
     def _colour(self, group: GroupPath, key: str, value: str) -> Verdict:
         if self.scheme is None:
