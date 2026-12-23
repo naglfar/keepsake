@@ -113,14 +113,8 @@ Kirigami.ScrollablePage {
                 visible: page.decisions.length > 0
                 title: root.comparing ? "Defaults that differ" : "New defaults in this Plasma version"
             }
-            QQC2.Label {
+            FormCard.FormSectionText {
                 visible: page.decisions.length > 0
-                Layout.fillWidth: true
-                Layout.leftMargin: Kirigami.Units.largeSpacing
-                Layout.rightMargin: Kirigami.Units.largeSpacing
-                Layout.bottomMargin: Kirigami.Units.largeSpacing
-                wrapMode: Text.WordWrap
-                opacity: 0.8
                 text: root.comparing
                     ? "These were left at their default in this backup, and the base backup's Plasma "
                         + "has another default for them."
@@ -141,8 +135,10 @@ Kirigami.ScrollablePage {
 
                     FormCard.FormTextDelegate {
                         text: decision.modelData.label || decision.modelData.key
+                        // Where to find it in System Settings, or the key if it has no name;
+                        // one that is explained needs neither.
                         description: decision.modelData.where
-                            || decision.modelData.file + " [" + decision.modelData.group + "]"
+                            || (decision.modelData.label ? "" : decision.modelData.file + " [" + decision.modelData.group + "]")
                         hoverEnabled: true
                         QQC2.ToolTip.visible: hovered
                         QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay

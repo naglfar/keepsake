@@ -71,6 +71,9 @@ def label_plan(view: dict[str, Any], found: labels.Labels) -> None:
                     label.value(change["from"]),
                 )
     for decision in view["decisions"]:
+        # Explained by Keepsake itself, which is clearer.
+        if "old_text" in decision and "new_text" in decision:
+            continue
         label = setting_label(
             found, sections, decision["category"], decision["file"], decision["key"]
         )

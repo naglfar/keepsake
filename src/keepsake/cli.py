@@ -600,15 +600,33 @@ def _store_step(
             print(f"  could not open Discover; install it from {item.web_url}")
 
 
+def _in_words(decision: planning.DefaultDecision) -> tuple[str, str, str]:
+    """What a changed default is about, and what one notices of the old and the new one; the
+    key and the values where nobody has explained them yet."""
+    found = decision.explained
+    where = f"{decision.file} [{decision.group}] {decision.key}"
+    title = found.title or decision.label or where
+    if found.title is None and decision.label:
+        title += f" ({where})"
+    elif found.where:
+        title += f" ({found.where})"
+    old, new = (
+        found.values.get(value) or _repr(value)
+        for value in (decision.old_default, decision.new_default)
+    )
+    return title, old, new
+
+
 def _ask_decisions(plan: planning.Plan) -> None:
     print()
-    print("Some defaults differ on this system. You used the old default for these keys:")
+    print("Some defaults have changed. You had left these settings at the old one:")
     for decision in plan.open_decisions:
-        print(f"  {decision.file} [{decision.group}] {decision.key}")
-        old, new = _repr(decision.old_default), _repr(decision.new_default)
-        print(f"    old default: {old}   new default: {new}")
+        title, old, new = _in_words(decision)
+        print(f"\n  {title}")
+        print(f"    as before:   {old}")
+        print(f"    new default: {new}")
         while True:
-            answer = input("    [k]eep the old behaviour or [a]dopt the new default? ").strip()
+            answer = input("    [k]eep it as before or [a]dopt the new default? ").strip()
             if answer.lower() in ("k", "keep"):
                 decision.choice = "keep"
                 break
@@ -672,11 +690,19 @@ def _print_plan(
             old, new = _repr(d.old_default), _repr(d.new_default)
             print(f"  {d.file} [{d.group}] {d.key}: {old} (base: {new})")
     elif plan.decisions:
-        print("Changed defaults (you used the default before):")
+        print("Changed defaults of settings you had left as they were:")
         for d in plan.decisions:
-            choice = f"  -> {d.choice}" if d.choice else ""
-            old, new = _repr(d.old_default), _repr(d.new_default)
-            print(f"  {d.file} [{d.group}] {d.key}: {old} -> {new}{choice}")
+            title, old, new = _in_words(d)
+            chosen = {"keep": "as before: ", "adopt": "new default: "}
+            print(f"  {title}")
+            if d.choice:
+                print(f"    {chosen[d.choice]}{old if d.choice == 'keep' else new}")
+            else:
+                print(f"    as before:   {old}")
+                print(f"    new default: {new}")
+            if detail:
+                values = f"{_repr(d.old_default)} -> {_repr(d.new_default)}"
+                print(f"    ({d.file} [{d.group}] {d.key}: {values})")
     if plan.favourites is not None:
         f = plan.favourites
         print(

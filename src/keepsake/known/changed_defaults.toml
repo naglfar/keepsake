@@ -1,0 +1,164 @@
+# Describes changed default settings between Plasma versions in an understandable manner:
+# a restore asks whether to keep the old one or take the new. See changed_defaults.py.
+#
+# Under "values", every default of a setting gets a short text that explains
+# what the user will notice. Keepsake shows it as "As before: <text>" or "New default: <text>",
+# so start in lower case and leave out the full stop.
+#
+# Describe single values, not changes: Keepsake looks up the old and the new default on its own.
+# If a default changes again, add a line for the new value.
+#
+# "where" is the page of System Settings that has the setting, and the heading there if any. It
+# is shown below the title.
+#
+# "obsolete" are old defaults that need no question, with the reason why: keeping them has no
+# effect any more, or a bad one. The setting automatically gets the new default.
+#
+# tools/changed_defaults.py lists what is missing for a new version.
+
+[[setting]]
+file = "kdeglobals"
+group = "KDE"
+key = "SingleClick"
+title = "Clicking files or folders"
+where = "General Behavior › Clicking"
+
+[setting.values]
+"true" = "a single click opens them"
+"false" = "a single click selects them, a double click opens them"
+
+[[setting]]
+file = "kdeglobals"
+group = "KDE"
+key = "ScrollbarLeftClickNavigatesByPage"
+title = "Clicking in scrollbar track"
+where = "General Behavior › Scrolling"
+
+[setting.values]
+"true" = "scrolls one page up or down"
+"false" = "scrolls to the clicked location"
+
+[[setting]]
+file = "kwinrc"
+group = "org.kde.kdecoration2"
+key = "ButtonsOnLeft"
+title = 'Titlebar button "Hide from screenshots and screen recordings"'
+where = "Window Decorations › Titlebar"
+
+[setting.values]
+"MS" = "not in the titlebar"
+"MSE" = "appears on the left while a window is hidden from them"
+
+[[setting]]
+file = "kcminputrc"
+group = "Mouse"
+key = "cursorTheme"
+title = "Mouse pointer theme"
+where = "Pointers"
+
+[setting.values]
+"breeze_cursors" = "Breeze"
+"default" = "the one your distribution has chosen, probably Breeze"
+
+[[setting]]
+file = "kwinrc"
+group = "MouseBindings"
+key = "CommandWindow1"
+title = "Left click on an unfocused window"
+where = "Window Behavior › Unfocused Inner Window Actions"
+
+[setting.values]
+"Activate, raise and pass click" = "focus, raise, and click through"
+"Activate, pass click and raise on release" = "focus, click through, and raise on release, so you can drag something out of a window behind others"
+
+[[setting]]
+file = "kwinrc"
+group = "MouseBindings"
+key = "CommandAll1"
+title = "Meta + left click on a window"
+where = "Window Behavior › Inner Window, Titlebar, and Frame Actions"
+
+[setting.values]
+"Move" = "move it, without raising it above other windows"
+"Activate, raise and move" = "focus, raise, and move it"
+
+[[setting]]
+file = "kwinrc"
+group = "MouseBindings"
+key = "CommandAll3"
+title = "Meta + right click on a window"
+where = "Window Behavior › Inner Window, Titlebar, and Frame Actions"
+
+[setting.values]
+"Resize" = "resize it, without raising it above other windows"
+"Activate, raise and resize" = "focus, raise, and resize it"
+
+[[setting]]
+file = "kwinrc"
+group = "Windows"
+key = "SeparateScreenFocus"
+title = "Separate screen focus, with several screens"
+where = "Window Behavior"
+
+[setting.values]
+"false" = "off: after closing a window, the last one used on any screen gets the focus"
+"true" = "on: after closing a window, the last one used on the same screen gets the focus"
+
+[[setting]]
+file = "kwinrc"
+group = "Windows"
+key = "ElectricBorderDelay"
+title = "Activation delay of screen edges and corners"
+where = "Screen Edges"
+
+[setting.values]
+"150" = "150 ms"
+"75" = "75 ms, so they react sooner"
+
+[[setting]]
+file = "kwinrc"
+group = "TabBox"
+key = "LayoutName"
+
+[setting.obsolete]
+"thumbnails" = "Plasma 6 has no window switcher \"thumbnails\" any more and shows the new one in any case."
+
+[[setting]]
+file = "kwinrc"
+group = "NightColor"
+key = "Mode"
+
+[setting.obsolete]
+"Automatic" = "Night Light's mode \"Automatic\" is gone since Plasma 6.5; the new one follows sunset and sunrise too."
+
+[[setting]]
+file = "kwinrc"
+group = "Effect-windowview"
+key = "BorderActivateAll"
+
+[setting.obsolete]
+"ElectricTopLeft" = "The top left corner opens the Overview in Plasma 6; with the old value it would do both."
+
+[[setting]]
+file = "dolphinrc"
+group = "General"
+key = "ShowStatusBar"
+
+[setting.obsolete]
+"true" = "Dolphin turns the old value into the new default itself."
+
+[[setting]]
+file = "dolphinrc"
+group = "General"
+key = "ShowZoomSlider"
+
+[setting.obsolete]
+"true" = "Only the full-width status bar has the slider, and that is no longer the default."
+
+[[setting]]
+file = "dolphinrc"
+group = "Search"
+key = "What"
+
+[setting.obsolete]
+"FileName" = "The same setting under a new name."

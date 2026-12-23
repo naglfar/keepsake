@@ -148,4 +148,5 @@ def test_the_terminal_asks_each_changed_default_until_answered(monkeypatch, caps
     cli._ask_decisions(plan)
     assert [d.choice for d in plan.decisions] == ["keep", "adopt"]
     out = capsys.readouterr().out
-    assert "kwinrc [Windows] Delay" in out and "old default: '300'   new default: '150'" in out
+    assert "kwinrc [Windows] Delay" in out  # not explained yet: the key and its values
+    assert "as before:   '300'" in out and "new default: '150'" in out

@@ -55,8 +55,10 @@ Store entries did is not undone.
 
 Where you kept a default that is different on the new system, the restore asks whether to
 keep the old behaviour or take the new default; `--changed-defaults=keep|adopt` answers
-that for scripts. A backup from a newer Plasma than the running one is restored only
-after a warning (`--allow-newer` with `--yes`).
+that for scripts. What each one changes is explained in Keepsake's own words
+(`src/keepsake/known/changed_defaults.toml`); where the old default has no effect any
+more, there is no question. A backup from a newer Plasma than the running one is restored
+only after a warning (`--allow-newer` with `--yes`).
 
 ## Desktops and panels
 
@@ -142,6 +144,10 @@ KTextEditor (Kate, KWrite, Ark) writes all its settings and keeps their defaults
 Keepsake ships a table of them per version, generated from a KTextEditor checkout:
 `python3 tools/ktexteditor_defaults.py <path to ktexteditor>`. Run it again for a new KF
 release.
+
+After a new Plasma version, `python3 tools/changed_defaults.py <folder of KDE checkouts>
+v5.27.0 <new version> v23.08.0 <new Dolphin version>` lists the changed defaults that have no
+explanation yet.
 
 The icon, a keepsake box holding Plasma desktops, is in `src/keepsake/gui/icons/`: the
 full drawing (`keepsake.svg`, 48 px grid) and simpler ones for 22 and 16 px, as Breeze

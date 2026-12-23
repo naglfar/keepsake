@@ -26,6 +26,7 @@ from keepsake import (
 )
 from keepsake.archive import MAX_SETTINGS_FILE, MAX_SETTINGS_TOTAL, Archive, DataMember
 from keepsake.kconfig import GroupPath, KConfigFile
+from keepsake.known import changed_defaults
 from keepsake.manifest import Category, ConfigEntry, Manifest
 from keepsake.migrations import Missed
 from keepsake.origin import Origin
@@ -78,6 +79,15 @@ class DefaultDecision:
     new_default: str
     current: str | None
     choice: Choice | None = None
+    label: str | None = None
+    """What this system's .kcfg file calls the setting, if it does."""
+
+    @property
+    def explained(self) -> changed_defaults.Setting:
+        """What the setting and its defaults mean to the user, as far as we know (see
+        ``known/changed_defaults.py``)."""
+        found = changed_defaults.find(self.file, self.group, self.key)
+        return found or changed_defaults.Setting()
 
 
 @dataclass
@@ -626,6 +636,8 @@ def _decisions(
             value = backed.get((group,), key)
             if value is not None and not origin.same(value, old["value"], old["type"]):
                 continue  # a deliberate setting, restored as it is
+            if changed_defaults.is_settled(entry.file, group, key, old["value"], new.value):
+                continue  # keeping the old one would do nothing, or harm
             found.append(
                 DefaultDecision(
                     category=category,
@@ -636,6 +648,7 @@ def _decisions(
                     old_default=old["value"],
                     new_default=new.value,
                     current=current.get((group,), key),
+                    label=new.label,
                 )
             )
     return found

@@ -8,7 +8,7 @@ take the new default.
 """
 
 import xml.etree.ElementTree as ET
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +31,8 @@ Index = dict[str, dict[str, dict[str, "Default | None"]]]
 class Default:
     value: str
     type: str
+    label: str | None = field(default=None, compare=False)
+    """What the .kcfg file says the setting is; about half of them do. Not translated."""
 
 
 def load(data_dirs: list[Path]) -> Index:
@@ -113,11 +115,16 @@ def _read(path: Path, index: Index) -> None:
             if kind == "Enum":
                 default = _enum_value(entry, default)
             defaults = index.setdefault(name, {}).setdefault(group_name, {})
-            value = Default(default, kind)
+            value = Default(default, kind, _label(entry))
             if key in defaults and defaults[key] != value:
                 defaults[key] = None  # conflicting definitions: unknown
             else:
                 defaults.setdefault(key, value)
+
+
+def _label(entry: ET.Element) -> str | None:
+    label = " ".join((entry.findtext(f"{_NAMESPACE}label") or "").split())
+    return label or None
 
 
 def _static_default(entry: ET.Element) -> str | None:

@@ -260,6 +260,18 @@ def version_note(saved: str | None, here: str | None) -> str:
     return ""
 
 
+def _explained(decision: planning.DefaultDecision) -> dict[str, Any]:
+    """What a changed default means, in words, as far as known."""
+    found = decision.explained
+    texts = {
+        "label": found.title or decision.label,
+        "where": found.where,
+        "old_text": found.values.get(decision.old_default),
+        "new_text": found.values.get(decision.new_default),
+    }
+    return {name: text for name, text in texts.items() if text}
+
+
 def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | None) -> dict:
     """The plan as JSON-ready data, for ``--json`` and the GUI."""
     return {
@@ -303,6 +315,7 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
                 "old_default": d.old_default,
                 "new_default": d.new_default,
                 "choice": d.choice,
+                **_explained(d),
             }
             for index, d in enumerate(plan.decisions)
         ],
