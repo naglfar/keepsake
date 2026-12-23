@@ -84,6 +84,12 @@ Kirigami.GlobalDrawer {
         Layout.fillWidth: true
         opacity: dimmed ? 0.55 : 1
 
+        // Some languages and large fonts need more room than there is.
+        QQC2.ToolTip.visible: hovered && (titleLabel.truncated || subtitleLabel.truncated)
+        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+        QQC2.ToolTip.text: [titleLabel.truncated ? text : "", subtitleLabel.truncated ? subtitle : ""]
+            .filter(s => s).join("\n")
+
         contentItem: RowLayout {
             spacing: Kirigami.Units.largeSpacing
 
@@ -97,12 +103,14 @@ Kirigami.GlobalDrawer {
                 Layout.fillWidth: true
                 spacing: 0
                 QQC2.Label {
+                    id: titleLabel
                     Layout.fillWidth: true
                     text: entry.text
                     elide: Text.ElideRight
                     color: entry.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
                 }
                 QQC2.Label {
+                    id: subtitleLabel
                     Layout.fillWidth: true
                     visible: entry.subtitle !== ""
                     text: entry.subtitle

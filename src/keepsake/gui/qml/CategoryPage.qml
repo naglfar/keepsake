@@ -195,7 +195,8 @@ Kirigami.ScrollablePage {
                 id: keyRow
                 QQC2.ItemDelegate {
                     hoverEnabled: true
-                    QQC2.ToolTip.visible: hovered && valueLabel.truncated
+                    // The other parts of the row have their own.
+                    QQC2.ToolTip.visible: valueHover.hovered && valueLabel.truncated
                     QQC2.ToolTip.text: page.shown(modelData.value)
                     QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
 
@@ -207,11 +208,13 @@ Kirigami.ScrollablePage {
                             text: modelData.key
                             elide: Text.ElideRight
 
-                            // The config key and where System Settings shows it, for a
-                            // named setting.
+                            // The name in full, and for a named setting where System
+                            // Settings shows it and the config key.
+                            readonly property bool named: modelData.raw !== undefined && modelData.raw !== modelData.key
                             HoverHandler { id: keyHover }
-                            QQC2.ToolTip.visible: keyHover.hovered && modelData.raw !== undefined && modelData.raw !== modelData.key
-                            QQC2.ToolTip.text: (modelData.where ? modelData.where + "\n" : "") + modelData.raw
+                            QQC2.ToolTip.visible: keyHover.hovered && (named || truncated)
+                            QQC2.ToolTip.text: [truncated ? modelData.key : "", named ? modelData.where : "", named ? modelData.raw : ""]
+                                .filter(s => s).join("\n")
                             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                         }
                         QQC2.Label {
@@ -219,6 +222,10 @@ Kirigami.ScrollablePage {
                             Layout.maximumWidth: Math.round(parent.width * 0.25)
                             text: page.shown(modelData.old)
                             elide: Text.ElideRight
+                            HoverHandler { id: oldHover }
+                            QQC2.ToolTip.visible: oldHover.hovered && truncated
+                            QQC2.ToolTip.text: text
+                            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                             font.strikeout: true
                             opacity: 0.6
                         }
@@ -230,6 +237,7 @@ Kirigami.ScrollablePage {
                         }
                         QQC2.Label {
                             id: valueLabel
+                            HoverHandler { id: valueHover }
                             Layout.fillWidth: true
                             text: page.shown(modelData.value)
                             elide: Text.ElideRight
@@ -239,6 +247,10 @@ Kirigami.ScrollablePage {
                             Layout.maximumWidth: Math.round(parent.width * 0.3)
                             text: page.originText(modelData)
                             elide: Text.ElideRight
+                            HoverHandler { id: originHover }
+                            QQC2.ToolTip.visible: originHover.hovered && truncated
+                            QQC2.ToolTip.text: text
+                            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                             font: backend.smallFont || Kirigami.Theme.smallFont
                             opacity: 0.6
                         }
