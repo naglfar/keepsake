@@ -194,3 +194,57 @@ def test_the_plan_says_it_in_words(old, tmp_path, activate, capsys):
     out = capsys.readouterr().out
     assert "Designs missing on this system" in out
     assert "Icon theme “papirus”, used by your settings" in out
+
+
+def saved(capsys, *args: str) -> dict:
+    capsys.readouterr()
+    assert cli.main(["save", "unused", "--dry-run", "--json", *args]) == 0
+    return json.loads(capsys.readouterr().out)
+
+
+def test_saving_names_what_the_backup_does_not_contain(old, capsys):
+    system = old / "system"
+    write(system / "color-schemes/BreathDark.colors")
+    write(old / ".local/share/icons/papirus/index.theme")  # in the backup
+    write(system / "icons/papirus/index.theme")  # the user's own comes first
+    write(old / ".icons/Breath_Light/cursors/left_ptr")  # not saved by Keepsake
+    # breath-dark and Edges are missing here, too: nothing the user could take along.
+    outside = saved(capsys)["designs_outside"]
+    assert {d["kind"]: d["path"] for d in outside} == {
+        "Color scheme": str(system / "color-schemes/BreathDark.colors"),
+        "Cursor theme": str(old / ".icons/Breath_Light"),
+    }
+
+
+def test_saving_says_it_in_words(old, capsys):
+    write(old / "system/icons/papirus/index.theme")
+    capsys.readouterr()
+    cli.main(["save", "unused", "--dry-run"])
+    out = capsys.readouterr().out
+    assert "In use, but not in the backup" in out
+    assert "Icon theme “papirus”" in out
+
+
+def test_saving_does_not_name_what_comes_with_plasma(old, capsys):
+    write(old / ".config/kdeglobals", "[Icons]\nTheme=breeze-dark\n")
+    write(old / "system/icons/breeze-dark/index.theme")
+    assert saved(capsys)["designs_outside"] == []
+
+
+def test_saving_other_categories_names_none(old, capsys):
+    write(old / ".config/kglobalshortcutsrc", "[kwin]\nExpose=Meta+W\n")
+    write(old / "system/icons/papirus/index.theme")
+    assert saved(capsys, "--category", "shortcuts")["designs_outside"] == []
+
+
+def test_what_a_missing_global_theme_names_is_known_from_the_backup(old, found):
+    write(old / ".config/kdeglobals", "[KDE]\nLookAndFeelPackage=Packaged\n")
+    folder = old / "system/plasma/look-and-feel/Packaged"
+    write(folder / "metadata.json", "{}")
+    write(folder / "contents/defaults", "[plasmarc][Theme]\nname=breath-dark\n")
+    missing = found()
+    assert {k: d["name"] for k, d in missing.items()} == {
+        "Global theme": "Packaged",
+        "Plasma style": "breath-dark",
+    }
+    assert missing["Plasma style"]["used_by"] == ["the global theme “Packaged”"]

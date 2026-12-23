@@ -55,6 +55,7 @@ def metadata(
     input_devices: list[dict] | None = None,
     components: dict[str, str] | None = None,
     migrations: dict[str, Any] | None = None,
+    global_themes: dict[str, dict[str, str]] | None = None,
 ) -> dict[str, Any]:
     categories: dict[str, dict[str, Any]] = {}
     for item in selection.config:
@@ -82,6 +83,9 @@ def metadata(
         "components": components or {},
         # Migrations this system went through, to run those a restore elsewhere missed.
         "migrations": migrations,
+        # The designs the chosen global themes name (designs.py), as those may be missing on
+        # the new system and then cannot be read there.
+        "global_themes": global_themes or {},
         "categories": categories,
     }
 
@@ -442,6 +446,7 @@ METADATA: Check = lambda meta: all(  # noqa: E731 - reads as the table it is
         "input_devices": _optional(_list_of(dict)),
         "components": _optional(_map_of(_text)),
         "migrations": _migrations,
+        "global_themes": _optional(_map_of(_map_of(_text))),
         "categories": _optional(lambda v: isinstance(v, dict)),
     }.items()
 )

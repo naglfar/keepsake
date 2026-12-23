@@ -91,10 +91,14 @@ program that is not installed. Keepsake installs no applications.
 ## Designs
 
 Settings hold only the names of the global theme, color scheme, Plasma style, icons,
-cursors and window decoration. Those installed by a package of the old distribution are
-not in the backup. The plan lists the ones that are neither on the new system nor among
+cursors and window decoration. Those installed by a package of the distribution are not in
+the backup. `save` lists the ones in use, except those that come with Plasma, so they can
+be installed on the new system.
+
+When restoring, the plan lists the ones that are neither on the new system nor among
 the files the restore writes, with what Plasma does without them; Keepsake installs none.
-It also looks at what a global theme names in its `contents/defaults`, and says when a
+Both also look at what a global theme names in its `contents/defaults`; the backup records
+that, as the global theme itself may be missing on the new system. The plan also says when a
 store entry of the backup contains the design.
 
 Most fall back to Breeze, and the colors in use are kept, as Plasma copies them into the

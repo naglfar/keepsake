@@ -10,6 +10,7 @@ from keepsake import (
     apply,
     archive,
     defaults,
+    designs,
     favourites,
     known,
     layout,
@@ -63,6 +64,9 @@ class SaveJob:
     unbundled: list[tuple[store.StoreItem, str]] = field(default_factory=list)
     favourites: list[Link] | None = None
     defaults: dict[str, Any] = field(default_factory=dict)
+    global_themes: dict[str, designs.Parts] = field(default_factory=dict)
+    designs_outside: list[designs.OutsideDesign] = field(default_factory=list)
+    """Themes, icons and the like in use that the backup does not contain."""
 
     @property
     def default_count(self) -> int:
@@ -92,6 +96,10 @@ def prepare_save(
     if any(c.favourites and (not categories or c.id in categories) for c in loaded.categories):
         job.favourites = favourites.read(paths.data_home())
     job.defaults = defaults.relevant(defaults.load(paths.data_dirs()), selection)
+    named = designs.settings((c.category, c.file, c.document) for c in selection.config)
+    folders = designs.Files(paths.data_dirs(), paths.data_home(), Path.home())
+    job.global_themes = designs.global_themes(named, folders)
+    job.designs_outside = designs.outside_backup(named, folders)
     return job
 
 
@@ -113,6 +121,7 @@ def write_save(job: SaveJob, target: Path, *, force: bool = False) -> None:
         input_devices=plasma.input_devices(),
         components=known.installed(),
         migrations=migrations.record(paths.config_home()),
+        global_themes=job.global_themes,
     )
     archive.write(
         target,
@@ -205,6 +214,7 @@ def save_summary(job: SaveJob) -> dict[str, Any]:
         ],
         "store_not_bundled": {i.name: reason for i, reason in job.unbundled},
         "store_files_left_out": sum(d.referenced for d in job.selection.data),
+        "designs_outside": [asdict(d) for d in job.designs_outside],
         "categories": save_report(job.selection),
     }
 

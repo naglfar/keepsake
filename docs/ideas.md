@@ -103,17 +103,21 @@ Collected along the way; not planned in any particular order.
 - **Installed applications.** The original request also asked for "your apps": a list of
   installed packages and Flatpaks, offered for installation on restore (Flatpak directly,
   distribution packages through PackageKit or as a list). Ties in with the launcher check.
-- **Designs missing on the new system.** The restore names them (`designs.py`,
-  "Designs" in `docs/details.md`). Still open:
+- **Designs missing on the new system.** `save` names those the backup does not contain,
+  the restore those that are missing (`designs.py`, "Designs" in `docs/details.md`).
+  - Next: take them along if the user wants. Not by default: on the same distribution the
+    package is the better way, as copies get no updates and may not fit another version of
+    Plasma. To choose from: none, those in use, or single ones, including others that are
+    installed, each with its size and with the themes it needs (`Papirus-Dark` links to
+    `Papirus`, 220 MB). The choice explains when it makes sense. A restore offers only what
+    is missing, each to be left out, so that a copy never hides an installed package.
+    First in the CLI (`--bundle-themes`, `--bundle-theme NAME`), then in the GUI, which
+    does not show yet what `save` leaves out.
   - Not looked for: `widgetStyle` and window decorations other than Aurorae, as they are
     compiled plugins; the splash screen (`ksplashrc`, not saved today); the window and
     desktop switchers a global theme names (`[kwinrc][WindowSwitcher] LayoutName`).
-  - A global theme that is missing itself cannot be read, so what it names stays unknown.
-    Saving could note the names in the archive.
   - A design the old distribution set as its default, not the user, is not in the user's
     files and so not named (see the next entry).
-  - Perhaps later: save such designs along, which would make a move complete. Icon themes
-    can be very large, and the licence has to allow it.
 - **Defaults of the distribution and of the global theme.** KConfig
   knows a layer between a program's defaults and the user's files: the folders in
   `XDG_CONFIG_DIRS`, the first of which wins. Distributions and administrators set

@@ -266,6 +266,14 @@ def _save(args: argparse.Namespace) -> int:
         )
         for item, reason in job.unbundled:
             print(f"  {item.name}: {reason}")
+    if job.designs_outside:
+        print("In use, but not in the backup, as they are not among your own files:")
+        for design in job.designs_outside:
+            print(f"  {design.kind} “{design.name}” ({design.path})")
+        print(
+            "  On a new system, install them before restoring, usually from the packages "
+            "of your distribution."
+        )
     if args.dry_run:
         print("Dry run: nothing was written.")
     else:

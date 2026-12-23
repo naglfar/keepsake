@@ -1,13 +1,15 @@
-"""Designs that the restored settings name but this system does not have.
+"""The designs the settings name: global theme, colors, Plasma style, icons, cursors and
+window decoration.
 
-The settings only hold the name of a global theme, color scheme, Plasma style, icon theme,
-cursor theme or window decoration. Those from the KDE Store or made by hand are in the
-backup, or listed as store entries. Those from a package of the old distribution are not,
-so on another distribution the name may lead nowhere. The restore plan lists them; it
-installs nothing.
+The settings only hold their names. Designs from the KDE Store or made by hand are in the
+backup, or listed as store entries. Those from a package of the distribution are not, so on
+another system the name may lead nowhere. ``save`` says which ones the user has to install
+there (``outside_backup``), and the restore plan lists those that are missing
+(``missing``). Neither copies or installs any.
 
 A global theme names further designs in its ``contents/defaults``. Plasma does not copy
-them into the user's settings, so that file has to be read as well.
+them into the user's settings, so that file has to be read as well. The backup records what
+it names (``global_themes``), for a system that does not have the global theme.
 
 What happens without a design is taken from the source of Plasma 6.8: ``startplasma`` and
 ``KLookAndFeelManager`` (global theme, colors), KSvg (Plasma style), KIconThemes, KWin
@@ -16,10 +18,11 @@ What happens without a design is taken from the source of Plasma 6.8: ``startpla
 
 import os
 import re
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from keepsake import paths
 from keepsake.kconfig import GroupPath, KConfigFile
 from keepsake.store import StoreItem
 
@@ -48,6 +51,8 @@ class Setting:
     """What the value has before the design's name; other values are ignored."""
     builtin: tuple[str, ...] = ()
     """Names that always work."""
+    with_plasma: tuple[str, ...] = ()
+    """Names of designs that come with Plasma itself."""
 
 
 def _global_theme(key: str) -> Setting:
@@ -59,6 +64,11 @@ def _global_theme(key: str) -> Setting:
         folder=THEME_FOLDER,
         needs=("metadata.json", "metadata.desktop"),
         effect="Plasma uses the Breeze global theme instead.",
+        with_plasma=(
+            "org.kde.breeze.desktop",
+            "org.kde.breezedark.desktop",
+            "org.kde.breezetwilight.desktop",
+        ),
     )
 
 
@@ -75,6 +85,7 @@ COLORS = Setting(
     folder="color-schemes",
     needs=(),  # a file, not a folder
     effect="Applications use the Breeze colors instead.",
+    with_plasma=("BreezeLight", "BreezeDark", "BreezeClassic"),
 )
 COLORS_KEPT = (
     "Your colors are kept. Only the scheme itself is missing from the list in System Settings."
@@ -91,6 +102,7 @@ PARTS = (
         needs=("metadata.json", "metadata.desktop"),
         effect="Panels and widgets use the Breeze style instead.",
         builtin=("default",),
+        with_plasma=("breeze-dark", "breeze-light"),
     ),
     Setting(
         kind="Icon theme",
@@ -101,6 +113,7 @@ PARTS = (
         needs=("index.theme", "index.desktop"),
         effect="Applications use other icons instead, usually Breeze.",
         builtin=("hicolor",),
+        with_plasma=("breeze", "breeze-dark"),
     ),
     Setting(
         kind="Cursor theme",
@@ -111,6 +124,7 @@ PARTS = (
         needs=("cursors", "index.theme"),
         effect="The default cursors of this system are used instead.",
         builtin=("default",),
+        with_plasma=("breeze_cursors", "Breeze_Light", "Breeze_Snow"),
     ),
     Setting(
         kind="Window decoration",
@@ -128,47 +142,96 @@ PARTS = (
 
 
 @dataclass
+class Used:
+    """A design the settings name."""
+
+    setting: Setting
+    name: str
+    effect: str
+    category: str
+    """The category whose settings lead to it."""
+    used_by: list[str] = field(default_factory=list)
+    """``your settings``, or the global theme that names it."""
+
+
+@dataclass
 class MissingDesign:
     kind: str
     """What it is, such as ``Icon theme``."""
     name: str
     effect: str
     category: str
-    """The category whose restore brings the setting."""
-    used_by: list[str] = field(default_factory=list)
-    """``your settings``, or the global theme that names it."""
+    used_by: list[str]
     store: str = ""
     """The KDE Store entry of the backup that contains it, if one does."""
 
 
 @dataclass
+class OutsideDesign:
+    """A design in use that the backup does not contain."""
+
+    kind: str
+    name: str
+    path: str
+    used_by: list[str]
+
+
+Settings = Mapping[str, tuple[str, KConfigFile]]
+"""Settings file → its category and content, for the files that name designs."""
+Parts = dict[str, str]
+"""What a global theme names: kind → value as in the settings."""
+
+
+@dataclass
 class Files:
-    """The designs there will be after the restore: those of this system, and those among
-    the files the restore writes."""
+    """Where designs are: the folders of this system and, for a restore, the files it
+    writes."""
 
     data_dirs: list[Path]
     data_home: Path
     home: Path
-    restored: Mapping[str, bool]
+    restored: Mapping[str, bool] = field(default_factory=dict)
     """Paths the restore writes, relative to ``data_home``, and whether each is a link."""
-    read_restored: Callable[[str], bytes | None]
+    read_restored: Callable[[str], bytes | None] = lambda _path: None
     store: list[StoreItem] = field(default_factory=list)
     """Entries of the backup that are not installed here."""
+    recorded: Mapping[str, Parts] = field(default_factory=dict)
+    """What the backup says its global themes name, for one that is not here."""
 
-    def has(self, setting: Setting, name: str) -> bool:
-        if name in setting.builtin:
-            return True
+    def find(self, setting: Setting, name: str) -> Path | None:
+        """Where this system has a design; None if it has not. The user's own comes first,
+        as for Plasma."""
         if setting is COLORS:
-            return any(_is_scheme(file, name) for file in self._schemes())
-        path = f"{setting.folder}/{name}"
-        if self.restored.get(path):  # a theme that is a link to another one
-            return True
-        if any(f"{path}/{need}" in self.restored for need in setting.needs):
-            return True
-        folders = [folder / path for folder in self.data_dirs]
+            for folder in self.data_dirs:
+                for file in _listed(folder / setting.folder):
+                    if _is_scheme(file, name):
+                        return folder / setting.folder / file
+            return None
+        folders = [folder / setting.folder / name for folder in self.data_dirs]
         if setting.folder == "icons":
             folders.append(self.home / ".icons" / name)
-        return any(os.path.exists(f / need) for f in folders for need in setting.needs)
+        return next((f for f in folders if any(os.path.exists(f / n) for n in setting.needs)), None)
+
+    def has(self, setting: Setting, name: str) -> bool:
+        """Whether the design is there after the restore."""
+        return (
+            name in setting.builtin
+            or self._restores(setting, name)
+            or self.find(setting, name) is not None
+        )
+
+    def _restores(self, setting: Setting, name: str) -> bool:
+        path = f"{setting.folder}/{name}"
+        if setting is COLORS:
+            folder = setting.folder + "/"
+            return any(
+                _is_scheme(file.removeprefix(folder), name)
+                for file in self.restored
+                if file.startswith(folder)
+            )
+        if self.restored.get(path):  # a theme that is a link to another one
+            return True
+        return any(f"{path}/{need}" in self.restored for need in setting.needs)
 
     def in_store(self, setting: Setting, name: str) -> str:
         """The name of the store entry that contains the design; empty if none does."""
@@ -181,7 +244,21 @@ class Files:
                     return item.name
         return ""
 
-    def theme_file(self, theme: str, file: str) -> bytes | None:
+    def parts(self, theme: str) -> Parts:
+        """The designs a global theme names, without a color scheme it brings along."""
+        content = self._theme_file(theme, "defaults") if _is_name(theme) else None
+        if content is None:
+            return self.recorded.get(theme, {})
+        defaults = KConfigFile.parse(content)
+        found: Parts = {}
+        for part in PARTS:
+            if part is COLORS and self._theme_file(theme, "colors") is not None:
+                continue
+            if value := defaults.get((part.file, *part.group), part.key):
+                found[part.kind] = value
+        return found
+
+    def _theme_file(self, theme: str, file: str) -> bytes | None:
         """A file of a global theme, from the first place that has it."""
         path = f"{THEME_FOLDER}/{theme}/contents/{file}"
         for folder in self.data_dirs:
@@ -193,58 +270,35 @@ class Files:
                 continue
         return None
 
-    def _schemes(self) -> Iterator[str]:
-        for path in self.restored:
-            if path.startswith(COLORS.folder + "/"):
-                yield path.removeprefix(COLORS.folder + "/")
-        for folder in self.data_dirs:
-            try:
-                yield from os.listdir(folder / COLORS.folder)
-            except OSError:
-                continue
+
+def settings(files: Iterable[tuple[str, str, KConfigFile]]) -> Settings:
+    """Of settings files (category, file, content), those that name designs. Categories
+    share files such as kwinrc; only one of them has the part with the names."""
+    found: dict[str, tuple[str, KConfigFile]] = {}
+    for category, file, document in files:
+        if any(
+            setting.file == file and document.get(setting.group, setting.key)
+            for setting in (THEME, *DAY_AND_NIGHT, *PARTS)
+        ):
+            found.setdefault(file, (category, document))
+    return found
 
 
-def named_in(file: str, document: KConfigFile) -> bool:
-    """Whether a settings file names any design."""
-    return any(
-        setting.file == file and document.get(setting.group, setting.key)
-        for setting in (THEME, *DAY_AND_NIGHT, *PARTS)
-    )
+def used(saved: Settings, current: Callable[[str], KConfigFile], files: Files) -> list[Used]:
+    """The designs named by the ``saved`` settings, or by a global theme they choose.
+    ``current`` gives the settings of the system they are for: what is set there and not in
+    ``saved`` stays."""
+    found: dict[tuple[str, str], Used] = {}
 
-
-def missing(
-    saved: Mapping[str, tuple[str, KConfigFile]],
-    current: Callable[[str], KConfigFile],
-    files: Files,
-) -> list[MissingDesign]:
-    """The designs named by the backup's settings (``saved``: file → its category and
-    content), or by a global theme they choose, that will not be there after the restore.
-    ``current`` gives this system's settings: one set here and not in the backup stays."""
-    found: dict[tuple[str, str], MissingDesign] = {}
-
-    def value(setting: Setting) -> str:
-        if setting.file not in saved:
-            return ""
-        return saved[setting.file][1].get(setting.group, setting.key) or ""
-
-    def check(setting: Setting, raw: str, category: str, user: str, effect: str = "") -> None:
+    def add(setting: Setting, raw: str, category: str, user: str, effect: str = "") -> None:
         name = raw.removeprefix(setting.prefix)
         if not raw.startswith(setting.prefix) or not _is_name(name):
             return
-        if files.has(setting, name):
-            return
-        entry = found.get((setting.kind, name))
-        if entry is None:
-            entry = MissingDesign(
-                kind=setting.kind,
-                name=name,
-                effect=effect or setting.effect,
-                category=category,
-                store=files.in_store(setting, name),
-            )
-            found[setting.kind, name] = entry
-        if user not in entry.used_by:
-            entry.used_by.append(user)
+        design = found.setdefault(
+            (setting.kind, name), Used(setting, name, effect or setting.effect, category)
+        )
+        if user not in design.used_by:
+            design.used_by.append(user)
 
     # Plasma copies the colors of the scheme in use into kdeglobals.
     colors = ""
@@ -254,29 +308,83 @@ def missing(
         colors = COLORS_KEPT
 
     for setting in (THEME, *DAY_AND_NIGHT, *PARTS):
-        if raw := value(setting):
+        if raw := _value(saved, setting):
             effect = colors if setting is COLORS else ""
-            check(setting, raw, saved[setting.file][0], "your settings", effect)
+            add(setting, raw, saved[setting.file][0], "your settings", effect)
 
-    in_use = value(THEME)
-    for theme in dict.fromkeys(value(setting) for setting in (THEME, *DAY_AND_NIGHT)):
-        content = files.theme_file(theme, "defaults") if _is_name(theme) else None
-        if content is None:
-            continue
-        defaults = KConfigFile.parse(content)
+    in_use = _value(saved, THEME)
+    for theme in _themes(saved):
+        parts = files.parts(theme)
         for part in PARTS:
             # The user's own choice counts more than the theme in use. The themes for day
             # and night replace it when Plasma switches to them.
-            if theme == in_use and (value(part) or current(part.file).get(part.group, part.key)):
+            if theme == in_use and (
+                _value(saved, part) or current(part.file).get(part.group, part.key)
+            ):
                 continue
             effect = ""
             if part is COLORS:
-                if files.theme_file(theme, "colors") is not None:
-                    continue  # it brings its colors along
                 effect = colors if theme == in_use else COLORS_UNCHANGED
-            raw = defaults.get((part.file, *part.group), part.key) or ""
-            check(part, raw, saved[GLOBALS][0], f"the global theme “{theme}”", effect)
+            user = f"the global theme “{theme}”"
+            add(part, parts.get(part.kind, ""), saved[GLOBALS][0], user, effect)
     return list(found.values())
+
+
+def missing(
+    saved: Settings, current: Callable[[str], KConfigFile], files: Files
+) -> list[MissingDesign]:
+    """The designs the settings of a backup use that will not be there after the restore."""
+    return [
+        MissingDesign(
+            kind=design.setting.kind,
+            name=design.name,
+            effect=design.effect,
+            category=design.category,
+            used_by=design.used_by,
+            store=files.in_store(design.setting, design.name),
+        )
+        for design in used(saved, current, files)
+        if not files.has(design.setting, design.name)
+    ]
+
+
+def outside_backup(saved: Settings, files: Files) -> list[OutsideDesign]:
+    """The designs in use that a backup of this system does not contain, as they are not in
+    ``data_home``. Those that come with Plasma are left out: any system has them."""
+    found = []
+    for design in used(saved, lambda _file: KConfigFile(), files):
+        setting, name = design.setting, design.name
+        if name in setting.builtin or name in setting.with_plasma:
+            continue
+        path = files.find(setting, name)
+        if path is None or paths.inside(path, files.data_home):
+            continue
+        found.append(OutsideDesign(setting.kind, name, str(path), design.used_by))
+    return found
+
+
+def global_themes(saved: Settings, files: Files) -> dict[str, Parts]:
+    """What the chosen global themes name, to be recorded in the backup."""
+    return {theme: parts for theme in _themes(saved) if (parts := files.parts(theme))}
+
+
+def _themes(saved: Settings) -> list[str]:
+    """The global themes in use: the current one first, then those for day and night."""
+    names = (_value(saved, setting) for setting in (THEME, *DAY_AND_NIGHT))
+    return [name for name in dict.fromkeys(names) if name]
+
+
+def _value(saved: Settings, setting: Setting) -> str:
+    if setting.file not in saved:
+        return ""
+    return saved[setting.file][1].get(setting.group, setting.key) or ""
+
+
+def _listed(folder: Path) -> list[str]:
+    try:
+        return sorted(os.listdir(folder))
+    except OSError:
+        return []
 
 
 def _is_name(text: str) -> bool:

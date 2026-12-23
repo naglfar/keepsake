@@ -345,13 +345,9 @@ def compute(
 def _missing_designs(plan: Plan, archive: Archive, target: Target) -> list[designs.MissingDesign]:
     """The designs the restored settings name that will be neither here nor restored."""
     restored = {(c.category, c.file) for c in plan.config}
-    saved: dict[str, tuple[str, KConfigFile]] = {}
-    for member in archive.config:
-        # Categories share files (kwinrc): the one with the names is wanted, not the others.
-        if (member.category, member.file) in restored and designs.named_in(
-            member.file, member.document
-        ):
-            saved.setdefault(member.file, (member.category, member.document))
+    saved = designs.settings(
+        (m.category, m.file, m.document) for m in archive.config if (m.category, m.file) in restored
+    )
     if not saved:
         return []
     written = {w.member.path: w.member for d in plan.data for w in d.writes}
@@ -373,6 +369,7 @@ def _missing_designs(plan: Plan, archive: Archive, target: Target) -> list[desig
         {path: member.info.issym() for path, member in written.items()},
         read,
         [e.item for e in plan.store if e.status != "installed"],
+        archive.meta.get("global_themes") or {},
     )
     return designs.missing(saved, current, files)
 
