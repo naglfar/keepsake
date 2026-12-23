@@ -9,7 +9,7 @@ import org.kde.kirigami as Kirigami
 Kirigami.ApplicationWindow {
     id: root
 
-    title: plan ? "Keepsake — " + plan.file : "Keepsake"
+    title: plan ? plan.file + " — Keepsake" : "Keepsake"
     width: Kirigami.Units.gridUnit * 56
     height: Kirigami.Units.gridUnit * 38
     minimumWidth: Kirigami.Units.gridUnit * 26

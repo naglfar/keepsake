@@ -56,7 +56,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         UnknownCategoryError,
         OSError,
     ) as error:
-        print(f"keepsake: {error}", file=sys.stderr)
+        print(f"keepsake: {running.describe(error)}", file=sys.stderr)
         return EXIT_ERROR
     except KeyboardInterrupt:
         print("keepsake: interrupted", file=sys.stderr)

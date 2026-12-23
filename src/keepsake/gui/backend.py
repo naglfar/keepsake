@@ -6,6 +6,7 @@ sees as JavaScript objects. The plan of an opened archive stays here, so the cho
 user makes in the page (changed defaults, store entries) are set on the real plan.
 """
 
+import sys
 import threading
 import traceback
 from collections.abc import Callable
@@ -52,6 +53,15 @@ EXPECTED = (
 )
 """Failures that are about the user's files or choices, not faults of Keepsake: their
 message is shown as it is."""
+
+
+def _log_stopped(error: running.RestoreError) -> None:
+    """Note on the terminal why a restore or an undo stopped; with a traceback only if it
+    may be a fault of Keepsake's own."""
+    if isinstance(error.__cause__, EXPECTED):
+        print(f"keepsake-gui: stopped: {error}", file=sys.stderr)
+    else:
+        traceback.print_exc()
 
 
 class Backend(QObject):
@@ -326,7 +336,7 @@ class Backend(QObject):
             except running.RestoreError as error:
                 # The restore stopped with only some files written. The relevant information
                 # is shown on the result page (which files, and where their earlier versions are)
-                traceback.print_exc()
+                _log_stopped(error)
                 result = error.result
             return views.shown(operations.result_report(result))
 
@@ -374,7 +384,7 @@ class Backend(QObject):
                 )
             except running.RestoreError as error:
                 # As for a restore: the result page says what was written.
-                traceback.print_exc()
+                _log_stopped(error)
                 result = error.result
             return views.shown(operations.result_report(result))
 
@@ -416,7 +426,7 @@ class Backend(QObject):
             try:
                 result = work()
             except EXPECTED as error:  # a damaged archive, a full disk: said as it is
-                self.failed.emit(str(error) or type(error).__name__)
+                self.failed.emit(running.describe(error))
             except Exception as error:  # a fault of Keepsake's own
                 traceback.print_exc()
                 self.failed.emit(

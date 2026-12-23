@@ -126,7 +126,16 @@ class RestoreError(Exception):
     def __init__(self, result: Result, cause: BaseException) -> None:
         self.result = result
         self.interrupted = isinstance(cause, KeyboardInterrupt)
-        super().__init__("interrupted" if self.interrupted else str(cause) or type(cause).__name__)
+        super().__init__("interrupted" if self.interrupted else describe(cause))
+
+
+def describe(error: BaseException) -> str:
+    """An error in words for the user. Python's text for a failed copy has a number and
+    both paths; what counts is the reason and where it failed: at the target."""
+    if isinstance(error, OSError) and error.strerror:
+        place = error.filename2 or error.filename
+        return f"{error.strerror}: {place}" if place else error.strerror
+    return str(error) or type(error).__name__
 
 
 @contextlib.contextmanager

@@ -43,7 +43,8 @@ FormCard.FormCardPage {
         Layout.fillWidth: true
         Layout.topMargin: Kirigami.Units.gridUnit * 2
         icon.name: page.stopped ? "data-error" : page.result.warnings.length ? "data-warning" : "data-success"
-        text: page.stopped ? (page.undo ? "The undo stopped part-way" : "The restore stopped part-way")
+        text: page.stopped && !page.changedAny ? "Nothing was changed"
+            : page.stopped ? (page.undo ? "The undo stopped part-way" : "The restore stopped part-way")
             : page.undo && !page.broughtBack ? "Your earlier settings are back" : "Your settings are back"
         explanation: !page.stopped
             ? (page.undo
@@ -53,8 +54,8 @@ FormCard.FormCardPage {
                 : "Restored " + root.count(page.result.config_files.length, "settings file") + " and "
                     + root.count(page.result.data_files, "other file"))
                 + ". " + page.result.login_note
-            : page.result.error + "\n\n" + (!page.changedAny ? "Nothing was changed."
-                : "Written until then: " + page.result.config_files.length + " of " + page.result.planned_config_files
+            : page.result.error + (!page.changedAny ? ""
+                : "\n\nWritten until then: " + page.result.config_files.length + " of " + page.result.planned_config_files
                     + (page.undo ? (page.result.planned_config_files === 1 ? " file" : " files")
                         : (page.result.planned_config_files === 1 ? " settings file" : " settings files"))
                     + (page.result.planned_data_files
@@ -106,10 +107,12 @@ FormCard.FormCardPage {
     }
 
     FormCard.FormHeader {
+        visible: page.changedAny
         title: "Earlier versions"
     }
 
     FormCard.FormCard {
+        visible: page.changedAny
         FormCard.FormButtonDelegate {
             icon.name: "folder-open"
             text: "Show the files as they were before"

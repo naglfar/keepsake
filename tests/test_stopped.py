@@ -47,7 +47,7 @@ def test_a_failure_part_way_tells_what_was_written(backup, shell, monkeypatch, c
     capsys.readouterr()
     assert cli.main(["restore", str(backup), "--yes"]) == cli.EXIT_ERROR
     err = capsys.readouterr().err
-    assert "the restore stopped: [Errno 28] No space left on device" in err
+    assert "the restore stopped: No space left on device" in err
     assert "1 of 3 other files" in err  # the folder and its two schemes
     [folder] = backups()
     assert f"Their previous versions: {folder}" in err
@@ -55,7 +55,7 @@ def test_a_failure_part_way_tells_what_was_written(backup, shell, monkeypatch, c
 
     # The log holds what was written, for undoing it by hand.
     stopped = json.loads((folder / "stopped.json").read_text())
-    assert stopped["error"] == "[Errno 28] No space left on device"
+    assert stopped["error"] == "No space left on device"
     assert (stopped["data_files_written"], stopped["data_files_planned"]) == (1, 3)
     assert "kwinrc" in stopped["config_files_written"]
     logged = {f["file"] for f in json.loads((folder / "restore.json").read_text())}
@@ -72,7 +72,7 @@ def test_a_failure_before_writing_says_nothing_changed(backup, monkeypatch, caps
     capsys.readouterr()
     assert cli.main(["restore", str(backup), "--yes"]) == cli.EXIT_ERROR
     err = capsys.readouterr().err
-    assert "the restore stopped: [Errno 13] Permission denied" in err
+    assert "the restore stopped: Permission denied" in err
     assert "Nothing was changed." in err
     assert "ClickToFocus" in (Path.home() / ".config/kwinrc").read_text()
 
@@ -82,7 +82,7 @@ def test_json_reports_the_stopped_restore(backup, monkeypatch, capsys):
     capsys.readouterr()
     assert cli.main(["restore", str(backup), "--yes", "--json"]) == cli.EXIT_ERROR
     report = json.loads(capsys.readouterr().out)
-    assert report["error"] == "[Errno 28] No space left on device"
+    assert report["error"] == "No space left on device"
     assert (report["data_files"], report["planned_data_files"]) == (0, 3)
 
 
@@ -127,7 +127,7 @@ def test_an_undo_that_stops_says_so(backup, monkeypatch, capsys):
     capsys.readouterr()
     assert cli.main(["undo", "--yes"]) == cli.EXIT_ERROR
     err = capsys.readouterr().err
-    assert "the undo stopped: [Errno 28] No space left on device" in err
+    assert "the undo stopped: No space left on device" in err
     assert "Written until then: 1 of 1 files" in err
 
 
@@ -140,3 +140,13 @@ def test_a_layout_change_that_stops_is_known_as_one(tmp_path, activate):
     with pytest.raises(running.RestoreError) as stopped:
         apply.edit_files([target], fails, tmp_path / "home/.local/state")
     assert operations.undo_kind(stopped.value.result.backup) == "the layout change of"
+
+
+def test_errors_in_words():
+    copying = OSError(28, "No space left on device", "/home/me/a", None, "/backup/a")
+    assert running.describe(copying) == "No space left on device: /backup/a"
+    assert (
+        running.describe(PermissionError(13, "Permission denied", "/a")) == "Permission denied: /a"
+    )
+    assert running.describe(OSError("made up")) == "made up"
+    assert running.describe(ValueError()) == "ValueError"
