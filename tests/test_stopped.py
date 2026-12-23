@@ -10,7 +10,7 @@ from keepsake import apply, backup_folder, cli, operations, running, undo
 
 @pytest.fixture
 def backup(tmp_path, monkeypatch, activate) -> Path:
-    """Settings and two colour schemes, restored onto a home that has its own kwinrc."""
+    """Settings and two color schemes, restored onto a home that has its own kwinrc."""
     activate(tmp_path / "old")
     (tmp_path / "old/.config/kwinrc").write_text("[Windows]\nFocusPolicy=FocusFollowsMouse\n")
     schemes = tmp_path / "old/.local/share/color-schemes"
@@ -122,7 +122,7 @@ def test_an_undo_that_stops_says_so(backup, monkeypatch, capsys):
     def full_disk(*_args, **_options):
         raise OSError(28, "No space left on device")
 
-    # The settings are put back; taking away the colour schemes fails.
+    # The settings are put back; taking away the color schemes fails.
     monkeypatch.setattr(undo, "_move_into", full_disk)
     capsys.readouterr()
     assert cli.main(["undo", "--yes"]) == cli.EXIT_ERROR

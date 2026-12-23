@@ -49,9 +49,9 @@ class Category:
     config: tuple[ConfigEntry, ...]
     data: tuple[str, ...]
     """Files or directories below ``$XDG_DATA_HOME`` (themes, icons, plasmoids, ...)."""
-    favourites: bool = False
-    """The category also carries the launcher favourites from kactivitymanagerd's
-    database (favourites.py), which are not a file."""
+    favorites: bool = False
+    """The category also carries the launcher favorites from kactivitymanagerd's
+    database (favorites.py), which are not a file."""
     section: str = "plasma"
     """``plasma`` for the desktop itself, ``applications`` for an application's settings."""
     apps: tuple[str, ...] = ()
@@ -206,7 +206,7 @@ def _parse_category(raw: Any, shared: dict[str, Any], section: str) -> Category:
         description=raw.get("description", ""),
         config=config,
         data=tuple(_relative_path(p, where) for p in raw.get("data", [])),
-        favourites=bool(_optional(raw, "favourites", bool, False)),
+        favorites=bool(_optional(raw, "favorites", bool, False)),
         section=section,
         apps=tuple(raw.get("apps", [])),
         migrations=tuple(raw.get("migrations", [])),

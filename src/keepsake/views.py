@@ -11,7 +11,7 @@ from typing import Any
 from keepsake import (
     backup_folder,
     defaults,
-    favourites,
+    favorites,
     kxmlgui,
     labels,
     launchers,
@@ -36,7 +36,7 @@ def categories() -> list[dict[str, Any]]:
             "title": c.title,
             "description": c.description,
             "section": c.section,
-            "favourites": c.favourites,
+            "favorites": c.favorites,
         }
         for c in operations.load_manifest().categories
     ]
@@ -128,7 +128,7 @@ def display(file: str, value: str) -> str:
 
 
 def classifier() -> origin.Classifier:
-    """Origins of this system's values: its defaults, its kdeglobals, its colour schemes."""
+    """Origins of this system's values: its defaults, its kdeglobals, its color schemes."""
     path = paths.config_home() / origin.GLOBALS
     current = KConfigFile.read(path) if path.is_file() else None
     return origin.Classifier(
@@ -165,19 +165,19 @@ def system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict[
         keys = sum(origins.values())
         files = sum(info["files"] for info in content["data"].values())
         size = sum(info["size"] for info in content["data"].values())
-        count = len(job.favourites or []) if category.favourites else keys + app_shortcuts
+        count = len(job.favorites or []) if category.favorites else keys + app_shortcuts
         categories.append(
             {
                 "id": category.id,
                 "title": category.title,
                 "description": category.description,
                 "keys": count,
-                "changed": len(job.favourites or [])
-                if category.favourites
+                "changed": len(job.favorites or [])
+                if category.favorites
                 else origins.get("changed", 0) + app_shortcuts,
-                "unknown": 0 if category.favourites else origins.get("unknown", 0),
+                "unknown": 0 if category.favorites else origins.get("unknown", 0),
                 "section": category.section,
-                "favourites": category.favourites,
+                "favorites": category.favorites,
                 "installed": not category.apps or any(a in installed for a in category.apps),
                 "config_files": list(content["config"]),
                 "files": files,
@@ -189,7 +189,7 @@ def system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict[
     return {
         "plasma": job.detected,
         "categories": categories,
-        "favourites": favourites.apps(job.favourites or []),
+        "favorites": favorites.apps(job.favorites or []),
         "store": [
             {"name": i.name, "kind": i.kind, "version": i.version, "url": i.url, "web": i.web_url}
             for i in job.from_store
@@ -268,10 +268,10 @@ def _brief(file: str, value: str | None) -> str | None:
     return display(file, value) if value else value
 
 
-def _colours_last(rows: list[tuple[bool, dict[str, Any]]]) -> list[dict[str, Any]]:
-    """The rows without their mark for a colour, those marked at the end. kdeglobals begins
-    with over a hundred colours, which would hide the settings that mean something."""
-    return [row for _colour, row in sorted(rows, key=lambda marked: marked[0])]
+def _colors_last(rows: list[tuple[bool, dict[str, Any]]]) -> list[dict[str, Any]]:
+    """The rows without their mark for a color, those marked at the end. kdeglobals begins
+    with over a hundred colors, which would hide the settings that mean something."""
+    return [row for _color, row in sorted(rows, key=lambda marked: marked[0])]
 
 
 def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -309,18 +309,18 @@ def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
                     k.get("group_name"),
                 ),
             )
-            rows.append((origin.is_colour(config["file"], tuple(k["group"]), k["key"]), row))
+            rows.append((origin.is_color(config["file"], tuple(k["group"]), k["key"]), row))
     for category, rows in marked.items():
-        entry(category)["rows"] += _colours_last(rows)
-    if view["favourites"] is not None:
-        favourites_ids = [c.id for c in operations.load_manifest().categories if c.favourites]
-        for category in favourites_ids:
+        entry(category)["rows"] += _colors_last(rows)
+    if view["favorites"] is not None:
+        favorites_ids = [c.id for c in operations.load_manifest().categories if c.favorites]
+        for category in favorites_ids:
             rows = entry(category)["rows"]
             for change, links in (
                 (i18nc("a favorite is", "added"), "add"),
                 (i18nc("a favorite is", "removed"), "remove"),
             ):
-                for link in view["favourites"][links]:
+                for link in view["favorites"][links]:
                     resource = link["resource"]
                     rows.append(
                         _row(i18n("Favorites"), resource, change, "changed", search=(resource,))
@@ -376,8 +376,8 @@ def system_entries(
                     where=found.where if found is not None else "",
                     search=(name, label, value, value_text, group_text, group_name),
                 )
-                marked.append((origin.is_colour(item.file, group, key), row))
-    rows = _colours_last(marked)
+                marked.append((origin.is_color(item.file, group, key), row))
+    rows = _colors_last(marked)
     folders = [d.path for d in job.selection.data if d.category == category]
     for shortcut in kxmlgui.in_folders(paths.data_home(), folders):
         keys = shortcut.shortcut.replace(";", " /").strip(" /") or i18nc("no shortcut", "none")
@@ -391,8 +391,8 @@ def system_entries(
                 search=(shortcut.action, keys, "Shortcuts"),
             )
         )
-    if any(c.favourites and c.id == category for c in loaded.categories):
-        for app in favourites.apps(job.favourites or []):
+    if any(c.favorites and c.id == category for c in loaded.categories):
+        for app in favorites.apps(job.favorites or []):
             rows.append(_row(i18n("Favorites"), app, "", "changed", search=(app,)))
     data = [
         {"path": d.path, "files": d.files, "size": operations.size_text(d.size)}
@@ -412,7 +412,7 @@ def _undo_counts(plan: undo.UndoPlan) -> dict[str, Any]:
     """An undo counted: the GUI shows numbers, the backup folder shows the files."""
     report = operations.undo_report(plan)
     about, brings_back = undo.about(plan.folder)
-    changes = report["favourites"] or {"added": [], "removed": []}
+    changes = report["favorites"] or {"added": [], "removed": []}
     return {
         "folder": report["folder"],
         "kind": report["kind"],
@@ -423,7 +423,7 @@ def _undo_counts(plan: undo.UndoPlan) -> dict[str, Any]:
         "put_back": len(report["put_back"]),
         "remove": len(report["remove"]),
         "left": len(report["left"]),
-        "favourites": len(changes["added"]) + len(changes["removed"]),
+        "favorites": len(changes["added"]) + len(changes["removed"]),
         "later": [change_title(Path(p)) for p in report["later"]],
         "outside": report["outside"],
         "warnings": report["warnings"],
@@ -482,7 +482,7 @@ def restores() -> list[dict[str, Any]]:
     for change in undo.changes_made(paths.state_home()):
         changed = len(backup_folder.copied(change.start))
         added = len(undo.created_paths(change.start))
-        if changed or added or (change.start / "favourites.json").is_file():
+        if changed or added or (change.start / "favorites.json").is_file():
             found.append(
                 {
                     "folder": str(change.folder),

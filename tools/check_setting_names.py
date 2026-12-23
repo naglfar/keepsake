@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check src/keepsake/known/setting_names.toml against a version of Plasma.
 
-Lists the texts that KDE's catalogues do not have (they would stay English), and the config
+Lists the texts that KDE's catalogs do not have (they would stay English), and the config
 keys the sources do not mention (misspelt, or gone). Some of both are always listed: the
 table also has texts and keys that only older versions of Plasma have.
 
@@ -32,7 +32,7 @@ def joined(strings: str) -> str:
     return "".join(ast.literal_eval(line) for line in strings.splitlines() if line.strip())
 
 
-def catalogue(source: Path, version: str, name: str) -> set[tuple[str | None, str]]:
+def catalog(source: Path, version: str, name: str) -> set[tuple[str | None, str]]:
     """Its texts with their contexts. German has a translation of all of Plasma."""
     for checkout in CHECKOUTS:
         text = git(source / checkout, "show", f"{version}:po/de/{name}.po")
@@ -49,8 +49,8 @@ def main() -> int:
     missing = 0
     for page in tomllib.loads(TABLE.read_text())["page"]:
         place = f"{page['file']} [{page['groups'][0]}]"
-        name = page.get("catalogue")
-        known = catalogue(source, version, name) if name else set()
+        name = page.get("catalog")
+        known = catalog(source, version, name) if name else set()
         settings = page.get("settings", {})
         texts = [(t, None) if isinstance(t, str) else (t["text"], t["context"])
                  for t in settings.values()]  # fmt: skip

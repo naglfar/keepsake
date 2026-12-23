@@ -178,7 +178,7 @@ def test_restore_lists_missing_entries(old, tmp_path, monkeypatch, capsys):
     assert not (tmp_path / "new/.local/share/icons/Tela-green").exists()
 
 
-def test_installed_entries_are_recognised(old, tmp_path, monkeypatch, capsys):
+def test_installed_entries_are_recognized(old, tmp_path, monkeypatch, capsys):
     archive = save(tmp_path)
     use(monkeypatch, make_home(tmp_path / "new", store_items=True))
     assert set(plan_store(capsys, archive).values()) == {"installed"}

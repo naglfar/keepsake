@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import cli, favourites, plasma, session
+from keepsake import cli, favorites, plasma, session
 
 OLD_ACTIVITY = "aaaaaaaa-0000-0000-0000-000000000001"
 NEW_ACTIVITY = "bbbbbbbb-0000-0000-0000-000000000002"
@@ -80,20 +80,20 @@ def archive(tmp_path, monkeypatch) -> Path:
         ],
     )
     use(monkeypatch, old)
-    args = ["save", "-c", "panels", "-c", "favourites", str(tmp_path / "backup")]
+    args = ["save", "-c", "panels", "-c", "favorites", str(tmp_path / "backup")]
     assert cli.main(args) == cli.EXIT_OK
     return tmp_path / "backup.keepsake.tar.gz"
 
 
-def test_only_favourite_links_are_read(tmp_path):
+def test_only_favorite_links_are_read(tmp_path):
     home = make_home(
         tmp_path, OLD_ACTIVITY, [(":global", APPS, "a"), (":global", "org.kde.other", "b")]
     )
-    assert favourites.read(home / ".local/share") == [favourites.Link(APPS, "a")]
-    assert favourites.read(tmp_path / "nowhere") is None
+    assert favorites.read(home / ".local/share") == [favorites.Link(APPS, "a")]
+    assert favorites.read(tmp_path / "nowhere") is None
 
 
-def test_favourites_are_restored_with_activities_mapped(archive, tmp_path, monkeypatch, capsys):
+def test_favorites_are_restored_with_activities_mapped(archive, tmp_path, monkeypatch, capsys):
     new = make_home(
         tmp_path / "new",
         NEW_ACTIVITY,
@@ -108,7 +108,7 @@ def test_favourites_are_restored_with_activities_mapped(archive, tmp_path, monke
 
     capsys.readouterr()
     assert cli.main(["restore", str(archive), "-n", "--json"]) == cli.EXIT_OK
-    planned = json.loads(capsys.readouterr().out)["favourites"]
+    planned = json.loads(capsys.readouterr().out)["favorites"]
     assert planned["unchanged"] == 1
     assert [x["resource"] for x in planned["add"]] == ["applications:org.kde.konsole.desktop"]
     assert planned["add"][0]["activity"] == NEW_ACTIVITY
@@ -137,11 +137,11 @@ def test_favourites_are_restored_with_activities_mapped(archive, tmp_path, monke
     assert OLD_ACTIVITY not in stats
     assert "[Other]\nkept=yes" in stats
     backups = list((new / ".local/state/keepsake/backups").iterdir())
-    logged = json.loads((backups[0] / "favourites.json").read_text())
+    logged = json.loads((backups[0] / "favorites.json").read_text())
     assert len(logged["added"]) == 1 and len(logged["removed"]) == 1
 
 
-def test_missing_favourite_apps_are_listed(archive, tmp_path, monkeypatch, capsys):
+def test_missing_favorite_apps_are_listed(archive, tmp_path, monkeypatch, capsys):
     use(monkeypatch, make_home(tmp_path / "new", NEW_ACTIVITY, []))
     capsys.readouterr()
     assert cli.main(["restore", str(archive), "-n", "--json"]) == cli.EXIT_OK
@@ -152,17 +152,17 @@ def test_missing_favourite_apps_are_listed(archive, tmp_path, monkeypatch, capsy
     }
 
 
-def test_favourites_without_panels(tmp_path, monkeypatch, capsys):
+def test_favorites_without_panels(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(plasma, "version", lambda: "6.8.4")
     old = make_home(tmp_path / "old", OLD_ACTIVITY, [(":global", APPS, "applications:a.desktop")])
     use(monkeypatch, old)
-    assert cli.main(["save", "-c", "favourites", str(tmp_path / "fav")]) == cli.EXIT_OK
+    assert cli.main(["save", "-c", "favorites", str(tmp_path / "fav")]) == cli.EXIT_OK
     use(monkeypatch, make_home(tmp_path / "new", NEW_ACTIVITY, []))
     capsys.readouterr()
     archive = str(tmp_path / "fav.keepsake.tar.gz")
     assert cli.main(["restore", archive, "-n", "--json"]) == cli.EXIT_OK
     report = json.loads(capsys.readouterr().out)
-    assert [x["resource"] for x in report["favourites"]["add"]] == ["applications:a.desktop"]
+    assert [x["resource"] for x in report["favorites"]["add"]] == ["applications:a.desktop"]
     assert {c["file"] for c in report["config"]} == {"kactivitymanagerd-statsrc"}
-    # The layout is not restored, so the favourite is the only launcher checked.
+    # The layout is not restored, so the favorite is the only launcher checked.
     assert [m["places"] for m in report["missing_apps"]] == [["favorites"]]

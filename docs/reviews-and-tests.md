@@ -114,7 +114,7 @@ Measured with a real home of 84,000 files.
   missing.
 - **N10 Undo synced every file to disk:** 2,000 files took 8.1 s, now 0.17 s. Settings are
   still synced.
-- **N11** Colour schemes in an archive had no limit together.
+- **N11** Color schemes in an archive had no limit together.
 - **N12** The window could wait for work that the busy backend had silently refused.
 - **N13** Notes and documentation.
 
@@ -131,7 +131,7 @@ Measured with a real home of 84,000 files.
 - **U5 Undo replaced a link by a file** if the file had been moved into a dotfiles repository
   since. It writes through links the user has made.
 - **U6** An update script that puts a file in the place of a link left nothing to undo.
-- **U7** Launcher favourites changed before an interruption were not recorded.
+- **U7** Launcher favorites changed before an interruption were not recorded.
 - **U8 A damaged backup folder** gave a traceback, in the window already on the start page.
   Undo says what it cannot take back and does the rest.
 - **U9 Half a copy** could stay in the backup when files were moved from another disk and
@@ -149,7 +149,7 @@ earlier mistakes were put back in, and it found each of them.
   backed up for the update scripts. A second undo brought them back.
 - **V2** Files that a restore could have created, but did not, were taken away by undo if an
   application had made them later.
-- **V3** After an interruption, undoing an undo could add a favourite that had never existed.
+- **V3** After an interruption, undoing an undo could add a favorite that had never existed.
 - **V4** Recording what the update scripts had done was not safe against failures itself.
 - **V5** A data folder that is a link to a disk not mounted stopped the restore.
 - **V6** Empty folders did not come back; something else in the place of a file stopped every
@@ -168,7 +168,7 @@ are explained in one place, at the top of `apply.py`.
 
 A backup from Kubuntu 24.04 (Plasma 5.27.12) was restored on Fedora KDE (Plasma 6.8.1), with
 AppImages from 0.1.0a1 to 0.1.0a4. The backup had a panel at the top with extra widgets, a
-colour scheme of its own, focus that follows the mouse, a shortcut, favourites, and changes
+color scheme of its own, focus that follows the mouse, a shortcut, favorites, and changes
 in Dolphin and Konsole.
 
 ### Found and fixed (W)
@@ -199,12 +199,12 @@ no longer as wide as the window, and expected errors come without a traceback.
 
 ### Confirmed in a real session
 
-- Restore and undo, on the command line and in the window; the panels, the colour scheme and
+- Restore and undo, on the command line and in the window; the panels, the color scheme and
   the shortcuts are right at once and after a new login.
 - The real update scripts of Plasma and Dolphin run on the restored settings: Dolphin's hidden
   status bar, stored differently since 25.04, stayed hidden, and the panel does not float.
-- Applications that are open change their colours at once, and so does Keepsake's window.
-- The user's own changes between a restore and its undo: colour schemes saved and installed
+- Applications that are open change their colors at once, and so does Keepsake's window.
+- The user's own changes between a restore and its undo: color schemes saved and installed
   since stay, and a `kwinrc` that was moved and linked stays a link, with the old content.
 - A restore interrupted while the update scripts ran, and one while the shell started: the
   shell came back, the message was right, and undo took the restore back.
@@ -217,7 +217,7 @@ no longer as wide as the window, and expected errors come without a traceback.
 - **SIGKILL or a power cut** during a restore. Settings files are synced and replaced as a
   whole, but the run leaves no note that it was cut off.
 - **A disk that is full at the very moment** something just done is to be recorded: files made
-  by update scripts, or changed favourites, may then stay after an undo. Nothing is lost.
+  by update scripts, or changed favorites, may then stay after an undo. Nothing is lost.
 - **Update scripts that change files in subfolders** or outside `~/.config` and
   `~/.local/state`: see [details.md](details.md).
 - **An application's shortcut from Plasma 5** that is changed again before the next login: the
@@ -239,9 +239,9 @@ Two machines, each with Plasma and a test user: an *old* one, where the backup i
 ([appimage.md](appimage.md)), copy it to both and link it as `keepsake` and `keepsake-gui`
 into a folder of the `PATH`.
 
-On the **old** one, change something of each kind that is easy to recognise: the panel's edge
-and widgets, a colour scheme saved under a name of its own, the focus policy, a global
-shortcut, the launcher's favourites, a setting each in Dolphin and Konsole. Then:
+On the **old** one, change something of each kind that is easy to recognize: the panel's edge
+and widgets, a color scheme saved under a name of its own, the focus policy, a global
+shortcut, the launcher's favorites, a setting each in Dolphin and Konsole. Then:
 
 ```bash
 keepsake save ~/old
@@ -281,7 +281,7 @@ keepsake restore -n ~/old.keepsake.tar.gz
 
 ### 2. With changes in between
 
-After a restore, save a colour scheme and install another one, start an application that makes
+After a restore, save a color scheme and install another one, start an application that makes
 a new file in `~/.config`, and move a settings file elsewhere:
 
 ```bash

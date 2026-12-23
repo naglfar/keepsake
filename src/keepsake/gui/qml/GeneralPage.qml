@@ -154,7 +154,7 @@ FormCard.FormCardPage {
                     required property var modelData
                     text: modelData.title
                     description: {
-                        let parts = [modelData.favourites ? root.favourites(modelData.keys)
+                        let parts = [modelData.favorites ? root.favorites(modelData.keys)
                             : root.settingsSummary(modelData)]
                         if (modelData.files > 0) {
                             parts.push(root.files(modelData.files) + ", " + modelData.size)

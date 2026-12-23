@@ -94,14 +94,14 @@ def test_kconfigxt_defaults(tmp_path):
     assert verdict(c, "kwinrc", ("Windows",), "Other", "1").origin == "unknown"
 
 
-def test_colours_by_scheme_name_and_by_hash(tmp_path):
+def test_colors_by_scheme_name_and_by_hash(tmp_path):
     by_name = classifier(tmp_path, "[General]\nColorScheme=Mine\n")
     digest = hashlib.sha1(SCHEME).hexdigest()
     by_hash = classifier(tmp_path, f"[General]\nColorSchemeHash={digest}\n")
     for c in (by_name, by_hash):
         same = verdict(c, "kdeglobals", ("Colors:Window",), "BackgroundNormal", "42,46,50")
         assert (same.origin, same.note) == ("derived", "from the color scheme Mine")
-        # Plasma fills a missing header from the window colours.
+        # Plasma fills a missing header from the window colors.
         header = verdict(c, "kdeglobals", ("Colors:Header",), "BackgroundNormal", "42,46,50")
         assert header.origin == "derived"
         assert verdict(c, "kdeglobals", ("WM",), "activeBackground", "1,2,3").origin == "derived"
@@ -110,13 +110,13 @@ def test_colours_by_scheme_name_and_by_hash(tmp_path):
         )
 
 
-def test_accent_colour_explains_other_colours(tmp_path):
+def test_accent_color_explains_other_colors(tmp_path):
     c = classifier(tmp_path, "[General]\nColorScheme=Mine\nAccentColor=200,0,0\n")
     v = verdict(c, "kdeglobals", ("Colors:Window",), "BackgroundNormal", "9,9,9")
     assert (v.origin, v.note) == ("derived", "from the accent color")
 
 
-def test_without_a_scheme_colours_are_unknown(tmp_path):
+def test_without_a_scheme_colors_are_unknown(tmp_path):
     c = classifier(tmp_path, "[General]\nColorScheme=Missing\n")
     assert verdict(c, "kdeglobals", ("Colors:Window",), "BackgroundNormal", "1,1,1").origin == (
         "unknown"

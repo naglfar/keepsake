@@ -4,7 +4,7 @@ import string
 from pathlib import Path
 
 import pytest
-from catalogue import write_mo
+from catalog import write_mo
 
 from keepsake import archive, cli, i18n
 from keepsake.i18n import fill_numbered, i18nc, i18ncp, i18np, mark
@@ -52,10 +52,10 @@ def test_a_mistake_in_a_translation_shows_the_english_text(german):
     assert i18n.i18n("Broken {name}", name="x") == "Broken x"
 
 
-def test_a_damaged_catalogue_is_english(tmp_path):
+def test_a_damaged_catalog_is_english(tmp_path):
     path = tmp_path / "de/LC_MESSAGES/keepsake.mo"
     path.parent.mkdir(parents=True)
-    path.write_bytes(b"not a catalogue")
+    path.write_bytes(b"not a catalog")
     i18n.use(["de"], tmp_path)
     assert i18n.i18n("Back") == "Back"
 
@@ -65,7 +65,7 @@ def test_a_damaged_catalogue_is_english(tmp_path):
     [
         ("de_DE:en_US:fr", ["de_DE"]),  # nothing after English is needed
         ("en_US.UTF-8:de", []),
-        ("en_GB:de", ["en_GB", "de"]),  # has catalogues of its own
+        ("en_GB:de", ["en_GB", "de"]),  # has catalogs of its own
         ("C", []),
         ("pt_BR.UTF-8", ["pt_BR"]),
     ],

@@ -1,4 +1,4 @@
-"""Shortcuts customised in KDE applications.
+"""Shortcuts customized in KDE applications.
 
 KXMLGUI keeps a user's copy of an application's UI file in
 ``$XDG_DATA_HOME/kxmlgui5/<component>/<file>.rc``. Changed shortcuts are in its

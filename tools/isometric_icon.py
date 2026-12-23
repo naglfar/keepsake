@@ -64,7 +64,7 @@ def card(z, yaw, dx, dyy):
     w, d = W - 3.2, D - 3.0
     r = math.radians(yaw)
 
-    def pt(u, v):  # u along width, v along depth from the card centre
+    def pt(u, v):  # u along width, v along depth from the card center
         return (cx + u * math.cos(r) - v * math.sin(r), cy + u * math.sin(r) + v * math.cos(r), z)
 
     edge = [

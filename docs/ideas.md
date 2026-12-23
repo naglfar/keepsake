@@ -29,7 +29,7 @@ Collected along the way; not planned in any particular order.
     6.30 / 1.12; Kubuntu 26.04 LTS 6.24 / 1.11; Debian 13 6.13 / 1.7; Kubuntu 24.04 and
     Leap 15.6 only KF5. The LTS releases take the AppImage.
   - In a Flatpak, `/usr` is the runtime: .kcfg files, .knsrc files, kconf_update
-    scripts, colour schemes and .desktop files have to be read from the host
+    scripts, color schemes and .desktop files have to be read from the host
     (`--filesystem=host-os:ro`, seen at `/run/host/usr/share`), and kscreen-doctor,
     systemctl, busctl, plasmashell and kconf_update run on the host through
     `flatpak-spawn --host`. The Flatpak brings its own Qt 6 and KF6, so it also runs on a
@@ -44,7 +44,7 @@ Collected along the way; not planned in any particular order.
   - Settings whose key no module tells are only named if they are in
     `known/setting_names.toml`. Not in it: single window rules and the settings of effects.
   - In a Flatpak, the system's files are below `/run/host`: `kcm_sources.read()` takes that
-    as its `root`, but also needs the data directories and gettext catalogues from there.
+    as its `root`, but also needs the data directories and gettext catalogs from there.
   - A setting is found by its key name alone (the binding does not say which file), so a
     generic name like `delay` could name an unrelated key of another Plasma file. Names
     with two different labels are left out already.
@@ -166,11 +166,11 @@ Collected along the way; not planned in any particular order.
   would be version-exact but too risky (services started, sessions restored).
 - **A CLI that is easier to read** (later). The output is plain text throughout: the plan of
   a restore is a long, even list, in which warnings and the line that says what is being
-  done are easy to miss. Noticed when `grep` happened to colour the first word of each
+  done are easy to miss. Noticed when `grep` happened to color the first word of each
   line. Bold headlines ("Undoing the restore of …"), warnings in yellow, errors in red,
   and paths or unchanged items dimmed would do. Only in a terminal, not with `--json` or
-  into a pipe, and off with `NO_COLOR` (https://no-color.org); the 16 basic colours, which
-  follow the terminal's scheme; and nothing told by colour alone. A few escape codes in
+  into a pipe, and off with `NO_COLOR` (https://no-color.org); the 16 basic colors, which
+  follow the terminal's scheme; and nothing told by color alone. A few escape codes in
   one place are enough, without a new dependency.
 - **Konsave import.** Read `.knsv` archives as a migration path.
 - **Compare two archives.** Done as `diff --base` and "Compare with…" in the GUI: the

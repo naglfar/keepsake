@@ -113,7 +113,7 @@ def test_running_applications_take_over_how_they_look(monkeypatch):
     assert look("kdeglobals", ("Colors:Header\x1dInactive", "BackgroundNormal")) == [palette]
     style = ("notifyChange", "ii", "2", "0")
     both = look("kdeglobals", ("General", "ColorScheme"), ("KDE", "widgetStyle"))
-    assert both == [style, palette]  # the new style draws with the new colours
+    assert both == [style, palette]  # the new style draws with the new colors
     assert look("kdeglobals", ("General", "fixed"), ("WM", "activeFont")) == [("refreshFonts",)]
     assert look("kdeglobals", ("Icons", "Theme")) == [
         ("iconChanged", "i", str(number)) for number in range(6)

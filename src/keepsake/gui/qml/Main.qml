@@ -73,7 +73,7 @@ Kirigami.ApplicationWindow {
         return i18np("%1 file", "%1 files", n)
     }
 
-    function favourites(n) {
+    function favorites(n) {
         return i18np("%1 favorite", "%1 favorites", n)
     }
 
@@ -514,9 +514,9 @@ Kirigami.ApplicationWindow {
                 said.push(i18np("It takes away %1 file or folder that was new.",
                                 "It takes away %1 files or folders that were new.", target.remove))
             }
-            if (target.favourites > 0) {
+            if (target.favorites > 0) {
                 said.push(i18np("It turns back %1 launcher favorite.",
-                                "It turns back %1 launcher favorites.", target.favourites))
+                                "It turns back %1 launcher favorites.", target.favorites))
             }
             if (target.left > 0) {
                 said.push(i18np("%1 file or folder added since to the restored folders stays.",

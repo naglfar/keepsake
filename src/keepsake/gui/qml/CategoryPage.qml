@@ -88,7 +88,7 @@ Kirigami.ScrollablePage {
 
             FormCard.FormCard {
                 Layout.bottomMargin: Kirigami.Units.largeSpacing
-                visible: !page.category.favourites
+                visible: !page.category.favorites
                 FormCard.FormSwitchDelegate {
                     text: i18n("Show all settings")
                     description: i18n("Also those at their default, and colors that come with the color scheme")

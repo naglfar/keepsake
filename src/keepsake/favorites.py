@@ -1,6 +1,6 @@
-"""Favourites of Kickoff, Kicker and other launchers.
+"""Favorites of Kickoff, Kicker and other launchers.
 
-Since Plasma 6 they are not in the layout file. The favourites themselves are resource
+Since Plasma 6 they are not in the layout file. The favorites themselves are resource
 links in kactivitymanagerd's database (``$XDG_DATA_HOME/kactivitymanagerd/resources/
 database``, table ``ResourceLink``), shared by all launchers through the agent
 ``org.kde.plasma.favorites.applications``, globally (``:global``) or per activity. Each
@@ -46,7 +46,7 @@ def database(data_home: Path) -> Path:
 
 
 def read(data_home: Path) -> list[Link] | None:
-    """The favourite links on this system; None if there is no database to read."""
+    """The favorite links on this system; None if there is no database to read."""
     path = database(data_home)
     if not path.is_file():
         return None
@@ -70,7 +70,7 @@ def map_activities(links: list[Link], mapping: dict[str, str]) -> list[Link]:
 
 
 def apps(links: list[Link]) -> list[str]:
-    """Desktop file ids of the application favourites, in the form the layout uses."""
+    """Desktop file ids of the application favorites, in the form the layout uses."""
     found = []
     for link in links:
         if link.agent == AGENT_PREFIX + "applications":

@@ -11,7 +11,7 @@ from keepsake import (
     archive,
     defaults,
     designs,
-    favourites,
+    favorites,
     known,
     layout,
     layout_edit,
@@ -25,7 +25,7 @@ from keepsake import (
 )
 from keepsake import compare as comparing
 from keepsake import plan as planning
-from keepsake.favourites import Link
+from keepsake.favorites import Link
 from keepsake.i18n import i18n
 from keepsake.kconfig import KConfigFile
 from keepsake.selection import Selection, select
@@ -63,7 +63,7 @@ class SaveJob:
     bundle_store: bool
     bundles: list[tuple[store.StoreItem, list[Path]]] = field(default_factory=list)
     unbundled: list[tuple[store.StoreItem, str]] = field(default_factory=list)
-    favourites: list[Link] | None = None
+    favorites: list[Link] | None = None
     defaults: dict[str, Any] = field(default_factory=dict)
     global_themes: dict[str, designs.Parts] = field(default_factory=dict)
     designs_outside: list[designs.OutsideDesign] = field(default_factory=list)
@@ -93,9 +93,9 @@ def prepare_save(
     job = SaveJob(detected, version, selection, from_store, bundle_store)
     if bundle_store:
         job.bundles, job.unbundled = bundles(from_store)
-    # Launcher favourites, if their category is chosen; None without a database to read.
-    if any(c.favourites and (not categories or c.id in categories) for c in loaded.categories):
-        job.favourites = favourites.read(paths.data_home())
+    # Launcher favorites, if their category is chosen; None without a database to read.
+    if any(c.favorites and (not categories or c.id in categories) for c in loaded.categories):
+        job.favorites = favorites.read(paths.data_home())
     job.defaults = defaults.relevant(defaults.load(paths.data_dirs()), selection)
     named = designs.settings((c.category, c.file, c.document) for c in selection.config)
     folders = designs.Files(paths.data_dirs(), paths.data_home(), Path.home())
@@ -131,7 +131,7 @@ def write_save(job: SaveJob, target: Path, *, force: bool = False) -> None:
         job.defaults,
         store=[item.to_json() for item in job.from_store],
         bundles=job.bundles,
-        favourites=None if job.favourites is None else [x.to_json() for x in job.favourites],
+        favorites=None if job.favorites is None else [x.to_json() for x in job.favorites],
         force=force,
     )
     _remember(target, job)
@@ -203,7 +203,7 @@ def save_summary(job: SaveJob) -> dict[str, Any]:
         "plasma": job.detected,
         "manifest": job.manifest_version,
         "defaults": job.default_count,
-        "favourites": None if job.favourites is None else len(job.favourites),
+        "favorites": None if job.favorites is None else len(job.favorites),
         "store": [
             {
                 "name": i.name,
@@ -352,12 +352,12 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
             "shell": plan.migrations.shell,
             "count": plan.migrations.count,
         },
-        "favourites": None
-        if plan.favourites is None
+        "favorites": None
+        if plan.favorites is None
         else {
-            "add": [link.to_json() for link in plan.favourites.add],
-            "remove": [link.to_json() for link in plan.favourites.remove],
-            "unchanged": plan.favourites.unchanged,
+            "add": [link.to_json() for link in plan.favorites.add],
+            "remove": [link.to_json() for link in plan.favorites.remove],
+            "unchanged": plan.favorites.unchanged,
         },
         "missing_apps": [
             {"app": m.app, "reason": m.reason, "places": m.places} for m in plan.missing_apps
@@ -446,7 +446,7 @@ def undo_report(plan: undo.UndoPlan) -> dict:
         "put_back": [str(target) for _, target in plan.put_back],
         "remove": [str(p) for p in plan.remove],
         "left": [str(p) for p in plan.left],
-        "favourites": plan.favourites,
+        "favorites": plan.favorites,
         "outside": [str(p) for p in plan.outside],
         "warnings": plan.warnings,
         "empty": plan.empty(),
@@ -460,7 +460,7 @@ def result_report(result: running.Result) -> dict:
         "data_files": result.data_files,
         "store_installed": result.store_installed,
         "installers_started": result.installers_started,
-        "favourites_changed": result.favourites_changed,
+        "favorites_changed": result.favorites_changed,
         "migrations_run": result.migrations_run,
         "plasmashell_restarted": result.plasmashell_restarted,
         "kwin_reconfigured": result.kwin_reconfigured,

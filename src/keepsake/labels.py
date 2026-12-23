@@ -11,7 +11,7 @@ the values::
     }
 
 The QML comes from the modules installed on the current platform (see kcm_sources.py),
-and the texts are translated with this system's gettext catalogues, into the language
+and the texts are translated with this system's gettext catalogs, into the language
 the user's session uses. Common settings that no module ties to their key are named by a
 table (known/setting_names.toml).
 """
@@ -85,7 +85,7 @@ class Label:
     """The System Settings page, e.g. "Window Actions"."""
     section: str
     values: dict[str, str] = field(default_factory=dict)
-    """Normalised choice (see _words) → its text."""
+    """Normalized choice (see _words) → its text."""
     decode: "Callable[[str], str] | None" = None
     """For values made of parts, such as title bar buttons."""
 
@@ -394,15 +394,15 @@ def _clean(text: str) -> str:
 
 
 class Translator:
-    """gettext over this system's catalogues, in the session's language."""
+    """gettext over this system's catalogs, in the session's language."""
 
     def __init__(self, locale_dirs: list[Path] | None = None) -> None:
         self.dirs = locale_dirs if locale_dirs is not None else _locale_dirs()
         self.languages = languages()
-        self._catalogues: dict[str, gettext.NullTranslations | None] = {}
+        self._catalogs: dict[str, gettext.NullTranslations | None] = {}
 
-    def _catalogue(self, domain: str) -> gettext.NullTranslations | None:
-        if domain not in self._catalogues:
+    def _catalog(self, domain: str) -> gettext.NullTranslations | None:
+        if domain not in self._catalogs:
             found = None
             for folder in self.dirs:
                 try:
@@ -410,18 +410,18 @@ class Translator:
                     break
                 except OSError:
                     continue
-            self._catalogues[domain] = found
-        return self._catalogues[domain]
+            self._catalogs[domain] = found
+        return self._catalogs[domain]
 
     def __call__(self, text: Text, domains: list[str]) -> str:
         for domain in ([text.domain] if text.domain else []) + domains:
-            catalogue = self._catalogue(domain)
-            if catalogue is None:
+            catalog = self._catalog(domain)
+            if catalog is None:
                 continue
             translated = (
-                catalogue.pgettext(text.context, text.msgid)
+                catalog.pgettext(text.context, text.msgid)
                 if text.context
-                else catalogue.gettext(text.msgid)
+                else catalog.gettext(text.msgid)
             )
             if translated != text.msgid:
                 return _clean(translated)
@@ -537,10 +537,10 @@ class Labels:
         page = self._pages.get(name.module, "")
         if name.text is None:
             return Label(page, "", "") if page else None
-        text = Text(name.text, name.context, name.catalogue)
-        section = Text(name.section, None, name.page_catalogue) if name.section else None
+        text = Text(name.text, name.context, name.catalog)
+        section = Text(name.section, None, name.page_catalog) if name.section else None
         return Label(
-            self._translated(text) if name.catalogue else name.text,
+            self._translated(text) if name.catalog else name.text,
             page,
             self._translate(section, []) if section else "",
         )

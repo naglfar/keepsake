@@ -25,7 +25,7 @@ from keepsake import (
     backup_folder,
     cli,
     disk,
-    favourites,
+    favorites,
     migrations,
     operations,
     session,
@@ -37,7 +37,7 @@ SEQUENCES = int(os.environ.get("KEEPSAKE_TEST_MODEL", "0"))
 Tree = dict[str, tuple]
 """What is in the home: path → ("folder",), ("link", target) or ("file", content)."""
 
-FAVOURITES = "(launcher favourites)"
+FAVORITES = "(launcher favorites)"
 SHORTCUTS = "(shortcuts in the session)"
 KWINRC = ("file", "linked inside home", "linked outside home")
 """How the settings file the restore changes is kept."""
@@ -48,8 +48,8 @@ def write(path: Path, text: str) -> None:
     path.write_text(text)
 
 
-def favourite(name: str) -> favourites.Link:
-    return favourites.Link("org.kde.plasma.favorites.applications", f"applications:{name}")
+def favorite(name: str) -> favorites.Link:
+    return favorites.Link("org.kde.plasma.favorites.applications", f"applications:{name}")
 
 
 class World:
@@ -80,18 +80,18 @@ class World:
             (self.config / "kwinrc").symlink_to(place / "kwinrc")
         write(self.data / "color-schemes/A.colors", "[General]\nName=A before\n")
         write(self.data / "color-schemes/Own.colors", "[General]\nName=Own\n")
-        self.favourites = {favourite("kate"), favourite("discover")}
+        self.favorites = {favorite("kate"), favorite("discover")}
         self._add_update_script()
         write(self.config / "kglobalshortcutsrc", "[kwin]\nExpose=Meta+E,Meta+F9,Expose\n")
         keys = {("kwin", "Expose"): "Meta+F9", ("kwin", "Overview"): "Meta+X"}
         self.service = ShortcutService(monkeypatch, self.config, keys)
         self.service.write()
         for name, value in {
-            "read": lambda _data_home: list(self.favourites),
-            "link": lambda link: self.favourites.add(link) or True,
-            "unlink": lambda link: self.favourites.discard(link) or True,
+            "read": lambda _data_home: list(self.favorites),
+            "link": lambda link: self.favorites.add(link) or True,
+            "unlink": lambda link: self.favorites.discard(link) or True,
         }.items():
-            monkeypatch.setattr(favourites, name, value)
+            monkeypatch.setattr(favorites, name, value)
 
     def _add_update_script(self) -> None:
         """A Script= line the backup missed, which does all a script may do to files no
@@ -125,7 +125,7 @@ class World:
 
     def tree(self) -> Tree:
         """All there is now, but for Keepsake's own backups."""
-        found: Tree = {FAVOURITES: tuple(sorted(link.resource for link in self.favourites))}
+        found: Tree = {FAVORITES: tuple(sorted(link.resource for link in self.favorites))}
         found[SHORTCUTS] = tuple(f"{a[1]}: {self.service.now(*a)}" for a in self.service.keys)
         found |= {p: what for p, what in self._walk() if "/state/keepsake" not in p}
         return found
@@ -183,9 +183,9 @@ def saved(tmp_path, activate, monkeypatch) -> Path:
         write(old / f".local/share/color-schemes/{name}.colors", f"[General]\nName={name}\n")
     write(old / ".local/share/aurorae/themes/T/x.svg", "x")
     write(old / ".local/share/aurorae/themes/T/sub/y.svg", "y")
-    links = [favourite("kate"), favourite("konsole")]
-    monkeypatch.setattr(favourites, "read", lambda _data_home: links)
-    chosen = ["-c", "window-management", "-c", "appearance", "-c", "favourites", "-c", "shortcuts"]
+    links = [favorite("kate"), favorite("konsole")]
+    monkeypatch.setattr(favorites, "read", lambda _data_home: links)
+    chosen = ["-c", "window-management", "-c", "appearance", "-c", "favorites", "-c", "shortcuts"]
     assert cli.main(["save", *chosen, str(tmp_path / "b")]) == cli.EXIT_OK
     return tmp_path / "b.keepsake.tar.gz"
 
@@ -204,8 +204,8 @@ PLACES: dict[str, tuple[object, str]] = {
     "unlink": (Path, "unlink"),
     "put back": (undo, "_put_back"),
     "take away": (undo, "_move_into"),
-    "link favourite": (favourites, "link"),
-    "unlink favourite": (favourites, "unlink"),
+    "link favorite": (favorites, "link"),
+    "unlink favorite": (favorites, "unlink"),
     "update scripts": (migrations, "replay"),
     "set shortcut": (session, "call"),
 }
@@ -232,7 +232,7 @@ BEYOND_UNDO = {
     ("restore", "replace", "full disk"): "no room to record what was done just before",
 }
 """Stage, place and error after which undo does not get all the way back: what update scripts
-made, or favourites that were changed, may stay. Nothing is lost then either."""
+made, or favorites that were changed, may stay. Nothing is lost then either."""
 
 
 @contextmanager
@@ -267,8 +267,8 @@ def unnamed(report: dict, before: Tree, after: Tree) -> list[str]:
     """What an undo changed without having named it in its dry run."""
     named = {*report["put_back"], *report["remove"]}
     named |= {os.path.realpath(p) for p in report["put_back"]}
-    if report["favourites"]:
-        named.add(FAVOURITES)
+    if report["favorites"]:
+        named.add(FAVORITES)
     if any(p.endswith("/kglobalshortcutsrc") for p in named):
         named.add(SHORTCUTS)
     return [
@@ -341,7 +341,7 @@ def test_undo_gets_back_from_any_failure(
             world.run("undo")
             back = world.tree()
             if ("restore", failure[0], failure[3]) in BEYOND_UNDO:
-                back[FAVOURITES] = before[FAVOURITES]  # not recorded, for want of room
+                back[FAVORITES] = before[FAVORITES]  # not recorded, for want of room
             if back != before:
                 problems.append(f"{failure}, then back: {differences(before, back)}")
     capsys.readouterr()
@@ -452,4 +452,4 @@ def test_the_dry_run_report_is_the_plan(saved, tmp_path, activate, monkeypatch):
     report = operations.undo_report(plan)
     assert str(world.config / "kwinrc") in report["put_back"]
     assert str(world.data / "aurorae") in report["remove"]
-    assert report["favourites"] is not None
+    assert report["favorites"] is not None

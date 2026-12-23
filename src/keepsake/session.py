@@ -146,7 +146,7 @@ def notify(file: str, changes: dict[str, list[str]]) -> bool:
     groups joined by ``\\x1d``.
 
     Mirrors ``KConfigPrivate::notifyClients``: signal ``org.kde.kconfig.notify.ConfigChanged``
-    with an ``a{saay}`` of group → keys, on the sanitised object path ``/<file>``. Colours,
+    with an ``a{saay}`` of group → keys, on the sanitised object path ``/<file>``. Colors,
     fonts, icons, style and cursor have signals of their own; applications that are running
     take them over at once, as when System Settings changes them."""
     if not changes:
@@ -180,7 +180,7 @@ def _look_signals(file: str, changes: dict[str, list[str]]) -> list[tuple[str, .
     if file == "kdeglobals":
         if ("KDE", "widgetStyle") in names:
             signals.append(changed("style"))
-        # After the style, which would otherwise come up with the old colours.
+        # After the style, which would otherwise come up with the old colors.
         if any(group.startswith(("Colors:", "ColorEffects:")) for group, _ in names) or names & {
             ("General", "ColorScheme"),
             ("General", "AccentColor"),

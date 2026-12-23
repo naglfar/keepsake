@@ -7,7 +7,7 @@ import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from keepsake import apply, backup_folder, disk, favourites, running, session, shortcuts, store
+from keepsake import apply, backup_folder, disk, favorites, running, session, shortcuts, store
 from keepsake.i18n import i18n
 from keepsake.origin import SHORTCUTS
 from keepsake.paths import below, config_home, inside, is_real_folder, through_links
@@ -29,8 +29,8 @@ class UndoPlan:
     left: list[Path] = field(default_factory=list)
     """What others have added to folders the restore created. It stays, and so do those
     folders."""
-    favourites: dict[str, list[dict[str, str]]] | None = None
-    """``favourites.json``: the launcher favourites it removed and added."""
+    favorites: dict[str, list[dict[str, str]]] | None = None
+    """``favorites.json``: the launcher favorites it removed and added."""
     outside: list[Path] = field(default_factory=list)
     """Files that cannot be put back: they are outside the home folder, reached through a
     link in it, and their folder is gone (a disk that is not mounted, say). Undo makes no
@@ -40,7 +40,7 @@ class UndoPlan:
     """What cannot be undone: the backup folder is damaged, or something is in the way."""
 
     def empty(self) -> bool:
-        changes = self.favourites and (self.favourites["removed"] or self.favourites["added"])
+        changes = self.favorites and (self.favorites["removed"] or self.favorites["added"])
         return not (self.put_back or self.remove or changes)
 
 
@@ -131,7 +131,7 @@ def plan_undo(folder: Path, home: Path) -> UndoPlan:
     plan = UndoPlan(folder)
     created: set[str] = set()
     seen: set[str] = set()
-    changed_favourites = []
+    changed_favorites = []
     # The oldest first: it has a file as it was before all of them.
     for part in (*_finished(folder), folder):
         plan.links_made |= {Path(p) for p in backup_folder.undo_log(part).get("links", [])}
@@ -139,7 +139,7 @@ def plan_undo(folder: Path, home: Path) -> UndoPlan:
         listed = _created(part, plan)
         created |= listed - seen
         seen |= listed | {str(p) for p in backup_folder.copied(part)}
-        changed_favourites.append(_changed_favourites(part, plan))
+        changed_favorites.append(_changed_favorites(part, plan))
     plan.put_back.sort(key=lambda pair: pair[1])
     for path in sorted(created):
         if os.path.dirname(path) in created or not os.path.lexists(path):
@@ -147,7 +147,7 @@ def plan_undo(folder: Path, home: Path) -> UndoPlan:
         remove, left = _sort_created(path, created)
         plan.remove += remove
         plan.left += left
-    plan.favourites = _together([f for f in changed_favourites if f is not None])
+    plan.favorites = _together([f for f in changed_favorites if f is not None])
     return plan
 
 
@@ -204,7 +204,7 @@ def _add_copies(folder: Path, seen: set[str], home: Path, plan: UndoPlan) -> Non
 def _together(
     recorded: list[dict[str, list[dict[str, str]]]],
 ) -> dict[str, list[dict[str, str]]] | None:
-    """The favourites several runs have changed, one after the other, as one change."""
+    """The favorites several runs have changed, one after the other, as one change."""
     if not recorded:
         return None
     total: dict[str, list[dict[str, str]]] = {"removed": [], "added": []}
@@ -235,15 +235,15 @@ def _created(folder: Path, plan: UndoPlan) -> set[str]:
     return set()
 
 
-def _changed_favourites(folder: Path, plan: UndoPlan) -> dict[str, list[dict[str, str]]] | None:
-    """The launcher favourites a restore changed, from ``favourites.json``."""
-    path = folder / "favourites.json"
+def _changed_favorites(folder: Path, plan: UndoPlan) -> dict[str, list[dict[str, str]]] | None:
+    """The launcher favorites a restore changed, from ``favorites.json``."""
+    path = folder / "favorites.json"
     if not path.exists():
         return None
     try:
         recorded = json.loads(path.read_text())
         for raw in [*recorded["removed"], *recorded["added"]]:
-            favourites.Link.from_json(raw)
+            favorites.Link.from_json(raw)
         return recorded
     except (OSError, ValueError, KeyError, TypeError):
         plan.warnings.append(
@@ -281,7 +281,7 @@ def undo(
     progress: running.Progress = running.quiet,
 ) -> running.Result:
     """Put back the earlier versions of what a restore changed, take away what it created,
-    and turn its launcher favourites back. Its own backup folder holds what it changes, in
+    and turn its launcher favorites back. Its own backup folder holds what it changes, in
     the same form, so an undo can be undone in turn; what it takes away is moved there."""
     finished = [str(f) for f in _stopped_undos(plan.folder, state_home)]
     result = running.Result(backup=backup_folder.named_now(state_home))
@@ -312,9 +312,9 @@ def undo(
                 result.removed.append(str(target))
             # Read now: the session may soon overwrite the file (see shortcuts).
             after = shortcuts.read(config_home())
-            if plan.favourites is not None:
-                progress(running.Step.FAVOURITES, 0, 0)
-                _turn_back_favourites(plan.favourites, result, data_home)
+            if plan.favorites is not None:
+                progress(running.Step.FAVORITES, 0, 0)
+                _turn_back_favorites(plan.favorites, result, data_home)
             shortcuts_file = through_links(config_home() / SHORTCUTS)
             if shortcuts_file in (*(where for _, _, where in put_back), *plan.remove):
                 progress(running.Step.SHORTCUTS, 0, 0)
@@ -392,13 +392,13 @@ def _put_back(copy: Path, target: Path, *, sync: bool) -> None:
         disk.atomic_write(target, handle, found.st_mode & 0o777, mtime=found.st_mtime, sync=sync)
 
 
-def _turn_back_favourites(
+def _turn_back_favorites(
     recorded: dict[str, list[dict[str, str]]], result: running.Result, data_home: Path
 ) -> None:
     """Unlink what the restore added, link again what it removed; logged as a restore is."""
-    added = [favourites.Link.from_json(raw) for raw in recorded.get("added", [])]
-    removed = [favourites.Link.from_json(raw) for raw in recorded.get("removed", [])]
-    apply.change_favourites(added, removed, result, data_home, back=True)
+    added = [favorites.Link.from_json(raw) for raw in recorded.get("added", [])]
+    removed = [favorites.Link.from_json(raw) for raw in recorded.get("removed", [])]
+    apply.change_favorites(added, removed, result, data_home, back=True)
 
 
 def _notify_undone(folder: Path, result: running.Result) -> None:

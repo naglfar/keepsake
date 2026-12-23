@@ -3,7 +3,7 @@
 Most defaults only exist in compiled code, but the settings modules install their
 definitions. The archive records them for every key in the saved scope, set or not, so a
 restore on another Plasma version can see where a default changed: for a key the user
-never set (or set to the old default), it can ask whether to keep the old behaviour or
+never set (or set to the old default), it can ask whether to keep the old behavior or
 take the new default.
 """
 

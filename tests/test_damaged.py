@@ -123,7 +123,7 @@ def test_metadata_that_is_no_object(saved, tmp_path, capsys):
         ("defaults.json", {"kwinrc": {"Windows": {"Delay": {"value": 300, "type": "Int"}}}}),
         ("defaults.json", {"kwinrc": {"Windows": {"Delay": {"value": "300"}}}}),
         ("store.json", {"not": "a list"}),
-        ("favourites.json", [1, 2]),
+        ("favorites.json", [1, 2]),
     ],
 )
 def test_other_json_of_another_form(saved, tmp_path, capsys, name, content):
@@ -162,7 +162,7 @@ def test_settings_too_large_together(saved, tmp_path, capsys, monkeypatch):
     refused(capsys, made, "the settings in the archive are too large")
 
 
-def test_colour_schemes_are_read_up_to_a_total(saved, tmp_path, monkeypatch):
+def test_color_schemes_are_read_up_to_a_total(saved, tmp_path, monkeypatch):
     """They stay in memory: made-up ones that unpack to gigabytes must not fill it."""
     monkeypatch.setattr(plan, "MAX_SETTINGS_FILE", 1000)
     monkeypatch.setattr(plan, "MAX_SETTINGS_TOTAL", 2000)

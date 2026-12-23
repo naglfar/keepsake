@@ -2,7 +2,7 @@
 
 A restore plan already is a comparison, of a backup with the running system. Comparing
 backups uses the same plan with another base: the base backup's settings are written to
-a scratch folder that stands in for the config folder, and its favourites, data files,
+a scratch folder that stands in for the config folder, and its favorites, data files,
 store entries, screens, activities and defaults stand in for this system's. What only
 concerns a live system (launchers of missing applications, migrations, moving desktops
 of missing screens) is left out.

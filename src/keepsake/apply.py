@@ -21,7 +21,7 @@ import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from keepsake import backup_folder, disk, favourites, migrations, running, session, shortcuts, store
+from keepsake import backup_folder, disk, favorites, migrations, running, session, shortcuts, store
 from keepsake.archive import Archive
 from keepsake.i18n import i18n, i18np
 from keepsake.kconfig import KConfigFile, Line, LineKind
@@ -76,8 +76,8 @@ def execute(
         backup.copy([w.target for w in data if w.status == "changed"])
         backup.new([w.target for w in data if w.status == "new"])
 
-        changes_favourites = plan.changes_favourites()
-        shell = session.plasmashell() if reload and (config or changes_favourites) else None
+        changes_favorites = plan.changes_favorites()
+        shell = session.plasmashell() if reload and (config or changes_favorites) else None
         counter = _Counter(progress, len(data))
         folders = _Folders()
         installed_later = registries if any(e.command for e in install) else []
@@ -121,9 +121,9 @@ def execute(
                         )
                         continue
                     result.data_files += 1
-            if changes_favourites:
-                progress(running.Step.FAVOURITES, 0, 0)
-                _apply_favourites(plan, result, data_home)
+            if changes_favorites:
+                progress(running.Step.FAVORITES, 0, 0)
+                _apply_favorites(plan, result, data_home)
             if missed is not None:
                 # With the shell stopped, so it runs its layout scripts when it starts.
                 progress(running.Step.MIGRATIONS, 0, 0)
@@ -187,38 +187,38 @@ def execute(
 
 
 FAILURES_IN_A_ROW = 3
-"""Favourite links that fail one after the other before the rest is given up: the
+"""Favorite links that fail one after the other before the rest is given up: the
 service is not answering, and each call waits for it with the shell stopped."""
 
 
-def _apply_favourites(plan: Plan, result: running.Result, data_home: Path) -> None:
-    assert plan.favourites is not None
-    change_favourites(plan.favourites.remove, plan.favourites.add, result, data_home)
+def _apply_favorites(plan: Plan, result: running.Result, data_home: Path) -> None:
+    assert plan.favorites is not None
+    change_favorites(plan.favorites.remove, plan.favorites.add, result, data_home)
 
 
-def change_favourites(
-    remove: list[favourites.Link],
-    add: list[favourites.Link],
+def change_favorites(
+    remove: list[favorites.Link],
+    add: list[favorites.Link],
     result: running.Result,
     data_home: Path,
     *,
     back: bool = False,
 ) -> None:
-    """Remove and add launcher favourites. They are not files but links kept by
+    """Remove and add launcher favorites. They are not files but links kept by
     kactivitymanagerd, so it is asked to change them itself while the launchers are not running.
     ``back``: for an undo.
 
-    The changed links are written to ``favourites.json`` in the backup folder, where undo
+    The changed links are written to ``favorites.json`` in the backup folder, where undo
     finds them. That happens even if this is interrupted, so undo can also turn back what
     was changed until then. A link that is already as wanted is not written there: it was
     not changed here, and undo would turn it into something it never was."""
-    now = favourites.read(data_home)
+    now = favorites.read(data_home)
     if now is not None:
         remove = [link for link in remove if link in now]
         add = [link for link in add if link not in now]
     done: dict[str, list[dict[str, str]]] = {"removed": [], "added": []}
-    calls = [("removed", favourites.unlink, link) for link in remove]
-    calls += [("added", favourites.link, link) for link in add]
+    calls = [("removed", favorites.unlink, link) for link in remove]
+    calls += [("added", favorites.link, link) for link in add]
     failed_in_a_row = 0
     try:
         for kind, call, link in calls:
@@ -233,10 +233,10 @@ def change_favourites(
                 done[kind].pop()
                 failed_in_a_row += 1
     finally:
-        result.favourites_changed = len(done["removed"]) + len(done["added"])
+        result.favorites_changed = len(done["removed"]) + len(done["added"])
         with running.quit_held():
-            backup_folder.write_log(result.backup / "favourites.json", done)
-    failed = len(calls) - result.favourites_changed
+            backup_folder.write_log(result.backup / "favorites.json", done)
+    failed = len(calls) - result.favorites_changed
     if failed:
         result.warnings.append(
             i18np(
@@ -360,7 +360,7 @@ def stopped(
                 result.config_files
                 or result.data_files
                 or result.removed
-                or result.favourites_changed
+                or result.favorites_changed
             ):
                 backup_folder.drop_unchanged(result.backup)
             _log(result, config)

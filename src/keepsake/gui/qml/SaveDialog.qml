@@ -37,8 +37,8 @@ Kirigami.Dialog {
                 required property var modelData
                 Layout.fillWidth: true
                 text: modelData.title
-                description: (modelData.favourites
-                    ? root.favourites(modelData.keys)
+                description: (modelData.favorites
+                    ? root.favorites(modelData.keys)
                     : [root.settings(modelData.keys)]
                         .concat(modelData.files > 0 ? [root.files(modelData.files), modelData.size] : []).join(", "))
                     + dialog.leftOut(modelData.id)

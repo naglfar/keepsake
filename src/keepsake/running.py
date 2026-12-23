@@ -23,7 +23,7 @@ class Step(Enum):
     STOP_SHELL = (mark("Stopping the Plasma shell"), 0.03)
     SETTINGS = (mark("Writing settings"), 0.04)
     FILES = (mark("Writing files"), 0.77)
-    FAVOURITES = (mark("Updating launcher favorites"), 0.02)
+    FAVORITES = (mark("Updating launcher favorites"), 0.02)
     MIGRATIONS = (mark("Bringing the restored settings up to date"), 0.02)
     SHORTCUTS = (mark("Setting global shortcuts"), 0.01)
     START_SHELL = (mark("Starting the Plasma shell"), 0.04)
@@ -108,7 +108,7 @@ class Result:
     installers_started: list[str] = field(default_factory=list)
     """Entries whose installer ran; it may still be busy in a window of its own."""
     incomplete: list[str] = field(default_factory=list)
-    favourites_changed: int = 0
+    favorites_changed: int = 0
     migrations_run: int = 0
     plasmashell_restarted: bool = False
     kwin_reconfigured: bool = False

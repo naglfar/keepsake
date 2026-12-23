@@ -25,10 +25,10 @@ and `keepsake undo` does not take them back. Among current scripts, some change
 `~/.config/gtk-3.0/gtk.css`, Dolphin's files under `~/.local/share` and Klipper's
 clipboard history there.
 
-Running KDE applications take over restored colours, fonts, icons, the application style
+Running KDE applications take over restored colors, fonts, icons, the application style
 and the cursor at once: Keepsake sends the same signals as System Settings. Those with a
-colour scheme of their own keep it. Of these, the AppImage's own
-window takes over the colours only, also when System Settings changes them.
+color scheme of their own keep it. Of these, the AppImage's own
+window takes over the colors only, also when System Settings changes them.
 
 KDE's shortcut service keeps all global shortcuts in memory and writes them all to
 `kglobalshortcutsrc` whenever one changes. So a restore and an undo also set the changed
@@ -40,7 +40,7 @@ restore says so. With `--no-reload`, or if the service does not answer, only the
 written, and Plasma may overwrite it until you log out.
 
 `keepsake undo` takes the latest restore back: it puts back the files from `files/`, moves
-what the restore created into a new backup folder, and turns the launcher favourites back;
+what the restore created into a new backup folder, and turns the launcher favorites back;
 `-n` shows what it would do first. A run with nothing left to take back is passed over,
 for the one before it. What you or an application have added since to a folder the restore
 created stays there, with the folder. A settings file that is a link is put back where the
@@ -54,7 +54,7 @@ lists all restores under "All restores…" on the start page. If an undo stops p
 Store entries did is not undone.
 
 Where you kept a default that is different on the new system, the restore asks whether to
-keep the old behaviour or take the new default; `--changed-defaults=keep|adopt` answers
+keep the old behavior or take the new default; `--changed-defaults=keep|adopt` answers
 that for scripts. What each one changes is explained in Keepsake's own words
 (`src/keepsake/known/changed_defaults.toml`); where the old default has no effect any
 more, there is no question. A backup from a newer Plasma than the running one is restored
@@ -79,12 +79,12 @@ saved position, and Plasma moves them to the nearest free spot if it is taken.
 
 ## Launchers and applications
 
-Launcher favourites (Kickoff, Kicker) are a category of their own: Plasma stores them in
+Launcher favorites (Kickoff, Kicker) are a category of their own: Plasma stores them in
 kactivitymanagerd's database, which Keepsake only reads; the restore changes them through
 kactivitymanagerd's DBus interface.
 
 The plan lists launchers that will not work on the new system: task manager entries,
-Quicklaunch, icon widgets and favourites whose application is missing (naming an
+Quicklaunch, icon widgets and favorites whose application is missing (naming an
 installed app of the same name, such as a Flatpak), or whose `.desktop` file points to a
 program that is not installed. Keepsake installs no applications.
 
@@ -133,14 +133,14 @@ switch to leave it out, the changed defaults to decide on, and the store items t
 Plasma settings are shown by the names System Settings gives them, in the session's
 language ("Left click" under "Window Behavior › Unfocused Inner Window Actions" rather
 than `CommandWindow1`). They are read from the QML of the installed System Settings
-modules and translated with the system's gettext catalogues. The plugins that contain the
+modules and translated with the system's gettext catalogs. The plugins that contain the
 QML are only read as files, not loaded, so this works the same from the AppImage. Most of
 the QML is packed with Zstandard: Python unpacks it since 3.14, before that the system's
 `libzstd.so.1` does; without either, fewer settings have names.
 
 Many settings are on a page of System Settings that does not say which config key they have,
 such as the fonts. `src/keepsake/known/setting_names.toml` names the common ones, for Plasma 5
-and 6: where possible with KDE's own text and the catalogue it is in, so that KDE's translation
+and 6: where possible with KDE's own text and the catalog it is in, so that KDE's translation
 applies, otherwise with an English one of Keepsake's. `tools/check_setting_names.py` compares it
 with a version of Plasma.
 
@@ -158,7 +158,7 @@ an icon of that name replaces it.
 
 Keepsake's texts go through `i18n()`, `i18np()` (plural), `i18nc()` and `i18ncp()` (with a
 context), named as in KDE's programs, from `src/keepsake/i18n.py` in Python and
-`gui/translation.py` in QML. Behind them is Python's gettext, with one catalogue for CLI
+`gui/translation.py` in QML. Behind them is Python's gettext, with one catalog for CLI
 and GUI. Rules for texts:
 
 - Whole sentences with placeholders, `{name}` in Python and `%1` in QML; not joined from

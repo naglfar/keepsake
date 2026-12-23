@@ -254,8 +254,8 @@ def _save(args: argparse.Namespace) -> int:
         return EXIT_OK
     _print_save_report(summary["categories"])
     print(f"Defaults recorded for {_plural(job.default_count, 'key')} in scope.")
-    if job.favourites:
-        print(f"Launcher favorites: {len(job.favourites)} saved.")
+    if job.favorites:
+        print(f"Launcher favorites: {len(job.favorites)} saved.")
     if job.from_store and not args.bundle_store:
         left_out = summary["store_files_left_out"]
         files = f" ({_plural(left_out, 'file')} left out)" if left_out else ""
@@ -470,8 +470,8 @@ def _undo(args: argparse.Namespace) -> int:
             else "."
         )
     )
-    if result.favourites_changed:
-        print(f"Launcher favorites changed back: {result.favourites_changed}")
+    if result.favorites_changed:
+        print(f"Launcher favorites changed back: {result.favorites_changed}")
     print(f"The state before this undo: {result.backup} (keepsake undo takes it back)")
     for warning in result.warnings:
         print(f"Warning: {warning}")
@@ -511,8 +511,8 @@ def _print_undo(plan: undo.UndoPlan) -> None:
                 print(f"  {shown(path)}")
             if len(found) > UNDO_LISTED:
                 print(f"  … and {len(found) - UNDO_LISTED} more")
-    if plan.favourites and (plan.favourites["added"] or plan.favourites["removed"]):
-        added, removed = len(plan.favourites["added"]), len(plan.favourites["removed"])
+    if plan.favorites and (plan.favorites["added"] or plan.favorites["removed"]):
+        added, removed = len(plan.favorites["added"]), len(plan.favorites["removed"])
         print(f"Launcher favorites: {added} unlinked again, {removed} linked again")
     if plan.outside:
         print("Cannot be put back, their folders outside your home folder are gone:")
@@ -715,8 +715,8 @@ def _print_plan(
             if detail:
                 values = f"{_repr(d.old_default)} -> {_repr(d.new_default)}"
                 print(f"    ({d.file} [{d.group}] {d.key}: {values})")
-    if plan.favourites is not None:
-        f = plan.favourites
+    if plan.favorites is not None:
+        f = plan.favorites
         print(
             f"Launcher favorites: {len(f.add)} to add, {len(f.remove)} to remove, "
             f"{f.unchanged} unchanged"
@@ -781,8 +781,8 @@ def _print_result(result: running.Result) -> None:
     )
     if result.migrations_run:
         print(f"Migrations run again on the restored settings: {result.migrations_run}")
-    if result.favourites_changed:
-        print(f"Launcher favorites changed: {result.favourites_changed}")
+    if result.favorites_changed:
+        print(f"Launcher favorites changed: {result.favorites_changed}")
     files_only = [n for n in result.store_installed if n not in result.installers_started]
     if files_only:
         print(f"Installed from the archive: {', '.join(files_only)}")
@@ -815,7 +815,7 @@ def _print_stopped(error: running.RestoreError, command: str) -> None:
     what = "layout change" if command == "layout" else command
     say(f"keepsake: the {what} stopped: {error}")
     written = result.config_files
-    if not (written or result.data_files or result.removed or result.favourites_changed):
+    if not (written or result.data_files or result.removed or result.favorites_changed):
         say("Nothing was changed.")
     else:
         files = f", {result.data_files} of {result.planned_data_files} other files"
@@ -827,8 +827,8 @@ def _print_stopped(error: running.RestoreError, command: str) -> None:
             + (files if result.planned_data_files else "")
             + "."
         )
-        if result.favourites_changed:
-            say(f"Launcher favorites changed: {result.favourites_changed}")
+        if result.favorites_changed:
+            say(f"Launcher favorites changed: {result.favorites_changed}")
         say(f"Their previous versions: {result.backup}")
         if command == "undo":
             say("  (keepsake undo finishes it; keepsake undo with this folder takes it back)")

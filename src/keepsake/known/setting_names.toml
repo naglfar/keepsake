@@ -4,10 +4,10 @@
 # One [[page]] per page of System Settings, or per section of one:
 #   module     the page; its name is shown below the setting, in the user's language
 #   section    the heading on the page, if any
-#   catalogue  KDE's translations for the texts here
+#   catalog  KDE's translations for the texts here
 #   file, groups  where the settings are stored; a group ending in * stands for all that begin so
 #
-# [page.settings]: config key = KDE's own text, exactly as in its catalogue, with "&" and ":",
+# [page.settings]: config key = KDE's own text, exactly as in its catalog, with "&" and ":",
 # as only then KDE's translation is found. If KDE gives the text a context, add it:
 #   Rows = { text = "Rows:", context = "@text:label Number of rows, …" }
 # [page.own]: config key = a text of Keepsake's own, where KDE has none that can stand alone.
@@ -54,7 +54,7 @@ page_itself = ["theme"]
 
 [[page]]
 module = "kcm_soundtheme"
-catalogue = "kcm_soundtheme"
+catalog = "kcm_soundtheme"
 file = "kdeglobals"
 groups = ["Sounds"]
 page_itself = ["Theme"]
@@ -82,7 +82,7 @@ ColorSchemeHash = "Checksum of the color scheme"
 
 [[page]]
 module = "kcm_fonts"
-catalogue = "kcm_fonts"
+catalog = "kcm_fonts"
 file = "kdeglobals"
 groups = ["General"]
 
@@ -98,7 +98,7 @@ XftSubPixel = { text = "Sub-pixel rendering:", context = "Used as a noun, and pr
 
 [[page]]
 module = "kcm_fonts"
-catalogue = "kcm_fonts"
+catalog = "kcm_fonts"
 file = "kdeglobals"
 groups = ["WM"]
 
@@ -107,7 +107,7 @@ activeFont = "Window title font"
 
 [[page]]
 module = "kcm_componentchooser"
-catalogue = "kcm_componentchooser"
+catalog = "kcm_componentchooser"
 file = "kdeglobals"
 groups = ["General"]
 
@@ -136,7 +136,7 @@ UseSystemBell = "System bell"
 
 [[page]]
 module = "kcm_kwin_virtualdesktops"
-catalogue = "kcm_kwin_virtualdesktops"
+catalog = "kcm_kwin_virtualdesktops"
 file = "kwinrc"
 groups = ["Desktops"]
 
@@ -149,7 +149,7 @@ Number = "Number of virtual desktops"
 [[page]]
 module = "kcm_kwintabbox"
 section = "Main"
-catalogue = "kcm_kwintabbox"
+catalog = "kcm_kwintabbox"
 file = "kwinrc"
 groups = ["TabBox"]
 
@@ -171,7 +171,7 @@ ShowDesktopMode = "Include \"Peek at Desktop\" entry"
 [[page]]
 module = "kcm_kwintabbox"
 section = "Alternative"
-catalogue = "kcm_kwintabbox"
+catalog = "kcm_kwintabbox"
 file = "kwinrc"
 groups = ["TabBoxAlternative"]
 
@@ -192,7 +192,7 @@ ShowDesktopMode = "Include \"Peek at Desktop\" entry"
 
 [[page]]
 module = "kcm_kwinscreenedges"
-catalogue = "kcmkwinscreenedges"
+catalog = "kcmkwinscreenedges"
 file = "kwinrc"
 groups = ["Windows", "EdgeBarrier"]
 
@@ -209,7 +209,7 @@ CornerBarrier = "&Corner barrier:"
 # Plasma 6 ties these to their keys itself; the texts are those of Plasma 5.27.
 [[page]]
 module = "kcm_kwinoptions"
-catalogue = "kcmkwm"
+catalog = "kcmkwm"
 file = "kwinrc"
 groups = ["Windows"]
 
@@ -264,7 +264,7 @@ CommandAllWheel = "Modifier key + mouse wheel on a window"
 
 [[page]]
 module = "kcm_workspace"
-catalogue = "kcm_workspace"
+catalog = "kcm_workspace"
 file = "kwinrc"
 groups = ["Wayland"]
 
@@ -273,7 +273,7 @@ EnablePrimarySelection = "Enable middle click selection pasting"
 
 [[page]]
 module = "kcm_virtualkeyboard"
-catalogue = "kcm_virtualkeyboard"
+catalog = "kcm_virtualkeyboard"
 file = "kwinrc"
 groups = ["Wayland"]
 
@@ -284,7 +284,7 @@ VirtualKeyboardMode = { text = "Show Virtual Keyboard:", context = "Selector lab
 
 [[page]]
 module = "kcm_keyboard"
-catalogue = "kcm_keyboard"
+catalog = "kcm_keyboard"
 file = "kxkbrc"
 groups = ["Layout"]
 
@@ -303,7 +303,7 @@ Options = "Keyboard options"
 
 [[page]]
 module = "kcm_keyboard"
-catalogue = "kcm_keyboard"
+catalog = "kcm_keyboard"
 file = "kcminputrc"
 groups = ["Keyboard"]
 
@@ -317,7 +317,7 @@ RepeatRate = "Key repeat rate"
 
 [[page]]
 module = "kcm_mouse"
-catalogue = "kcmmouse"
+catalog = "kcmmouse"
 file = "kcminputrc"
 groups = ["Mouse"]
 
@@ -332,7 +332,7 @@ XLbInptMiddleEmulation = "Press left and right buttons for middle-click"
 
 # Mice and touchpads, each in a group of its own.
 [[page]]
-catalogue = "kcm_touchpad"
+catalog = "kcm_touchpad"
 file = "kcminputrc"
 groups = ["Libinput*"]
 

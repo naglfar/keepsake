@@ -45,9 +45,9 @@ def desktop_ids(data_dirs: list[Path]) -> dict[str, Path]:
 
 
 def missing(
-    document: KConfigFile, data_dirs: list[Path], *, favourites: list[str] = ()
+    document: KConfigFile, data_dirs: list[Path], *, favorites: list[str] = ()
 ) -> list[MissingApp]:
-    """Launchers of the layout, and launcher favourites, whose application is not
+    """Launchers of the layout, and launcher favorites, whose application is not
     installed here."""
     installed = desktop_ids(data_dirs)
     kinds = {c.id: c.kind for c in containments(document)}
@@ -67,7 +67,7 @@ def missing(
                 entry = found.setdefault(app, MissingApp(app, reason=reason))
                 if place not in entry.places:
                     entry.places.append(place)
-    for app in _apps(",".join(favourites)):
+    for app in _apps(",".join(favorites)):
         reason = _problem(app, installed)
         if reason is not None:
             entry = found.setdefault(app, MissingApp(app, reason=reason))

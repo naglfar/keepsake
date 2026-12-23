@@ -11,7 +11,7 @@ translated with ``i18n()`` where it is shown.
 
 Until ``start()`` everything is English, and ``use([])`` goes back to it: the JSON output
 is for programs, which must not depend on the language. The names of settings are KDE's
-and come from KDE's catalogues (labels.py).
+and come from KDE's catalogs (labels.py).
 """
 
 import gettext
@@ -23,9 +23,9 @@ from pathlib import Path
 DOMAIN = "keepsake"
 FOLDER = Path(__file__).with_name("locale")
 ENGLISH = ("en", "en_US", "C", "POSIX")
-"""Languages that need no catalogue."""
+"""Languages that need no catalog."""
 
-_catalogue = gettext.NullTranslations()
+_catalog = gettext.NullTranslations()
 
 
 def languages() -> list[str]:
@@ -51,37 +51,37 @@ def start() -> None:
 
 def use(wanted: Sequence[str], folder: Path | None = None) -> None:
     """Use the first of these languages there is a translation for; English without one."""
-    global _catalogue
+    global _catalog
     try:
-        _catalogue = gettext.translation(DOMAIN, folder or FOLDER, list(wanted))
+        _catalog = gettext.translation(DOMAIN, folder or FOLDER, list(wanted))
     except (OSError, ValueError, UnicodeError):  # none, or a damaged one
-        _catalogue = gettext.NullTranslations()
+        _catalog = gettext.NullTranslations()
 
 
 def mark(text: str) -> str:
-    """The text itself: marks it for the catalogue, to be translated later."""
+    """The text itself: marks it for the catalog, to be translated later."""
     return text
 
 
 def i18n(text: str, /, **values: object) -> str:
     if not text:
-        return ""  # gettext has the catalogue's header under the empty text
-    return _fill(_catalogue.gettext(text), text, values)
+        return ""  # gettext has the catalog's header under the empty text
+    return _fill(_catalog.gettext(text), text, values)
 
 
 def i18nc(context: str, text: str, /, **values: object) -> str:
-    return _fill(_catalogue.pgettext(context, text), text, values)
+    return _fill(_catalog.pgettext(context, text), text, values)
 
 
 def i18np(singular: str, plural: str, n: int, /, **values: object) -> str:
     """The number itself is ``{n}`` in both texts."""
     english = singular if n == 1 else plural
-    return _fill(_catalogue.ngettext(singular, plural, n), english, {"n": n, **values})
+    return _fill(_catalog.ngettext(singular, plural, n), english, {"n": n, **values})
 
 
 def i18ncp(context: str, singular: str, plural: str, n: int, /, **values: object) -> str:
     english = singular if n == 1 else plural
-    found = _catalogue.npgettext(context, singular, plural, n)
+    found = _catalog.npgettext(context, singular, plural, n)
     return _fill(found, english, {"n": n, **values})
 
 

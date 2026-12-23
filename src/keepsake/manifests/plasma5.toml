@@ -1,7 +1,7 @@
 # Keepsake manifest for Plasma 5 (5.27, the last release). Applications have manifests of
 # their own (applications/*.toml), loaded with this one.
 #
-# The files and groups are those of Plasma 6: 5.27 already keeps panels, favourites,
+# The files and groups are those of Plasma 6: 5.27 already keeps panels, favorites,
 # shortcuts and input settings where 6 does. What differs is the format of some values,
 # and Plasma 6 migrates those itself (kconf_update and the shell's layout scripts); a
 # restore runs again the migrations a backup missed (migrations.py), so a Plasma 5
@@ -112,14 +112,14 @@ data = [
 ]
 
 [[category]]
-id = "favourites"
+id = "favorites"
 title = "Launcher favorites"
 description = "Favorite applications in Kickoff and other application launchers"
-# The favourites themselves are links in kactivitymanagerd's database, shared by all
-# launchers (see favourites.py); this file only holds each launcher's order. Group names
+# The favorites themselves are links in kactivitymanagerd's database, shared by all
+# launchers (see favorites.py); this file only holds each launcher's order. Group names
 # end in an activity id, mapped on restore. Without panels, a launcher whose order is
 # missing takes another launcher's.
-favourites = true
+favorites = true
 config = [
     { file = "kactivitymanagerd-statsrc", groups = ["Favorites-*"], replace = true },
 ]

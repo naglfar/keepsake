@@ -13,7 +13,7 @@ Kirigami.GlobalDrawer {
         "window-management": "preferences-system-windows",
         "shortcuts": "preferences-desktop-keyboard-shortcut",
         "panels": "preferences-desktop-plasma",
-        "favourites": "bookmarks",
+        "favorites": "bookmarks",
         "input": "preferences-desktop-keyboard",
         "dolphin": "system-file-manager",
         "konsole": "utilities-terminal",

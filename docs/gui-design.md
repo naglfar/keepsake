@@ -100,5 +100,5 @@ start page is one click too many. The layout is now Discover's:
 objects in a different thread" as soon as it is loaded; the save dialog is a
 `Kirigami.Dialog` with form delegates instead.
 
-Still open: select all/none and single favourites, the job tracker entry, the layout
+Still open: select all/none and single favorites, the job tracker entry, the layout
 page, and packaging (see ideas.md).

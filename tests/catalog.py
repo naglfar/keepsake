@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 def write_mo(path: Path, messages: dict[str, str]) -> None:
-    """A minimal gettext catalogue; a context is written as ``context\\x04msgid``, a
+    """A minimal gettext catalog; a context is written as ``context\\x04msgid``, a
     plural as ``singular\\0plural`` with its forms joined by ``\\0``."""
     keys = sorted(messages)
     ids = b"".join(k.encode() + b"\0" for k in keys)

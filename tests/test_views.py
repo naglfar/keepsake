@@ -25,7 +25,7 @@ def names() -> labels.Labels:
 
 @pytest.fixture
 def homes(tmp_path, activate):
-    """A home with a few settings and a colour scheme, its backup, and a fresh home."""
+    """A home with a few settings and a color scheme, its backup, and a fresh home."""
     old = activate(tmp_path / "old")
     (old / ".config/kwinrc").write_text("[Windows]\nFocusPolicy=FocusFollowsMouse\n")
     (old / ".config/kglobalshortcutsrc").write_text("[kwin]\nExpose=Meta+A,Ctrl+F9,Show\n")
@@ -39,7 +39,7 @@ def homes(tmp_path, activate):
 def test_this_system(homes):
     job = operations.prepare_save(None)
     view = views.system_view(job, views.classifier())
-    assert {"plasma", "categories", "favourites", "store", "screens", "activities"} <= set(view)
+    assert {"plasma", "categories", "favorites", "store", "screens", "activities"} <= set(view)
     by_id = {c["id"]: c for c in view["categories"]}
     for key in ("id", "title", "description", "keys", "changed", "unknown", "section"):
         assert key in by_id["window-management"]
@@ -65,7 +65,7 @@ def test_rows_of_a_category(homes):
     assert data == [{"path": "color-schemes", "files": 1, "size": "20 B"}]
 
 
-def test_colours_come_last(tmp_path, activate):
+def test_colors_come_last(tmp_path, activate):
     """In kdeglobals they come first, and there are over a hundred."""
     old = activate(tmp_path / "old")
     (old / ".config/kdeglobals").write_text(
@@ -94,7 +94,7 @@ def test_a_plan(homes, tmp_path, activate):
         plan, detected = operations.compute_plan(source)
         report = operations.plan_report(plan, source, detected)
         view = views.plan_view(report, plan, path, names())
-    for key in ("archive", "by_category", "config", "data", "decisions", "empty", "favourites",
+    for key in ("archive", "by_category", "config", "data", "decisions", "empty", "favorites",
                 "file", "major_step", "migrations", "missing_apps", "notes", "plasma", "store",
                 "version", "version_note"):  # fmt: skip
         assert key in view, key

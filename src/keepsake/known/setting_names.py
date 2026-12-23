@@ -13,14 +13,14 @@ from importlib import resources
 @dataclass(frozen=True)
 class Name:
     text: str | None
-    """In English, as KDE's catalogue has it; None if the page's name is the setting's."""
+    """In English, as KDE's catalog has it; None if the page's name is the setting's."""
     context: str | None = None
-    catalogue: str | None = None
+    catalog: str | None = None
     """KDE's translations that have the text; None for a text of Keepsake's own."""
     module: str = ""
     """The page of System Settings, such as ``kcm_fonts``."""
     section: str | None = None
-    page_catalogue: str | None = None
+    page_catalog: str | None = None
     """The translations that have the section."""
 
 
@@ -53,12 +53,12 @@ def _table() -> tuple[Table, Table]:
 
 
 def _names(page: dict) -> dict[str, Name]:
-    catalogue = page.get("catalogue")
-    place = (page.get("module", ""), page.get("section"), catalogue)
+    catalog = page.get("catalog")
+    place = (page.get("module", ""), page.get("section"), catalog)
     names = {key: Name(None, None, None, *place) for key in page.get("page_itself", [])}
     for key, text in page.get("settings", {}).items():
         told = {"text": text} if isinstance(text, str) else text
-        names[key] = Name(told["text"], told.get("context"), catalogue, *place)
+        names[key] = Name(told["text"], told.get("context"), catalog, *place)
     for key, text in page.get("own", {}).items():
         names[key] = Name(text, None, None, *place)
     return names

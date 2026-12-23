@@ -6,13 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import apply, backup_folder, cli, favourites, migrations, running, session
-from keepsake.plan import FavouritesPlan, Plan
+from keepsake import apply, backup_folder, cli, favorites, migrations, running, session
+from keepsake.plan import FavoritesPlan, Plan
 
 
 @pytest.fixture
 def backup(tmp_path, activate) -> Path:
-    """Settings and two colour schemes, for a home that has its own kwinrc but no schemes."""
+    """Settings and two color schemes, for a home that has its own kwinrc but no schemes."""
     old = activate(tmp_path / "old")
     (old / ".config/kwinrc").write_text("[Windows]\nFocusPolicy=FocusFollowsMouse\n")
     schemes = old / ".local/share/color-schemes"
@@ -110,13 +110,13 @@ def test_settings_reach_the_disk_but_data_files_go_without(backup, monkeypatch):
     assert not any(".colors" in n for n in names)
 
 
-def test_favourites_stop_after_failures_in_a_row(monkeypatch, tmp_path):
+def test_favorites_stop_after_failures_in_a_row(monkeypatch, tmp_path):
     tried = []
-    monkeypatch.setattr(favourites, "link", lambda link: tried.append(link.resource) and False)
-    links = [favourites.Link("org.kde.plasma.favorites.applications", f"app{n}") for n in range(6)]
-    plan = Plan(favourites=FavouritesPlan(add=links))
+    monkeypatch.setattr(favorites, "link", lambda link: tried.append(link.resource) and False)
+    links = [favorites.Link("org.kde.plasma.favorites.applications", f"app{n}") for n in range(6)]
+    plan = Plan(favorites=FavoritesPlan(add=links))
     result = running.Result(tmp_path)
-    apply._apply_favourites(plan, result, tmp_path)
+    apply._apply_favorites(plan, result, tmp_path)
     assert tried == ["app0", "app1", "app2"]
     assert result.warnings == [
         "6 launcher favorites could not be changed (is kactivitymanagerd running?)"

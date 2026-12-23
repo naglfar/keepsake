@@ -16,7 +16,7 @@ from typing import Literal
 from keepsake import (
     defaults,
     designs,
-    favourites,
+    favorites,
     known,
     launchers,
     layout,
@@ -128,11 +128,11 @@ class StoreEntry:
 
 
 @dataclass
-class FavouritesPlan:
-    """Launcher favourites to link and unlink, so this system ends up with the saved set."""
+class FavoritesPlan:
+    """Launcher favorites to link and unlink, so this system ends up with the saved set."""
 
-    add: list[favourites.Link] = field(default_factory=list)
-    remove: list[favourites.Link] = field(default_factory=list)
+    add: list[favorites.Link] = field(default_factory=list)
+    remove: list[favorites.Link] = field(default_factory=list)
     unchanged: int = 0
     category: str = ""
     """The category they belong to, to leave them out with it."""
@@ -154,7 +154,7 @@ class Plan:
     notes: list[layout.Note] = field(default_factory=list)
     never_groups: tuple[str, ...] = ()
     store: list[StoreEntry] = field(default_factory=list)
-    favourites: FavouritesPlan | None = None
+    favorites: FavoritesPlan | None = None
     migrations: Missed | None = None
     """Migrations of restored categories that the backup missed (migrations.py)."""
     missing_apps: list[launchers.MissingApp] = field(default_factory=list)
@@ -188,15 +188,15 @@ class Plan:
         migrations = self.migrations
         if migrations is not None:
             migrations = migrations.without(out, layout=not layouts or not layouts <= out)
-        favourites = self.favourites
-        if favourites is not None and favourites.category in out:
-            favourites = None
+        favorites = self.favorites
+        if favorites is not None and favorites.category in out:
+            favorites = None
         return replace(
             self,
             config=[c for c in self.config if c.category not in out],
             data=[d for d in self.data if d.category not in out],
             decisions=[d for d in self.decisions if d.category not in out],
-            favourites=favourites,
+            favorites=favorites,
             migrations=migrations,
             missing_designs=[d for d in self.missing_designs if d.category not in out],
         )
@@ -224,12 +224,12 @@ class Plan:
                 )
         return changes
 
-    def changes_favourites(self) -> bool:
-        return self.favourites is not None and bool(self.favourites.add or self.favourites.remove)
+    def changes_favorites(self) -> bool:
+        return self.favorites is not None and bool(self.favorites.add or self.favorites.remove)
 
     def writes_files(self) -> bool:
         return bool(
-            self.changes_favourites()
+            self.changes_favorites()
             or any(c.changes for c in self.config)
             or any(d.writes for d in self.data)
             or self.decisions
@@ -243,8 +243,8 @@ class Plan:
 def archive_categories(archive: Archive, manifest: Manifest) -> list[str]:
     """The categories a backup holds, in the order it holds them."""
     found = dict.fromkeys(m.category for m in [*archive.config, *archive.data])
-    if archive.favourites is not None:  # not a file, so it has no member of its own
-        found.update(dict.fromkeys(c.id for c in manifest.categories if c.favourites))
+    if archive.favorites is not None:  # not a file, so it has no member of its own
+        found.update(dict.fromkeys(c.id for c in manifest.categories if c.favorites))
     return list(found)
 
 
@@ -255,7 +255,7 @@ class Target:
     config_home: Path
     data_home: Path
     data_dirs: list[Path]
-    """Where applications and colour schemes are found, ``data_home`` among them."""
+    """Where applications and color schemes are found, ``data_home`` among them."""
     home: Path
     new_defaults: defaults.Index
     """The KConfigXT defaults there."""
@@ -263,7 +263,7 @@ class Target:
     installed_store: list[StoreItem]
     baseline: Archive | None = None
     """The other backup, when comparing. Its settings are in ``config_home``; its
-    favourites and data files are read from it; what only concerns this system
+    favorites and data files are read from it; what only concerns this system
     (launchers, migrations) is left out."""
 
 
@@ -316,19 +316,19 @@ def compute(
             comparing=baseline is not None,
         )
         _plan_data(plan, archive, category, data_home, baseline, ours, theirs)
-    chosen = [c.id for c in manifest.categories if c.favourites and c.id in wanted]
-    if archive.favourites is not None and chosen:
-        plan.favourites = _plan_favourites(archive, system, data_home, baseline)
-        plan.favourites.category = chosen[0]
-    # Launchers in the restored layout, and favourites, whose application is missing here.
+    chosen = [c.id for c in manifest.categories if c.favorites and c.id in wanted]
+    if archive.favorites is not None and chosen:
+        plan.favorites = _plan_favorites(archive, system, data_home, baseline)
+        plan.favorites.category = chosen[0]
+    # Launchers in the restored layout, and favorites, whose application is missing here.
     restored_layout = next(
         (c.replacement for c in plan.config if c.file == layout.LAYOUT and c.replacement),
         None,
     )
-    apps = favourites.apps(plan.favourites.add) if plan.favourites is not None else []
+    apps = favorites.apps(plan.favorites.add) if plan.favorites is not None else []
     if baseline is None and (restored_layout is not None or apps):
         plan.missing_apps = launchers.missing(
-            restored_layout or KConfigFile(), data_dirs, favourites=apps
+            restored_layout or KConfigFile(), data_dirs, favorites=apps
         )
     _classify(plan, archive, data_dirs)
     if baseline is None:
@@ -404,10 +404,10 @@ def _plan_migrations(
 
 
 def _saved_schemes(archive: Archive) -> dict[str, bytes]:
-    """The colour schemes in the archive, file name → content. They are held in memory:
+    """The color schemes in the archive, file name → content. They are held in memory:
     kilobytes, unless the archive was made to harm. So one that is too large, alone or
     together with those before it, is left out. It is still restored; only the origin of
-    the colours that came from it may then be unknown."""
+    the colors that came from it may then be unknown."""
     schemes: dict[str, bytes] = {}
     total = 0
     for member in archive.data:
@@ -423,7 +423,7 @@ def _saved_schemes(archive: Archive) -> dict[str, bytes]:
 
 def _classify(plan: Plan, archive: Archive, data_dirs: list[Path]) -> None:
     """Mark each change with the origin of the backup's value on the system it came from:
-    its defaults are in the archive, and so is its colour scheme if it was a custom one."""
+    its defaults are in the archive, and so is its color scheme if it was a custom one."""
     saved_globals = KConfigFile()
     for member in archive.config:
         if member.file == origin.GLOBALS:
@@ -448,29 +448,29 @@ def _classify(plan: Plan, archive: Archive, data_dirs: list[Path]) -> None:
             change.origin, change.note = verdict.origin, verdict.note
 
 
-def _saved_favourites(archive: Archive) -> list[favourites.Link]:
+def _saved_favorites(archive: Archive) -> list[favorites.Link]:
     saved = []
-    for raw in archive.favourites or []:
+    for raw in archive.favorites or []:
         try:
-            link = favourites.Link.from_json(raw)
+            link = favorites.Link.from_json(raw)
         except (KeyError, TypeError, AttributeError):
             continue
-        if link.agent.startswith(favourites.AGENT_PREFIX):
+        if link.agent.startswith(favorites.AGENT_PREFIX):
             saved.append(link)
     return saved
 
 
-def _plan_favourites(
+def _plan_favorites(
     archive: Archive, system: layout.System, data_home: Path, baseline: Archive | None
-) -> FavouritesPlan:
-    """The saved favourites, with activity ids mapped like the desktops'."""
+) -> FavoritesPlan:
+    """The saved favorites, with activity ids mapped like the desktops'."""
     mapping = layout.activity_map(archive.meta.get("activities") or {}, system.activities)
-    wanted = set(favourites.map_activities(_saved_favourites(archive), mapping))
+    wanted = set(favorites.map_activities(_saved_favorites(archive), mapping))
     if baseline is not None:
-        current = set(_saved_favourites(baseline))
+        current = set(_saved_favorites(baseline))
     else:
-        current = set(favourites.read(data_home) or [])
-    return FavouritesPlan(
+        current = set(favorites.read(data_home) or [])
+    return FavoritesPlan(
         add=sorted(wanted - current),
         remove=sorted(current - wanted),
         unchanged=len(wanted & current),

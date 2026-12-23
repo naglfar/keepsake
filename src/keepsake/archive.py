@@ -5,8 +5,8 @@ Layout::
     keepsake.json                       metadata, see ``metadata()``
     defaults.json                       KConfigXT defaults of all keys in scope on the
                                         old system: file → group → key → {value, type}
-    favourites.json                     launcher favourites from kactivitymanagerd's
-                                        database (favourites.py), with the panels
+    favorites.json                     launcher favorites from kactivitymanagerd's
+                                        database (favorites.py), with the panels
     store.json                          things installed from the KDE Store, saved as
                                         references; their files are left out (store.py)
     store/<knsrc>/<id>/<path>           with --bundle-store: the files of such an entry,
@@ -42,7 +42,7 @@ FORMAT = 1
 METADATA_NAME = "keepsake.json"
 DEFAULTS_NAME = "defaults.json"
 STORE_NAME = "store.json"
-FAVOURITES_NAME = "favourites.json"
+FAVORITES_NAME = "favorites.json"
 SUFFIX = ".keepsake.tar.gz"
 
 
@@ -100,7 +100,7 @@ def write(
     store: list[dict[str, Any]] | None = None,
     bundles: Sequence[tuple[Any, list[Path]]] = (),
     home: Path | None = None,
-    favourites: list[dict[str, str]] | None = None,
+    favorites: list[dict[str, str]] | None = None,
     force: bool = False,
 ) -> None:
     """``bundles`` pairs a store entry with its installed files (see store.py)."""
@@ -121,8 +121,8 @@ def write(
             for item in selection.config:
                 name = f"categories/{item.category}/config/{item.file}"
                 _add_bytes(tar, name, item.document.dump())
-            if favourites is not None:
-                _add_bytes(tar, FAVOURITES_NAME, json.dumps(favourites, indent=1).encode() + b"\n")
+            if favorites is not None:
+                _add_bytes(tar, FAVORITES_NAME, json.dumps(favorites, indent=1).encode() + b"\n")
             if store is not None:
                 _add_bytes(tar, STORE_NAME, json.dumps(store, indent=2).encode() + b"\n")
             for item in selection.data:
@@ -133,7 +133,7 @@ def write(
                 for source in sources:
                     relative = source.relative_to(base).as_posix()
                     name = f"store/{entry.knsrc}/{entry.id}/{relative}"
-                    tar.add(source, arcname=name, filter=_anonymise)
+                    tar.add(source, arcname=name, filter=_anonymize)
         os.chmod(temporary, 0o600)  # settings can be personal
         to_disk(temporary)
         os.replace(temporary, path)
@@ -167,12 +167,12 @@ def _data_filter(item: DataSelection) -> Callable[[tarfile.TarInfo], tarfile.Tar
         relative = info.name.removeprefix(prefix)
         if item.exclude and excluded(relative, item.exclude):
             return None  # saved as a KDE Store reference; a directory is skipped whole
-        return _anonymise(info)
+        return _anonymize(info)
 
     return keep
 
 
-def _anonymise(info: tarfile.TarInfo) -> tarfile.TarInfo:
+def _anonymize(info: tarfile.TarInfo) -> tarfile.TarInfo:
     info.uid = info.gid = 0
     info.uname = info.gname = ""
     # Whole seconds: a fraction does not fit the plain tar header, so each member would
@@ -253,10 +253,8 @@ class Archive:
                 item for raw in raw_store if (item := _store_item(raw)) is not None
             ]
             """KDE Store entries of the backup; one that cannot be read is left out."""
-            self.favourites: list[dict[str, Any]] | None = self._json(
-                FAVOURITES_NAME, required=False
-            )
-            _check(FAVOURITES_NAME, self.favourites, _optional(_list_of(dict)))
+            self.favorites: list[dict[str, Any]] | None = self._json(FAVORITES_NAME, required=False)
+            _check(FAVORITES_NAME, self.favorites, _optional(_list_of(dict)))
             self.config: list[ConfigMember] = []
             self.data: list[DataMember] = []
             self.bundled: dict[tuple[str, str], list[DataMember]] = {}
@@ -360,7 +358,7 @@ class Archive:
         for info in self._tar.getmembers():
             # As PurePosixPath would split it ("a//./b" is a/b), a fifteenth of the time.
             parts = tuple(p for p in info.name.split("/") if p and p != ".")
-            if info.name in (METADATA_NAME, DEFAULTS_NAME, STORE_NAME, FAVOURITES_NAME):
+            if info.name in (METADATA_NAME, DEFAULTS_NAME, STORE_NAME, FAVORITES_NAME):
                 continue
             if parts and parts[0] == "store":
                 if not again(*parts):

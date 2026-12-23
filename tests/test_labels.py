@@ -1,6 +1,6 @@
 import tomllib
 
-from catalogue import write_mo
+from catalog import write_mo
 
 from keepsake import labels
 from keepsake.kcm_sources import Module
@@ -125,13 +125,13 @@ def test_the_same_setting_with_two_labels_gets_none():
     assert found.get("CommandWindow1") is not None
 
 
-def test_translated_with_the_systems_catalogues(tmp_path, monkeypatch):
+def test_translated_with_the_systems_catalogs(tmp_path, monkeypatch):
     monkeypatch.setenv("LANGUAGE", "de")
     write_mo(
         tmp_path / "de/LC_MESSAGES/kcmkwm.mo",
         {"&Left click:": "&Linksklick:", "Focus and raise": "Fokussieren und nach vorn holen"},
     )
-    write_mo(  # i18n() without a domain: the module's own catalogue
+    write_mo(  # i18n() without a domain: the module's own catalog
         tmp_path / "de/LC_MESSAGES/kcmkwinoptions.mo",
         {"@option:check Bounce keys enable\x04Enable": "Aktivieren"},
     )
@@ -231,7 +231,7 @@ def test_the_table_of_names_is_sound():
         parts = {
             "module",
             "section",
-            "catalogue",
+            "catalog",
             "file",
             "groups",
             "page_itself",
@@ -239,7 +239,7 @@ def test_the_table_of_names_is_sound():
             "own",
         }
         assert set(page) <= parts
-        assert "catalogue" in page or not ("settings" in page or "section" in page)
+        assert "catalog" in page or not ("settings" in page or "section" in page)
         assert "module" in page or "page_itself" not in page
         for key in [*page.get("settings", {}), *page.get("own", {}), *page.get("page_itself", [])]:
             for group in page["groups"]:

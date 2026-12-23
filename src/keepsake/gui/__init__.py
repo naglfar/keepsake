@@ -66,7 +66,7 @@ def main() -> int:
         backend = Backend()
     _quit_on_signals(app, backend)
     if own_theme:
-        _follow_colours(app)
+        _follow_colors(app)
     engine = QQmlApplicationEngine()
     translation.install(engine)
     engine.rootContext().setContextProperty("backend", backend)
@@ -77,10 +77,10 @@ def main() -> int:
     return app.exec()
 
 
-def _follow_colours(app) -> None:
-    """Take over new colours while the window is open, after a restore or when they are
+def _follow_colors(app) -> None:
+    """Take over new colors while the window is open, after a restore or when they are
     changed in System Settings. plasma-integration does this for other applications; the
-    AppImage has none. The Breeze style reads the colours again on the same signal, but
+    AppImage has none. The Breeze style reads the colors again on the same signal, but
     nothing draws with them until this event."""
     from PySide6.QtCore import SLOT, QCoreApplication, QEvent, QObject, QTimer, Slot
     from PySide6.QtDBus import QDBusConnection
@@ -89,7 +89,7 @@ def _follow_colours(app) -> None:
         @Slot(int, int)
         def changed(self, kind: int, _argument: int) -> None:
             if kind == 0:  # KHintsSettings::PaletteChanged
-                # The Breeze style gets this signal too and has to read the new colours
+                # The Breeze style gets this signal too and has to read the new colors
                 # before the window is redrawn. Qt does not say which of the two is told
                 # first, so give the style a moment.
                 QTimer.singleShot(50, self.redraw)

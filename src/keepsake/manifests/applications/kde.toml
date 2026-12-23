@@ -3,7 +3,7 @@
 # Plasma too. Each file in this folder has its own [applications] table of things all of
 # its categories leave out; category ids must be unique across all manifests.
 #
-# KDE applications keep their settings in <app>rc, and customised shortcuts and toolbars
+# KDE applications keep their settings in <app>rc, and customized shortcuts and toolbars
 # in $XDG_DATA_HOME/kxmlgui5/<component>/ (also with KF6), which KXMLGUI merges into newer
 # versions of the application's own UI file. What every application leaves out: window
 # geometry and state (per screen setup), recent files and dialog state.

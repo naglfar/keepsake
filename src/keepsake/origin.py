@@ -1,14 +1,14 @@
 """Where a saved value comes from: a change of the user's, a default, or derived.
 
 Config files hold far more than what the user changed: KGlobalAccel writes every action
-it knows to ``kglobalshortcutsrc``, and applying a colour scheme copies all its colours
+it knows to ``kglobalshortcutsrc``, and applying a color scheme copies all its colors
 into ``kdeglobals``. Everything is saved anyway (a restore needs it); this is for showing
 the user their own changes and leaving the rest one click away.
 
 - ``changed``: differs from a known default, or exists only because the user made it
   (window rules, a shortcut whose active key differs from its default).
 - ``default``: equal to the KConfigXT default, or a shortcut set to its default.
-- ``derived``: copied from the colour scheme or computed from the accent colour, or
+- ``derived``: copied from the color scheme or computed from the accent color, or
   bookkeeping (a shortcut component's display name, KWin's inverse actions).
 - ``unknown``: nothing to compare with.
 """
@@ -34,14 +34,14 @@ UNRECORDED = {
 the default. Plasma 6 uses the older keys to switch windows."""
 GLOBALS = "kdeglobals"
 RULES = "kwinrulesrc"
-COLOUR_GROUPS = ("Colors:", "ColorEffects:")
+COLOR_GROUPS = ("Colors:", "ColorEffects:")
 MAIN_WINDOW = {
     "MenuBar": ("Enabled", mark("menu bar hidden by you")),
     "StatusBar": ("Enabled", mark("status bar hidden by you")),
     "ToolBarsMovable": ("Disabled", mark("toolbars unlocked by you")),
 }
 """KMainWindow's keys → (the value it assumes when the key is missing, note)."""
-WM_COLOURS = {
+WM_COLORS = {
     "activeBackground", "activeBlend", "activeForeground",
     "inactiveBackground", "inactiveBlend", "inactiveForeground",
 }  # fmt: skip
@@ -53,11 +53,11 @@ class Verdict:
     note: str = ""
 
 
-def is_colour(file: str, group: GroupPath, key: str) -> bool:
-    """Whether it is one of the colours that a colour scheme is copied to."""
+def is_color(file: str, group: GroupPath, key: str) -> bool:
+    """Whether it is one of the colors that a color scheme is copied to."""
     name = group[0] if group else ""
     return file == GLOBALS and (
-        name.startswith(COLOUR_GROUPS) or (name == "WM" and key in WM_COLOURS)
+        name.startswith(COLOR_GROUPS) or (name == "WM" and key in WM_COLORS)
     )
 
 
@@ -65,7 +65,7 @@ class Classifier:
     """Classifies the values of one system (this one, or the one a backup came from).
 
     ``defaults`` is in the archive's ``defaults.json`` form: file → group → key →
-    {value, type}. ``scheme`` finds a colour scheme file by name or by the SHA-1 that
+    {value, type}. ``scheme`` finds a color scheme file by name or by the SHA-1 that
     Plasma records as ``ColorSchemeHash``."""
 
     def __init__(
@@ -107,8 +107,8 @@ class Classifier:
             )
         if file == GLOBALS and group == ("General",) and key == "ColorSchemeHash":
             return Verdict("derived", i18n("identifies the color scheme"))
-        if value is not None and is_colour(file, group, key):
-            return self._colour(group, key, value)
+        if value is not None and is_color(file, group, key):
+            return self._color(group, key, value)
         if locale is not None:
             return Verdict("unknown")
         known = self.defaults.get(file, {}).get("][".join(group), {}).get(key)
@@ -126,7 +126,7 @@ class Classifier:
                 )
         return Verdict("changed", _other_default(str(known["value"])))
 
-    def _colour(self, group: GroupPath, key: str, value: str) -> Verdict:
+    def _color(self, group: GroupPath, key: str, value: str) -> Verdict:
         if self.scheme is None:
             return Verdict("unknown")
         expected = self.scheme.get(group, key)
@@ -238,7 +238,7 @@ def same(a: str | None, b: str | None, kind: str) -> bool:
 def scheme_finder(
     folders: list[Path], extra: dict[str, bytes] | None = None
 ) -> Callable[[str | None, str | None], tuple[str, KConfigFile] | None]:
-    """Finds colour schemes in ``<folder>/color-schemes`` and, for a backup, among its own
+    """Finds color schemes in ``<folder>/color-schemes`` and, for a backup, among its own
     files (``extra``: file name → content), by name first, then by hash."""
 
     def candidates() -> list[tuple[str, bytes]]:

@@ -14,7 +14,7 @@ from keepsake import (
     archive,
     backup_folder,
     cli,
-    favourites,
+    favorites,
     operations,
     running,
     session,
@@ -25,7 +25,7 @@ from keepsake import (
 
 @pytest.fixture
 def restored(tmp_path, activate) -> Path:
-    """A home whose kwinrc and colour schemes a restore has just changed; its home."""
+    """A home whose kwinrc and color schemes a restore has just changed; its home."""
     old = activate(tmp_path / "old")
     (old / ".config/kwinrc").write_text("[Windows]\nFocusPolicy=FocusFollowsMouse\n")
     schemes = old / ".local/share/color-schemes"
@@ -126,20 +126,20 @@ def test_no_folders_are_made_outside_the_home_folder(linked_outside, capsys):
     assert not file.parent.exists()
 
 
-def test_favourites_are_turned_back(tmp_path, monkeypatch):
+def test_favorites_are_turned_back(tmp_path, monkeypatch):
     calls = []
-    monkeypatch.setattr(favourites, "link", lambda link: calls.append(("link", link.resource)))
-    monkeypatch.setattr(favourites, "unlink", lambda link: calls.append(("unlink", link.resource)))
+    monkeypatch.setattr(favorites, "link", lambda link: calls.append(("link", link.resource)))
+    monkeypatch.setattr(favorites, "unlink", lambda link: calls.append(("unlink", link.resource)))
     agent = "org.kde.plasma.favorites.applications"
     recorded = {
         "removed": [{"agent": agent, "resource": "old.desktop", "activity": ":global"}],
         "added": [{"agent": agent, "resource": "new.desktop", "activity": ":global"}],
     }
     result = running.Result(tmp_path)
-    undo._turn_back_favourites(recorded, result, tmp_path)
+    undo._turn_back_favorites(recorded, result, tmp_path)
     assert calls == [("unlink", "new.desktop"), ("link", "old.desktop")]
     # Returned None: both count as failed, and the log says nothing changed.
-    assert json.loads((tmp_path / "favourites.json").read_text()) == {"removed": [], "added": []}
+    assert json.loads((tmp_path / "favorites.json").read_text()) == {"removed": [], "added": []}
 
 
 def test_backups_in_the_order_they_were_made(tmp_path):
@@ -199,7 +199,7 @@ def test_settings_reach_the_disk_but_data_files_go_without(restored, monkeypatch
     monkeypatch.setattr(
         os, "fsync", lambda fd: synced.append(os.readlink(f"/proc/self/fd/{fd}")) or real(fd)
     )
-    # Undoing the undo puts back the colour scheme too, which the first one took away.
+    # Undoing the undo puts back the color scheme too, which the first one took away.
     assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
     assert (restored / ".local/share/color-schemes/A.colors").is_file()
     names = [Path(p).name for p in synced]
@@ -318,7 +318,7 @@ def test_a_link_that_leads_nowhere_is_replaced(restored):
     assert link.is_symlink()
 
 
-def test_favourites_changed_before_an_interruption_are_turned_back(tmp_path, monkeypatch):
+def test_favorites_changed_before_an_interruption_are_turned_back(tmp_path, monkeypatch):
     linked = {"old"}
 
     def link(item):
@@ -327,26 +327,26 @@ def test_favourites_changed_before_an_interruption_are_turned_back(tmp_path, mon
             raise KeyboardInterrupt
         return True
 
-    monkeypatch.setattr(favourites, "link", link)
-    monkeypatch.setattr(favourites, "unlink", lambda i: linked.discard(i.resource) or True)
+    monkeypatch.setattr(favorites, "link", link)
+    monkeypatch.setattr(favorites, "unlink", lambda i: linked.discard(i.resource) or True)
     agent = "org.kde.plasma.favorites.applications"
-    remove, *add = [favourites.Link(agent, name) for name in ("old", "a", "b", "c")]
+    remove, *add = [favorites.Link(agent, name) for name in ("old", "a", "b", "c")]
     restored = running.Result(tmp_path)
     with pytest.raises(KeyboardInterrupt):
-        apply.change_favourites([remove], add, restored, tmp_path)
-    assert linked == {"a", "b"} and restored.favourites_changed == 3
+        apply.change_favorites([remove], add, restored, tmp_path)
+    assert linked == {"a", "b"} and restored.favorites_changed == 3
 
-    recorded = json.loads((tmp_path / "favourites.json").read_text())
-    undo._turn_back_favourites(recorded, running.Result(tmp_path), tmp_path)
+    recorded = json.loads((tmp_path / "favorites.json").read_text())
+    undo._turn_back_favorites(recorded, running.Result(tmp_path), tmp_path)
     assert linked == {"old"}
 
 
-def test_turning_favourites_back_gives_up_on_a_silent_service(tmp_path, monkeypatch):
+def test_turning_favorites_back_gives_up_on_a_silent_service(tmp_path, monkeypatch):
     tried = []
-    monkeypatch.setattr(favourites, "unlink", lambda link: tried.append(link.resource) and False)
-    links = [favourites.Link("agent", f"app{n}").to_json() for n in range(6)]
+    monkeypatch.setattr(favorites, "unlink", lambda link: tried.append(link.resource) and False)
+    links = [favorites.Link("agent", f"app{n}").to_json() for n in range(6)]
     recorded = {"removed": [], "added": links}
-    undo._turn_back_favourites(recorded, running.Result(tmp_path), tmp_path)
+    undo._turn_back_favorites(recorded, running.Result(tmp_path), tmp_path)
     assert tried == ["app0", "app1", "app2"]
 
 
@@ -354,13 +354,13 @@ def test_turning_favourites_back_gives_up_on_a_silent_service(tmp_path, monkeypa
 def test_a_damaged_log_is_a_warning(restored, capsys, content):
     folder = backup_folder.backups(restored / ".local/state")[-1]
     (folder / "absent.json").write_text(content)
-    (folder / "favourites.json").write_text(content)
+    (folder / "favorites.json").write_text(content)
     last = views.last_restore()
     assert last is not None and len(last["warnings"]) == 2 and not last["empty"]
     capsys.readouterr()
     assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
     out = capsys.readouterr().out
-    assert "absent.json is damaged" in out and "favourites.json is damaged" in out
+    assert "absent.json is damaged" in out and "favorites.json is damaged" in out
     # The settings go back all the same, what the restore created stays.
     assert "ClickToFocus" in kwinrc(restored)
     assert (restored / ".local/share/color-schemes/A.colors").is_file()
@@ -430,27 +430,27 @@ def test_taking_away_from_another_disk(restored, monkeypatch, mixed):
     assert (schemes / "A.colors").stat().st_mode & 0o777 == 0o600
 
 
-def test_only_favourites_that_really_change_are_recorded(tmp_path, monkeypatch):
-    linked = {favourites.Link("agent", "kate")}
-    monkeypatch.setattr(favourites, "read", lambda _data_home: sorted(linked))
-    monkeypatch.setattr(favourites, "link", lambda link: linked.add(link) or True)
-    monkeypatch.setattr(favourites, "unlink", lambda link: linked.discard(link) or True)
+def test_only_favorites_that_really_change_are_recorded(tmp_path, monkeypatch):
+    linked = {favorites.Link("agent", "kate")}
+    monkeypatch.setattr(favorites, "read", lambda _data_home: sorted(linked))
+    monkeypatch.setattr(favorites, "link", lambda link: linked.add(link) or True)
+    monkeypatch.setattr(favorites, "unlink", lambda link: linked.discard(link) or True)
     before = set(linked)
     # As after a restore that stopped before it linked "never", or was undone already.
     recorded = {
-        "removed": [favourites.Link("agent", "kate").to_json()],
-        "added": [favourites.Link("agent", "never").to_json()],
+        "removed": [favorites.Link("agent", "kate").to_json()],
+        "added": [favorites.Link("agent", "never").to_json()],
     }
     for _ in range(3):  # the undo, its own undo, and once more
         result = running.Result(tmp_path)
-        undo._turn_back_favourites(recorded, result, tmp_path)
-        assert linked == before and (result.favourites_changed, result.warnings) == (0, [])
-        recorded = json.loads((tmp_path / "favourites.json").read_text())
+        undo._turn_back_favorites(recorded, result, tmp_path)
+        assert linked == before and (result.favorites_changed, result.warnings) == (0, [])
+        recorded = json.loads((tmp_path / "favorites.json").read_text())
 
 
 @pytest.fixture
 def unmounted(tmp_path, activate) -> tuple[Path, Path]:
-    """A home whose colour schemes are a link to a disk that is not there, and a backup."""
+    """A home whose color schemes are a link to a disk that is not there, and a backup."""
     old = activate(tmp_path / "old")
     (old / ".config/kwinrc").write_text("[Windows]\nFocusPolicy=FocusFollowsMouse\n")
     schemes = old / ".local/share/color-schemes"
@@ -556,7 +556,7 @@ def test_the_undo_of_an_undo_is_about_the_restore(restored, capsys):
         assert capsys.readouterr().out.startswith(headline)
 
 
-def test_favourites_of_several_runs_together():
+def test_favorites_of_several_runs_together():
     a, b, c = ({"resource": name} for name in "abc")
     first, second = {"removed": [a], "added": [b]}, {"removed": [b], "added": [c]}
     assert undo._together([first, second]) == {"removed": [a], "added": [c]}
