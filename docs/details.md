@@ -117,8 +117,13 @@ than `CommandWindow1`). They are read from the QML of the installed System Setti
 modules and translated with the system's gettext catalogues. The plugins that contain the
 QML are only read as files, not loaded, so this works the same from the AppImage. Most of
 the QML is packed with Zstandard: Python unpacks it since 3.14, before that the system's
-`libzstd.so.1` does; without either, fewer settings have names. Settings no module shows
-keep their config key.
+`libzstd.so.1` does; without either, fewer settings have names.
+
+Many settings are on a page of System Settings that does not say which config key they have,
+such as the fonts. `src/keepsake/known/setting_names.toml` names the common ones, for Plasma 5
+and 6: where possible with KDE's own text and the catalogue it is in, so that KDE's translation
+applies, otherwise with an English one of Keepsake's. `tools/check_setting_names.py` compares it
+with a version of Plasma. All other settings keep their config key.
 
 `tools/install_desktop.sh` adds the GUI to the application launcher: it installs the
 desktop file from `data/` and the icon into `~/.local/share` (`tools/install_desktop.sh

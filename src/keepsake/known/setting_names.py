@@ -1,0 +1,64 @@
+"""Names of settings whose config key System Settings does not tell.
+
+``labels.py`` reads most names from System Settings itself. For the common settings it finds
+none for, ``setting_names.toml`` has them: in KDE's own words where possible, so that KDE's
+translations apply, and otherwise in Keepsake's."""
+
+import tomllib
+from dataclasses import dataclass
+from functools import cache
+from importlib import resources
+
+
+@dataclass(frozen=True)
+class Name:
+    text: str | None
+    """In English, as KDE's catalogue has it; None if the page's name is the setting's."""
+    context: str | None = None
+    catalogue: str | None = None
+    """KDE's translations that have the text; None for a text of Keepsake's own."""
+    module: str = ""
+    """The page of System Settings, such as ``kcm_fonts``."""
+    section: str | None = None
+    page_catalogue: str | None = None
+    """The translations that have the section."""
+
+
+def find(file: str, group: str, key: str) -> Name | None:
+    """``group``: subgroups are joined with ``][``, as in the file."""
+    exact, begins = _table()
+    found = exact.get((file, group, key))
+    if found is None:
+        for (name, start, entry), value in begins.items():
+            if (name, entry) == (file, key) and group.startswith(start):
+                return value
+    return found
+
+
+Table = dict[tuple[str, str, str], Name]
+
+
+@cache
+def _table() -> tuple[Table, Table]:
+    """The names by file, group and key; the second one by how the group begins."""
+    exact: Table = {}
+    begins: Table = {}
+    text = (resources.files("keepsake.known") / "setting_names.toml").read_text()
+    for page in tomllib.loads(text)["page"]:
+        for key, name in _names(page).items():
+            for group in page["groups"]:
+                table = begins if group.endswith("*") else exact
+                table[page["file"], group.removesuffix("*"), key] = name
+    return exact, begins
+
+
+def _names(page: dict) -> dict[str, Name]:
+    catalogue = page.get("catalogue")
+    place = (page.get("module", ""), page.get("section"), catalogue)
+    names = {key: Name(None, None, None, *place) for key in page.get("page_itself", [])}
+    for key, text in page.get("settings", {}).items():
+        told = {"text": text} if isinstance(text, str) else text
+        names[key] = Name(told["text"], told.get("context"), catalogue, *place)
+    for key, text in page.get("own", {}).items():
+        names[key] = Name(text, None, None, *place)
+    return names

@@ -1,0 +1,354 @@
+# Names of settings that System Settings has, but does not tie to their config key in a way
+# Keepsake can read (see labels.py, which asks this table last). See setting_names.py.
+#
+# One [[page]] per page of System Settings, or per section of one:
+#   module     the page; its name is shown below the setting, in the user's language
+#   section    the heading on the page, if any
+#   catalogue  KDE's translations for the texts here
+#   file, groups  where the settings are stored; a group ending in * stands for all that begin so
+#
+# [page.settings]: config key = KDE's own text, exactly as in its catalogue, with "&" and ":",
+# as only then KDE's translation is found. If KDE gives the text a context, add it:
+#   Rows = { text = "Rows:", context = "@text:label Number of rows, …" }
+# [page.own]: config key = a text of Keepsake's own, where KDE has none that can stand alone.
+# page_itself: config keys that are named like the page, as the theme on a page of themes.
+#
+# tools/check_setting_names.py lists the texts and keys a version of Plasma does not have.
+
+# -- Appearance -------------------------------------------------------------------------
+
+[[page]]
+module = "kcm_lookandfeel"
+file = "kdeglobals"
+groups = ["KDE"]
+page_itself = ["LookAndFeelPackage"]
+
+[page.own]
+DefaultLightLookAndFeel = "Light global theme"
+DefaultDarkLookAndFeel = "Dark global theme"
+AutomaticLookAndFeelIdleInterval = "Idle time before the global theme switches"
+
+[[page]]
+module = "kcm_style"
+file = "kdeglobals"
+groups = ["KDE"]
+page_itself = ["widgetStyle"]
+
+[[page]]
+module = "kcm_icons"
+file = "kdeglobals"
+groups = ["Icons"]
+page_itself = ["Theme"]
+
+[[page]]
+module = "kcm_desktoptheme"
+file = "plasmarc"
+groups = ["Theme"]
+page_itself = ["name"]
+
+[[page]]
+module = "kcm_kwindecoration"
+file = "kwinrc"
+groups = ["org.kde.kdecoration2"]
+page_itself = ["theme"]
+
+[[page]]
+module = "kcm_soundtheme"
+catalogue = "kcm_soundtheme"
+file = "kdeglobals"
+groups = ["Sounds"]
+page_itself = ["Theme"]
+
+[page.settings]
+Enable = { text = "Enable notification sounds", context = "@option:check" }
+
+[[page]]
+module = "kcm_colors"
+file = "kdeglobals"
+groups = ["KDE"]
+
+[page.own]
+contrast = "Contrast"
+frameContrast = "Contrast of frames"
+
+[[page]]
+module = "kcm_colors"
+file = "kdeglobals"
+groups = ["General"]
+
+[page.own]
+AccentColor = "Accent color"
+ColorSchemeHash = "Checksum of the color scheme"
+
+[[page]]
+module = "kcm_fonts"
+catalogue = "kcm_fonts"
+file = "kdeglobals"
+groups = ["General"]
+
+[page.settings]
+font = "General font"
+fixed = "Fixed width font"
+smallestReadableFont = "Small font"
+toolBarFont = "Tool bar font"
+menuFont = "Menu font"
+XftAntialias = "Anti-Aliasing:"
+XftHintStyle = { text = "Hinting:", context = "Used as a noun, and precedes a combobox full of options" }
+XftSubPixel = { text = "Sub-pixel rendering:", context = "Used as a noun, and precedes a combobox full of options" }
+
+[[page]]
+module = "kcm_fonts"
+catalogue = "kcm_fonts"
+file = "kdeglobals"
+groups = ["WM"]
+
+[page.settings]
+activeFont = "Window title font"
+
+[[page]]
+module = "kcm_componentchooser"
+catalogue = "kcm_componentchooser"
+file = "kdeglobals"
+groups = ["General"]
+
+[page.settings]
+BrowserApplication = "Web browser:"
+TerminalApplication = "Terminal emulator:"
+
+# Not on any page, or no longer.
+[[page]]
+file = "kdeglobals"
+groups = ["KDE"]
+
+[page.own]
+ShowDeleteCommand = "\"Delete\" in context menus"
+StartDragDist = "Distance before a drag starts"
+StartDragTime = "Time before a drag starts"
+
+[[page]]
+file = "kdeglobals"
+groups = ["General"]
+
+[page.own]
+UseSystemBell = "System bell"
+
+# -- Window management ------------------------------------------------------------------
+
+[[page]]
+module = "kcm_kwin_virtualdesktops"
+catalogue = "kcm_kwin_virtualdesktops"
+file = "kwinrc"
+groups = ["Desktops"]
+
+[page.settings]
+Rows = { text = "Rows:", context = "@text:label Number of rows, label associated to a number input field" }
+
+[page.own]
+Number = "Number of virtual desktops"
+
+[[page]]
+module = "kcm_kwintabbox"
+section = "Main"
+catalogue = "kcm_kwintabbox"
+file = "kwinrc"
+groups = ["TabBox"]
+
+[page.settings]
+LayoutName = "Visualization"
+HighlightWindows = "Show selected window"
+DelayTime = "Delay before the window list appears"
+ShowTabBox = "Enable the window list effect"
+ShowScreenMode = "Show on screen:"
+SwitchingMode = "Sort order:"
+DesktopMode = "Virtual desktops"
+ActivitiesMode = "Activities"
+MultiScreenMode = "Screens"
+MinimizedMode = "Minimization"
+ApplicationsMode = "Only one window per application"
+OrderMinimizedMode = "Order minimized windows after unminimized windows"
+ShowDesktopMode = "Include \"Peek at Desktop\" entry"
+
+[[page]]
+module = "kcm_kwintabbox"
+section = "Alternative"
+catalogue = "kcm_kwintabbox"
+file = "kwinrc"
+groups = ["TabBoxAlternative"]
+
+[page.settings]
+LayoutName = "Visualization"
+HighlightWindows = "Show selected window"
+DelayTime = "Delay before the window list appears"
+ShowTabBox = "Enable the window list effect"
+ShowScreenMode = "Show on screen:"
+SwitchingMode = "Sort order:"
+DesktopMode = "Virtual desktops"
+ActivitiesMode = "Activities"
+MultiScreenMode = "Screens"
+MinimizedMode = "Minimization"
+ApplicationsMode = "Only one window per application"
+OrderMinimizedMode = "Order minimized windows after unminimized windows"
+ShowDesktopMode = "Include \"Peek at Desktop\" entry"
+
+[[page]]
+module = "kcm_kwinscreenedges"
+catalogue = "kcmkwinscreenedges"
+file = "kwinrc"
+groups = ["Windows", "EdgeBarrier"]
+
+[page.settings]
+ElectricBorders = "&Switch desktop on edge:"
+ElectricBorderDelay = "Activation &delay:"
+ElectricBorderCooldown = "&Reactivation delay:"
+ElectricBorderMaximize = "Windows dragged to top edge"
+ElectricBorderTiling = "Windows dragged to left or right edge"
+ElectricBorderCornerRatio = "Trigger &quarter tiling in:"
+EdgeBarrier = "&Edge barrier:"
+CornerBarrier = "&Corner barrier:"
+
+# Plasma 6 ties these to their keys itself; the texts are those of Plasma 5.27.
+[[page]]
+module = "kcm_kwinoptions"
+catalogue = "kcmkwm"
+file = "kwinrc"
+groups = ["Windows"]
+
+[page.settings]
+FocusPolicy = "Window &activation policy:"
+DelayFocusInterval = "&Delay focus by:"
+FocusStealingPreventionLevel = "Focus &stealing prevention:"
+ClickRaise = "&Click raises active window"
+AutoRaise = "&Raise on hover, delayed by:"
+SeparateScreenFocus = "&Separate screen focus"
+ActiveMouseScreen = "Active screen follows &mouse"
+Placement = "Window &placement:"
+HideUtilityWindowsForInactive = "Hide utility windows for inactive applications"
+ActivationDesktopPolicy = "When activating a window on a different Virtual Desktop:"
+BorderSnapZone = "Screen &edge snap zone:"
+WindowSnapZone = "&Window snap zone:"
+CenterSnapZone = "&Center snap zone:"
+
+[page.own]
+AutoRaiseInterval = "Delay before raising on hover"
+NextFocusPrefersMouse = "Focus prefers the window under the mouse"
+SnapOnlyWhenOverlapping = "Snap windows only when overlapping"
+ShadeHover = "Unshade windows on titlebar hover"
+ShadeHoverInterval = "Delay before unshading on titlebar hover"
+TitlebarDoubleClickCommand = "Double-click on the titlebar"
+MaximizeButtonLeftClickCommand = "Left click on the maximize button"
+MaximizeButtonMiddleClickCommand = "Middle click on the maximize button"
+MaximizeButtonRightClickCommand = "Right click on the maximize button"
+
+[[page]]
+module = "kcm_kwinoptions"
+file = "kwinrc"
+groups = ["MouseBindings"]
+
+[page.own]
+CommandActiveTitlebar1 = "Left click on the titlebar of the active window"
+CommandActiveTitlebar2 = "Middle click on the titlebar of the active window"
+CommandActiveTitlebar3 = "Right click on the titlebar of the active window"
+CommandInactiveTitlebar1 = "Left click on the titlebar of an inactive window"
+CommandInactiveTitlebar2 = "Middle click on the titlebar of an inactive window"
+CommandInactiveTitlebar3 = "Right click on the titlebar of an inactive window"
+CommandTitlebarWheel = "Mouse wheel on the titlebar"
+CommandWindow1 = "Left click on an inactive window"
+CommandWindow2 = "Middle click on an inactive window"
+CommandWindow3 = "Right click on an inactive window"
+CommandWindowWheel = "Mouse wheel on an inactive window"
+CommandAllKey = "Modifier key for actions on windows"
+CommandAll1 = "Modifier key + left click on a window"
+CommandAll2 = "Modifier key + middle click on a window"
+CommandAll3 = "Modifier key + right click on a window"
+CommandAllWheel = "Modifier key + mouse wheel on a window"
+
+[[page]]
+module = "kcm_workspace"
+catalogue = "kcm_workspace"
+file = "kwinrc"
+groups = ["Wayland"]
+
+[page.settings]
+EnablePrimarySelection = "Enable middle click selection pasting"
+
+[[page]]
+module = "kcm_virtualkeyboard"
+catalogue = "kcm_virtualkeyboard"
+file = "kwinrc"
+groups = ["Wayland"]
+
+[page.settings]
+VirtualKeyboardMode = { text = "Show Virtual Keyboard:", context = "Selector label" }
+
+# -- Keyboard and mouse -----------------------------------------------------------------
+
+[[page]]
+module = "kcm_keyboard"
+catalogue = "kcm_keyboard"
+file = "kxkbrc"
+groups = ["Layout"]
+
+[page.settings]
+Model = { text = "Keyboard Model", context = "@label:listbox" }
+Use = { text = "Configure Layouts", context = "@label:checkbox accessible" }
+LayoutList = { text = "Layouts", context = "@title:view" }
+SwitchMode = { text = "Switching layout affects:", context = "@label:listbox" }
+LayoutLoopCount = { text = "Number of spared main layouts", context = "@label:spinbox" }
+ResetOldOptions = { text = "Configure keyboard options", context = "@label:checkbox" }
+
+[page.own]
+VariantList = "Layout variants"
+DisplayNames = "Short names of the layouts"
+Options = "Keyboard options"
+
+[[page]]
+module = "kcm_keyboard"
+catalogue = "kcm_keyboard"
+file = "kcminputrc"
+groups = ["Keyboard"]
+
+[page.settings]
+NumLock = { text = "NumLock on startup:", context = "@label:listbox" }
+KeyRepeat = { text = "Key repeat", context = "@label:checkbox accessible" }
+
+[page.own]
+RepeatDelay = "Key repeat delay"
+RepeatRate = "Key repeat rate"
+
+[[page]]
+module = "kcm_mouse"
+catalogue = "kcmmouse"
+file = "kcminputrc"
+groups = ["Mouse"]
+
+[page.settings]
+XLbInptPointerAcceleration = { text = "Pointer speed:", context = "@label:slider and @label:spinbox" }
+XLbInptNaturalScroll = { text = "Invert scroll direction", context = "@option:check" }
+
+[page.own]
+XLbInptAccelProfileFlat = "Same pointer speed however fast the mouse moves"
+XLbInptLeftHanded = "Swap left and right buttons"
+XLbInptMiddleEmulation = "Press left and right buttons for middle-click"
+
+# Mice and touchpads, each in a group of its own.
+[[page]]
+catalogue = "kcm_touchpad"
+file = "kcminputrc"
+groups = ["Libinput*"]
+
+[page.settings]
+Enabled = { text = "Enable device", context = "@option:check" }
+PointerAcceleration = { text = "Pointer speed:", context = "@label:slider and @label:spinbox" }
+ScrollFactor = { text = "Scrolling speed:", context = "@label:slider" }
+NaturalScroll = { text = "Invert scroll direction (Natural scrolling)", context = "@option:check" }
+TapToClick = { text = "Tap to click", context = "@option:check" }
+TapAndDrag = { text = "Allow dragging after tapping", context = "@option:check" }
+TapDragLock = { text = "Allow briefly lifting finger during tap-and-drag", context = "@option:check" }
+LmrTapButtonMap = { text = "Two-finger tap:", context = "@title:group" }
+DisableWhileTyping = { text = "Disable while typing", context = "option:check" }
+DisableEventsOnExternalMouse = { text = "Disable while mouse is connected", context = "@option:check" }
+
+[page.own]
+PointerAccelerationProfile = "Pointer acceleration"
+LeftHanded = "Swap left and right buttons"
+MiddleButtonEmulation = "Press left and right buttons for middle-click"

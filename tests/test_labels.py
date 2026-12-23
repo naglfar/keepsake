@@ -1,4 +1,5 @@
 import struct
+import tomllib
 from pathlib import Path
 
 from keepsake import labels
@@ -205,3 +206,69 @@ def test_title_bar_buttons_are_named():
         "Window menu, On all desktops, Hide from screenshots and screen recordings"
     )
     assert left.value("") == "none"
+
+
+def test_settings_no_module_ties_to_their_key_are_named_by_the_table(tmp_path, monkeypatch):
+    """In KDE's words and translation, with the page's name from the system."""
+    monkeypatch.setenv("LANGUAGE", "de")
+    hinting = "Used as a noun, and precedes a combobox full of options\x04Hinting:"
+    write_mo(
+        tmp_path / "de/LC_MESSAGES/kcm_fonts.mo",
+        {"General font": "Allgemeine Schriftart", hinting: "Kantenform:",
+         "Sub-pixel rendering:": "Ohne Kontext:"},
+    )  # fmt: skip
+    write_mo(tmp_path / "de/LC_MESSAGES/kcm_kwintabbox.mo", {"Alternative": "Alternativ"})
+    modules = {
+        "kcm_fonts": Module(names={"": "Fonts", "de": "Schriftarten"}),
+        "kcm_icons": Module(names={"": "Icons", "de": "Symbole"}),
+        "kcm_kwintabbox": Module(names={"": "Task Switcher"}),
+    }
+    found = labels.Labels(modules, labels.Translator([tmp_path]))
+
+    def shown(file: str, group: str, key: str) -> tuple[str, str]:
+        label = found.get(key, file, group)
+        return label.text, label.where
+
+    assert shown("kdeglobals", "General", "font") == ("Allgemeine Schriftart", "Schriftarten")
+    assert shown("kdeglobals", "General", "XftHintStyle")[0] == "Kantenform"
+    assert shown("kdeglobals", "General", "XftSubPixel")[0] == "Ohne Kontext"
+    assert shown("kdeglobals", "Icons", "Theme") == ("Symbole", "")  # the page's own name
+    assert shown("kwinrc", "TabBoxAlternative", "LayoutName") == (
+        "Visualization",
+        "Task Switcher › Alternativ",  # noqa: RUF001
+    )
+    # Without the page on this system, and in a group whose name varies.
+    device = "Libinput][1133][16493][A mouse"
+    assert shown("kcminputrc", device, "LeftHanded") == ("Swap left and right buttons", "")
+    assert found.get("Theme", "kdeglobals", "Sounds") is None
+    assert found.get("font", "kdeglobals", "Other") is None
+    assert found.get("font", "otherrc", "General") is None
+
+
+def test_the_table_of_names_is_sound():
+    from importlib import resources
+
+    from keepsake.known import setting_names
+
+    text = (resources.files("keepsake.known") / "setting_names.toml").read_text()
+    seen = set()
+    for page in tomllib.loads(text)["page"]:
+        parts = {
+            "module",
+            "section",
+            "catalogue",
+            "file",
+            "groups",
+            "page_itself",
+            "settings",
+            "own",
+        }
+        assert set(page) <= parts
+        assert "catalogue" in page or not ("settings" in page or "section" in page)
+        assert "module" in page or "page_itself" not in page
+        for key in [*page.get("settings", {}), *page.get("own", {}), *page.get("page_itself", [])]:
+            for group in page["groups"]:
+                place = (page["file"], group, key)
+                assert place not in seen, place
+                seen.add(place)
+                assert setting_names.find(page["file"], group.replace("*", "][1"), key)

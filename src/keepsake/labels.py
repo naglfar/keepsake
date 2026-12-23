@@ -12,7 +12,8 @@ the values::
 
 The QML comes from the modules installed on the current platform (see kcm_sources.py),
 and the texts are translated with this system's gettext catalogues, into the language
-the user's session uses.
+the user's session uses. Common settings that no module ties to their key are named by a
+table (known/setting_names.toml).
 """
 
 import gettext
@@ -23,6 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from keepsake.kcm_sources import Module
+from keepsake.known import setting_names
 
 LOCALE_DIRS = ("/usr/share/locale", "/usr/local/share/locale")
 # Modules that repeat settings of others under labels of their own (Quick Settings).
@@ -491,6 +493,7 @@ class Labels:
         for key, label in self._labels.items():
             label.values = {**values.get(key, {}), **label.values}
         self._title_bar(names.get(DECORATION, ""), translate)
+        self._pages, self._translate = names, translate
 
     def _title_bar(self, module: str, translate: "Translator") -> None:
         names = {c: translate(Text(n, None, DECORATION), []) for c, n in TITLE_BAR_BUTTONS.items()}
@@ -508,5 +511,29 @@ class Labels:
     def __len__(self) -> int:
         return len(self._labels)
 
-    def get(self, key: str) -> Label | None:
-        return self._labels.get(key.lower())
+    def get(self, key: str, file: str = "", group: str = "") -> Label | None:
+        """``file`` and ``group`` find the settings whose key no module tells."""
+        return self._labels.get(key.lower()) or self._from_table(file, group, key)
+
+    def _from_table(self, file: str, group: str, key: str) -> Label | None:
+        name = setting_names.find(file, group, key)
+        if name is None:
+            return None
+        page = self._pages.get(name.module, "")
+        if name.text is None:
+            return Label(page, "", "") if page else None
+        text = Text(name.text, name.context, name.catalogue)
+        section = Text(name.section, None, name.page_catalogue) if name.section else None
+        return Label(
+            self._translated(text) if name.catalogue else name.text,
+            page,
+            self._translate(section, []) if section else "",
+        )
+
+    def _translated(self, text: Text) -> str:
+        """Without its context too, as older versions of Plasma often gave none."""
+        plain = _clean(text.msgid)
+        shown = self._translate(text, [])
+        if shown == plain and text.context:
+            shown = self._translate(Text(text.msgid, None, text.domain), [])
+        return shown

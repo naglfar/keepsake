@@ -47,13 +47,18 @@ def title(category: str) -> str:
 
 
 def setting_label(
-    found: labels.Labels | None, sections: dict[str, str], category: str, file: str, key: str
+    found: labels.Labels | None,
+    sections: dict[str, str],
+    category: str,
+    file: str,
+    group: str,
+    key: str,
 ) -> labels.Label | None:
     """System Settings' name for a Plasma setting; applications have their own dialogs,
     and shortcuts are named by their actions."""
     if found is None or sections.get(category) != "plasma" or file == origin.SHORTCUTS:
         return None
-    return found.get(key)
+    return found.get(key, file, group)
 
 
 def label_plan(view: dict[str, Any], found: labels.Labels) -> None:
@@ -62,7 +67,12 @@ def label_plan(view: dict[str, Any], found: labels.Labels) -> None:
     for config in view["config"]:
         for change in config["changes"]:
             label = setting_label(
-                found, sections, config["category"], config["file"], change["key"]
+                found,
+                sections,
+                config["category"],
+                config["file"],
+                "][".join(change["group"]),
+                change["key"],
             )
             if label is not None:
                 change["label"], change["where"] = label.text, label.where
@@ -75,7 +85,12 @@ def label_plan(view: dict[str, Any], found: labels.Labels) -> None:
         if "old_text" in decision and "new_text" in decision:
             continue
         label = setting_label(
-            found, sections, decision["category"], decision["file"], decision["key"]
+            found,
+            sections,
+            decision["category"],
+            decision["file"],
+            decision["group"],
+            decision["key"],
         )
         if label is not None:
             decision["label"], decision["where"] = label.text, label.where
@@ -316,7 +331,9 @@ def system_entries(
                 group_text = "][".join(group) or "(top)"
                 name = key + (f"[{locale}]" if locale else "")
                 value = display(item.file, entry.value)
-                found = setting_label(names, sections, item.category, item.file, key)
+                found = setting_label(
+                    names, sections, item.category, item.file, "][".join(group), key
+                )
                 label = found.text if found is not None else None
                 value_text = found.value(entry.value) if found is not None else None
                 rows.append(

@@ -41,9 +41,10 @@ Collected along the way; not planned in any particular order.
     offscreen would catch such things before a user does.
 - **Names of settings.** The GUI names Plasma settings as System Settings does, from the
   QML of the installed modules (`labels.py`, `kcm_sources.py`). Gaps:
-  - Modules still written with QtWidgets (screen edges, some of KWin's) compile their
-    `.ui` files into code: no labels there. The same holds for a Plasma 5 system as a
-    whole. A table generated from the KCM sources (as for KTextEditor) could fill it.
+  - Settings whose key no module tells are only named if they are in
+    `known/setting_names.toml`. Not in it: single window rules and the settings of effects.
+  - Effects and KWin scripts could be named by their own `metadata.json`, which is translated:
+    `[Plugins] scaleEnabled` as "Scale", and the groups `[Effect-scale]` alike.
   - In a Flatpak, the system's files are below `/run/host`: `kcm_sources.read()` takes that
     as its `root`, but also needs the data directories and gettext catalogues from there.
   - A setting is found by its key name alone (the binding does not say which file), so a
@@ -54,9 +55,14 @@ Collected along the way; not planned in any particular order.
     are not yet looked up by their theme's name.
 - **Translating Keepsake itself.** Setting names already come in the session's language
   (from System Settings' catalogues), Keepsake's own texts are English only, so a German
-  Plasma shows a mix ("Default changed: Linksklick"). Make CLI and QML translatable with
-  a gettext domain of its own (`keepsake`; `qsTr` or KI18n's `i18n` in QML), once the
-  GUI's texts settle.
+  Plasma shows a mix ("Default changed: Linksklick"). Once the GUI's texts settle:
+  - One gettext catalogue (`keepsake`) for CLI and GUI. Python has gettext; the QML would get
+    its texts through the backend, which needs no further library in the AppImage either.
+  - Whole sentences with placeholders, and gettext's plural forms: about 70 lines of QML join
+    parts with `+`, and `count(n, "file")` appends an "s". New texts should not do so.
+  - The TOML files in `known/` and the manifests stay English; the English text is the key.
+    A small script has to collect them for the catalogue, as xgettext does not read TOML.
+  - The JSON output and what is saved in backups stay untranslated.
 - **Wallpapers outside the data directories.** A wallpaper in `~/Pictures` is only a path
   in the layout; it could be saved along with the layout.
 - **GUI, next steps.** The prototype has a save and a restore page. Open: a layout page
