@@ -1,6 +1,6 @@
 [project]
 name = "keepsake"
-version = "0.1.0a1"
+version = "0.1.0a4"
 description = "A keepsake box for your Plasma desktop: back up your settings, compare them, and restore them when you need to"
 readme = "README.md"
 license = "GPL-3.0-or-later"
