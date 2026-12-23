@@ -8,7 +8,9 @@ import org.kde.kirigamiaddons.formcard as FormCard
 FormCard.FormCardPage {
     id: page
 
-    title: undo ? (stopped ? "Undo stopped" : broughtBack ? "Brought back" : "Undone") : (stopped ? "Restore stopped" : "Restored")
+    title: undo
+        ? (stopped ? i18n("Undo stopped") : broughtBack ? i18nc("a restore was", "Brought back") : i18nc("a restore was", "Undone"))
+        : (stopped ? i18n("Restore stopped") : i18nc("the settings are", "Restored"))
 
     property var result
     property var plan
@@ -27,13 +29,13 @@ FormCard.FormCardPage {
     actions: [
         Kirigami.Action {
             // Also after an undo: that takes the undo back.
-            text: page.undo && !page.broughtBack ? "Bring it back" : "Undo"
+            text: page.undo && !page.broughtBack ? i18n("Bring it back") : i18nc("a button", "Undo")
             icon.name: "edit-undo"
             visible: page.changedAny
             onTriggered: root.askUndo(page.result.backup)
         },
         Kirigami.Action {
-            text: "Done"
+            text: i18nc("a button", "Done")
             icon.name: "dialog-ok"
             onTriggered: root.finishRestore()
         }
@@ -43,25 +45,40 @@ FormCard.FormCardPage {
         Layout.fillWidth: true
         Layout.topMargin: Kirigami.Units.gridUnit * 2
         icon.name: page.stopped ? "data-error" : page.result.warnings.length ? "data-warning" : "data-success"
-        text: page.stopped && !page.changedAny ? "Nothing was changed"
-            : page.stopped ? (page.undo ? "The undo stopped part-way" : "The restore stopped part-way")
-            : page.undo && !page.broughtBack ? "Your earlier settings are back" : "Your settings are back"
-        explanation: !page.stopped
-            ? (page.undo
-                ? "Put back " + root.count(page.result.config_files.length, "file")
-                    + (page.result.removed.length
-                        ? " and took away " + root.count(page.result.removed.length, "new one", "new ones") : "")
-                : "Restored " + root.count(page.result.config_files.length, "settings file") + " and "
-                    + root.count(page.result.data_files, "other file"))
-                + ". " + page.result.login_note
-            : page.result.error + (!page.changedAny ? ""
-                : "\n\nWritten until then: " + page.result.config_files.length + " of " + page.result.planned_config_files
-                    + (page.undo ? (page.result.planned_config_files === 1 ? " file" : " files")
-                        : (page.result.planned_config_files === 1 ? " settings file" : " settings files"))
-                    + (page.result.planned_data_files
-                        ? " and " + page.result.data_files + " of " + root.count(page.result.planned_data_files, "other file") : "")
-                    + ". Their earlier versions are kept below."
-                    + (page.undo ? " The start page offers to finish it." : ""))
+        text: page.stopped && !page.changedAny ? i18n("Nothing was changed")
+            : page.stopped ? (page.undo ? i18n("The undo stopped part-way") : i18n("The restore stopped part-way"))
+            : page.undo && !page.broughtBack ? i18n("Your earlier settings are back") : i18n("Your settings are back")
+        // Whole sentences one after the other: each has a number of its own.
+        explanation: {
+            const done = page.result
+            const settings = done.config_files.length
+            if (page.stopped) {
+                let lines = [done.error]
+                if (page.changedAny) {
+                    lines.push("", page.undo
+                        ? i18np("Written until then: %2 of %1 file.", "Written until then: %2 of %1 files.",
+                                done.planned_config_files, settings)
+                        : i18np("Written until then: %2 of %1 settings file.", "Written until then: %2 of %1 settings files.",
+                                done.planned_config_files, settings))
+                    if (done.planned_data_files) {
+                        lines.push(i18np("Of the other files: %2 of %1.", "Of the other files: %2 of %1.",
+                                         done.planned_data_files, done.data_files))
+                    }
+                    lines.push(i18n("Their earlier versions are kept below."))
+                    if (page.undo) {
+                        lines.push(i18n("The start page offers to finish it."))
+                    }
+                }
+                return lines.join("\n")
+            }
+            const taken = done.removed.length
+            const sentences = page.undo
+                ? [i18np("Put back %1 file.", "Put back %1 files.", settings),
+                   taken ? i18np("Took away %1 new one.", "Took away %1 new ones.", taken) : ""]
+                : [i18np("Restored %1 settings file.", "Restored %1 settings files.", settings),
+                   i18np("Restored %1 other file.", "Restored %1 other files.", done.data_files)]
+            return sentences.concat(done.login_note).filter(s => s).join(" ")
+        }
     }
 
     Repeater {
@@ -80,7 +97,7 @@ FormCard.FormCardPage {
 
     FormCard.FormHeader {
         visible: !page.stopped && (page.result.installers_started.length > 0 || page.storeLeft.length > 0)
-        title: "Still to do"
+        title: i18n("Still to do")
     }
 
     FormCard.FormCard {
@@ -89,9 +106,9 @@ FormCard.FormCardPage {
         FormCard.FormTextDelegate {
             visible: page.result.installers_started.length > 0
             icon.name: "utilities-terminal"
-            text: "Installers are running"
+            text: i18n("Installers are running")
             description: page.result.installers_started.join(", ")
-                + "\nThey run in windows of their own, which can take a moment to appear. Follow and close each one."
+                + "\n" + i18n("They run in windows of their own, which can take a moment to appear. Follow and close each one.")
         }
 
         Repeater {
@@ -99,7 +116,7 @@ FormCard.FormCardPage {
             delegate: FormCard.FormButtonDelegate {
                 required property var modelData
                 text: modelData.name
-                description: modelData.kind + ": install it from the KDE Store"
+                description: i18nc("%1 is a kind of thing, such as Icon theme", "%1: install it from the KDE Store", modelData.kind)
                 icon.name: "plasmadiscover"
                 onClicked: backend.showInDiscover(modelData.index)
             }
@@ -108,16 +125,16 @@ FormCard.FormCardPage {
 
     FormCard.FormHeader {
         visible: page.changedAny
-        title: "Earlier versions"
+        title: i18n("Earlier versions")
     }
 
     FormCard.FormCard {
         visible: page.changedAny
         FormCard.FormButtonDelegate {
             icon.name: "folder-open"
-            text: "Show the files as they were before"
+            text: i18n("Show the files as they were before")
             description: page.result.backup
-                + (page.stopped ? "\nrestore.json lists each changed setting, stopped.json what was written." : "")
+                + (page.stopped ? "\n" + i18n("%1 lists each changed setting, %2 what was written.", "restore.json", "stopped.json") : "")
             onClicked: Qt.openUrlExternally("file://" + page.result.backup)
         }
     }

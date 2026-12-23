@@ -74,6 +74,7 @@ def test_the_languages_of_the_session(monkeypatch, value, wanted):
 
 def test_numbered_placeholders_are_filled_at_once():
     assert fill_numbered("%2 of %1, %3", ["%2", 5]) == "5 of %2, %3"
+    assert fill_numbered("%1 %2", [3.0, 1.5]) == "3 1.5"
 
 
 def test_json_stays_english(monkeypatch, capsys):

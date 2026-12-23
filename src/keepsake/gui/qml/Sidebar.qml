@@ -143,8 +143,8 @@ Kirigami.GlobalDrawer {
             anchors.right: parent.right
             anchors.margins: Kirigami.Units.smallSpacing
             enabled: !root.blocked
-            placeholderText: root.comparing ? "Search the differences…"
-                : root.backupMode ? "Search the changes…" : "Search settings…"
+            placeholderText: root.comparing ? i18n("Search the differences…")
+                : root.backupMode ? i18n("Search the changes…") : i18n("Search settings…")
             // Searched once typing pauses: each search goes through every category.
             onTextChanged: searchDelay.restart()
 
@@ -159,13 +159,13 @@ Kirigami.GlobalDrawer {
     topContent: [
         Entry {
             // The source: this system, or the opened backup.
-            text: root.backupMode ? root.plan.file : "This system"
+            text: root.backupMode ? root.plan.file : i18n("This system")
             subtitle: root.comparing
-                ? "Compared with " + root.plan.base.file
+                ? i18nc("%1 is a file name", "Compared with %1", root.plan.base.file)
                 : root.backupMode
                 ? root.plan.archive.created.slice(0, 10)
                     + (root.plan.archive.plasma ? " · Plasma " + root.plan.archive.plasma : "")
-                : (root.system ? "Plasma " + root.system.plasma : "Reading…")
+                : (root.system ? "Plasma " + root.system.plasma : i18n("Reading…"))
             icon.name: root.comparing ? "document-compare" : root.backupMode ? "document-revert" : "computer"
             highlighted: root.current === "general" || root.current === "restores"
             badge: root.backupMode && root.undecided > 0 ? String(root.undecided) : ""
@@ -192,7 +192,7 @@ Kirigami.GlobalDrawer {
         Kirigami.ListSectionHeader {
             Layout.fillWidth: true
             visible: drawer.apps.length > 0
-            text: "Applications"
+            text: i18n("Applications")
         },
         ColumnLayout {
             Layout.fillWidth: true
@@ -213,7 +213,7 @@ Kirigami.GlobalDrawer {
         },
         Entry {
             readonly property int missing: root.plan ? root.plan.store.filter(e => e.status !== "installed").length : 0
-            text: "KDE Store"
+            text: i18n("KDE Store")
             icon.name: "get-hot-new-stuff"
             highlighted: root.current === "store"
             badge: root.backupMode ? (missing > 0 ? String(missing) : "")

@@ -17,11 +17,13 @@ Kirigami.ScrollablePage {
         if (root.backupMode) {
             return root.plan.data.filter(d => d.category === categoryId)
                 .map(d => root.comparing
-                    ? d.path + ": " + d.new + " files only in this backup, " + d.changed + " changed, "
-                        + d.removed + " only in " + root.plan.base.file
-                    : d.path + ": " + d.new + " new, " + d.changed + " changed files")
+                    ? i18nc("%1 is a folder, %2 to %4 numbers of files, %5 a file name",
+                            "%1: files only in this backup: %2, changed: %3, only in %5: %4",
+                            d.path, d.new, d.changed, d.removed, root.plan.base.file)
+                    : i18nc("%1 is a folder, %2 and %3 numbers of files", "%1: new files: %2, changed: %3",
+                            d.path, d.new, d.changed))
         }
-        return systemData.data.map(d => d.path + ": " + root.count(d.files, "file") + ", " + d.size)
+        return systemData.data.map(d => d.path + ": " + root.files(d.files) + ", " + d.size)
     }
     // Only this system's: with a backup open, the page shows the plan.
     readonly property var systemData: root.backupMode ? ({ rows: [], data: [] })
@@ -45,11 +47,11 @@ Kirigami.ScrollablePage {
     function originText(row) {
         switch (row.origin) {
         case "default":
-            return row.note || "default"
+            return row.note || i18nc("a value is", "default")
         case "derived":
-            return row.note || "derived"
+            return row.note || i18nc("a value is", "derived")
         case "unknown":
-            return "no default known"
+            return i18n("no default known")
         default:
             return row.note || ""
         }
@@ -58,9 +60,9 @@ Kirigami.ScrollablePage {
     function shown(value) {
         // Shortcuts keep several keys apart with tabs.
         if (value === null || value === undefined) {
-            return "(not set)"
+            return i18n("(not set)")
         }
-        return value === "" ? "(empty)" : String(value).replace(/\t/g, " / ")
+        return value === "" ? i18n("(empty)") : String(value).replace(/\t/g, " / ")
     }
 
     title: category.title
@@ -88,8 +90,8 @@ Kirigami.ScrollablePage {
                 Layout.bottomMargin: Kirigami.Units.largeSpacing
                 visible: !page.category.favourites
                 FormCard.FormSwitchDelegate {
-                    text: "Show all settings"
-                    description: "Also those at their default, and colours that come with the colour scheme"
+                    text: i18n("Show all settings")
+                    description: i18n("Also those at their default, and colours that come with the colour scheme")
                     checked: root.showAll
                     onToggled: root.showAll = checked
                 }
@@ -99,9 +101,9 @@ Kirigami.ScrollablePage {
                 visible: root.backupMode && !root.comparing
                 Layout.bottomMargin: Kirigami.Units.largeSpacing
                 FormCard.FormSwitchDelegate {
-                    text: "Restore this category"
+                    text: i18n("Restore this category")
                     readonly property int total: root.changeCount(page.categoryId) + root.fileCount(page.categoryId)
-                    description: total === 0 ? "Nothing changes" : ""
+                    description: total === 0 ? i18n("Nothing changes") : ""
                     enabled: total > 0
                     checked: total > 0 && root.isRestored(page.categoryId)
                     onToggled: root.setRestored(page.categoryId, checked)
@@ -111,15 +113,13 @@ Kirigami.ScrollablePage {
             // Changed defaults, to decide before restoring.
             FormCard.FormHeader {
                 visible: page.decisions.length > 0
-                title: root.comparing ? "Defaults that differ" : "New defaults in this Plasma version"
+                title: root.comparing ? i18n("Defaults that differ") : i18n("New defaults in this Plasma version")
             }
             FormCard.FormSectionText {
                 visible: page.decisions.length > 0
                 text: root.comparing
-                    ? "These were left at their default in this backup, and the base backup's Plasma "
-                        + "has another default for them."
-                    : "Plasma has changed these defaults since the backup was made. You had left "
-                        + "them at the old default: keep them as they were, or take the new default."
+                    ? i18n("These were left at their default in this backup, and the base backup's Plasma has another default for them.")
+                    : i18n("Plasma has changed these defaults since the backup was made. You had left them at the old default: keep them as they were, or take the new default.")
             }
             Repeater {
                 model: page.decisions
@@ -130,7 +130,7 @@ Kirigami.ScrollablePage {
 
                     function shown(value, named) {
                         if (named) return named
-                        return value === "true" ? "on" : value === "false" ? "off" : value
+                        return value === "true" ? i18nc("a setting is", "on") : value === "false" ? i18nc("a setting is", "off") : value
                     }
 
                     FormCard.FormTextDelegate {
@@ -148,19 +148,19 @@ Kirigami.ScrollablePage {
                     }
                     FormCard.FormTextDelegate {
                         visible: root.comparing
-                        text: "Here: " + decision.shown(decision.modelData.old_default, decision.modelData.old_text)
-                        description: "Default in the base: "
-                            + decision.shown(decision.modelData.new_default, decision.modelData.new_text)
+                        text: i18nc("the default in this backup", "Here: %1", decision.shown(decision.modelData.old_default, decision.modelData.old_text))
+                        description: i18nc("the backup compared with", "Default in the base: %1",
+                            decision.shown(decision.modelData.new_default, decision.modelData.new_text))
                     }
                     FormCard.FormRadioDelegate {
                         visible: !root.comparing
-                        text: "As before: " + decision.shown(decision.modelData.old_default, decision.modelData.old_text)
+                        text: i18n("As before: %1", decision.shown(decision.modelData.old_default, decision.modelData.old_text))
                         checked: root.choices[decision.modelData.index] === "keep"
                         onToggled: if (checked) root.choose(decision.modelData.index, "keep")
                     }
                     FormCard.FormRadioDelegate {
                         visible: !root.comparing
-                        text: "New default: " + decision.shown(decision.modelData.new_default, decision.modelData.new_text)
+                        text: i18n("New default: %1", decision.shown(decision.modelData.new_default, decision.modelData.new_text))
                         checked: root.choices[decision.modelData.index] === "adopt"
                         onToggled: if (checked) root.choose(decision.modelData.index, "adopt")
                     }
@@ -252,10 +252,10 @@ Kirigami.ScrollablePage {
             width: parent.width - Kirigami.Units.gridUnit * 4
             visible: list.count === 0 && page.dataRows.length === 0 && page.decisions.length === 0
             icon.name: root.searchText && !root.backupMode ? "edit-find" : "checkmark"
-            text: root.searchText ? "No settings match “" + root.searchText + "”"
-                : (root.comparing ? "No differences here"
-                    : root.backupMode ? "Nothing changes here" : "Nothing changed by you here")
-            explanation: !root.showAll && !root.searchText ? "Settings at their default are hidden; “Show all settings” shows them." : ""
+            text: root.searchText ? i18n("No settings match “%1”", root.searchText)
+                : (root.comparing ? i18n("No differences here")
+                    : root.backupMode ? i18n("Nothing changes here") : i18n("Nothing changed by you here"))
+            explanation: !root.showAll && !root.searchText ? i18n("Settings at their default are hidden; “Show all settings” shows them.") : ""
         }
     }
 }

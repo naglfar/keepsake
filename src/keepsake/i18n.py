@@ -98,6 +98,10 @@ def fill_numbered(text: str, values: Sequence[object]) -> str:
 
     def value(match: re.Match[str]) -> str:
         index = int(match[1]) - 1
-        return str(values[index]) if index < len(values) else match[0]
+        if index >= len(values):
+            return match[0]
+        found = values[index]
+        # A number calculated in QML may arrive as 3.0.
+        return str(int(found) if isinstance(found, float) and found.is_integer() else found)
 
     return re.sub(r"%([1-9])", value, text)

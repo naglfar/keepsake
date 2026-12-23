@@ -35,7 +35,7 @@ Kirigami.ApplicationWindow {
     onClosing: close => {
         if (restoring) {
             close.accepted = false
-            showPassiveNotification("Restore is in progress: stopping now could leave your system in a broken state.", "long")
+            showPassiveNotification(i18n("Restore is in progress: stopping now could leave your system in a broken state."), "long")
         }
     }
     // The open backup against another one instead of this system: only to look at.
@@ -65,18 +65,33 @@ Kirigami.ApplicationWindow {
 
     // -- what the pages share -----------------------------------------------------------
 
-    // "1 setting", "3 settings".
-    function count(n, word, words) {
-        return n + " " + (n === 1 ? word : words || word + "s")
+    function settings(n) {
+        return i18np("%1 setting", "%1 settings", n)
     }
+
+    function files(n) {
+        return i18np("%1 file", "%1 files", n)
+    }
+
+    function favourites(n) {
+        return i18np("%1 favourite", "%1 favourites", n)
+    }
+
+    readonly property var backupFilters: [
+        i18nc("in a file dialog; %1 is a pattern", "Keepsake backups (%1)", "*.keepsake.tar.gz"),
+        i18nc("in a file dialog; %1 is a pattern", "All files (%1)", "*")
+    ]
+
+    // What to expect of a restore or an undo.
+    readonly property string shellStops: i18n("Keepsake stops the Plasma shell while it writes, so panels and the desktop disappear for a moment.")
 
     // A category's or an application's settings, for the overview: how many, and how many
     // of them you changed.
     function settingsSummary(category) {
         if (category.keys === 0) {
-            return backupMode ? "No settings in this backup" : "No settings yet"
+            return backupMode ? i18n("No settings in this backup") : i18n("No settings yet")
         }
-        return category.changed + " changed by you, of " + count(category.keys, "setting")
+        return i18np("%2 changed by you, of %1 setting", "%2 changed by you, of %1 settings", category.keys, category.changed)
     }
 
     function isRestored(id) {
@@ -106,9 +121,10 @@ Kirigami.ApplicationWindow {
             next[decision.index] = choice
         }
         choices = next
-        showPassiveNotification(count(open.length, "setting") + (choice === "keep" ? " stay" : " get")
-            + (open.length === 1 ? "s" : "") + (choice === "keep" ? " as before" : " the new default")
-            + ". You can still change each in its category.")
+        const said = choice === "keep"
+            ? i18np("%1 setting stays as before.", "%1 settings stay as before.", open.length)
+            : i18np("%1 setting gets the new default.", "%1 settings get the new default.", open.length)
+        showPassiveNotification(said + " " + i18n("You can still change each in its category."))
     }
 
     function setInstall(index, on) {
@@ -178,7 +194,7 @@ Kirigami.ApplicationWindow {
     // ignores what comes meanwhile: showing that as under way would wait for it forever.
     function idle() {
         if (backend.busy) {
-            showPassiveNotification("Keepsake is still busy: " + backend.step + "…")
+            showPassiveNotification(i18nc("%1 is what it does, such as Saving", "Keepsake is still busy: %1…", backend.step))
         }
         return !backend.busy
     }
@@ -230,14 +246,14 @@ Kirigami.ApplicationWindow {
 
     function nothingToUndo(target) {
         return target.warnings.length ? target.warnings.join("\n")
-            : "Nothing to undo: changes are gone or were never written."
+            : i18n("Nothing to undo: changes are gone or were never written.")
     }
 
     // Ask before undoing the restore (or layout change, or undo) backed up in folder.
     function askUndo(folder) {
         const found = backend.undoView(folder)
         if (!found) {  // None arrives as undefined
-            showPassiveNotification(folder + " is not a valid Keepsake backup folder.", "long")
+            showPassiveNotification(i18n("%1 is not a valid Keepsake backup folder.", folder), "long")
         } else if (found.empty) {
             showPassiveNotification(nothingToUndo(found), "long")
         } else {
@@ -270,44 +286,44 @@ Kirigami.ApplicationWindow {
 
     readonly property list<Kirigami.Action> pageActions: [
         Kirigami.Action {
-            text: "Save a backup…"
+            text: i18n("Save a backup…")
             icon.name: "document-save"
             visible: !root.backupMode
             enabled: !root.blocked
             onTriggered: saveDialog.open()
         },
         Kirigami.Action {
-            text: "Open a backup…"
+            text: i18n("Open a backup…")
             icon.name: "document-open"
             visible: !root.backupMode
             enabled: !root.blocked
             onTriggered: openDialog.open()
         },
         Kirigami.Action {
-            text: "Compare with…"
+            text: i18n("Compare with…")
             icon.name: "document-compare"
             visible: root.backupMode && !root.comparing
             enabled: !root.blocked
-            tooltip: "Show what differs from another backup instead of this system"
+            tooltip: i18n("Show what differs from another backup instead of this system")
             onTriggered: compareDialog.open()
         },
         Kirigami.Action {
-            text: "Stop comparing"
+            text: i18n("Stop comparing")
             icon.name: "go-previous"
             visible: root.comparing
             enabled: !root.blocked
             onTriggered: root.stopComparing()
         },
         Kirigami.Action {
-            text: "Restore…"
+            text: i18nc("a button", "Restore…")
             icon.name: "document-revert"
             visible: root.backupMode && !root.comparing
             enabled: root.anythingToRestore && root.undecided === 0 && !root.blocked
-            tooltip: root.undecided > 0 ? "Decide on the changed defaults first" : ""
+            tooltip: root.undecided > 0 ? i18n("Decide on the changed defaults first") : ""
             onTriggered: confirm.open()
         },
         Kirigami.Action {
-            text: "Close backup"
+            text: i18n("Close backup")
             icon.name: "window-close"
             visible: root.backupMode
             enabled: !root.blocked
@@ -343,7 +359,7 @@ Kirigami.ApplicationWindow {
         function onSaved(path, size) {
             root.saving = false
             root.show(root.current)
-            root.showPassiveNotification("Saved " + path + " (" + size + ")", "long")
+            root.showPassiveNotification(i18nc("a file and its size", "Saved %1 (%2)", path, size), "long")
         }
         function onRestored(report) {
             root.restoring = false
@@ -422,10 +438,10 @@ Kirigami.ApplicationWindow {
         id: busyPage
         Kirigami.Page {
             objectName: "busy"
-            title: root.opening ? (backend.step || "Opening the backup") : (root.saving ? "Saving a backup" : "Keepsake")
+            title: root.opening ? (backend.step || i18n("Opening the backup")) : (root.saving ? i18n("Saving a backup") : "Keepsake")
 
             BusyView {
-                text: (backend.busy ? backend.step : "Reading your settings") + "…"
+                text: i18nc("%1 is what is being done", "%1…", backend.busy ? backend.step : i18n("Reading your settings"))
             }
         }
     }
@@ -441,13 +457,14 @@ Kirigami.ApplicationWindow {
         id: restoringPage
         Kirigami.Page {
             objectName: "restoring"
-            title: root.undoing ? "Undoing" : "Restoring"
+            title: root.undoing ? i18nc("under way", "Undoing") : i18nc("under way", "Restoring")
 
             BusyView {
                 determinate: true
-                text: backend.step + "…"
-                explanation: "Panels and the desktop disappear for a moment while they are "
-                    + (root.undoing ? "put back." : "restored.")
+                text: i18nc("%1 is what is being done", "%1…", backend.step)
+                explanation: root.undoing
+                    ? i18n("Panels and the desktop disappear for a moment while they are put back.")
+                    : i18n("Panels and the desktop disappear for a moment while they are restored.")
             }
         }
     }
@@ -459,11 +476,13 @@ Kirigami.ApplicationWindow {
     Kirigami.PromptDialog {
         id: confirm
         maximumWidth: root.dialogWidth
-        title: "Restore now?"
-        subtitle: (root.plan && root.plan.version === "newer"
-                ? "This backup comes from a newer Plasma than this system; some settings may not come back as saved. "
-                : "")
-            + "Keepsake stops the Plasma shell while it writes, so panels and the desktop disappear for a moment. Every file it changes is backed up first."
+        title: i18n("Restore now?")
+        subtitle: [
+            root.plan && root.plan.version === "newer"
+                ? i18n("This backup comes from a newer Plasma than this system; some settings may not come back as saved.") : "",
+            root.shellStops,
+            i18n("Every file it changes is backed up first.")
+        ].filter(s => s).join(" ")
         standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
         onAccepted: {
             if (!root.idle()) {
@@ -479,35 +498,45 @@ Kirigami.ApplicationWindow {
     Kirigami.PromptDialog {
         id: undoConfirm
         maximumWidth: root.dialogWidth
-        title: !root.undoTarget ? ""
-            : (root.undoTarget.brings_back ? "Bring back " : "Undo ") + root.undoTarget.about + "?"
+        title: root.undoTarget ? root.undoTarget.question : ""
         subtitle: {
             const target = root.undoTarget
             if (!target) {
                 return ""
             }
-            let changes = []
+            // Whole sentences one after the other: each has a number of its own.
+            let said = []
             if (target.put_back > 0) {
-                changes.push("puts back the earlier version of " + root.count(target.put_back, "file"))
+                said.push(i18np("This puts back the earlier version of %1 file.",
+                                "This puts back the earlier versions of %1 files.", target.put_back))
             }
             if (target.remove > 0) {
-                changes.push("takes away " + root.count(target.remove, "file or folder", "files or folders")
-                    + " it created")
+                said.push(i18np("It takes away %1 file or folder that was new.",
+                                "It takes away %1 files or folders that were new.", target.remove))
             }
             if (target.favourites > 0) {
-                changes.push("turns back " + root.count(target.favourites, "launcher favourite"))
+                said.push(i18np("It turns back %1 launcher favourite.",
+                                "It turns back %1 launcher favourites.", target.favourites))
             }
-            const said = changes.join(", ")
-            return "This " + said.replace(/, ([^,]*)$/, " and $1") + ". "
-                + (target.left > 0 ? root.count(target.left, "file or folder", "files or folders")
-                    + " added since to the restored folders " + (target.left === 1 ? "stays. " : "stay. ") : "")
-                + (target.outside.length ? root.count(target.outside.length, "file")
-                    + " outside your home folder cannot be put back, as the folder is gone. " : "")
-                + (target.later.length ? "Some of these files were changed again by "
-                    + target.later.join(" and ") + "; that goes as well. " : "")
-                + target.warnings.map(w => "Warning: " + w + ". ").join("")
-                + "Keepsake stops the Plasma shell while it writes, so panels and the desktop disappear for a moment. "
-                + "What the undo changes is backed up first, so it can be undone as well."
+            if (target.left > 0) {
+                said.push(i18np("%1 file or folder added since to the restored folders stays.",
+                                "%1 files or folders added since to the restored folders stay.", target.left))
+            }
+            if (target.outside.length) {
+                said.push(i18np("%1 file outside your home folder cannot be put back, as the folder is gone.",
+                                "%1 files outside your home folder cannot be put back, as the folder is gone.",
+                                target.outside.length))
+            }
+            if (target.later.length) {
+                said.push(i18nc("%1 lists later changes, such as Restore of 2026-12-23 16:45",
+                                "Some of these files were changed again later (%1); that goes as well.",
+                                target.later.join(", ")))
+            }
+            for (const warning of target.warnings) {
+                said.push(i18n("Warning: %1.", warning))
+            }
+            said.push(root.shellStops, i18n("What the undo changes is backed up first, so it can be undone as well."))
+            return said.join(" ")
         }
         standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
         onAccepted: {
@@ -523,16 +552,16 @@ Kirigami.ApplicationWindow {
 
     FileDialog {
         id: openDialog
-        title: "Open backup"
+        title: i18n("Open backup")
         fileMode: FileDialog.OpenFile
         currentFolder: backend.lastSave ? "file://" + backend.lastSave.folder : ""
-        nameFilters: ["Keepsake backups (*.keepsake.tar.gz)", "All files (*)"]
+        nameFilters: root.backupFilters
         onAccepted: root.openBackup(selectedFile.toString())
     }
 
     FileDialog {
         id: compareDialog
-        title: "Compare with backup"
+        title: i18n("Compare with backup")
         fileMode: FileDialog.OpenFile
         currentFolder: openDialog.currentFolder
         nameFilters: openDialog.nameFilters

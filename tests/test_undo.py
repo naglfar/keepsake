@@ -550,7 +550,7 @@ def test_the_undo_of_an_undo_is_about_the_restore(restored, capsys):
     ):
         last = views.last_restore()
         assert last is not None and last["brings_back"] == brings_back
-        assert last["about"].startswith("the restore of ")
+        assert last["title"].startswith("Restore of ")
         capsys.readouterr()
         assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
         assert capsys.readouterr().out.startswith(headline)

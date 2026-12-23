@@ -165,6 +165,7 @@ and GUI. Rules for texts:
   parts, as other languages order them differently. Independent facts may be listed with
   " · " between them.
 - A number that decides the form goes through `i18np()`; no "s" is appended.
+- Two numbers need two sentences, as a text has plural forms for one number only.
 - A single word gets a context that says what it is.
 - The JSON output stays English.
 

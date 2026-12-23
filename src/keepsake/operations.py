@@ -4,7 +4,7 @@ import json
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from keepsake import (
     apply,
@@ -412,13 +412,17 @@ def login_note(result: running.Result) -> str:
     return "Some changes only take effect after logging out and back in."
 
 
-def undo_kind(folder: Path) -> str:
+def change_kind(folder: Path) -> Literal["restore", "layout", "undo"]:
     """What a backup folder is the backup of, from the log it holds."""
     if (folder / "undo.json").is_file():
-        return "the undo of"
-    if (folder / "edit.json").is_file():
-        return "the layout change of"
-    return "the restore of"
+        return "undo"
+    return "layout" if (folder / "edit.json").is_file() else "restore"
+
+
+def undo_kind(folder: Path) -> str:
+    """The same in words, to be followed by the time."""
+    kinds = {"undo": "the undo of", "layout": "the layout change of", "restore": "the restore of"}
+    return kinds[change_kind(folder)]
 
 
 def backup_time(folder: Path) -> datetime | None:

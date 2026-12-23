@@ -8,10 +8,17 @@ import org.kde.kirigamiaddons.formcard as FormCard
 FormCard.FormCardPage {
     id: page
 
-    title: root.comparing ? "Compared with " + root.plan.base.file
-        : root.backupMode ? "Restore from this backup" : "This system"
+    title: root.comparing ? i18nc("%1 is a file name", "Compared with %1", root.plan.base.file)
+        : root.backupMode ? i18n("Restore from this backup") : i18n("This system")
     actions: root.pageActions
 
+    function time(saved) {
+        return saved.replace("T", " ").slice(0, 16)
+    }
+
+    function version(plasma) {
+        return plasma || i18nc("a version is", "unknown")
+    }
 
     header: ColumnLayout {
         spacing: 0
@@ -28,8 +35,9 @@ FormCard.FormCardPage {
             type: Kirigami.MessageType.Information
             text: !visible ? "" : root.plan.version_note
                 + (root.plan.migrations && root.plan.migrations.count > 0
-                    ? " " + root.count(root.plan.migrations.count, "update") + " that Plasma applies to old settings "
-                        + (root.plan.migrations.count === 1 ? "is" : "are") + " run again on them."
+                    ? " " + i18np("%1 update that Plasma applies to old settings is run again on them.",
+                                  "%1 updates that Plasma applies to old settings are run again on them.",
+                                  root.plan.migrations.count)
                     : "")
         }
         Kirigami.InlineMessage {
@@ -45,19 +53,18 @@ FormCard.FormCardPage {
             position: Kirigami.InlineMessage.Position.Header
             visible: root.undecided > 0
             type: Kirigami.MessageType.Information
-            text: root.undecided === 1
-                ? "1 setting needs your decision before restoring, as its default has changed. It is marked in the sidebar."
-                : root.undecided + " settings need your decision before restoring, as their defaults have changed. "
-                    + "They are marked in the sidebar; or decide for all of them here."
+            text: i18np("%1 setting needs your decision before restoring, as its default has changed. It is marked in the sidebar.",
+                        "%1 settings need your decision before restoring, as their defaults have changed. They are marked in the sidebar; or decide for all of them here.",
+                        root.undecided)
             actions: [
                 Kirigami.Action {
-                    text: root.undecided === 1 ? "As before" : "All as before"
-                    tooltip: "Keep the old defaults, so these settings work as on the old system"
+                    text: root.undecided === 1 ? i18n("As before") : i18n("All as before")
+                    tooltip: i18n("Keep the old defaults, so these settings work as on the old system")
                     onTriggered: root.chooseOpen("keep")
                 },
                 Kirigami.Action {
-                    text: root.undecided === 1 ? "New default" : "All new defaults"
-                    tooltip: "Take the defaults of this system"
+                    text: root.undecided === 1 ? i18n("New default") : i18n("All new defaults")
+                    tooltip: i18n("Take the defaults of this system")
                     onTriggered: root.chooseOpen("adopt")
                 }
             ]
@@ -67,8 +74,8 @@ FormCard.FormCardPage {
             position: Kirigami.InlineMessage.Position.Header
             visible: root.backupMode && root.plan.empty
             type: Kirigami.MessageType.Positive
-            text: root.comparing ? "The two backups do not differ."
-                : "This system already matches the backup; there is nothing to restore."
+            text: root.comparing ? i18n("The two backups do not differ.")
+                : i18n("This system already matches the backup; there is nothing to restore.")
         }
     }
 
@@ -80,22 +87,22 @@ FormCard.FormCardPage {
         spacing: 0
 
         FormCard.FormHeader {
-            title: "Last backup"
+            title: i18n("Last backup")
         }
         FormCard.FormCard {
             FormCard.FormTextDelegate {
                 icon.name: "document-save"
-                text: backend.lastSave ? backend.lastSave.when : "None yet"
+                text: backend.lastSave ? backend.lastSave.when : i18nc("a backup", "None yet")
                 description: backend.lastSave
                     ? backend.lastSave.path + " (" + backend.lastSave.size + ")"
-                    : "Save one to take your settings to a fresh install."
+                    : i18n("Save one to take your settings to a fresh install.")
             }
         }
 
         // The latest restore (or layout change, or undo).
         FormCard.FormHeader {
             visible: !!backend.lastRestore
-            title: !!backend.lastRestore && backend.lastRestore.others > 0 ? "Last restores" : "Last restore"
+            title: !!backend.lastRestore && backend.lastRestore.others > 0 ? i18n("Last restores") : i18n("Last restore")
         }
         FormCard.FormCard {
             visible: !!backend.lastRestore
@@ -103,40 +110,42 @@ FormCard.FormCardPage {
             FormCard.FormTextDelegate {
                 readonly property var last: backend.lastRestore
                 icon.name: "document-revert"
-                // The restore itself, also if the latest run was an undo of it: "Restore of …".
-                text: !last ? "" : last.about.charAt(4).toUpperCase() + last.about.slice(5)
+                // The restore itself, also if the latest run was an undo of it.
+                text: last ? last.title : ""
                 description: !last ? ""
                     : last.empty ? root.nothingToUndo(last)
-                    : last.brings_back ? "Undone on " + last.when + "."
-                    : "Undoing it puts back " + root.count(last.put_back, "file")
-                        + (last.remove > 0 ? " and takes away " + root.count(last.remove, "new one", "new ones") : "")
-                        + "."
+                    : last.brings_back ? i18nc("%1 is a date and time", "Undone on %1.", last.when)
+                    : last.put_back === 0 && last.remove > 0
+                    ? i18np("Undoing it takes away %1 new file or folder.", "Undoing it takes away %1 new files or folders.", last.remove)
+                    : [i18np("Undoing it puts back %1 file.", "Undoing it puts back %1 files.", last.put_back),
+                       last.remove > 0 ? i18np("It takes away %1 new one.", "It takes away %1 new ones.", last.remove) : ""]
+                        .filter(s => s).join(" ")
                 trailing: QQC2.Button {
                     visible: !!backend.lastRestore && !backend.lastRestore.empty
                     enabled: !root.blocked
                     icon.name: !!backend.lastRestore && backend.lastRestore.brings_back ? "edit-redo" : "edit-undo"
-                    text: !!backend.lastRestore && backend.lastRestore.brings_back ? "Bring it back" : "Undo"
+                    text: !!backend.lastRestore && backend.lastRestore.brings_back ? i18n("Bring it back") : i18nc("a button", "Undo")
                     onClicked: root.askUndo(backend.lastRestore.folder)
                 }
             }
             FormCard.FormButtonDelegate {
                 visible: !!backend.lastRestore && backend.lastRestore.others > 0
                 icon.name: "view-history"
-                text: "All restores…"
-                description: "Undo an earlier one, or bring it back"
+                text: i18n("All restores…")
+                description: i18n("Undo an earlier one, or bring it back")
                 enabled: !root.blocked
                 onClicked: root.show("restores")
             }
             FormCard.FormButtonDelegate {
                 icon.name: "folder-open"
-                text: "Open backup folder"
+                text: i18n("Open backup folder")
                 description: backend.lastRestore ? backend.lastRestore.folder : ""
                 onClicked: Qt.openUrlExternally("file://" + backend.lastRestore.folder)
             }
         }
 
         FormCard.FormHeader {
-            title: "What Keepsake looks after"
+            title: i18n("What Keepsake looks after")
         }
         FormCard.FormCard {
             Repeater {
@@ -145,10 +154,10 @@ FormCard.FormCardPage {
                     required property var modelData
                     text: modelData.title
                     description: {
-                        let parts = [modelData.favourites ? root.count(modelData.keys, "favourite")
+                        let parts = [modelData.favourites ? root.favourites(modelData.keys)
                             : root.settingsSummary(modelData)]
                         if (modelData.files > 0) {
-                            parts.push(root.count(modelData.files, "file") + ", " + modelData.size)
+                            parts.push(root.files(modelData.files) + ", " + modelData.size)
                         }
                         return parts.join(" · ")
                     }
@@ -157,8 +166,8 @@ FormCard.FormCardPage {
                 }
             }
             FormCard.FormButtonDelegate {
-                text: "KDE Store"
-                description: root.system ? root.count(root.system.store.length, "thing") + " installed from the store" : ""
+                text: i18n("KDE Store")
+                description: root.system ? i18np("%1 thing installed from the store", "%1 things installed from the store", root.system.store.length) : ""
                 icon.name: "get-hot-new-stuff"
                 onClicked: root.show("store")
             }
@@ -166,7 +175,7 @@ FormCard.FormCardPage {
 
         FormCard.FormHeader {
             visible: root.globalDrawer.apps.length > 0
-            title: "Applications"
+            title: i18n("Applications")
         }
         FormCard.FormCard {
             visible: root.globalDrawer.apps.length > 0
@@ -176,8 +185,8 @@ FormCard.FormCardPage {
                     required property var modelData
                     text: modelData.title
                     description: modelData.installed ? root.settingsSummary(modelData)
-                        : modelData.keys === 0 ? "Not installed"
-                        : "Not installed; " + root.settingsSummary(modelData)
+                        : [i18nc("an application is", "Not installed"),
+                           modelData.keys > 0 ? root.settingsSummary(modelData) : ""].filter(s => s).join(" · ")
                     icon.name: root.globalDrawer.icons[modelData.id] || "configure"
                     onClicked: root.show(modelData.id)
                 }
@@ -185,7 +194,7 @@ FormCard.FormCardPage {
         }
 
         FormCard.FormHeader {
-            title: "Desktop"
+            title: i18nc("the Plasma desktop", "Desktop")
         }
         FormCard.FormCard {
             FormCard.FormTextDelegate {
@@ -194,12 +203,12 @@ FormCard.FormCardPage {
             }
             FormCard.FormTextDelegate {
                 icon.name: "video-display"
-                text: "Screens"
+                text: i18n("Screens")
                 description: root.system ? root.system.screens.join(", ") : ""
             }
             FormCard.FormTextDelegate {
                 icon.name: "activities"
-                text: "Activities"
+                text: i18n("Activities")
                 description: root.system ? root.system.activities.join(", ") : ""
             }
         }
@@ -213,36 +222,38 @@ FormCard.FormCardPage {
         spacing: 0
 
         FormCard.FormHeader {
-            title: "Backup"
+            title: i18nc("a file with saved settings", "Backup")
         }
         FormCard.FormCard {
             FormCard.FormTextDelegate {
                 icon.name: "document-open-recent"
-                text: root.plan ? "Saved " + root.plan.archive.created.replace("T", " ").slice(0, 16) : ""
+                text: root.plan ? i18nc("%1 is a date and time", "Saved %1", page.time(root.plan.archive.created)) : ""
                 description: !root.plan ? ""
                     : root.comparing
-                    ? "With Plasma " + root.plan.archive.plasma + "; " + root.plan.base.file + " has Plasma "
-                        + root.plan.base.plasma + ", saved " + root.plan.base.created.replace("T", " ").slice(0, 16)
-                    : "With Plasma " + root.plan.archive.plasma + "; this system has Plasma " + root.plan.plasma
+                    ? i18nc("%1 and %3 are versions, %2 a file name, %4 a date and time",
+                            "With Plasma %1; %2 has Plasma %3, saved %4", page.version(root.plan.archive.plasma),
+                            root.plan.base.file, page.version(root.plan.base.plasma), page.time(root.plan.base.created))
+                    : i18n("With Plasma %1; this system has Plasma %2", page.version(root.plan.archive.plasma),
+                           page.version(root.plan.plasma))
             }
             FormCard.FormTextDelegate {
                 visible: root.comparing
                 icon.name: "document-compare"
-                text: "Changes read from " + (root.comparing ? root.plan.base.file : "") + " to this backup"
-                description: "Restoring is off while comparing; stop comparing to restore this backup here."
+                text: root.comparing ? i18nc("%1 is a file name", "Changes read from %1 to this backup", root.plan.base.file) : ""
+                description: i18n("Restoring is off while comparing; stop comparing to restore this backup here.")
             }
             FormCard.FormTextDelegate {
                 visible: root.comparing && (root.plan.base.titles.length + root.plan.base.store.length) > 0
                 icon.name: "dialog-information"
-                text: "Only in " + (root.comparing ? root.plan.base.file : "")
+                text: root.comparing ? i18nc("%1 is a file name", "Only in %1", root.plan.base.file) : ""
                 description: root.comparing
-                    ? root.plan.base.titles.concat(root.plan.base.store.map(s => s.name + " (KDE Store)")).join(", ")
+                    ? root.plan.base.titles.concat(root.plan.base.store.map(s => i18nc("%1 is a name", "%1 (KDE Store)", s.name))).join(", ")
                     : ""
             }
         }
 
         FormCard.FormHeader {
-            title: root.comparing ? "What differs" : "What to restore"
+            title: root.comparing ? i18n("What differs") : i18n("What to restore")
         }
         FormCard.FormCard {
             // Comparing: each category leads to its differences.
@@ -254,8 +265,8 @@ FormCard.FormCardPage {
                     readonly property int changes: root.changeCount(modelData.id)
                     readonly property int files: root.fileCount(modelData.id)
                     text: modelData.title
-                    description: [changes > 0 ? root.count(changes, "setting") : "",
-                                  files > 0 ? root.count(files, "file") : ""]
+                    description: [changes > 0 ? root.settings(changes) : "",
+                                  files > 0 ? root.files(files) : ""]
                         .filter(s => s).join(", ")
                     onClicked: root.show(modelData.id)
                 }
@@ -270,20 +281,19 @@ FormCard.FormCardPage {
                     text: modelData.title
                     description: {
                         if (changes + files === 0) {
-                            return "Nothing changes"
+                            return i18n("Nothing changes")
                         }
                         let parts = []
                         if (changes > 0) {
-                            parts.push(root.count(changes, "setting"))
+                            parts.push(root.settings(changes))
                         }
                         if (files > 0) {
-                            parts.push(root.count(files, "file"))
+                            parts.push(root.files(files))
                         }
-                        let text = parts.join(", ")
                         if (open > 0) {
-                            text += "; " + open + " to decide"
+                            parts.push(i18ncp("settings", "%1 to decide", "%1 to decide", open))
                         }
-                        return text
+                        return parts.join(", ")
                     }
                     enabled: changes + files > 0
                     checked: changes + files > 0 && root.isRestored(modelData.id)
@@ -295,10 +305,11 @@ FormCard.FormCardPage {
                 readonly property int bundled: plan ? plan.store.filter(e => e.status === "bundled").length : 0
                 readonly property int missing: plan ? plan.store.filter(e => e.status === "missing").length : 0
                 visible: bundled + missing > 0
-                text: "KDE Store"
-                description: (bundled ? bundled + " can be installed from the backup" : "")
-                    + (bundled && missing ? ", " : "")
-                    + (missing ? missing + " from the store" : "")
+                text: i18n("KDE Store")
+                description: [
+                    bundled ? i18ncp("things", "%1 can be installed from the backup", "%1 can be installed from the backup", bundled) : "",
+                    missing ? i18ncp("things to install", "%1 from the store", "%1 from the store", missing) : ""
+                ].filter(s => s).join(", ")
                 icon.name: "get-hot-new-stuff"
                 onClicked: root.show("store")
             }
@@ -308,7 +319,7 @@ FormCard.FormCardPage {
             visible: root.plan !== null && (root.plan.notes.length > 0 || root.plan.missing_apps.length > 0
                 || root.missingDesigns.length > 0
                 || (root.plan.version !== "older" && !!root.plan.migrations && root.plan.migrations.count > 0))
-            title: "Good to know"
+            title: i18n("Good to know")
         }
         Kirigami.InlineMessage {
             Layout.fillWidth: true
@@ -319,9 +330,9 @@ FormCard.FormCardPage {
             visible: !!(root.plan && root.plan.version !== "older" && root.plan.migrations && root.plan.migrations.count > 0)
             type: Kirigami.MessageType.Information
             text: visible
-                ? "The backup comes from an older setup: " + root.count(root.plan.migrations.count, "update")
-                  + " that Plasma applies to old settings " + (root.plan.migrations.count === 1 ? "is" : "are")
-                  + " run again on the restored ones."
+                ? i18np("The backup comes from an older setup: %1 update that Plasma applies to old settings is run again on the restored ones.",
+                        "The backup comes from an older setup: %1 updates that Plasma applies to old settings are run again on the restored ones.",
+                        root.plan.migrations.count)
                 : ""
         }
         Repeater {
@@ -345,10 +356,10 @@ FormCard.FormCardPage {
             visible: root.plan !== null && root.plan.missing_apps.length > 0
 
             FormCard.FormButtonDelegate {
-                text: root.plan ? root.count(root.plan.missing_apps.length, "launcher") + " will not work here" : ""
+                text: root.plan ? i18np("%1 launcher will not work here", "%1 launchers will not work here", root.plan.missing_apps.length) : ""
                 description: root.plan && root.plan.missing_apps.length === 1
-                    ? "Its application is not installed on this system."
-                    : "Their applications are not installed on this system."
+                    ? i18n("Its application is not installed on this system.")
+                    : i18n("Their applications are not installed on this system.")
                 onClicked: launchers.expanded = !launchers.expanded
             }
             Repeater {
@@ -356,7 +367,7 @@ FormCard.FormCardPage {
                 delegate: FormCard.FormTextDelegate {
                     required property var modelData
                     text: modelData.app
-                    description: modelData.reason + "\nUsed in: " + modelData.places.join(", ")
+                    description: modelData.reason + "\n" + i18nc("%1 lists panels and the like", "Used in: %1", modelData.places.join(", "))
                 }
             }
         }
@@ -367,26 +378,28 @@ FormCard.FormCardPage {
             visible: root.missingDesigns.length > 0
 
             FormCard.FormButtonDelegate {
-                text: root.missingDesigns.length === 1
-                    ? "1 design is missing on this system"
-                    : "%1 designs are missing on this system".arg(root.missingDesigns.length)
-                description: "Your settings use themes this system does not have. Best install them before restoring, from your distribution's packages or the KDE Store."
+                text: i18np("%1 design is missing on this system", "%1 designs are missing on this system",
+                            root.missingDesigns.length)
+                description: i18n("Your settings use themes this system does not have. Best install them before restoring, from your distribution's packages or the KDE Store.")
                 onClicked: designs.expanded = !designs.expanded
             }
             Repeater {
                 model: designs.expanded ? root.missingDesigns : []
                 delegate: FormCard.FormTextDelegate {
                     required property var modelData
-                    text: "%1: %2".arg(modelData.kind).arg(modelData.name)
-                    description: modelData.effect + "\nUsed by: " + modelData.used_by.join(", ")
-                        + (modelData.store ? "\nPart of the KDE Store entry “%1” of this backup".arg(modelData.store) : "")
+                    text: i18nc("a kind of thing and its name, such as Icon theme: Papirus", "%1: %2", modelData.kind, modelData.name)
+                    description: [
+                        modelData.effect,
+                        i18nc("%1 lists what uses a design", "Used by: %1", modelData.used_by.join(", ")),
+                        modelData.store ? i18n("Part of the KDE Store entry “%1” of this backup", modelData.store) : ""
+                    ].filter(s => s).join("\n")
                 }
             }
         }
 
         FormCard.FormSectionText {
-            visible: root.anythingToRestore
-            text: "Restoring replaces your panels and restarts the Plasma shell. Every file it changes is backed up first."
+            visible: root.anythingToRestore && !root.comparing
+            text: i18n("Restoring replaces your panels and restarts the Plasma shell. Every file it changes is backed up first.")
         }
     }
 }

@@ -11,7 +11,7 @@ import org.kde.kirigamiaddons.formcard as FormCard
 Kirigami.Dialog {
     id: dialog
 
-    title: "Save a backup"
+    title: i18n("Save a backup")
     padding: 0
     preferredWidth: root.dialogWidth
     maximumWidth: root.dialogWidth
@@ -22,7 +22,7 @@ Kirigami.Dialog {
     // Themes from the distribution's packages are only named in a backup.
     function leftOut(id) {
         const names = root.system && root.system.designs_outside[id]
-        return names ? "\nNot included: %1. Install them on the new system before restoring.".arg(names.join(", ")) : ""
+        return names ? "\n" + i18n("Not included: %1. Install them on the new system before restoring.", names.join(", ")) : ""
     }
 
     onOpened: chosen = root.categories.filter(c => c.section !== "applications" || c.keys > 0 || c.files > 0).map(c => c.id)
@@ -38,9 +38,9 @@ Kirigami.Dialog {
                 Layout.fillWidth: true
                 text: modelData.title
                 description: (modelData.favourites
-                    ? root.count(modelData.keys, "favourite")
-                    : root.count(modelData.keys, "setting")
-                        + (modelData.files > 0 ? ", " + root.count(modelData.files, "file") + ", " + modelData.size : ""))
+                    ? root.favourites(modelData.keys)
+                    : [root.settings(modelData.keys)]
+                        .concat(modelData.files > 0 ? [root.files(modelData.files), modelData.size] : []).join(", "))
                     + dialog.leftOut(modelData.id)
                 checked: dialog.chosen.indexOf(modelData.id) >= 0
                 onToggled: {
@@ -58,16 +58,16 @@ Kirigami.Dialog {
         FormCard.FormSwitchDelegate {
             id: bundle
             Layout.fillWidth: true
-            text: "Include files from the KDE Store"
-            description: "Then a restore can install them itself; the backup gets larger."
+            text: i18n("Include files from the KDE Store")
+            description: i18n("Then a restore can install them itself; the backup gets larger.")
         }
     }
 
     FileDialog {
         id: fileDialog
-        title: "Save backup"
+        title: i18n("Save backup")
         fileMode: FileDialog.SaveFile
-        nameFilters: ["Keepsake backups (*.keepsake.tar.gz)", "All files (*)"]
+        nameFilters: root.backupFilters
         selectedFile: "file://" + backend.suggestedName
         onAccepted: root.save(selectedFile.toString(), dialog.chosen, bundle.checked)
     }

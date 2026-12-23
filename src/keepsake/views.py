@@ -23,6 +23,7 @@ from keepsake import (
 )
 from keepsake import known as components
 from keepsake import plan as planning
+from keepsake.i18n import i18n
 from keepsake.kconfig import KConfigFile
 from keepsake.kconfig.escape import printable
 
@@ -412,12 +413,13 @@ def _undo_counts(plan: undo.UndoPlan) -> dict[str, Any]:
         "kind": report["kind"],
         "when": _when(plan.folder),
         "brings_back": brings_back,
-        "about": f"{operations.undo_kind(about)} {_when(about)}",
+        "title": change_title(about),
+        "question": _undo_question(about, brings_back),
         "put_back": len(report["put_back"]),
         "remove": len(report["remove"]),
         "left": len(report["left"]),
         "favourites": len(changes["added"]) + len(changes["removed"]),
-        "later": [f"{operations.undo_kind(Path(p))} {_when(Path(p))}" for p in report["later"]],
+        "later": [change_title(Path(p)) for p in report["later"]],
         "outside": report["outside"],
         "warnings": report["warnings"],
         "empty": report["empty"],
@@ -427,6 +429,36 @@ def _undo_counts(plan: undo.UndoPlan) -> dict[str, Any]:
 def _when(folder: Path) -> str:
     made = operations.backup_time(folder)
     return made.strftime("%Y-%m-%d %H:%M") if made else folder.name
+
+
+def change_title(folder: Path) -> str:
+    """What the change backed up in ``folder`` was, such as "Restore of 2026-12-23 16:45"."""
+    match operations.change_kind(folder):
+        case "undo":
+            return i18n("Undo of {when}", when=_when(folder))
+        case "layout":
+            return i18n("Layout change of {when}", when=_when(folder))
+        case _:
+            return i18n("Restore of {when}", when=_when(folder))
+
+
+def _undo_question(folder: Path, brings_back: bool) -> str:
+    """Each a text of its own, as the words around the kind of change depend on it in many
+    languages."""
+    when = _when(folder)
+    match operations.change_kind(folder), brings_back:
+        case "undo", False:
+            return i18n("Undo the undo of {when}?", when=when)
+        case "undo", True:
+            return i18n("Bring back the undo of {when}?", when=when)
+        case "layout", False:
+            return i18n("Undo the layout change of {when}?", when=when)
+        case "layout", True:
+            return i18n("Bring back the layout change of {when}?", when=when)
+        case _, False:
+            return i18n("Undo the restore of {when}?", when=when)
+        case _:
+            return i18n("Bring back the restore of {when}?", when=when)
 
 
 def last_restore() -> dict[str, Any] | None:
@@ -446,11 +478,10 @@ def restores() -> list[dict[str, Any]]:
         changed = len(backup_folder.copied(change.start))
         added = len(undo.created_paths(change.start))
         if changed or added or (change.start / "favourites.json").is_file():
-            kind = operations.undo_kind(change.start).removeprefix("the ")
             found.append(
                 {
                     "folder": str(change.folder),
-                    "title": f"{kind[0].upper()}{kind[1:]} {_when(change.start)}",
+                    "title": change_title(change.start),
                     "changed": changed,
                     "added": added,
                     "stopped": (change.start / "stopped.json").is_file(),
