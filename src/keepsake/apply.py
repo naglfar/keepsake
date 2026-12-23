@@ -80,13 +80,17 @@ def execute(
         counter = _Counter(progress, len(data))
         folders = _Folders()
         installed_later = registries if any(e.command for e in install) else []
-        with running.shell_stopped(shell, result, progress), backup.settled(installed_later):
+        settings = [c.path for c, _ in config] + registries + records
+        watched = []
+        if missed is not None:
+            settings += migrations.targets(missed)
+            watched = _watched(missed, state_home)
+        with (
+            running.shell_stopped(shell, result, progress),
+            backup.settled(installed_later),
             # Settings once the shell is stopped: it writes its state as it exits.
-            settings = [c.path for c, _ in config] + registries + records
-            if missed is not None:
-                settings += migrations.targets(missed)
-            backup.copy([through_links(p) for p in settings])
-            backup.save()
+            backup.prepared([through_links(p) for p in settings], watched),
+        ):
             changed_shortcuts = {}
             for index, (item, changes) in enumerate(config):
                 progress(running.Step.SETTINGS, index, len(config))
@@ -118,9 +122,8 @@ def execute(
             if missed is not None:
                 # With the shell stopped, so it runs its layout scripts when it starts.
                 progress(running.Step.MIGRATIONS, 0, 0)
-                watched = _watched(missed, state_home)
                 try:
-                    result.warnings += backup.snapshot(watched)
+                    result.warnings += backup.before_scripts(watched)
                     result.warnings += migrations.replay(missed)
                 finally:
                     # Also when it stops, and not cut short itself: what the scripts have
@@ -324,6 +327,13 @@ def stopped(
     result.error = str(stopped)
     try:
         if result.backup.is_dir():
+            if not (
+                result.config_files
+                or result.data_files
+                or result.removed
+                or result.favourites_changed
+            ):
+                backup_folder.drop_unchanged(result.backup)
             _log(result, config)
             summary = {
                 "error": result.error,

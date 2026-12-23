@@ -98,6 +98,7 @@ class Backup:
         """What ``snapshot()`` copied: files, links and the files these lead to."""
         self.watched: dict[Path, set[Path]] = {}
         """The folders ``snapshot()`` looked at, and the files and links it found there."""
+        self.scripts_ran = False
 
     def copy(self, paths: Sequence[Path]) -> None:
         """Back up files about to be changed; those that do not exist yet count as new."""
@@ -134,10 +135,35 @@ class Backup:
             self.seen.add(folder)
             self.absent.append(folder)
 
+    @contextlib.contextmanager
+    def prepared(
+        self, settings: Sequence[Path], folders: Sequence[Path]
+    ) -> Generator[None, None, None]:
+        """Back up ``settings``, which the block changes, and already take the snapshot of
+        ``folders``, for update scripts that run at its end. With all copies made before
+        anything is written, a full disk is noticed while nothing has changed."""
+        self.scripts_ran = False
+        try:
+            self.copy(settings)
+            self.save()
+            self.snapshot(folders)
+            yield
+        finally:
+            if not self.scripts_ran:  # then the snapshot has nothing to say
+                with running.quit_held():
+                    self._drop(self.taken)
+
+    def before_scripts(self, folders: Sequence[Path]) -> list[str]:
+        """Bring the snapshot up to date right before the scripts run: what applications
+        have changed since it was taken is not the scripts' doing. Returns warnings."""
+        self.scripts_ran = True
+        return self.snapshot(folders)
+
     def snapshot(self, folders: Sequence[Path]) -> list[str]:
         """Back up every file directly in ``folders`` that is not backed up yet, before
         something runs that may change any of them; ``keep_changed()`` then drops the
-        copies of those it left alone. Of a link, both are backed up: the link, which may
+        copies of those it left alone. Taken again, it renews the copies of files that have
+        changed since. Of a link, both are backed up: the link, which may
         be replaced by a file, and the file it leads to, which may be changed through it.
 
         A file that may not be read is left out, with a warning: the restore goes on, only
@@ -146,6 +172,10 @@ class Backup:
         # All of them before the first is copied: if copying is cut short, those not
         # reached yet must not look like new ones.
         self.watched = {folder: set(_files_in(folder)) for folder in folders}
+        outdated = [path for path in self.taken if not _unchanged(path, self.folder)]
+        self._drop(outdated)
+        self.taken = [path for path in self.taken if path not in outdated]
+        self.seen -= set(outdated)
         warnings = []
         for found in sorted(set().union(*self.watched.values())):
             is_file_link = found.is_symlink() and not found.is_dir()
@@ -170,12 +200,11 @@ class Backup:
         for folder, before in self.watched.items():
             self.absent += [p for p in _files_in(folder) if p not in before | self.seen]
         self.save()
-        for path in self.taken:
-            copy = copy_of(path, self.folder)
-            with contextlib.suppress(OSError):  # one that cannot be read now: keep the copy
-                if _same(copy, path):
-                    copy.unlink()
-                    os.removedirs(copy.parent)  # only while empty
+        self._drop([path for path in self.taken if _unchanged(path, self.folder)])
+
+    def _drop(self, paths: Sequence[Path]) -> None:
+        for path in paths:
+            _drop_copy(path, self.folder)
 
     @contextlib.contextmanager
     def settled(self, later: Sequence[Path] = ()) -> Generator[None, None, None]:
@@ -208,6 +237,43 @@ def _files_in(folder: Path) -> list[Path]:
         return sorted(p for p in folder.iterdir() if p.is_symlink() or p.is_file())
     except OSError:
         return []
+
+
+def copied(folder: Path) -> list[Path]:
+    """The places of the files, links and empty folders a backup folder has copies of."""
+    files = folder / "files"
+    found = []
+    for current, folders, names in os.walk(files):
+        place = Path("/") / Path(current).relative_to(files)
+        if not folders and not names:
+            found.append(place)
+        # Links to folders were saved as links: put back as such, not walked into.
+        links = [n for n in folders if os.path.islink(os.path.join(current, n))]
+        found += [place / name for name in (*names, *links)]
+    return found
+
+
+def drop_unchanged(folder: Path) -> None:
+    """Drop the copies of what is still as it was, after a run that stopped before it
+    changed anything: it has nothing to undo and must not hide the run before it."""
+    for path in copied(folder):
+        if _unchanged(path, folder):
+            _drop_copy(path, folder)
+
+
+def _drop_copy(path: Path, folder: Path) -> None:
+    copy = copy_of(path, folder)
+    with contextlib.suppress(OSError):  # gone already, or its folder is not empty
+        copy.unlink()
+        os.removedirs(copy.parent)
+
+
+def _unchanged(path: Path, folder: Path) -> bool:
+    """Whether ``path`` is as its copy in ``folder``; False if it cannot be read now."""
+    try:
+        return _same(copy_of(path, folder), path)
+    except OSError:
+        return False
 
 
 def _same(copy: Path, path: Path) -> bool:

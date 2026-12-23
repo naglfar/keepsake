@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import cli, migrations, plasma, session
+from keepsake import apply, backup_folder, cli, migrations, plasma, session, undo
 from keepsake.kconfig import KConfigFile
 
 SHELL_DIR = "/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates"
@@ -407,3 +407,49 @@ def test_ids_of_another_file_in_the_records_do_not_count(tmp_path):
 
     assert missed("a") == {"kwin.upd": ["b"]}
     assert missed("a", "b") == {}  # nothing to run again
+
+
+def test_a_full_disk_is_noticed_before_anything_is_written(tmp_path, monkeypatch, capsys):
+    """In a VM the settings fitted on the disk, the snapshot for the scripts did not."""
+    new, archive = script_home(tmp_path, monkeypatch)
+    config = new / ".config"
+    assert cli.main(["restore", archive, "--yes", "--no-reload"]) == cli.EXIT_OK
+    first = the_backup(new)
+    assert cli.main(["undo", "--yes", "--no-reload"]) == cli.EXIT_OK
+    undo_of_first = backup_folder.backups(new / ".local/state")[-1]
+    before = {p.name: p.read_text() for p in config.iterdir()}
+    copy2 = shutil.copy2
+
+    def full_disk(source, target, **options):
+        if Path(source).name == "untouchedrc":
+            raise OSError(28, "No space left on device")
+        return copy2(source, target, **options)
+
+    capsys.readouterr()
+    with monkeypatch.context() as patched:
+        patched.setattr(shutil, "copy2", full_disk)
+        assert cli.main(["restore", archive, "--yes", "--no-reload"]) == cli.EXIT_ERROR
+    assert "Nothing was changed." in capsys.readouterr().err
+    assert {p.name: p.read_text() for p in config.iterdir()} == before
+    # It left nothing that would hide the runs before it.
+    assert backup_folder.copied(backup_folder.backups(new / ".local/state")[-1]) == []
+    plan = undo.plan_latest_undo(new / ".local/state", new)
+    assert plan is not None and plan.folder == undo_of_first != first
+
+
+def test_what_applications_change_before_the_scripts_is_not_theirs(tmp_path, monkeypatch):
+    """The snapshot is taken early; writing the files of a large backup takes a while."""
+    new, archive = script_home(tmp_path, monkeypatch)
+    config = new / ".config"
+    write = apply._write_config
+
+    def meanwhile(*args):
+        write(*args)
+        (config / "untouchedrc").write_text("by an application")
+        (config / "newrc").write_text("by an application")
+
+    monkeypatch.setattr(apply, "_write_config", meanwhile)
+    assert cli.main(["restore", archive, "--yes", "--no-reload"]) == cli.EXIT_OK
+    assert cli.main(["undo", "--yes", "--no-reload"]) == cli.EXIT_OK
+    for name in ("untouchedrc", "newrc"):
+        assert (config / name).read_text() == "by an application"

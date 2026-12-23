@@ -75,7 +75,7 @@ def plan_undo(folder: Path, home: Path) -> UndoPlan:
         _add_copies(part, seen, home, plan)
         listed = _created(part, plan)
         created |= listed - seen
-        seen |= listed | {str(p) for p in _copied(part)}
+        seen |= listed | {str(p) for p in backup_folder.copied(part)}
         changed_favourites.append(_changed_favourites(part, plan))
     plan.put_back.sort(key=lambda pair: pair[1])
     for path in sorted(created):
@@ -105,24 +105,10 @@ def _stopped_undos(undoing: Path, state_home: Path) -> list[Path]:
     return found
 
 
-def _copied(folder: Path) -> list[Path]:
-    """The places of the files, links and empty folders a backup folder has copies of."""
-    files = folder / "files"
-    found = []
-    for current, folders, names in os.walk(files):
-        place = Path("/") / Path(current).relative_to(files)
-        if not folders and not names:
-            found.append(place)
-        # Links to folders were saved as links: put back as such, not walked into.
-        links = [n for n in folders if os.path.islink(os.path.join(current, n))]
-        found += [place / name for name in (*names, *links)]
-    return found
-
-
 def _add_copies(folder: Path, seen: set[str], home: Path, plan: UndoPlan) -> None:
     """Add the copies in ``folder`` to the plan, but for the places in ``seen``."""
     in_the_way: set[Path] = set()
-    for place in _copied(folder):
+    for place in backup_folder.copied(folder):
         if str(place) in seen:
             continue
         copy, parent = backup_folder.copy_of(place, folder), place.parent
