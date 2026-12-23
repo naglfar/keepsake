@@ -23,6 +23,7 @@ from pathlib import Path
 
 from keepsake import backup_folder, disk, favourites, migrations, running, session, shortcuts, store
 from keepsake.archive import Archive
+from keepsake.i18n import i18n, i18np
 from keepsake.kconfig import KConfigFile, Line, LineKind
 from keepsake.manifest import ConfigEntry
 from keepsake.origin import SHORTCUTS
@@ -106,14 +107,18 @@ def execute(
                     try:
                         folders.make(data_plan.root, data_plan.root)
                     except UnsafeMemberError as error:  # once, not for each file in it
-                        result.warnings.append(f"skipped {data_plan.path}: {error}")
+                        result.warnings.append(
+                            i18n("skipped {path}: {reason}", path=data_plan.path, reason=error)
+                        )
                         continue
                 for write in data_plan.writes:
                     counter.tick()
                     try:
                         _write_data(archive, write, data_plan.root, folders)
                     except UnsafeMemberError as error:
-                        result.warnings.append(f"skipped {write.member.path}: {error}")
+                        result.warnings.append(
+                            i18n("skipped {path}: {reason}", path=write.member.path, reason=error)
+                        )
                         continue
                     result.data_files += 1
             if changes_favourites:
@@ -160,7 +165,11 @@ def execute(
                     result.installers_started.append(entry.item.name)
                 else:
                     result.warnings.append(
-                        f"{entry.item.name}: the installer failed ({' '.join(entry.command)})"
+                        i18n(
+                            "{name}: the installer failed ({command})",
+                            name=entry.item.name,
+                            command=" ".join(entry.command),
+                        )
                     )
 
         if reload and config:
@@ -184,7 +193,7 @@ service is not answering, and each call waits for it with the shell stopped."""
 
 def _apply_favourites(plan: Plan, result: running.Result, data_home: Path) -> None:
     assert plan.favourites is not None
-    change_favourites(plan.favourites.remove, plan.favourites.add, result, data_home, "changed")
+    change_favourites(plan.favourites.remove, plan.favourites.add, result, data_home)
 
 
 def change_favourites(
@@ -192,10 +201,12 @@ def change_favourites(
     add: list[favourites.Link],
     result: running.Result,
     data_home: Path,
-    what: str,
+    *,
+    back: bool = False,
 ) -> None:
     """Remove and add launcher favourites. They are not files but links kept by
     kactivitymanagerd, so it is asked to change them itself while the launchers are not running.
+    ``back``: for an undo.
 
     The changed links are written to ``favourites.json`` in the backup folder, where undo
     finds them. That happens even if this is interrupted, so undo can also turn back what
@@ -228,8 +239,17 @@ def change_favourites(
     failed = len(calls) - result.favourites_changed
     if failed:
         result.warnings.append(
-            f"launcher favourites that could not be {what}: {failed} "
-            "(is kactivitymanagerd running?)"
+            i18np(
+                "{n} launcher favorite could not be changed back (is kactivitymanagerd running?)",
+                "{n} launcher favorites could not be changed back (is kactivitymanagerd running?)",
+                failed,
+            )
+            if back
+            else i18np(
+                "{n} launcher favorite could not be changed (is kactivitymanagerd running?)",
+                "{n} launcher favorites could not be changed (is kactivitymanagerd running?)",
+                failed,
+            )
         )
 
 
@@ -259,20 +279,29 @@ def _write_entry(
         folders.make(entry.root, entry.root)
     except UnsafeMemberError as error:
         result.incomplete.append(entry.item.name)
-        result.warnings.append(f"{entry.item.name}: not installed: {error}")
+        result.warnings.append(
+            i18n("{name}: not installed: {reason}", name=entry.item.name, reason=error)
+        )
         return False
     for write in entry.writes:
         counter.tick()
         try:
             _write_data(archive, write, entry.root, folders)
         except UnsafeMemberError as error:
-            result.warnings.append(f"{entry.item.name}: skipped {write.member.path}: {error}")
+            result.warnings.append(
+                i18n(
+                    "{name}: skipped {path}: {reason}",
+                    name=entry.item.name,
+                    path=write.member.path,
+                    reason=error,
+                )
+            )
             continue
         result.data_files += 1
     if all(os.path.lexists(home / p) for p in entry.item.installed):
         return True
     result.incomplete.append(entry.item.name)
-    result.warnings.append(f"{entry.item.name}: incomplete, not installed")
+    result.warnings.append(i18n("{name}: incomplete, not installed", name=entry.item.name))
     return False
 
 
@@ -300,8 +329,8 @@ def edit_files(
         (result.backup / "edit.json").write_text(json.dumps(log or {}, indent=2) + "\n")
         shell = session.plasmashell() if reload else None
         backup = backup_folder.Backup(result.backup)
-        otherwise = "the change may be overwritten"
-        with running.shell_stopped(shell, result, running.quiet, otherwise), backup.settled():
+        not_stopped = i18n("could not stop the Plasma shell; the change may be overwritten")
+        with running.shell_stopped(shell, result, running.quiet, not_stopped), backup.settled():
             # Once the shell is stopped: it writes these files as it exits.
             backup.copy([through_links(p) for p in paths])
             backup.save()
@@ -413,11 +442,11 @@ def _write_data(archive: Archive, write: DataFile, root: Path, folders: "_Folder
             # Made by an earlier member of the same archive, such as the folder of "a/b"
             # before a link "a": the plan skips a link over what was there before, and a
             # restore never removes what it wrote.
-            raise UnsafeMemberError("exists and is not a symlink")
+            raise UnsafeMemberError(i18n("exists and is not a symlink"))
         os.symlink(info.linkname, target)
         return
     if target.is_symlink() or (target.exists() and not target.is_file()):
-        raise UnsafeMemberError("exists and is not a regular file")
+        raise UnsafeMemberError(i18n("exists and is not a regular file"))
     # Group and world write bits are dropped, special bits are never taken over.
     with archive.open(info) as content:  # streamed: a wallpaper may be big
         # With the time it has in the archive, same as tar does: a later plan then
@@ -449,7 +478,9 @@ class _Folders:
         if root not in self.checked:
             blocked = disk.in_the_way(root)
             if blocked is not None:
-                raise UnsafeMemberError(f"{blocked} is no folder, or a link that leads nowhere")
+                raise UnsafeMemberError(
+                    i18n("{path} is no folder, or a link that leads nowhere", path=blocked)
+                )
             root.mkdir(parents=True, exist_ok=True)
             self.checked.add(root)
         current = root
@@ -460,7 +491,7 @@ class _Folders:
             if os.path.lexists(current):
                 self.check_inside(current, root)
                 if not current.is_dir():
-                    raise UnsafeMemberError(f"{current} is not a directory")
+                    raise UnsafeMemberError(i18n("{path} is not a directory", path=current))
             else:
                 current.mkdir()
             self.checked.add(current)
@@ -472,7 +503,7 @@ class _Folders:
             real_root = self.real_roots[root] = os.path.realpath(root)
         real = os.path.realpath(path)
         if not inside(real, real_root):
-            raise UnsafeMemberError(f"{path} leads outside {root}")
+            raise UnsafeMemberError(i18n("{path} leads outside {folder}", path=path, folder=root))
 
     def forget(self) -> None:
         self.checked.clear()

@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from keepsake import paths
+from keepsake.i18n import i18n, mark
 from keepsake.kconfig import GroupPath, KConfigFile
 from keepsake.store import StoreItem
 
@@ -38,6 +39,7 @@ class Setting:
     """A setting that names a design."""
 
     kind: str
+    """In English: also what the backup records (``global_themes``)."""
     file: str
     group: GroupPath
     key: str
@@ -57,13 +59,13 @@ class Setting:
 
 def _global_theme(key: str) -> Setting:
     return Setting(
-        kind="Global theme",
+        kind=mark("Global theme"),
         file=GLOBALS,
         group=("KDE",),
         key=key,
         folder=THEME_FOLDER,
         needs=("metadata.json", "metadata.desktop"),
-        effect="Plasma uses the Breeze global theme instead.",
+        effect=mark("Plasma uses the Breeze global theme instead."),
         with_plasma=(
             "org.kde.breeze.desktop",
             "org.kde.breezedark.desktop",
@@ -78,63 +80,64 @@ DAY_AND_NIGHT = (
     _global_theme("DefaultDarkLookAndFeel"),
 )
 COLORS = Setting(
-    kind="Color scheme",
+    kind=mark("Color scheme"),
     file=GLOBALS,
     group=("General",),
     key="ColorScheme",
     folder="color-schemes",
     needs=(),  # a file, not a folder
-    effect="Applications use the Breeze colors instead.",
+    effect=mark("Applications use the Breeze colors instead."),
     with_plasma=("BreezeLight", "BreezeDark", "BreezeClassic"),
 )
-COLORS_KEPT = (
+COLORS_KEPT = mark(
     "Your colors are kept. Only the scheme itself is missing from the list in System Settings."
 )
-COLORS_UNCHANGED = "Switching to that global theme does not change the colors."
+COLORS_UNCHANGED = mark("Switching to that global theme does not change the colors.")
 PARTS = (
     COLORS,
     Setting(
-        kind="Plasma style",
+        kind=mark("Plasma style"),
         file="plasmarc",
         group=("Theme",),
         key="name",
         folder="plasma/desktoptheme",
         needs=("metadata.json", "metadata.desktop"),
-        effect="Panels and widgets use the Breeze style instead.",
+        effect=mark("Panels and widgets use the Breeze style instead."),
         builtin=("default",),
         with_plasma=("breeze-dark", "breeze-light"),
     ),
     Setting(
-        kind="Icon theme",
+        kind=mark("Icon theme"),
         file=GLOBALS,
         group=("Icons",),
         key="Theme",
         folder="icons",
         needs=("index.theme", "index.desktop"),
-        effect="Applications use other icons instead, usually Breeze.",
+        effect=mark("Applications use other icons instead, usually Breeze."),
         builtin=("hicolor",),
         with_plasma=("breeze", "breeze-dark"),
     ),
     Setting(
-        kind="Cursor theme",
+        kind=mark("Cursor theme"),
         file="kcminputrc",
         group=("Mouse",),
         key="cursorTheme",
         folder="icons",
         needs=("cursors", "index.theme"),
-        effect="The default cursors of this system are used instead.",
+        effect=mark("The default cursors of this system are used instead."),
         builtin=("default",),
         with_plasma=("breeze_cursors", "Breeze_Light", "Breeze_Snow"),
     ),
     Setting(
-        kind="Window decoration",
+        kind=mark("Window decoration"),
         file="kwinrc",
         group=("org.kde.kdecoration2",),
         key="theme",
         folder="aurorae/themes",
         needs=("decoration.svg", "decoration.svgz"),
-        effect="Windows may have no title bar until you choose another decoration in "
-        "System Settings.",
+        effect=mark(
+            "Windows may have no title bar until you choose another decoration in System Settings."
+        ),
         prefix=AURORAE,
     ),
 )
@@ -311,7 +314,7 @@ def used(saved: Settings, current: Callable[[str], KConfigFile], files: Files) -
     for setting in (THEME, *DAY_AND_NIGHT, *PARTS):
         if raw := _value(saved, setting):
             effect = colors if setting is COLORS else ""
-            add(setting, raw, saved[setting.file][0], "your settings", effect)
+            add(setting, raw, saved[setting.file][0], i18n("your settings"), effect)
 
     in_use = _value(saved, THEME)
     for theme in _themes(saved):
@@ -326,7 +329,7 @@ def used(saved: Settings, current: Callable[[str], KConfigFile], files: Files) -
             effect = ""
             if part is COLORS:
                 effect = colors if theme == in_use else COLORS_UNCHANGED
-            user = f"the global theme “{theme}”"
+            user = i18n("the global theme “{name}”", name=theme)
             add(part, parts.get(part.kind, ""), saved[GLOBALS][0], user, effect)
     return list(found.values())
 
@@ -337,9 +340,9 @@ def missing(
     """The designs the settings of a backup use that will not be there after the restore."""
     return [
         MissingDesign(
-            kind=design.setting.kind,
+            kind=i18n(design.setting.kind),
             name=design.name,
-            effect=design.effect,
+            effect=i18n(design.effect),
             category=design.category,
             used_by=design.used_by,
             store=files.in_store(design.setting, design.name),
@@ -360,7 +363,9 @@ def outside_backup(saved: Settings, files: Files) -> list[OutsideDesign]:
         path = files.find(setting, name)
         if path is None or paths.inside(path, files.data_home):
             continue
-        found.append(OutsideDesign(setting.kind, name, str(path), design.category, design.used_by))
+        found.append(
+            OutsideDesign(i18n(setting.kind), name, str(path), design.category, design.used_by)
+        )
     return found
 
 

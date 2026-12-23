@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
 from pathlib import Path
 
+from keepsake.i18n import i18n, i18nc
 from keepsake.kconfig import DEFAULT_GROUP, GroupPath, KConfigFile, LineKind
 from keepsake.manifest import Category, ConfigEntry, Manifest
 
@@ -132,7 +133,11 @@ def _categories(manifest: Manifest, wanted: list[str] | None) -> list[Category]:
     unknown = [c for c in wanted if c not in known]
     if unknown:
         raise UnknownCategoryError(
-            f"unknown categories: {', '.join(unknown)} (known: {', '.join(sorted(known))})"
+            i18n(
+                "unknown categories: {unknown} (known: {known})",
+                unknown=", ".join(unknown),
+                known=", ".join(sorted(known)),
+            )
         )
     return [c for c in manifest.categories if c.id in wanted]
 
@@ -148,16 +153,16 @@ def _select_config(
         selection.skipped.append(Skipped(category.id, entry.file, reason))
 
     if entry.file in manifest.never:
-        return skip("never restored")
+        return skip(i18n("never restored"))
     selection.scope.append((category.id, entry))
     path = config_home / entry.file
     if not path.is_file():
-        return skip("not present (Plasma uses its defaults)")
+        return skip(i18n("not present (Plasma uses its defaults)"))
 
     document = filter_document(KConfigFile.read(path), entry, manifest.never_groups)
     groups = document.groups()
     if not groups:
-        return skip("no matching settings")
+        return skip(i18n("no matching settings"))
     selection.config.append(ConfigSelection(category.id, entry.file, document, groups))
 
 
@@ -170,18 +175,20 @@ def _select_data(
 ) -> None:
     source = data_home / path
     if not os.path.lexists(source):
-        selection.skipped.append(Skipped(category.id, path, "not present"))
+        selection.skipped.append(Skipped(category.id, path, i18n("not present")))
         return
     if excluded(path, store_paths):
         selection.skipped.append(
-            Skipped(category.id, path, "from the KDE Store, saved as reference")
+            Skipped(category.id, path, i18n("from the KDE Store, saved as reference"))
         )
         return
     if source.is_symlink():
         # A folder or file kept elsewhere (e.g. a dotfiles repository) and linked here.
         source = Path(os.path.realpath(source))
         if not source.exists():
-            selection.skipped.append(Skipped(category.id, path, "a link to something missing"))
+            selection.skipped.append(
+                Skipped(category.id, path, i18n("a link to something missing"))
+            )
             return
     files = size = referenced = 0
     if source.is_dir():
@@ -197,7 +204,11 @@ def _select_data(
     else:
         files, size = 1, source.stat().st_size
     if files == 0:
-        reason = "only KDE Store content, saved as references" if referenced else "empty"
+        reason = (
+            i18n("only KDE Store content, saved as references")
+            if referenced
+            else i18nc("a folder is", "empty")
+        )
         selection.skipped.append(Skipped(category.id, path, reason))
         return
     selection.data.append(

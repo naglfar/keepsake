@@ -19,6 +19,7 @@ Two things are adjusted here:
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from keepsake.i18n import i18n, i18np
 from keepsake.kconfig import KConfigFile
 
 LAYOUT = "plasma-org.kde.plasma.desktop-appletsrc"
@@ -141,14 +142,18 @@ def _map_activities(layout: KConfigFile, old: dict[str, Any], new: dict[str, Any
             unknown.add(value)
     for old_id, new_id in mapping.items():
         name = (old.get("ids") or {}).get(old_id, old_id)
-        text = f"activity {name!r}: desktops moved to this system's {new_ids[new_id]!r}"
+        text = i18n(
+            "activity “{name}”: desktops moved to this system's “{new}”",
+            name=name,
+            new=new_ids[new_id],
+        )
         notes.append(Note(text, "activity"))
     for value in sorted(unknown):
         name = (old.get("ids") or {}).get(value, value)
-        text = f"activity {name!r} does not exist here; its desktops stay hidden"
+        text = i18n("activity “{name}” does not exist here; its desktops stay hidden", name=name)
         notes.append(Note(text, "activity", warning=True))
     if not new_ids:
-        text = "no activities known on this system yet; log in once before restoring"
+        text = i18n("no activities known on this system yet; log in once before restoring")
         notes.append(Note(text, "activity", warning=True))
     return notes
 
@@ -180,7 +185,17 @@ def screen_notes(old: list[dict], new: list[dict] | None) -> list[Note]:
     for index in range(min(len(old), len(new))):
         before, now = old[index], new[index]
         if before.get("name") != now.get("name") or before.get("model") != now.get("model"):
-            notes.append(Note(f"screen {index}: {_describe(before)} -> {_describe(now)}", "screen"))
+            notes.append(
+                Note(
+                    i18n(
+                        "screen {number}: {before} -> {now}",
+                        number=index,
+                        before=_describe(before),
+                        now=_describe(now),
+                    ),
+                    "screen",
+                )
+            )
 
     def unique(screens: list[dict]) -> dict[str, int]:
         models = [s.get("model") for s in screens]
@@ -192,10 +207,23 @@ def screen_notes(old: list[dict], new: list[dict] | None) -> list[Note]:
         if now_at is None or now_at == was:
             continue
         name = old[was].get("label") or model
-        role = "the primary screen" if was == 0 else f"screen {was}"
         text = (
-            f"{name} was {role} and is screen {now_at} here; its desktop and panels follow the "
-            f"position, so set the screen order in Display Settings to move them back to it"
+            i18n(
+                "{name} was the primary screen and is screen {now} here; its desktop and panels "
+                "follow the position, so set the screen order in Display Settings to move them "
+                "back to it",
+                name=name,
+                now=now_at,
+            )
+            if was == 0
+            else i18n(
+                "{name} was screen {before} and is screen {now} here; its desktop and panels "
+                "follow the position, so set the screen order in Display Settings to move them "
+                "back to it",
+                name=name,
+                before=was,
+                now=now_at,
+            )
         )
         notes.append(Note(text, "screen"))
     return notes
@@ -214,7 +242,7 @@ def _missing_screens(
     policy: MissingScreens,
 ) -> list[Note]:
     if system.screens is None:
-        text = "the screens of this system are unknown; all desktops and panels are kept"
+        text = i18n("the screens of this system are unknown; all desktops and panels are kept")
         return [Note(text, "screens unknown")]
     count = len(system.screens)
     old_screens = meta.get("screens") or []
@@ -222,21 +250,32 @@ def _missing_screens(
     notes = []
     for containment in lost:
         screen = containment.screen
-        name = ""
+        where = str(screen)
         if screen is not None and screen < len(old_screens):
-            name = f" ({old_screens[screen].get('name')})"
+            where += f" ({old_screens[screen].get('name')})"
         if containment.kind == "system tray":  # goes with its panel
             if policy == "drop":
                 _drop(layout, shell, containment.id)
             continue
-        what = f"{containment.kind} #{containment.id} on screen {screen}{name}"
+        what = (
+            i18n("panel #{id} on screen {screen}", id=containment.id, screen=where)
+            if containment.kind == "panel"
+            else i18n("desktop #{id} on screen {screen}", id=containment.id, screen=where)
+        )
         if policy == "drop":
             _drop(layout, shell, containment.id)
-            notes.append(Note(f"{what}: dropped, this system has {count} screen(s)", "screen"))
+            text = i18np(
+                "{what}: dropped, this system has {n} screen",
+                "{what}: dropped, this system has {n} screens",
+                count,
+                what=what,
+            )
+            notes.append(Note(text, "screen"))
         else:
-            text = (
-                f"{what}: kept for when that screen is connected; "
-                'use "Manage Desktops and Panels" to move it'
+            text = i18n(
+                "{what}: kept for when that screen is connected; "
+                "use “Manage Desktops and Panels” to move it",
+                what=what,
             )
             notes.append(Note(text, "screen"))
     return notes

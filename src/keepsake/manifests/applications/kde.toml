@@ -40,7 +40,7 @@ data = ["kxmlgui5/dolphin"]
 [[category]]
 id = "konsole"
 title = "Konsole"
-description = "Terminal: profiles, colour schemes, bookmarks, shortcuts and toolbar"
+description = "Terminal: profiles, color schemes, bookmarks, shortcuts and toolbar"
 apps = ["org.kde.konsole.desktop"]
 config = [{ file = "konsolerc" }]
 data = ["konsole", "kxmlgui5/konsole"]
@@ -48,7 +48,7 @@ data = ["konsole", "kxmlgui5/konsole"]
 [[category]]
 id = "kate"
 title = "Kate"
-description = "Text editor: editor settings, plugins, colour schemes, shortcuts and toolbars"
+description = "Text editor: editor settings, plugins, color schemes, shortcuts and toolbars"
 apps = ["org.kde.kate.desktop"]
 config = [
     { file = "katerc" },

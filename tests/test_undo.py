@@ -333,7 +333,7 @@ def test_favourites_changed_before_an_interruption_are_turned_back(tmp_path, mon
     remove, *add = [favourites.Link(agent, name) for name in ("old", "a", "b", "c")]
     restored = running.Result(tmp_path)
     with pytest.raises(KeyboardInterrupt):
-        apply.change_favourites([remove], add, restored, tmp_path, "changed")
+        apply.change_favourites([remove], add, restored, tmp_path)
     assert linked == {"a", "b"} and restored.favourites_changed == 3
 
     recorded = json.loads((tmp_path / "favourites.json").read_text())

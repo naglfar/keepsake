@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
+from keepsake.i18n import i18n, i18nc, mark
 from keepsake.kconfig import GroupPath, KConfigFile
 
 Origin = Literal["changed", "default", "derived", "unknown"]
@@ -35,9 +36,9 @@ GLOBALS = "kdeglobals"
 RULES = "kwinrulesrc"
 COLOUR_GROUPS = ("Colors:", "ColorEffects:")
 MAIN_WINDOW = {
-    "MenuBar": ("Enabled", "menu bar hidden by you"),
-    "StatusBar": ("Enabled", "status bar hidden by you"),
-    "ToolBarsMovable": ("Disabled", "toolbars unlocked by you"),
+    "MenuBar": ("Enabled", mark("menu bar hidden by you")),
+    "StatusBar": ("Enabled", mark("status bar hidden by you")),
+    "ToolBarsMovable": ("Disabled", mark("toolbars unlocked by you")),
 }
 """KMainWindow's keys → (the value it assumes when the key is missing, note)."""
 WM_COLOURS = {
@@ -99,13 +100,13 @@ class Classifier:
             default, note = MAIN_WINDOW[key]
             if value == default:
                 return Verdict("default")
-            return Verdict("changed", note)
+            return Verdict("changed", i18n(note))
         if file == RULES:
             return (
-                Verdict("derived", "bookkeeping") if group == ("General",) else Verdict("changed")
+                Verdict("derived", _bookkeeping()) if group == ("General",) else Verdict("changed")
             )
         if file == GLOBALS and group == ("General",) and key == "ColorSchemeHash":
-            return Verdict("derived", "identifies the colour scheme")
+            return Verdict("derived", i18n("identifies the color scheme"))
         if value is not None and is_colour(file, group, key):
             return self._colour(group, key, value)
         if locale is not None:
@@ -120,8 +121,10 @@ class Classifier:
             return Verdict("default")
         for old, until in (known.get("earlier") or {}).items():
             if same(value, old, kind):
-                return Verdict("default", f"the default before version {until}")
-        return Verdict("changed", f"default: {known['value']}")
+                return Verdict(
+                    "default", i18n("the default before version {version}", version=until)
+                )
+        return Verdict("changed", _other_default(str(known["value"])))
 
     def _colour(self, group: GroupPath, key: str, value: str) -> Verdict:
         if self.scheme is None:
@@ -130,30 +133,46 @@ class Classifier:
         if expected is None and group == ("Colors:Header",):  # Plasma falls back to Window
             expected = self.scheme.get(("Colors:Window",), key)
         if expected is None:  # the scheme does not have it: nothing to compare with
-            return Verdict("derived", "empty") if not value.strip() else Verdict("unknown")
+            return (
+                Verdict("derived", i18nc("a color is", "empty"))
+                if not value.strip()
+                else Verdict("unknown")
+            )
         if expected.strip() == value.strip():
-            return Verdict("derived", f"from the colour scheme {self.scheme_name}")
+            return Verdict("derived", i18n("from the color scheme {name}", name=self.scheme_name))
         if self.accent:
-            return Verdict("derived", "from the accent colour")
-        return Verdict("changed", f"the colour scheme {self.scheme_name} has {expected}")
+            return Verdict("derived", i18n("from the accent color"))
+        return Verdict(
+            "changed",
+            i18n("the color scheme {name} has {value}", name=self.scheme_name, value=expected),
+        )
 
 
 def _shortcut(group: GroupPath, key: str, value: str | None) -> Verdict:
     """``kglobalshortcutsrc`` stores ``active,default,display name`` for every action."""
     if key == "_k_friendly_name":
-        return Verdict("derived", "display name")
+        return Verdict("derived", i18n("display name"))
     if any(part.startswith("$") for part in group):  # KWin's $InverseAction and the like
-        return Verdict("derived", "bookkeeping")
+        return Verdict("derived", _bookkeeping())
     if group and group[0] == "services":  # shortcuts the user gave applications and scripts
         if (value or "").strip() in ("", "none"):
-            return Verdict("default", "no shortcut")
-        return Verdict("changed", "added by you")
+            return Verdict("default", i18n("no shortcut"))
+        return Verdict("changed", i18nc("a shortcut was", "added by you"))
     parts = shortcut_fields(value)
     if len(parts) < 3:
         return Verdict("unknown")
     if at_default(group, key, value):
         return Verdict("default")
-    return Verdict("changed", f"default: {parts[1].strip().replace(chr(9), ' / ') or 'none'}")
+    default = parts[1].strip().replace("\t", " / ")
+    return Verdict("changed", _other_default(default or i18nc("no shortcut", "none")))
+
+
+def _other_default(value: str) -> str:
+    return i18nc("beside a changed setting", "default: {value}", value=value)
+
+
+def _bookkeeping() -> str:
+    return i18nc("a value a program writes for itself", "bookkeeping")
 
 
 def shortcut_fields(value: str | None) -> list[str]:

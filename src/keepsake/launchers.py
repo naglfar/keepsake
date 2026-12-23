@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
+from keepsake.i18n import i18n, i18nc
 from keepsake.kconfig import KConfigFile
 from keepsake.layout import containments
 
@@ -25,7 +26,8 @@ class MissingApp:
     """The desktop file id, or the path of a ``.desktop`` file."""
     places: list[str] = field(default_factory=list)
     """Where it is used, such as ``taskmanager on panel #26``."""
-    reason: str = "not installed"
+    reason: str = ""
+    """Why it would not work here."""
 
 
 def desktop_ids(data_dirs: list[Path]) -> dict[str, Path]:
@@ -56,7 +58,7 @@ def missing(
         if group[4:6] != ("Configuration", "General"):
             continue
         plugin = document.get(group[:4], "plugin") or "widget"
-        place = f"{plugin.rsplit('.', 1)[-1]} on {kinds.get(group[1], 'panel')} #{group[1]}"
+        place = _place(plugin.rsplit(".", 1)[-1], kinds.get(group[1], "panel"), group[1])
         for key in KEYS:
             for app in _apps(document.get(group, key) or ""):
                 reason = _problem(app, installed)
@@ -69,8 +71,17 @@ def missing(
         reason = _problem(app, installed)
         if reason is not None:
             entry = found.setdefault(app, MissingApp(app, reason=reason))
-            entry.places.append("favourites")
+            entry.places.append(i18nc("a launcher is in the", "favorites"))
     return list(found.values())
+
+
+def _place(widget: str, kind: str, number: str) -> str:
+    """Where a launcher is; ``kind``: of the containment, as ``layout.Containment`` says."""
+    if kind == "desktop":
+        return i18n("{widget} on desktop #{number}", widget=widget, number=number)
+    if kind == "system tray":
+        return i18n("{widget} on system tray #{number}", widget=widget, number=number)
+    return i18n("{widget} on panel #{number}", widget=widget, number=number)
 
 
 def _apps(value: str) -> list[str]:
@@ -93,13 +104,13 @@ def _problem(app: str, installed: dict[str, Path]) -> str | None:
     if path is None or not path.is_file():
         similar = _similar(app, installed)
         return (
-            f"not installed; {', '.join(similar)} looks like the same app"
+            i18n("not installed; {apps} looks like the same app", apps=", ".join(similar))
             if similar
-            else ("not installed")
+            else i18nc("an application is", "not installed")
         )
     program = _program(path)
     if program and not (os.access(program, os.X_OK) if "/" in program else shutil.which(program)):
-        return f"its program {program} is missing"
+        return i18n("its program {program} is missing", program=program)
     return None
 
 

@@ -74,7 +74,7 @@ Kirigami.ApplicationWindow {
     }
 
     function favourites(n) {
-        return i18np("%1 favourite", "%1 favourites", n)
+        return i18np("%1 favorite", "%1 favorites", n)
     }
 
     readonly property var backupFilters: [
@@ -515,8 +515,8 @@ Kirigami.ApplicationWindow {
                                 "It takes away %1 files or folders that were new.", target.remove))
             }
             if (target.favourites > 0) {
-                said.push(i18np("It turns back %1 launcher favourite.",
-                                "It turns back %1 launcher favourites.", target.favourites))
+                said.push(i18np("It turns back %1 launcher favorite.",
+                                "It turns back %1 launcher favorites.", target.favourites))
             }
             if (target.left > 0) {
                 said.push(i18np("%1 file or folder added since to the restored folders stays.",

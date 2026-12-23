@@ -49,11 +49,11 @@ def start() -> None:
     use(languages())
 
 
-def use(wanted: Sequence[str], folder: Path = FOLDER) -> None:
+def use(wanted: Sequence[str], folder: Path | None = None) -> None:
     """Use the first of these languages there is a translation for; English without one."""
     global _catalogue
     try:
-        _catalogue = gettext.translation(DOMAIN, folder, list(wanted))
+        _catalogue = gettext.translation(DOMAIN, folder or FOLDER, list(wanted))
     except (OSError, ValueError, UnicodeError):  # none, or a damaged one
         _catalogue = gettext.NullTranslations()
 
@@ -64,6 +64,8 @@ def mark(text: str) -> str:
 
 
 def i18n(text: str, /, **values: object) -> str:
+    if not text:
+        return ""  # gettext has the catalogue's header under the empty text
     return _fill(_catalogue.gettext(text), text, values)
 
 

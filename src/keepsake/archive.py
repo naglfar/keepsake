@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import IO, Any
 
 from keepsake import __version__
+from keepsake.i18n import i18n
 from keepsake.kconfig import KConfigFile
 from keepsake.paths import to_disk
 from keepsake.selection import DataSelection, Selection, excluded
@@ -105,7 +106,7 @@ def write(
     """``bundles`` pairs a store entry with its installed files (see store.py)."""
     # Written atomically: a temporary file next to the target, then a rename.
     if path.exists() and not force:
-        raise FileExistsError(f"{path} already exists (use --force to overwrite)")
+        raise FileExistsError(i18n("{path} already exists (use --force to overwrite)", path=path))
 
     descriptor, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     try:
@@ -188,7 +189,7 @@ def _offset(info: tarfile.TarInfo) -> int:
 def _sha256(tar: tarfile.TarFile, info: tarfile.TarInfo) -> str:
     handle = tar.extractfile(info)
     if handle is None:
-        raise ArchiveError(f"{info.name}: not a regular file")
+        raise ArchiveError(i18n("{path}: not a regular file", path=info.name))
     return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
@@ -228,15 +229,21 @@ class Archive:
         try:
             self._tar = tarfile.open(path, "r:gz")  # noqa: SIM115 - owned by the object
         except (tarfile.TarError, OSError) as error:
-            raise ArchiveError(f"{path}: not a readable archive ({error})") from error
+            raise ArchiveError(
+                i18n("{path}: not a readable archive ({reason})", path=path, reason=error)
+            ) from error
         except (EOFError, zlib.error) as error:  # cut off or garbled in its first block
-            raise ArchiveError(f"{path}: damaged or incomplete archive ({error})") from error
+            raise ArchiveError(
+                i18n("{path}: damaged or incomplete archive ({reason})", path=path, reason=error)
+            ) from error
         self._settings_read = 0
         try:
             self.meta = self._json(METADATA_NAME, required=True)
             if not isinstance(self.meta, dict) or self.meta.get("format") != FORMAT:
                 found = self.meta.get("format") if isinstance(self.meta, dict) else None
-                raise ArchiveError(f"{path}: unsupported archive format {found}")
+                raise ArchiveError(
+                    i18n("{path}: unsupported archive format {format}", path=path, format=found)
+                )
             _check(METADATA_NAME, self.meta, METADATA)
             self.defaults: dict[str, Any] = self._json(DEFAULTS_NAME, required=False) or {}
             _check(DEFAULTS_NAME, self.defaults, _defaults)
@@ -259,7 +266,9 @@ class Archive:
             self._index()
         except DAMAGED as error:
             self._tar.close()
-            raise ArchiveError(f"{path}: damaged or incomplete archive ({error})") from error
+            raise ArchiveError(
+                i18n("{path}: damaged or incomplete archive ({reason})", path=path, reason=error)
+            ) from error
         except BaseException:
             self._tar.close()
             raise
@@ -276,26 +285,34 @@ class Archive:
     def read(self, info: tarfile.TarInfo, *, limit: int | None = None) -> bytes:
         """A member's content. With ``limit``, a bigger one is refused before it is read."""
         if limit is not None and info.size > limit:
-            raise ArchiveError(f"{info.name}: too large ({info.size} bytes)")
+            raise ArchiveError(
+                i18n("{path}: too large ({size} bytes)", path=info.name, size=info.size)
+            )
         try:
             return self.open(info).read()
         except DAMAGED as error:
-            raise ArchiveError(f"{info.name}: damaged archive ({error})") from error
+            raise ArchiveError(
+                i18n("{path}: damaged archive ({reason})", path=info.name, reason=error)
+            ) from error
 
     def open(self, info: tarfile.TarInfo) -> IO[bytes]:
         """A member's content to read bit by bit, for files too big to hold in memory."""
         try:
             handle = self._tar.extractfile(info)
         except DAMAGED as error:
-            raise ArchiveError(f"{info.name}: damaged archive ({error})") from error
+            raise ArchiveError(
+                i18n("{path}: damaged archive ({reason})", path=info.name, reason=error)
+            ) from error
         if handle is None:
-            raise ArchiveError(f"{info.name}: not a regular file")
+            raise ArchiveError(i18n("{path}: not a regular file", path=info.name))
         return handle
 
     def _settings(self, info: tarfile.TarInfo) -> bytes:
         """A settings or JSON member, within the limits for those."""
         if self._settings_read + info.size > MAX_SETTINGS_TOTAL:
-            raise ArchiveError(f"{info.name}: the settings in the archive are too large")
+            raise ArchiveError(
+                i18n("{path}: the settings in the archive are too large", path=info.name)
+            )
         self._settings_read += info.size
         return self.read(info, limit=MAX_SETTINGS_FILE)
 
@@ -317,7 +334,9 @@ class Archive:
             info = self._tar.getmember(name)
         except KeyError:
             if required:
-                raise ArchiveError(f"not a Keepsake archive: {name} is missing") from None
+                raise ArchiveError(
+                    i18n("not a Keepsake archive: {name} is missing", name=name)
+                ) from None
             return None
         try:
             return json.loads(self._settings(info))
@@ -395,7 +414,7 @@ Check = Callable[[Any], bool]
 
 def _check(name: str, value: Any, check: Check) -> None:
     if not check(value):
-        raise ArchiveError(f"{name}: unexpected content")
+        raise ArchiveError(i18n("{path}: unexpected content", path=name))
 
 
 def _optional(check: Check) -> Check:

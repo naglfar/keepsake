@@ -12,26 +12,32 @@ from pathlib import Path
 from typing import Literal, ParamSpec, Protocol, TypeVar
 
 from keepsake import session
+from keepsake.i18n import i18n, mark
 
 
 class Step(Enum):
     """The steps of a restore, in order, each with its share of one progress bar across
     the whole restore: writing files is by far the longest part."""
 
-    BACK_UP = ("Backing up the files that change", 0.03)
-    STOP_SHELL = ("Stopping the Plasma shell", 0.03)
-    SETTINGS = ("Writing settings", 0.04)
-    FILES = ("Writing files", 0.77)
-    FAVOURITES = ("Updating launcher favourites", 0.02)
-    MIGRATIONS = ("Bringing the restored settings up to date", 0.02)
-    SHORTCUTS = ("Setting global shortcuts", 0.01)
-    START_SHELL = ("Starting the Plasma shell", 0.04)
-    INSTALLER = ("Starting the installer of", 0.02)
-    NOTIFY = ("Telling running applications", 0.02)
+    BACK_UP = (mark("Backing up the files that change"), 0.03)
+    STOP_SHELL = (mark("Stopping the Plasma shell"), 0.03)
+    SETTINGS = (mark("Writing settings"), 0.04)
+    FILES = (mark("Writing files"), 0.77)
+    FAVOURITES = (mark("Updating launcher favorites"), 0.02)
+    MIGRATIONS = (mark("Bringing the restored settings up to date"), 0.02)
+    SHORTCUTS = (mark("Setting global shortcuts"), 0.01)
+    START_SHELL = (mark("Starting the Plasma shell"), 0.04)
+    INSTALLER = (mark("Starting the installer of {name}"), 0.02)
+    NOTIFY = (mark("Telling running applications"), 0.02)
 
     def __init__(self, label: str, share: float) -> None:
         self.label = label
         self.share = share
+
+    def text(self, detail: str = "") -> str:
+        """The step in words; ``detail`` names what it is about, such as an installer's
+        entry."""
+        return i18n(self.label, name=detail)
 
     @property
     def span(self) -> tuple[float, float]:
@@ -126,7 +132,7 @@ class RestoreError(Exception):
     def __init__(self, result: Result, cause: BaseException) -> None:
         self.result = result
         self.interrupted = isinstance(cause, KeyboardInterrupt)
-        super().__init__("interrupted" if self.interrupted else describe(cause))
+        super().__init__(i18n("interrupted") if self.interrupted else describe(cause))
 
 
 def describe(error: BaseException) -> str:
@@ -162,18 +168,20 @@ def shell_stopped(
     shell: session.Shell | None,
     result: Result,
     progress: Progress,
-    otherwise: str = "panels may need a re-login",
+    not_stopped: str = "",
 ) -> Generator[None, None, None]:
     """Stops Plasma shell for the block and restarts it afterwards, also when the block
-    fails or the stop itself is interrupted. If it does not stop, a warning says so, and
-    what may happen ``otherwise``."""
+    fails or the stop itself is interrupted. If it does not stop, a warning says so:
+    ``not_stopped``, or that of a restore."""
     if shell is None:
         yield
         return
     try:
         progress(Step.STOP_SHELL, 0, 0)
         if not session.stop_plasmashell(shell):
-            result.warnings.append(f"could not stop the Plasma shell; {otherwise}")
+            result.warnings.append(
+                not_stopped or i18n("could not stop the Plasma shell; panels may need a re-login")
+            )
         yield
     finally:
         progress(Step.START_SHELL, 0, 0)
@@ -181,6 +189,9 @@ def shell_stopped(
             result.plasmashell_restarted = session.start_plasmashell(shell)
         if not result.plasmashell_restarted:
             result.warnings.append(
-                "could not start the Plasma shell again; panels and desktop come back with "
-                f"“{session.start_command(shell)}” or at the next login"
+                i18n(
+                    "could not start the Plasma shell again; panels and desktop come back with "
+                    "“{command}” or at the next login",
+                    command=session.start_command(shell),
+                )
             )

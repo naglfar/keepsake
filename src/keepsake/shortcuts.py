@@ -17,6 +17,7 @@ from importlib import resources
 from pathlib import Path
 
 from keepsake import running, session
+from keepsake.i18n import i18n
 from keepsake.kconfig import GroupPath, KConfigFile
 from keepsake.origin import SHORTCUTS, key_names, shortcut_fields
 
@@ -106,7 +107,13 @@ def hand_over(wanted: dict[Action, frozenset[str] | None], result: running.Resul
         if users and action not in targets:
             _set(shortcut, shortcut.keys - frozenset().union(*(own[a] for a in users)))
             names = ", ".join(_title(known[a]) for a in users)
-            result.warnings.append(f"{_title(shortcut)} has lost a key to your shortcut {names}")
+            result.warnings.append(
+                i18n(
+                    "{action} has lost a key to your shortcut {names}",
+                    action=_title(shortcut),
+                    names=names,
+                )
+            )
     _set_all(targets, known, result)
     result.shortcuts = "login" if any(a not in known for a in wanted) else "set"
 
@@ -144,8 +151,11 @@ def _targets(
         keys = known[action].default if names is None else _codes(names)
         if keys is None:
             result.warnings.append(
-                f"shortcut {_title(known[action])}: unknown key in "
-                f"{' / '.join(sorted(names or ()))}; set it again in System Settings"
+                i18n(
+                    "shortcut {action}: unknown key in {keys}; set it again in System Settings",
+                    action=_title(known[action]),
+                    keys=" / ".join(sorted(names or ())),
+                )
             )
         # The service tells only the first key of a sequence: set longer ones in any case.
         elif _first(keys) != _first(known[action].keys) or any(len(k) > 1 for k in keys):
@@ -167,8 +177,10 @@ def _set_all(
     for action, keys in targets.items():
         if action not in now or _first(now[action].keys) != _first(keys):
             result.warnings.append(
-                f"shortcut {_title(known[action])} could not be set; "
-                "set it again in System Settings"
+                i18n(
+                    "shortcut {action} could not be set; set it again in System Settings",
+                    action=_title(known[action]),
+                )
             )
 
 

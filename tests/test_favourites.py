@@ -147,8 +147,8 @@ def test_missing_favourite_apps_are_listed(archive, tmp_path, monkeypatch, capsy
     assert cli.main(["restore", str(archive), "-n", "--json"]) == cli.EXIT_OK
     missing = {m["app"]: m["places"] for m in json.loads(capsys.readouterr().out)["missing_apps"]}
     assert missing == {
-        "org.kde.kate.desktop": ["favourites"],
-        "org.kde.konsole.desktop": ["favourites"],
+        "org.kde.kate.desktop": ["favorites"],
+        "org.kde.konsole.desktop": ["favorites"],
     }
 
 
@@ -165,4 +165,4 @@ def test_favourites_without_panels(tmp_path, monkeypatch, capsys):
     assert [x["resource"] for x in report["favourites"]["add"]] == ["applications:a.desktop"]
     assert {c["file"] for c in report["config"]} == {"kactivitymanagerd-statsrc"}
     # The layout is not restored, so the favourite is the only launcher checked.
-    assert [m["places"] for m in report["missing_apps"]] == [["favourites"]]
+    assert [m["places"] for m in report["missing_apps"]] == [["favorites"]]

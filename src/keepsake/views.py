@@ -23,7 +23,7 @@ from keepsake import (
 )
 from keepsake import known as components
 from keepsake import plan as planning
-from keepsake.i18n import i18n
+from keepsake.i18n import i18n, i18nc
 from keepsake.kconfig import KConfigFile
 from keepsake.kconfig.escape import printable
 
@@ -316,10 +316,15 @@ def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
         favourites_ids = [c.id for c in operations.load_manifest().categories if c.favourites]
         for category in favourites_ids:
             rows = entry(category)["rows"]
-            for change, links in (("added", "add"), ("removed", "remove")):
+            for change, links in (
+                (i18nc("a favorite is", "added"), "add"),
+                (i18nc("a favorite is", "removed"), "remove"),
+            ):
                 for link in view["favourites"][links]:
                     resource = link["resource"]
-                    rows.append(_row("Favourites", resource, change, "changed", search=(resource,)))
+                    rows.append(
+                        _row(i18n("Favorites"), resource, change, "changed", search=(resource,))
+                    )
     for data in view["data"]:
         entry(data["category"])["files"] += (
             data["new"] + data["changed"] + (data.get("removed") or 0)
@@ -375,20 +380,20 @@ def system_entries(
     rows = _colours_last(marked)
     folders = [d.path for d in job.selection.data if d.category == category]
     for shortcut in kxmlgui.in_folders(paths.data_home(), folders):
-        keys = shortcut.shortcut.replace(";", " /").strip(" /") or "none"
+        keys = shortcut.shortcut.replace(";", " /").strip(" /") or i18nc("no shortcut", "none")
         rows.append(
             _row(
                 f"{shortcut.file}  [Shortcuts]",
                 shortcut.action,
                 keys,
                 "changed",
-                "shortcut in the application",
+                i18n("shortcut in the application"),
                 search=(shortcut.action, keys, "Shortcuts"),
             )
         )
     if any(c.favourites and c.id == category for c in loaded.categories):
         for app in favourites.apps(job.favourites or []):
-            rows.append(_row("Favourites", app, "", "changed", search=(app,)))
+            rows.append(_row(i18n("Favorites"), app, "", "changed", search=(app,)))
     data = [
         {"path": d.path, "files": d.files, "size": operations.size_text(d.size)}
         for d in job.selection.data

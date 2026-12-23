@@ -26,6 +26,7 @@ from keepsake import (
     store,
 )
 from keepsake.archive import MAX_SETTINGS_FILE, MAX_SETTINGS_TOTAL, Archive, DataMember
+from keepsake.i18n import i18n
 from keepsake.kconfig import GroupPath, KConfigFile
 from keepsake.known import changed_defaults
 from keepsake.manifest import Category, ConfigEntry, Manifest
@@ -286,7 +287,11 @@ def compute(
         unknown = [c for c in categories if c not in in_archive]
         if unknown:
             raise UnknownCategoryError(
-                f"not in the archive: {', '.join(unknown)} (archive has: {', '.join(in_archive)})"
+                i18n(
+                    "not in the archive: {unknown} (archive has: {known})",
+                    unknown=", ".join(unknown),
+                    known=", ".join(in_archive),
+                )
             )
     wanted = categories or list(in_archive)
 
@@ -296,7 +301,7 @@ def compute(
     for category_id in wanted:
         category = by_id.get(category_id)
         if category is None:
-            plan.skipped.append(Skipped(category_id, "", "category unknown on this system"))
+            plan.skipped.append(Skipped(category_id, "", i18n("category unknown on this system")))
             continue
         _plan_config(
             plan,
@@ -391,7 +396,7 @@ def _plan_migrations(
         archive.meta.get("migrations"), config_home, data_dirs, patterns, layout_restored
     )
     if plan.migrations.unknown and restored:
-        text = (
+        text = i18n(
             "this backup does not record which migrations it went through; settings from "
             "an older Plasma may miss some"
         )
@@ -435,7 +440,7 @@ def _classify(plan: Plan, archive: Archive, data_dirs: list[Path]) -> None:
     for config in plan.config:
         for change in config.changes:
             if change.target is None:
-                change.origin, change.note = "changed", "not in the backup; removed"
+                change.origin, change.note = "changed", i18n("not in the backup; removed")
                 continue
             verdict = classifier.classify(
                 config.file, change.group, change.key, change.locale, change.target
@@ -524,7 +529,9 @@ def _plan_bundle(
     ]
     if outside or not item.installed:
         where = os.path.relpath(root, home)
-        return StoreEntry(item, "missing", f"files outside ~/{where}, where it belongs")
+        return StoreEntry(
+            item, "missing", i18n("files outside ~/{folder}, where it belongs", folder=where)
+        )
     entry = StoreEntry(
         item,
         "bundled",
@@ -567,7 +574,7 @@ def _plan_config(
 
     for file in members:
         if file not in entries:
-            plan.skipped.append(Skipped(category.id, file, "not restored on this system"))
+            plan.skipped.append(Skipped(category.id, file, i18n("not restored on this system")))
 
     # The saved content per file, fitted to this system before anything is compared.
     backed: dict[str, KConfigFile] = {}
@@ -753,7 +760,9 @@ def _plan_data(
 
     for member in ours.by_category.get(category.id, []):
         if member.path not in claimed:
-            plan.skipped.append(Skipped(category.id, member.path, "not restored on this system"))
+            plan.skipped.append(
+                Skipped(category.id, member.path, i18n("not restored on this system"))
+            )
 
 
 def _plan_member(
@@ -765,7 +774,7 @@ def _plan_member(
         plan.skipped.append(Skipped(data.category, member.path, reason))
 
     if target == root and not info.isdir():
-        return skip("takes the place of its folder")
+        return skip(i18n("takes the place of its folder"))
     try:
         # One look at what is there (not following a link): an icon theme has a hundred
         # thousand of these.
@@ -778,12 +787,12 @@ def _plan_member(
         link = PurePosixPath(info.linkname)
         resolved = os.path.normpath(target.parent / link)
         if link.is_absolute() or not paths.inside(resolved, root):
-            return skip("symlink pointing outside its directory")
+            return skip(i18n("symlink pointing outside its directory"))
         if is_link and os.readlink(target) == info.linkname:
             data.unchanged += 1
             return None
         if found is not None and not is_link:
-            return skip("exists and is not a symlink")
+            return skip(i18n("exists and is not a symlink"))
         data.writes.append(DataFile(member, target, "changed" if is_link else "new"))
         return None
 
@@ -791,13 +800,13 @@ def _plan_member(
         if found is not None and stat.S_ISDIR(found.st_mode):
             data.unchanged += 1
         elif found is not None:
-            return skip("exists and is not a directory")
+            return skip(i18n("exists and is not a directory"))
         else:
             data.writes.append(DataFile(member, target, "new"))
         return None
 
     if found is not None and not stat.S_ISREG(found.st_mode):
-        return skip("exists and is not a regular file")
+        return skip(i18n("exists and is not a regular file"))
     if found is None:
         data.writes.append(DataFile(member, target, "new"))
     elif found.st_size == info.size and (

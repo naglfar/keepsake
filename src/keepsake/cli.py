@@ -131,7 +131,7 @@ def _parser() -> argparse.ArgumentParser:
         choices=["ask", "keep", "adopt"],
         default="ask",
         help="where you used a default that differs on this system: keep the old "
-        "behaviour, adopt the new default, or ask for each (default)",
+        "behavior, adopt the new default, or ask for each (default)",
     )
     _add_missing_screens(cmd)
     cmd.add_argument(
@@ -255,7 +255,7 @@ def _save(args: argparse.Namespace) -> int:
     _print_save_report(summary["categories"])
     print(f"Defaults recorded for {_plural(job.default_count, 'key')} in scope.")
     if job.favourites:
-        print(f"Launcher favourites: {len(job.favourites)} saved.")
+        print(f"Launcher favorites: {len(job.favourites)} saved.")
     if job.from_store and not args.bundle_store:
         left_out = summary["store_files_left_out"]
         files = f" ({_plural(left_out, 'file')} left out)" if left_out else ""
@@ -471,7 +471,7 @@ def _undo(args: argparse.Namespace) -> int:
         )
     )
     if result.favourites_changed:
-        print(f"Launcher favourites changed back: {result.favourites_changed}")
+        print(f"Launcher favorites changed back: {result.favourites_changed}")
     print(f"The state before this undo: {result.backup} (keepsake undo takes it back)")
     for warning in result.warnings:
         print(f"Warning: {warning}")
@@ -513,7 +513,7 @@ def _print_undo(plan: undo.UndoPlan) -> None:
                 print(f"  … and {len(found) - UNDO_LISTED} more")
     if plan.favourites and (plan.favourites["added"] or plan.favourites["removed"]):
         added, removed = len(plan.favourites["added"]), len(plan.favourites["removed"])
-        print(f"Launcher favourites: {added} unlinked again, {removed} linked again")
+        print(f"Launcher favorites: {added} unlinked again, {removed} linked again")
     if plan.outside:
         print("Cannot be put back, their folders outside your home folder are gone:")
         for path in plan.outside:
@@ -534,7 +534,7 @@ def _progress(visible: bool) -> running.Progress:
     def show(step: running.Step, done: int, total: int, detail: str = "") -> None:
         if not visible:
             return
-        text = f"{step.label} {detail}".strip()
+        text = step.text(detail)
         if total and step is running.Step.FILES:
             end = "\n" if done + 250 >= total else ""
             print(f"\r{text}: {done} of {total}", end=end, flush=True)
@@ -718,7 +718,7 @@ def _print_plan(
     if plan.favourites is not None:
         f = plan.favourites
         print(
-            f"Launcher favourites: {len(f.add)} to add, {len(f.remove)} to remove, "
+            f"Launcher favorites: {len(f.add)} to add, {len(f.remove)} to remove, "
             f"{f.unchanged} unchanged"
         )
         if detail:
@@ -782,7 +782,7 @@ def _print_result(result: running.Result) -> None:
     if result.migrations_run:
         print(f"Migrations run again on the restored settings: {result.migrations_run}")
     if result.favourites_changed:
-        print(f"Launcher favourites changed: {result.favourites_changed}")
+        print(f"Launcher favorites changed: {result.favourites_changed}")
     files_only = [n for n in result.store_installed if n not in result.installers_started]
     if files_only:
         print(f"Installed from the archive: {', '.join(files_only)}")
@@ -828,7 +828,7 @@ def _print_stopped(error: running.RestoreError, command: str) -> None:
             + "."
         )
         if result.favourites_changed:
-            say(f"Launcher favourites changed: {result.favourites_changed}")
+            say(f"Launcher favorites changed: {result.favourites_changed}")
         say(f"Their previous versions: {result.backup}")
         if command == "undo":
             say("  (keepsake undo finishes it; keepsake undo with this folder takes it back)")

@@ -91,7 +91,7 @@ Kirigami.ScrollablePage {
                 visible: !page.category.favourites
                 FormCard.FormSwitchDelegate {
                     text: i18n("Show all settings")
-                    description: i18n("Also those at their default, and colours that come with the colour scheme")
+                    description: i18n("Also those at their default, and colors that come with the color scheme")
                     checked: root.showAll
                     onToggled: root.showAll = checked
                 }

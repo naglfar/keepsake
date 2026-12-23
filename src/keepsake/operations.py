@@ -26,6 +26,7 @@ from keepsake import (
 from keepsake import compare as comparing
 from keepsake import plan as planning
 from keepsake.favourites import Link
+from keepsake.i18n import i18n
 from keepsake.kconfig import KConfigFile
 from keepsake.selection import Selection, select
 
@@ -173,7 +174,7 @@ def bundles(
     for item in items:
         root, reason = store.install_root(item.knsrc, data_dirs, data_home, home)
         if root is not None and not all(paths.below(home / p, root) for p in item.installed):
-            reason = "not installed below its usual folder"
+            reason = i18n("not installed below its usual folder")
         if root is None or reason:
             unbundled.append((item, reason))
         else:
@@ -252,21 +253,23 @@ def version_note(saved: str | None, here: str | None) -> str:
     when the versions match or one of them is unknown."""
     relation = plasma.relation(saved, here)
     if relation == "older":
-        return (
-            f"This backup comes from Plasma {saved}; this system has Plasma {here}. "
-            "Its settings are brought up to date while restoring."
+        return i18n(
+            "This backup comes from Plasma {saved}; this system has Plasma {here}. "
+            "Its settings are brought up to date while restoring.",
+            saved=saved,
+            here=here,
         )
     if relation == "newer":
-        step = (
-            " Settings of another major version may not work at all."
-            if plasma.major(saved) != plasma.major(here)
-            else ""
-        )
-        return (
-            f"This backup comes from a newer Plasma ({saved}) than this system ({here}). "
+        text = i18n(
+            "This backup comes from a newer Plasma ({saved}) than this system ({here}). "
             "Plasma cannot convert settings back, so panels and some settings may not come "
-            f"back as saved.{step}"
+            "back as saved.",
+            saved=saved,
+            here=here,
         )
+        if plasma.major(saved) != plasma.major(here):
+            text += " " + i18n("Settings of another major version may not work at all.")
+        return text
     return ""
 
 
@@ -400,16 +403,16 @@ def comparison_report(
 def login_note(result: running.Result) -> str:
     """What only takes effect at the next login."""
     if result.shortcuts == "login":
-        return (
+        return i18n(
             "Global shortcuts of applications that are not in use here yet take effect only "
             "after logging out and back in, as do some other changes."
         )
     if result.shortcuts == "file":
-        return (
+        return i18n(
             "Global shortcuts take effect only after logging out and back in, as do some other "
             "changes. Until then Plasma may overwrite them, so best do it now."
         )
-    return "Some changes only take effect after logging out and back in."
+    return i18n("Some changes only take effect after logging out and back in.")
 
 
 def change_kind(folder: Path) -> Literal["restore", "layout", "undo"]:
@@ -480,7 +483,7 @@ def saved_layout(source: archive.Archive) -> tuple[KConfigFile, KConfigFile]:
     """The backup's panel layout and shell settings; the shell settings may be empty."""
     found = {m.file: m.document for m in source.config}
     if layout.LAYOUT not in found:
-        raise archive.ArchiveError("the archive has no panel layout (category panels)")
+        raise archive.ArchiveError(i18n("the archive has no panel layout (category panels)"))
     return found[layout.LAYOUT], found.get(layout.SHELL, KConfigFile())
 
 

@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from keepsake import disk, running
+from keepsake.i18n import i18n
 from keepsake.paths import inside, is_real_folder, through_links
 
 
@@ -196,8 +197,12 @@ class Backup:
                     self.copy([path])
                 except PermissionError as error:
                     warnings.append(
-                        f"could not back up {path} before running update scripts "
-                        f"({error.strerror or error}); undo cannot put it back"
+                        i18n(
+                            "could not back up {path} before running update scripts ({reason}); "
+                            "undo cannot put it back",
+                            path=path,
+                            reason=error.strerror or error,
+                        )
                     )
                 else:
                     self.taken.append(path)

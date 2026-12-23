@@ -29,6 +29,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from keepsake import host
+from keepsake.i18n import i18n, mark
 from keepsake.kconfig import KConfigFile
 from keepsake.paths import below, is_real_folder, through_links, to_disk
 
@@ -53,26 +54,26 @@ KPACKAGE_ROOTS = {
 
 
 KINDS = {
-    "aurorae.knsrc": "Window decoration",
-    "colorschemes.knsrc": "Colour scheme",
-    "gtk_themes.knsrc": "GTK theme",
-    "icons.knsrc": "Icon theme",
-    "krunner.knsrc": "KRunner plugin",
-    "kwineffect.knsrc": "KWin effect",
-    "kwinscripts.knsrc": "KWin script",
-    "kwinswitcher.knsrc": "Task switcher",
-    "lookandfeel.knsrc": "Global theme",
-    "ksplash.knsrc": "Splash screen",
-    "plasma-systemmonitor.knsrc": "System Monitor page",
-    "plasma-themes.knsrc": "Plasma style",
-    "plasmoids.knsrc": "Widget",
-    "sddmtheme.knsrc": "Login screen theme",
-    "servicemenu.knsrc": "Dolphin service menu",
-    "systemmonitor-faces.knsrc": "System Monitor display style",
-    "wallpaper.knsrc": "Wallpaper",
-    "wallpaperplugin.knsrc": "Wallpaper plugin",
-    "window-decorations.knsrc": "Window decoration",
-    "xcursor.knsrc": "Cursor theme",
+    "aurorae.knsrc": mark("Window decoration"),
+    "colorschemes.knsrc": mark("Color scheme"),
+    "gtk_themes.knsrc": mark("GTK theme"),
+    "icons.knsrc": mark("Icon theme"),
+    "krunner.knsrc": mark("KRunner plugin"),
+    "kwineffect.knsrc": mark("KWin effect"),
+    "kwinscripts.knsrc": mark("KWin script"),
+    "kwinswitcher.knsrc": mark("Task switcher"),
+    "lookandfeel.knsrc": mark("Global theme"),
+    "ksplash.knsrc": mark("Splash screen"),
+    "plasma-systemmonitor.knsrc": mark("System Monitor page"),
+    "plasma-themes.knsrc": mark("Plasma style"),
+    "plasmoids.knsrc": mark("Widget"),
+    "sddmtheme.knsrc": mark("Login screen theme"),
+    "servicemenu.knsrc": mark("Dolphin service menu"),
+    "systemmonitor-faces.knsrc": mark("System Monitor display style"),
+    "wallpaper.knsrc": mark("Wallpaper"),
+    "wallpaperplugin.knsrc": mark("Wallpaper plugin"),
+    "window-decorations.knsrc": mark("Window decoration"),
+    "xcursor.knsrc": mark("Cursor theme"),
 }
 
 
@@ -99,7 +100,8 @@ class StoreItem:
     @property
     def kind(self) -> str:
         """What sort of thing it is, such as ``Icon theme``."""
-        return KINDS.get(self.knsrc, self.knsrc.removesuffix(".knsrc"))
+        kind = KINDS.get(self.knsrc)
+        return i18n(kind) if kind else self.knsrc.removesuffix(".knsrc")
 
     @property
     def web_url(self) -> str:
@@ -179,7 +181,9 @@ def install_root(
     go."""
     config = _knsrc(knsrc, data_dirs)
     if config is None:
-        return None, f"{knsrc} does not exist on this system (the application is missing)"
+        return None, i18n(
+            "{file} does not exist on this system (the application is missing)", file=knsrc
+        )
 
     def value(key: str) -> str:
         return _value(config, key)
@@ -191,9 +195,9 @@ def install_root(
     elif knsrc in KPACKAGE_ROOTS:
         root = data_home / KPACKAGE_ROOTS[knsrc]
     else:
-        return None, "Keepsake does not know where this kind of entry is installed"
+        return None, i18n("Keepsake does not know where this kind of entry is installed")
     if ".." in Path(target).parts or Path(target).is_absolute():
-        return None, f"{knsrc} names an unusual install path"
+        return None, i18n("{file} names an unusual install path", file=knsrc)
     return root, ""
 
 

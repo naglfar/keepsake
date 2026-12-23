@@ -36,6 +36,7 @@ from keepsake import (
 )
 from keepsake import compare as comparing
 from keepsake import plan as planning
+from keepsake.i18n import i18n
 from keepsake.selection import UnknownCategoryError
 
 T = TypeVar("T")
@@ -185,7 +186,7 @@ class Backend(QObject):
             self._system, self._classifier, self._entries = job, classifier, {}
             self.systemReady.emit(view)
 
-        self._run("Reading your settings", work, then)
+        self._run(i18n("Reading your settings"), work, then)
 
     @Slot(str, result="QVariant")
     def systemEntries(self, category: str) -> dict[str, Any]:
@@ -207,8 +208,8 @@ class Backend(QObject):
         def work() -> int:
             job = operations.prepare_save(chosen, bundle_store=bundle)
             if job.empty:
-                raise Refused("Nothing to save in the chosen categories.")
-            self._progress.emit("Writing the backup", 0, 0)
+                raise Refused(i18n("Nothing to save in the chosen categories."))
+            self._progress.emit(i18n("Writing the backup"), 0, 0)
             operations.write_save(job, path, force=True)
             return path.stat().st_size
 
@@ -217,7 +218,7 @@ class Backend(QObject):
             self.lastSaveChanged.emit()
             self.saved.emit(str(path), operations.size_text(size))
 
-        self._run("Saving", work, then)
+        self._run(i18n("Saving"), work, then)
 
     # -- restore ------------------------------------------------------------------------
 
@@ -242,7 +243,7 @@ class Backend(QObject):
             self._archive, self._plan, self._path, self._own = opened, plan, path, (plan, view)
             self.planReady.emit(view)
 
-        self._run("Reading the backup", work, then)
+        self._run(i18n("Reading the backup"), work, then)
 
     @Slot(str)
     def compareWith(self, source: str) -> None:
@@ -250,7 +251,7 @@ class Backend(QObject):
         path = Path(_local(source))
         opened, own = self._archive, self._path
         if opened is None or own is None:
-            self.failed.emit("Open a backup to compare it with another one.")
+            self.failed.emit(i18n("Open a backup to compare it with another one."))
             return
 
         def work() -> tuple[planning.Plan, dict[str, Any]]:
@@ -266,7 +267,7 @@ class Backend(QObject):
             self._plan, self._comparing = found[0], True
             self.planReady.emit(found[1])
 
-        self._run("Comparing the backups", work, then)
+        self._run(i18n("Comparing the backups"), work, then)
 
     @Slot()
     def stopComparing(self) -> None:
@@ -322,10 +323,10 @@ class Backend(QObject):
         plan, opened = self._plan, self._archive
         # The page already shows the restore as under way: never leave it waiting.
         if plan is None or opened is None:
-            self.failed.emit("Open a backup to restore it.")
+            self.failed.emit(i18n("Open a backup to restore it."))
             return
         if self._comparing:
-            self.failed.emit("Stop comparing to restore this backup.")
+            self.failed.emit(i18n("Stop comparing to restore this backup."))
             return
 
         plan = plan.without(self._excluded)  # the shown plan stays as it is
@@ -347,7 +348,7 @@ class Backend(QObject):
                 result = error.result
             return views.shown(operations.result_report(result))
 
-        self._run("Restoring", work, self.restored.emit, writes_system=True)
+        self._run(i18n("Restoring"), work, self.restored.emit, writes_system=True)
 
     # -- undo ---------------------------------------------------------------------------
 
@@ -375,13 +376,13 @@ class Backend(QObject):
         """Undo the restore (or layout change, or undo) backed up in ``folder``."""
         found = self._backup_folder(folder)
         if found is None:
-            self.failed.emit(f"{folder} is not a Keepsake backup folder.")
+            self.failed.emit(i18n("{path} is not a Keepsake backup folder.", path=folder))
             return
 
         def work() -> dict[str, Any]:
             plan = undo.plan_undo(found, Path.home())
             if plan.empty():
-                raise Refused("Nothing to undo: changes are gone or were never written.")
+                raise Refused(i18n("Nothing to undo: changes are gone or were never written."))
             try:
                 result = undo.undo(
                     plan,
@@ -395,7 +396,7 @@ class Backend(QObject):
                 result = error.result
             return views.shown(operations.result_report(result))
 
-        self._run("Undoing", work, self.undone.emit, writes_system=True)
+        self._run(i18n("Undoing"), work, self.undone.emit, writes_system=True)
 
     @staticmethod
     def _backup_folder(folder: str) -> Path | None:
@@ -437,8 +438,11 @@ class Backend(QObject):
             except Exception as error:  # a fault of Keepsake's own
                 traceback.print_exc()
                 self.failed.emit(
-                    f"Keepsake ran into an internal error ({type(error).__name__}: {error}). "
-                    "The details are in its terminal output; please report them."
+                    i18n(
+                        "Keepsake ran into an internal error ({error}). "
+                        "The details are in its terminal output; please report them.",
+                        error=f"{type(error).__name__}: {error}",
+                    )
                 )
             else:
                 self._finished.emit(lambda: then(result))
@@ -458,7 +462,7 @@ class Backend(QObject):
         """A restore's or undo's progress, in the worker thread: handed on to the GUI thread."""
         start, end = step.span
         where = start + (end - start) * (done / total if total else 0.0)
-        self._restoring.emit(f"{step.label} {detail}".strip(), where)
+        self._restoring.emit(step.text(detail), where)
 
     def _on_restoring(self, step: str, where: float) -> None:
         self._step = step

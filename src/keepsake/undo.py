@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from keepsake import apply, backup_folder, disk, favourites, running, session, shortcuts, store
+from keepsake.i18n import i18n
 from keepsake.origin import SHORTCUTS
 from keepsake.paths import below, config_home, inside, is_real_folder, through_links
 
@@ -186,10 +187,16 @@ def _add_copies(folder: Path, seen: set[str], home: Path, plan: UndoPlan) -> Non
             if parent not in in_the_way:  # once, not for each file in it
                 in_the_way.add(parent)
                 plan.warnings.append(
-                    f"{blocked} is no folder any more; what was in it is in {copy.parent}"
+                    i18n(
+                        "{path} is no folder any more; what was in it is in {copy}",
+                        path=blocked,
+                        copy=copy.parent,
+                    )
                 )
         elif is_real_folder(place):
-            plan.warnings.append(f"{place} is a folder now; the earlier file is {copy}")
+            plan.warnings.append(
+                i18n("{path} is a folder now; the earlier file is {copy}", path=place, copy=copy)
+            )
         else:
             plan.put_back.append((copy, place))
 
@@ -222,7 +229,9 @@ def _created(folder: Path, plan: UndoPlan) -> set[str]:
             return set(listed)
     except (OSError, ValueError):
         pass
-    plan.warnings.append(f"{path} is damaged: new files cannot be told from others and stay")
+    plan.warnings.append(
+        i18n("{path} is damaged: new files cannot be told from others and stay", path=path)
+    )
     return set()
 
 
@@ -237,7 +246,9 @@ def _changed_favourites(folder: Path, plan: UndoPlan) -> dict[str, list[dict[str
             favourites.Link.from_json(raw)
         return recorded
     except (OSError, ValueError, KeyError, TypeError):
-        plan.warnings.append(f"{path} is damaged: launcher favourites stay as they are")
+        plan.warnings.append(
+            i18n("{path} is damaged: launcher favorites stay as they are", path=path)
+        )
         return None
 
 
@@ -387,7 +398,7 @@ def _turn_back_favourites(
     """Unlink what the restore added, link again what it removed; logged as a restore is."""
     added = [favourites.Link.from_json(raw) for raw in recorded.get("added", [])]
     removed = [favourites.Link.from_json(raw) for raw in recorded.get("removed", [])]
-    apply.change_favourites(added, removed, result, data_home, "changed back")
+    apply.change_favourites(added, removed, result, data_home, back=True)
 
 
 def _notify_undone(folder: Path, result: running.Result) -> None:

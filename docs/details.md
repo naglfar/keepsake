@@ -167,6 +167,10 @@ and GUI. Rules for texts:
 - A number that decides the form goes through `i18np()`; no "s" is appended.
 - Two numbers need two sentences, as a text has plural forms for one number only.
 - A single word gets a context that says what it is.
+- American spelling, as in KDE's texts next to them ("color", "favorites"). Keys, options
+  and names in the code are not texts and stay as they are.
+- A text defined when a module loads is marked with `mark()` and translated where it is
+  shown. What a backup records stays English, such as the kinds of designs.
 - The JSON output stays English.
 
 `tools/collect_texts.py` writes all texts to `po/keepsake.pot` and updates the translations

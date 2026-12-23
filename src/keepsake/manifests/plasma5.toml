@@ -58,7 +58,7 @@ data = [
 [[category]]
 id = "window-management"
 title = "Window management"
-description = "KWin behaviour, effects, window rules and KWin scripts"
+description = "KWin behavior, effects, window rules and KWin scripts"
 migrations = ["kwin.upd"]
 config = [
     # [Tiling] is stored per output; [Xwayland] holds the display-dependent scale and
@@ -113,8 +113,8 @@ data = [
 
 [[category]]
 id = "favourites"
-title = "Launcher favourites"
-description = "Favourite applications in Kickoff and other application launchers"
+title = "Launcher favorites"
+description = "Favorite applications in Kickoff and other application launchers"
 # The favourites themselves are links in kactivitymanagerd's database, shared by all
 # launchers (see favourites.py); this file only holds each launcher's order. Group names
 # end in an activity id, mapped on restore. Without panels, a launcher whose order is

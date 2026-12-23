@@ -1,9 +1,12 @@
+import ast
 import json
+import string
+from pathlib import Path
 
 import pytest
 from catalogue import write_mo
 
-from keepsake import cli, i18n
+from keepsake import archive, cli, i18n
 from keepsake.i18n import fill_numbered, i18nc, i18ncp, i18np, mark
 
 HEADER = {
@@ -83,3 +86,56 @@ def test_json_stays_english(monkeypatch, capsys):
     monkeypatch.setenv("LANGUAGE", "de")
     assert cli.main(["categories", "--json"]) == 0
     assert used == [["de"], []] and json.loads(capsys.readouterr().out)
+
+
+def test_a_backup_is_the_same_in_every_language(tmp_path, activate, monkeypatch, capsys):
+    write_mo(
+        tmp_path / "loc/de/LC_MESSAGES/keepsake.mo",
+        HEADER | {"Plasma style": "Plasma-Stil", "your settings": "deinen Einstellungen"},
+    )
+    monkeypatch.setattr(i18n, "FOLDER", tmp_path / "loc")
+    monkeypatch.setenv("LANGUAGE", "de")
+    old = activate(tmp_path / "old")
+    theme = old / ".local/share/plasma/look-and-feel/Mine/contents/defaults"
+    theme.parent.mkdir(parents=True)
+    theme.write_text("[plasmarc][Theme]\nname=gone\n")
+    (old / ".config/kdeglobals").write_text("[KDE]\nLookAndFeelPackage=Mine\n")
+    (old / ".config/plasmarc").write_text("[Theme]\nname=other\n")
+    file = tmp_path / "x.tar.gz"
+    assert cli.main(["save", str(file)]) == 0
+    with archive.Archive(file) as saved:
+        assert saved.meta["global_themes"] == {"Mine": {"Plasma style": "gone"}}
+
+    activate(tmp_path / "new")
+    capsys.readouterr()
+    cli.main(["restore", str(file), "--dry-run"])
+    assert "Plasma-Stil “other”" in capsys.readouterr().out
+    cli.main(["restore", str(file), "--dry-run", "--json"])
+    found = json.loads(capsys.readouterr().out)["missing_designs"]
+    assert [(d["kind"], d["used_by"]) for d in found if d["name"] == "other"] == [
+        ("Plasma style", ["your settings"])
+    ]
+
+
+SOURCES = sorted(Path(i18n.__file__).parent.rglob("*.py"))
+TEXTS = {"i18n": (0, 1), "i18nc": (1, 2), "i18np": (0, 2), "i18ncp": (1, 3)}
+"""Function → which of its arguments are texts."""
+
+
+def test_every_text_gets_the_values_it_names():
+    """A value that is missing would only show when the text is: often while an error is
+    reported."""
+    checked = 0
+    for source in SOURCES:
+        for node in ast.walk(ast.parse(source.read_text())):
+            if not (isinstance(node, ast.Call) and getattr(node.func, "id", "") in TEXTS):
+                continue
+            function = node.func.id
+            given = {k.arg for k in node.keywords} | ({"n"} if function.endswith("p") else set())
+            for argument in node.args[slice(*TEXTS[function])]:
+                assert not isinstance(argument, ast.JoinedStr), ast.unparse(node)
+                if isinstance(argument, ast.Constant):  # else marked elsewhere
+                    named = {name for _, name, _, _ in string.Formatter().parse(argument.value)}
+                    assert named - {None} == given - ({"n"} - named), ast.unparse(node)
+                    checked += 1
+    assert checked > 100
