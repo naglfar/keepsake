@@ -25,6 +25,7 @@ from pathlib import Path
 
 from keepsake.kcm_sources import Module
 from keepsake.known import setting_names
+from keepsake.kwin_addons import Addon
 
 LOCALE_DIRS = ("/usr/share/locale", "/usr/local/share/locale")
 # Modules that repeat settings of others under labels of their own (Quick Settings).
@@ -454,8 +455,14 @@ def _domains(module: str) -> list[str]:
 class Labels:
     """Setting name → label, from the QML and metadata of this system's KCMs."""
 
-    def __init__(self, modules: dict[str, Module], translate: Translator | None = None) -> None:
-        """``modules``: as ``kcm_sources.read()`` finds them."""
+    def __init__(
+        self,
+        modules: dict[str, Module],
+        translate: Translator | None = None,
+        addons: dict[str, Addon] | None = None,
+    ) -> None:
+        """``modules``: as ``kcm_sources.read()`` finds them; ``addons``: KWin's effects and
+        scripts, as ``kwin_addons.read()`` does."""
         translate = translate or Translator()
         names = {name: module.name(translate.languages) for name, module in modules.items()}
         found: dict[str, Label | None] = {}
@@ -494,6 +501,10 @@ class Labels:
             label.values = {**values.get(key, {}), **label.values}
         self._title_bar(names.get(DECORATION, ""), translate)
         self._pages, self._translate = names, translate
+        self._addons = {
+            id_: Label(addon.names.name(translate.languages), names.get(addon.page, ""), "")
+            for id_, addon in (addons or {}).items()
+        }
 
     def _title_bar(self, module: str, translate: "Translator") -> None:
         names = {c: translate(Text(n, None, DECORATION), []) for c, n in TITLE_BAR_BUTTONS.items()}
@@ -513,7 +524,18 @@ class Labels:
 
     def get(self, key: str, file: str = "", group: str = "") -> Label | None:
         """``file`` and ``group`` find the settings whose key no module tells."""
-        return self._labels.get(key.lower()) or self._from_table(file, group, key)
+        found = self._labels.get(key.lower()) or self._from_table(file, group, key)
+        if found is None and (file, group) == ("kwinrc", "Plugins") and key.endswith("Enabled"):
+            return self._addons.get(key.removesuffix("Enabled"))
+        return found
+
+    def group(self, file: str, group: str) -> str | None:
+        """The name of the effect or script whose settings are in this group."""
+        kind, _, rest = group.partition("-")
+        if file != "kwinrc" or kind not in ("Effect", "Script"):
+            return None
+        found = self._addons.get(rest.split("][")[0])
+        return found.text if found else None
 
     def _from_table(self, file: str, group: str, key: str) -> Label | None:
         name = setting_names.find(file, group, key)

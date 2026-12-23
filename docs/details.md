@@ -123,7 +123,11 @@ Many settings are on a page of System Settings that does not say which config ke
 such as the fonts. `src/keepsake/known/setting_names.toml` names the common ones, for Plasma 5
 and 6: where possible with KDE's own text and the catalogue it is in, so that KDE's translation
 applies, otherwise with an English one of Keepsake's. `tools/check_setting_names.py` compares it
-with a version of Plasma. All other settings keep their config key.
+with a version of Plasma.
+
+KWin's effects and scripts are named by their own metadata, both where they are switched on
+(`[Plugins] scaleEnabled`) and above their settings (`[Effect-scale]`). All other settings
+keep their config key.
 
 `tools/install_desktop.sh` adds the GUI to the application launcher: it installs the
 desktop file from `data/` and the icon into `~/.local/share` (`tools/install_desktop.sh

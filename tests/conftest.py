@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import kcm_sources, migrations, plasma, session, store
+from keepsake import kcm_sources, kwin_addons, migrations, plasma, session, store
 
 
 @pytest.fixture(autouse=True)
@@ -30,8 +30,9 @@ def no_real_session(monkeypatch):
     monkeypatch.setattr(session, "call", lambda *_args: False)
     monkeypatch.setattr(session, "query", lambda *_args: None)
     monkeypatch.setattr(migrations, "binary", lambda: None)  # never the real kconf_update
-    # Never load the system's System Settings plugins.
+    # The names of settings must not depend on what this system has installed.
     monkeypatch.setattr(kcm_sources, "read", lambda: {})
+    monkeypatch.setattr(kwin_addons, "read", lambda: {})
 
 
 @pytest.fixture(autouse=True)

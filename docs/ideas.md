@@ -43,8 +43,6 @@ Collected along the way; not planned in any particular order.
   QML of the installed modules (`labels.py`, `kcm_sources.py`). Gaps:
   - Settings whose key no module tells are only named if they are in
     `known/setting_names.toml`. Not in it: single window rules and the settings of effects.
-  - Effects and KWin scripts could be named by their own `metadata.json`, which is translated:
-    `[Plugins] scaleEnabled` as "Scale", and the groups `[Effect-scale]` alike.
   - In a Flatpak, the system's files are below `/run/host`: `kcm_sources.read()` takes that
     as its `root`, but also needs the data directories and gettext catalogues from there.
   - A setting is found by its key name alone (the binding does not say which file), so a

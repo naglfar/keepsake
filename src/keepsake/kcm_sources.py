@@ -57,7 +57,7 @@ def read(root: Path = Path("/"), data_dirs: list[Path] | None = None) -> dict[st
     """The modules by their id (``kcm_cursortheme``). ``root``: where the system is, for a
     sandbox that has it elsewhere."""
     found: dict[str, Module] = {}
-    for folder in _plugin_folders(root):
+    for folder in plugin_folders(root):
         for plugin in sorted((folder / "plasma/kcms").glob("**/*.so")):
             if plugin.stem not in found:
                 module = _read_plugin(plugin)
@@ -73,7 +73,7 @@ def read(root: Path = Path("/"), data_dirs: list[Path] | None = None) -> dict[st
     return found
 
 
-def _plugin_folders(root: Path) -> Iterator[Path]:
+def plugin_folders(root: Path) -> Iterator[Path]:
     for folder in os.environ.get("QT_PLUGIN_PATH", "").split(":"):
         if folder and os.path.isabs(folder):
             yield Path(folder)
@@ -97,7 +97,7 @@ def _read_package(package: Path) -> Module:
         metadata = json.loads((package / "metadata.json").read_text())
     except (OSError, ValueError):
         metadata = {}
-    module.names = _names(metadata)
+    module.names = names(metadata)
     return module
 
 
@@ -110,7 +110,7 @@ def _read_plugin(plugin: Path) -> Module | None:
     except OSError:
         return None
     qml = [text.decode("utf-8", "replace") for text in _resources(data) if WANTED in text]
-    return Module(qml, _names(_metadata(data)))
+    return Module(qml, names(_metadata(data)))
 
 
 def _resources(data: bytes) -> Iterator[bytes]:
@@ -180,6 +180,14 @@ def _system_zstandard() -> Callable[[bytes], bytes] | None:
     return decompress
 
 
+def plugin_metadata(plugin: Path) -> object:
+    """As it would be in a JSON file: ``{"KPlugin": {"Name": …}}``."""
+    try:
+        return _metadata(plugin.read_bytes())
+    except OSError:
+        return {}
+
+
 def _metadata(data: bytes) -> object:
     """The plugin's metadata: CBOR, after a mark and four bytes for Qt's version."""
     for mark in METADATA_MARKS:
@@ -195,7 +203,8 @@ def _metadata(data: bytes) -> object:
     return {}
 
 
-def _names(metadata: object) -> dict[str, str]:
+def names(metadata: object) -> dict[str, str]:
+    """The name in each language, as in ``Module.names``."""
     plugin = metadata.get("KPlugin") if isinstance(metadata, dict) else None
     if not isinstance(plugin, dict):
         return {}

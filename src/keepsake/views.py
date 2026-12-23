@@ -61,11 +61,18 @@ def setting_label(
     return found.get(key, file, group)
 
 
+def _heading(file: str, group: str, name: str | None) -> str:
+    """Above the settings of a group; ``name``: of the effect or script they belong to."""
+    place = f"{file}  [{group}]"
+    return f"{name}  ({place})" if name else place
+
+
 def label_plan(view: dict[str, Any], found: labels.Labels) -> None:
     """Add System Settings' names to the plan's changes and decisions."""
     sections = {c.id: c.section for c in operations.load_manifest().categories}
     for config in view["config"]:
         for change in config["changes"]:
+            change["group_name"] = found.group(config["file"], "][".join(change["group"]))
             label = setting_label(
                 found,
                 sections,
@@ -268,7 +275,7 @@ def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
             key = k["key"] + (f"[{k['locale']}]" if k["locale"] else "")
             rows.append(
                 _row(
-                    f"{config['file']}  [{group}]",
+                    _heading(config["file"], group, k.get("group_name")),
                     k.get("label") or key,
                     k.get("to_text") or _brief(config["file"], k["to"]),
                     k["origin"],
@@ -285,6 +292,7 @@ def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
                         k.get("to_text"),
                         k.get("from_text"),
                         group,
+                        k.get("group_name"),
                     ),
                 )
             )
@@ -320,6 +328,7 @@ def system_entries(
         if item.category != category:
             continue
         for group in item.document.groups():
+            group_name = names.group(item.file, "][".join(group)) if names else None
             for (key, locale), entry in item.document.entries(group).items():
                 if entry.deleted:
                     continue
@@ -338,14 +347,14 @@ def system_entries(
                 value_text = found.value(entry.value) if found is not None else None
                 rows.append(
                     _row(
-                        f"{item.file}  [{group_text}]",
+                        _heading(item.file, group_text, group_name),
                         label or name,
                         value_text or value,
                         verdict.origin,
                         verdict.note or "",
                         raw=name,
                         where=found.where if found is not None else "",
-                        search=(name, label, value, value_text, group_text),
+                        search=(name, label, value, value_text, group_text, group_name),
                     )
                 )
     folders = [d.path for d in job.selection.data if d.category == category]

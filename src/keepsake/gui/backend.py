@@ -23,6 +23,7 @@ from keepsake import (
     archive,
     backup_folder,
     kcm_sources,
+    kwin_addons,
     labels,
     manifest,
     operations,
@@ -485,7 +486,7 @@ class Backend(QObject):
 
     @staticmethod
     def _read_labels() -> labels.Labels:
-        return labels.Labels(kcm_sources.read())
+        return labels.Labels(kcm_sources.read(), addons=kwin_addons.read())
 
     def _close(self) -> None:
         if self._archive is not None:

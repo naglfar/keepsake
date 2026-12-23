@@ -6,10 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import kcm_sources, labels
+from keepsake import kcm_sources, kwin_addons, labels, views
 from keepsake.kcm_sources import Module
 
-READ = kcm_sources.read  # conftest replaces it for every test
+READ = kcm_sources.read  # conftest replaces both for every test
+READ_ADDONS = kwin_addons.read
 QML = """// Zeichen: äöü
 import QtQuick
 QQC2.CheckBox {{
@@ -116,3 +117,43 @@ def test_odd_files_do_no_harm(tmp_path, content):
 
 def test_nothing_installed(tmp_path):
     assert read(tmp_path) == {}
+
+
+def test_effects_and_scripts(tmp_path):
+    """Plasma 5 has a folder for each built-in effect, Plasma 6 a file; one added by the
+    user or from another package has its own."""
+    own, system = tmp_path / "home", tmp_path / "usr/share"
+
+    def metadata(path: Path, name: str, **more: str) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"KPlugin": {"Name": name, **more}}))
+
+    metadata(system / "kwin/builtin-effects/glide.json", "Glide", **{"Name[de]": "Gleiten"})
+    metadata(system / "kwin/builtin-effects/zoom/metadata.json", "Zoom")
+    metadata(system / "kwin/effects/scale/metadata.json", "Scale", Id="kwin4_effect_scale")
+    metadata(system / "kwin/scripts/tidy-up/metadata.json", "Tidy")
+    metadata(own / "kwin/scripts/tidy-up/metadata.json", "Tidy, my own")
+    metadata(system / "kwin/scripts/odd/metadata.json", "")
+    (system / "kwin/scripts/odd/metadata.json").write_text("[]")
+    plugin(tmp_path / "usr/lib/qt6/plugins/kwin/effects/plugins/idle.so", {"Name": "Idle"})
+    found = READ_ADDONS(tmp_path, [own, system])
+    assert {id_: addon.names.names[""] for id_, addon in found.items()} == {
+        "glide": "Glide", "zoom": "Zoom", "kwin4_effect_scale": "Scale",
+        "tidy-up": "Tidy, my own", "idle": "Idle",
+    }  # fmt: skip
+
+    pages = {"kcm_kwin_scripts": Module(names={"": "KWin Scripts"})}
+    shown = labels.Labels(pages, labels.Translator([]), found)
+    label = shown.get("tidy-upEnabled", "kwinrc", "Plugins")
+    assert (label.text, label.where) == ("Tidy, my own", "KWin Scripts")
+    assert shown.get("unknownEnabled", "kwinrc", "Plugins") is None
+    assert shown.get("glideEnabled", "kwinrc", "Windows") is None
+    assert shown.group("kwinrc", "Effect-glide") == "Glide"
+    assert shown.group("kwinrc", "Script-tidy-up][Sub") == "Tidy, my own"
+    assert shown.group("kwinrc", "Effect-gone") is None
+    assert shown.group("kwinrc", "Windows") is None
+
+    change = {"group": ["Effect-glide"], "key": "Duration", "from": None, "to": "300"}
+    config = {"category": "window-management", "file": "kwinrc", "changes": [change]}
+    views.label_plan({"config": [config], "decisions": []}, shown)
+    assert change["group_name"] == "Glide"
