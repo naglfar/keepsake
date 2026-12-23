@@ -17,6 +17,7 @@ KCFG = """\
   <group name="General">
     <entry name="ColorScheme" type="String"><default>BreezeLight</default></entry>
     <entry name="Computed" type="Int"><default code="true">compute()</default></entry>
+    <entry name="AsInKWin" type="Int"><default type="code">[] { return 1; }()</default></entry>
   </group>
   <group name="KDE">
     <entry name="SingleClick" type="Bool"><default>false</default></entry>

@@ -129,7 +129,9 @@ def _label(entry: ET.Element) -> str | None:
 
 def _static_default(entry: ET.Element) -> str | None:
     for element in entry.findall(f"{_NAMESPACE}default"):
-        if element.get("code") == "true" or element.get("param"):
+        # C++ to be run, not a value; kwin.kcfg says so in a way of its own.
+        code = element.get("code") == "true" or element.get("type") == "code"
+        if code or element.get("param"):
             continue
         return (element.text or "").strip()
     return None
