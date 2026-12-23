@@ -171,4 +171,7 @@ def shell_stopped(
         with quit_held():
             result.plasmashell_restarted = session.start_plasmashell(shell)
         if not result.plasmashell_restarted:
-            result.warnings.append("could not start the Plasma shell again")
+            result.warnings.append(
+                "could not start the Plasma shell again; panels and desktop come back with "
+                f"“{session.start_command(shell)}” or at the next login"
+            )

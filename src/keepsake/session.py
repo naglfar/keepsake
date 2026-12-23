@@ -22,6 +22,8 @@ Shell = Literal["systemd", "process"]
 STOP_TIMEOUT = 15
 """Seconds to wait for a shell process to end after asking it to."""
 STOP_TIMEOUT_SYSTEMD = 100
+"""For systemctl, which waits until the shell has stopped or started; systemd has limits of
+its own for both, and gives up before this."""
 CALL_TIMEOUT = 5
 """Seconds for a method call on the session bus; its services answer at once or not."""
 
@@ -63,6 +65,11 @@ def stop_plasmashell(how: Shell) -> bool:
     return True
 
 
+def start_command(how: Shell) -> str:
+    """What the user can run to start the shell, should Keepsake fail to."""
+    return f"systemctl --user restart {PLASMASHELL}" if how == "systemd" else "plasmashell"
+
+
 def start_plasmashell(how: Shell) -> bool:
     """Start Plasmashell after it was stopped by Keepsake the same way it ran before.
     Without systemd it is started on its own, so it keeps running after Keepsake ends.
@@ -70,8 +77,13 @@ def start_plasmashell(how: Shell) -> bool:
     up to STOP_TIMEOUT seconds for it to end. No second shell is started if it is still
     running after the timeout."""
     if how == "systemd":
-        # A start of a running unit does nothing; one still stopping comes back after.
-        return _run("systemctl", "--user", "start", PLASMASHELL)
+        # systemd starts the shell three times a minute at most, meant for one that keeps
+        # crashing. A restore, its undo and another try can reach that: forget the earlier
+        # starts first. The result does not matter: there may be nothing to forget.
+        _run("systemctl", "--user", "reset-failed", PLASMASHELL)
+        # A start of a running unit does nothing; one still stopping comes back after. It
+        # returns once the shell is up, which systemd itself gives 40 s.
+        return _run("systemctl", "--user", "start", PLASMASHELL, timeout=STOP_TIMEOUT_SYSTEMD)
     deadline = time.monotonic() + STOP_TIMEOUT
     while _shell_processes():
         if time.monotonic() > deadline:

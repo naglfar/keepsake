@@ -123,3 +123,17 @@ def test_running_applications_take_over_how_they_look(monkeypatch):
     assert look("kdeglobals", ("KDE", "SingleClick"), ("General", "BrowserApplication")) == []
     assert look("kcminputrc", ("Mouse", "PointerAcceleration")) == []
     assert look("dolphinrc", ("General", "ColorScheme")) == []
+
+
+def test_starting_the_shell_does_not_run_into_systemds_limit(monkeypatch):
+    """It allows three starts a minute; "reset-failed" makes it forget the earlier ones."""
+    ran = []
+
+    def run(*command: str, timeout: float = 30) -> bool:
+        ran.append((command[2], timeout))
+        return command[2] != "reset-failed"  # as when there is nothing to forget
+
+    monkeypatch.setattr(session, "_run", run)
+    assert session.start_plasmashell("systemd")
+    assert [command for command, _ in ran] == ["reset-failed", "start"]
+    assert ran[1][1] > 40  # as long as systemd itself waits for the shell to be up
