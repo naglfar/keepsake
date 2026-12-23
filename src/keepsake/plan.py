@@ -15,6 +15,7 @@ from typing import Literal
 
 from keepsake import (
     defaults,
+    designs,
     favourites,
     known,
     launchers,
@@ -157,6 +158,9 @@ class Plan:
     """Migrations of restored categories that the backup missed (migrations.py)."""
     missing_apps: list[launchers.MissingApp] = field(default_factory=list)
     """Applications the restored layout launches that this system does not have."""
+    missing_designs: list[designs.MissingDesign] = field(default_factory=list)
+    """Themes, icons and the like the restored settings name that this system does not
+    have and the restore does not bring."""
 
     @property
     def missing_store(self) -> list[StoreItem]:
@@ -193,6 +197,7 @@ class Plan:
             decisions=[d for d in self.decisions if d.category not in out],
             favourites=favourites,
             migrations=migrations,
+            missing_designs=[d for d in self.missing_designs if d.category not in out],
         )
 
     def resolved_changes(self, config: ConfigPlan) -> list[KeyChange]:
@@ -332,7 +337,44 @@ def compute(
         target.installed_store,
         (data_dirs, data_home, target.home),
     )
+    if baseline is None:
+        plan.missing_designs = _missing_designs(plan, archive, target)
     return plan
+
+
+def _missing_designs(plan: Plan, archive: Archive, target: Target) -> list[designs.MissingDesign]:
+    """The designs the restored settings name that will be neither here nor restored."""
+    restored = {(c.category, c.file) for c in plan.config}
+    saved: dict[str, tuple[str, KConfigFile]] = {}
+    for member in archive.config:
+        # Categories share files (kwinrc): the one with the names is wanted, not the others.
+        if (member.category, member.file) in restored and designs.named_in(
+            member.file, member.document
+        ):
+            saved.setdefault(member.file, (member.category, member.document))
+    if not saved:
+        return []
+    written = {w.member.path: w.member for d in plan.data for w in d.writes}
+
+    def read(path: str) -> bytes | None:
+        info = written[path].info
+        if not info.isfile() or info.size > MAX_SETTINGS_FILE:
+            return None
+        return archive.read(info)
+
+    def current(file: str) -> KConfigFile:
+        path = target.config_home / file
+        return KConfigFile.read(path) if path.is_file() else KConfigFile()
+
+    files = designs.Files(
+        target.data_dirs,
+        target.data_home,
+        target.home,
+        {path: member.info.issym() for path, member in written.items()},
+        read,
+        [e.item for e in plan.store if e.status != "installed"],
+    )
+    return designs.missing(saved, current, files)
 
 
 def _plan_migrations(

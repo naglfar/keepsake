@@ -88,6 +88,21 @@ Quicklaunch, icon widgets and favourites whose application is missing (naming an
 installed app of the same name, such as a Flatpak), or whose `.desktop` file points to a
 program that is not installed. Keepsake installs no applications.
 
+## Designs
+
+Settings hold only the names of the global theme, color scheme, Plasma style, icons,
+cursors and window decoration. Those installed by a package of the old distribution are
+not in the backup. The plan lists the ones that are neither on the new system nor among
+the files the restore writes, with what Plasma does without them; Keepsake installs none.
+It also looks at what a global theme names in its `contents/defaults`, and says when a
+store entry of the backup contains the design.
+
+Most fall back to Breeze, and the colors in use are kept, as Plasma copies them into the
+settings. Only a missing Aurorae decoration can be a nuisance: KWin may then draw no title
+bars at all. It is best to install what is missing before the restore: Plasma reads a
+global theme at login only when its name has changed. Application styles and other window
+decorations are compiled plugins and are not checked.
+
 ## KDE Store
 
 Themes, widgets and other things installed from the KDE Store are saved as references,

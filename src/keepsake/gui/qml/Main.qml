@@ -59,6 +59,10 @@ Kirigami.ApplicationWindow {
     readonly property bool anythingToRestore: plan !== null && !plan.empty
         && categories.some(c => isRestored(c.id) && changeCount(c.id) + fileCount(c.id) > 0)
 
+    // Themes the restored settings name that are not here, without categories left out.
+    readonly property var missingDesigns: plan
+        ? plan.missing_designs.filter(d => isRestored(d.category)) : []
+
     // -- what the pages share -----------------------------------------------------------
 
     // "1 setting", "3 settings".

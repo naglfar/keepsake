@@ -1,7 +1,7 @@
 """What the commands do, apart from talking to the user: shared by the CLI and the GUI."""
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -349,6 +349,7 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
         "missing_apps": [
             {"app": m.app, "reason": m.reason, "places": m.places} for m in plan.missing_apps
         ],
+        "missing_designs": [asdict(d) for d in plan.missing_designs],
         "store": [
             {
                 "index": index,

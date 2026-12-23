@@ -306,6 +306,7 @@ FormCard.FormCardPage {
 
         FormCard.FormHeader {
             visible: root.plan !== null && (root.plan.notes.length > 0 || root.plan.missing_apps.length > 0
+                || root.missingDesigns.length > 0
                 || (root.plan.version !== "older" && !!root.plan.migrations && root.plan.migrations.count > 0))
             title: "Good to know"
         }
@@ -356,6 +357,29 @@ FormCard.FormCardPage {
                     required property var modelData
                     text: modelData.app
                     description: modelData.reason + "\nUsed in: " + modelData.places.join(", ")
+                }
+            }
+        }
+
+        FormCard.FormCard {
+            id: designs
+            property bool expanded: false
+            visible: root.missingDesigns.length > 0
+
+            FormCard.FormButtonDelegate {
+                text: root.missingDesigns.length === 1
+                    ? "1 design is missing on this system"
+                    : "%1 designs are missing on this system".arg(root.missingDesigns.length)
+                description: "Your settings use themes this system does not have. Best install them before restoring, from your distribution's packages or the KDE Store."
+                onClicked: designs.expanded = !designs.expanded
+            }
+            Repeater {
+                model: designs.expanded ? root.missingDesigns : []
+                delegate: FormCard.FormTextDelegate {
+                    required property var modelData
+                    text: "%1: %2".arg(modelData.kind).arg(modelData.name)
+                    description: modelData.effect + "\nUsed by: " + modelData.used_by.join(", ")
+                        + (modelData.store ? "\nPart of the KDE Store entry “%1” of this backup".arg(modelData.store) : "")
                 }
             }
         }

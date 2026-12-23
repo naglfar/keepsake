@@ -745,6 +745,13 @@ def _print_plan(
         print("Launchers that will not work here:")
         for missing in plan.missing_apps:
             print(f"  {missing.app} ({missing.reason}): {', '.join(missing.places)}")
+    if plan.missing_designs:
+        print("Designs missing on this system (best install them before restoring):")
+        for design in plan.missing_designs:
+            print(f"  {design.kind} “{design.name}”, used by {' and '.join(design.used_by)}")
+            print(f"    {design.effect}")
+            if design.store:
+                print(f"    It is part of the KDE Store entry “{design.store}” of this backup.")
     if plan.skipped:
         print("Skipped:")
         for s in plan.skipped:

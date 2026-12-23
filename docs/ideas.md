@@ -103,38 +103,18 @@ Collected along the way; not planned in any particular order.
 - **Installed applications.** The original request also asked for "your apps": a list of
   installed packages and Flatpaks, offered for installation on restore (Flatpak directly,
   distribution packages through PackageKit or as a list). Ties in with the launcher check.
-- **Designs missing on the new system** (next, after the test in a VM). The settings name
-  a colour scheme, a Plasma theme, icons and a cursor; a global theme names them once more
-  in its `contents/defaults`. Those installed by a distribution's package are not in the
-  backup, and nothing says so: on a real Manjaro system the user's own global theme in
-  `~/.local/share/plasma/look-and-feel` is saved, but refers to the colour scheme
-  `BreathDark` and the Plasma theme `breath-dark` from `plasma6-themes-breath`. On another
-  distribution it arrives without them.
-  - The restore should name what is missing before it starts, as it does for launchers
-    (`plan.missing_apps`, `launchers.missing`, shown by the CLI and GeneralPage.qml): not
-    in the data folders of this system, nor among what the backup brings (files, and store
-    entries ticked for installation).
-  - Where the names are, in the user's files and as `[file][group] key` in the global
-    theme's `contents/defaults`, and what has to exist for them:
-
-    | Setting | Below the data folders |
-    |---|---|
-    | `kdeglobals [KDE] LookAndFeelPackage`, `DefaultLightLookAndFeel`, `DefaultDarkLookAndFeel` | `plasma/look-and-feel/<name>/` |
-    | `kdeglobals [General] ColorScheme` | `color-schemes/<name>.colors` |
-    | `plasmarc [Theme] name` | `plasma/desktoptheme/<name>/` (`default` is built in) |
-    | `kdeglobals [Icons] Theme` | `icons/<name>/index.theme`, also in `~/.icons` |
-    | `kcminputrc [Mouse] cursorTheme` | `icons/<name>/cursors/`, also in `~/.icons` |
-    | `kwinrc [org.kde.kdecoration2] theme` | for Aurorae (`__aurorae__svg__<name>`) `aurorae/themes/<name>/` |
-    | `ksplashrc [KSplash] Theme` (not saved today) | `plasma/look-and-feel/<name>/` |
-
-    `widgetStyle` and other decorations are compiled plugins and harder to look for.
-  - To find out first: what Plasma does without them. `startplasma` skips a colour scheme
-    whose file it does not find, and applying a scheme copies its colours into
-    `kdeglobals`, which is saved, so the colours may well survive; the Plasma theme
-    probably falls back to the default. The VM can show it.
+- **Designs missing on the new system.** The restore names them (`designs.py`,
+  "Designs" in `docs/details.md`). Still open:
+  - Not looked for: `widgetStyle` and window decorations other than Aurorae, as they are
+    compiled plugins; the splash screen (`ksplashrc`, not saved today); the window and
+    desktop switchers a global theme names (`[kwinrc][WindowSwitcher] LayoutName`).
+  - A global theme that is missing itself cannot be read, so what it names stays unknown.
+    Saving could note the names in the archive.
+  - A design the old distribution set as its default, not the user, is not in the user's
+    files and so not named (see the next entry).
   - Perhaps later: save such designs along, which would make a move complete. Icon themes
     can be very large, and the licence has to allow it.
-- **Defaults of the distribution and of the global theme** (after the entry above). KConfig
+- **Defaults of the distribution and of the global theme.** KConfig
   knows a layer between a program's defaults and the user's files: the folders in
   `XDG_CONFIG_DIRS`, the first of which wins. Distributions and administrators set
   defaults there. Keepsake only knows the `.kcfg` files. Found while comparing with
