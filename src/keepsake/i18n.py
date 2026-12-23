@@ -1,4 +1,4 @@
-"""Keepsake's own texts in the session's language, with gettext.
+"""Keepsake's own texts in the session's language, translated as with gettext.
 
 The functions are named as in KDE's programs: ``i18n(text)``, ``i18np(singular, plural, n)``
 where a number decides the form, and ``i18nc``/``i18ncp`` with a context first, for a text
@@ -15,18 +15,67 @@ and come from KDE's catalogs (labels.py).
 """
 
 import gettext
+import json
 import os
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-DOMAIN = "keepsake"
-FOLDER = Path(__file__).with_name("locale")
+FOLDER = Path(__file__).with_name("po")
+"""The translations: a file each, such as ``de.po``. They are read as they are, not compiled
+to gettext's binary form first, so a checkout, a wheel and the AppImage work the same."""
 ENGLISH = ("en", "en_US", "C", "POSIX")
-"""Languages that need no catalog."""
+"""Languages that need no translation."""
 
-_catalog = gettext.NullTranslations()
+
+class Translation:
+    """The texts of a ``.po`` file, or none for English."""
+
+    def __init__(self, source: str = "") -> None:
+        self._texts: dict[tuple[str | None, str], list[str]] = {}
+        self._form: Callable[[int], int] = lambda n: int(n != 1)
+        for entry in _entries(source):
+            forms = [entry[f] for f in sorted(entry) if f.startswith("msgstr")]
+            text = entry.get("msgid", "")
+            if text and all(forms):
+                self._texts[entry.get("msgctxt"), text] = forms
+            elif not text and (found := re.search(r"plural=([^;\n]+)", "".join(forms))):
+                self._form = gettext.c2py(found[1])  # type: ignore[attr-defined]
+
+    def text(self, context: str | None, text: str) -> str:
+        return self._texts.get((context, text), [text])[0]
+
+    def plural(self, context: str | None, singular: str, plural: str, n: int) -> str:
+        forms = self._texts.get((context, singular), [])
+        index = self._form(n)
+        if index < len(forms):
+            return forms[index]
+        return singular if n == 1 else plural
+
+
+def _entries(source: str) -> list[dict[str, str]]:
+    """The entries of a ``.po`` file: ``msgctxt``, ``msgid``, ``msgid_plural``, ``msgstr`` or
+    ``msgstr[0]`` and so on → text. Those gettext has marked as ``fuzzy`` are left out: it
+    guessed them from a similar text."""
+    entries = []
+    for block in re.split(r"\n\s*\n", source):
+        if re.search(r"^#,.*\bfuzzy\b", block, re.MULTILINE):
+            continue
+        entry: dict[str, str] = {}
+        field = ""
+        for line in block.splitlines():
+            if line.startswith("#"):
+                continue
+            field_, quote, rest = line.partition('"')
+            field = field_.strip() or field  # without one, the line continues the last
+            # The strings are written as in C; JSON reads all that gettext writes.
+            entry[field] = entry.get(field, "") + json.loads(quote + rest)
+        entries.append(entry)
+    return entries
+
+
+_translation = Translation()
 
 
 def languages() -> list[str]:
@@ -52,11 +101,18 @@ def start() -> None:
 
 def use(wanted: Sequence[str], folder: Path | None = None) -> None:
     """Use the first of these languages there is a translation for; English without one."""
-    global _catalog
-    try:
-        _catalog = gettext.translation(DOMAIN, folder or FOLDER, list(wanted))
-    except (OSError, ValueError, UnicodeError):  # none, or a damaged one
-        _catalog = gettext.NullTranslations()
+    global _translation
+    _translation = Translation()
+    for language in wanted:
+        plain = language.split("@")[0]
+        for name in dict.fromkeys((language, plain, plain.split("_")[0])):  # de_AT, then de
+            try:
+                _translation = Translation(((folder or FOLDER) / f"{name}.po").read_text("utf-8"))
+                return
+            except OSError:
+                continue
+            except ValueError:  # damaged: also text that is not UTF-8
+                return
 
 
 @dataclass(frozen=True)
@@ -74,23 +130,23 @@ def mark(text: str) -> str:
 
 def i18n(text: str, /, **values: object) -> str:
     if not text:
-        return ""  # gettext has the catalog's header under the empty text
-    return _fill(_catalog.gettext(text), text, values)
+        return ""
+    return _fill(_translation.text(None, text), text, values)
 
 
 def i18nc(context: str, text: str, /, **values: object) -> str:
-    return _fill(_catalog.pgettext(context, text), text, values)
+    return _fill(_translation.text(context, text), text, values)
 
 
 def i18np(singular: str, plural: str, n: int, /, **values: object) -> str:
     """The number itself is ``{n}`` in both texts."""
     english = singular if n == 1 else plural
-    return _fill(_catalog.ngettext(singular, plural, n), english, {"n": n, **values})
+    return _fill(_translation.plural(None, singular, plural, n), english, {"n": n, **values})
 
 
 def i18ncp(context: str, singular: str, plural: str, n: int, /, **values: object) -> str:
     english = singular if n == 1 else plural
-    found = _catalog.npgettext(context, singular, plural, n)
+    found = _translation.plural(context, singular, plural, n)
     return _fill(found, english, {"n": n, **values})
 
 

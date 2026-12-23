@@ -1,26 +1,22 @@
 import ast
 import json
+import re
 import string
 from pathlib import Path
 
 import pytest
-from catalog import write_mo
+from catalog import write_po
 
 from keepsake import archive, cli, i18n, labels, manifest, views
 from keepsake.i18n import fill_numbered, i18nc, i18ncp, i18np, mark
 from keepsake.known import changed_defaults, setting_names
 
-HEADER = {
-    "": "Content-Type: text/plain; charset=UTF-8\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
-}
-
 
 @pytest.fixture
 def german(tmp_path):
-    write_mo(
-        tmp_path / "de/LC_MESSAGES/keepsake.mo",
-        HEADER
-        | {
+    write_po(
+        tmp_path / "de.po",
+        {
             "Saved to {path}": "Nach {path} gesichert",
             "{n} file\0{n} files": "{n} Datei\0{n} Dateien",
             "verb\x04Open": "Öffnen",
@@ -53,12 +49,49 @@ def test_a_mistake_in_a_translation_shows_the_english_text(german):
     assert i18n.i18n("Broken {name}", name="x") == "Broken x"
 
 
-def test_a_damaged_catalog_is_english(tmp_path):
-    path = tmp_path / "de/LC_MESSAGES/keepsake.mo"
-    path.parent.mkdir(parents=True)
-    path.write_bytes(b"not a catalog")
+@pytest.mark.parametrize("content", [b"msgid no quotes\nmsgstr", b'msgid "Back"\nmsgstr "\xff"'])
+def test_a_damaged_translation_is_english(tmp_path, content):
+    (tmp_path / "de.po").write_bytes(content)
     i18n.use(["de"], tmp_path)
     assert i18n.i18n("Back") == "Back"
+
+
+def test_what_a_po_file_may_contain(tmp_path):
+    (tmp_path / "pl.po").write_text(
+        """# comment
+msgid ""
+msgstr ""
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && "
+"(n%100<10 || n%100>=20) ? 1 : 2);\\n"
+
+#: some/file.py
+msgid ""
+"Two "
+"lines \\"quoted\\""
+msgstr "Dwie \\"linie\\""
+
+msgid "{n} file"
+msgid_plural "{n} files"
+msgstr[0] "{n} plik"
+msgstr[1] "{n} pliki"
+msgstr[2] "{n} plików"
+
+#, fuzzy
+msgid "Guessed"
+msgstr "Zgadywane"
+
+msgid "Not yet"
+msgstr ""
+
+#~ msgid "Gone"
+#~ msgstr "Nie ma"
+"""
+    )
+    i18n.use(["pl_PL"], tmp_path)
+    assert i18n.i18n('Two lines "quoted"') == 'Dwie "linie"'
+    counted = [i18np("{n} file", "{n} files", n) for n in (1, 3, 5, 22)]
+    assert counted == ["1 plik", "3 pliki", "5 plików", "22 pliki"]
+    assert [i18n.i18n(t) for t in ("Guessed", "Not yet", "Gone")] == ["Guessed", "Not yet", "Gone"]
 
 
 @pytest.mark.parametrize(
@@ -90,9 +123,9 @@ def test_json_stays_english(monkeypatch, capsys):
 
 
 def test_a_backup_is_the_same_in_every_language(tmp_path, activate, monkeypatch, capsys):
-    write_mo(
-        tmp_path / "loc/de/LC_MESSAGES/keepsake.mo",
-        HEADER | {"Plasma style": "Plasma-Stil", "your settings": "deinen Einstellungen"},
+    write_po(
+        tmp_path / "loc/de.po",
+        {"Plasma style": "Plasma-Stil", "your settings": "deinen Einstellungen"},
     )
     monkeypatch.setattr(i18n, "FOLDER", tmp_path / "loc")
     monkeypatch.setenv("LANGUAGE", "de")
@@ -143,10 +176,9 @@ def test_every_text_gets_the_values_it_names():
 
 
 def test_the_texts_of_the_tables_are_translated(tmp_path, monkeypatch):
-    write_mo(
-        tmp_path / "de/LC_MESSAGES/keepsake.mo",
-        HEADER
-        | {
+    write_po(
+        tmp_path / "de.po",
+        {
             f"{manifest.TITLE}\x04Appearance": "Erscheinungsbild",
             f"{changed_defaults.TITLE}\x04Clicking files or folders": "Klick auf Dateien",
             f"{changed_defaults.VALUE}\x04a single click opens them": "ein Klick öffnet sie",
@@ -172,3 +204,19 @@ def test_the_tables_name_their_texts_for_translators():
     assert {"Appearance", "a single click opens them", "Dark global theme"} <= texts
     assert "Dolphin" not in texts  # a name
     assert all(m.text and m.context for m in found)
+
+
+@pytest.mark.parametrize("path", sorted(i18n.FOLDER.glob("*.po")), ids=lambda p: p.stem)
+def test_translations_keep_the_placeholders(path):
+    """A lost one hides a number or a name from the user, a misspelt one all the text."""
+    entries = i18n._entries(path.read_text())
+    assert len(entries) > 100
+    for entry in entries:
+        if not entry.get("msgid"):
+            continue
+        for field in (f for f in entry if f.startswith("msgstr") and entry[f]):
+            wanted, found = (
+                sorted(set(re.findall(r"%\d|\{\w*\}", text)))
+                for text in (entry["msgid"], entry[field])
+            )
+            assert found == wanted, entry[field]

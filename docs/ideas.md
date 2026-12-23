@@ -51,14 +51,10 @@ Collected along the way; not planned in any particular order.
   - Values are named for combo boxes, radio buttons and title bar buttons; a checkbox's
     true and false show as "on" and "off", and theme ids (cursor theme `breeze_cursors`)
     are not yet looked up by their theme's name.
-- **Translating Keepsake itself** (under way; how it works is in `docs/details.md`).
-  Setting names already come in the session's language, Keepsake's own texts are English
-  only, so a German Plasma shows a mix ("Default changed: Linksklick"). Done: the functions,
-  the script that collects the texts, and everything the GUI shows. In this order:
-  1. The CLI with its help, and `layout_edit.py`.
-  2. German: `po/de.po`, compiled when a wheel or the AppImage is built. A checkout needs
-     it as well, or shows English.
-  - The JSON output and what is saved in backups stay English.
+- **Translating Keepsake itself** (how it works is in `docs/details.md`). The GUI is
+  translated into German. Open:
+  - The CLI with its help, and `layout_edit.py`. Until then it mixes both languages.
+  - Dates and sizes look the same in every language (`2026-12-23 16:45`, `98.3 MiB`).
 - **Wallpapers outside the data directories.** A wallpaper in `~/Pictures` is only a path
   in the layout; it could be saved along with the layout.
 - **GUI, next steps.** The prototype has a save and a restore page. Open: a layout page

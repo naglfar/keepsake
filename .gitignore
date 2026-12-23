@@ -8,4 +8,4 @@ dist/
 .ruff_cache/
 .coverage
 htmlcov/
-po/keepsake.pot
+src/keepsake/po/keepsake.pot

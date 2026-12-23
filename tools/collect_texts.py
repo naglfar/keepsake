@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Collect Keepsake's translatable texts, for translators.
 
-Writes them to po/keepsake.pot (not in git, as it can be made anew at any time) and brings
-the translations in po/*.po up to date with them. Needs GNU gettext.
+Writes them to src/keepsake/po/keepsake.pot (not in git, as it can be made anew at any time)
+and brings the translations beside it up to date with them. A new translation starts as a
+copy of it, such as de.po. Needs GNU gettext.
 
 Usage: tools/collect_texts.py
 """
@@ -21,7 +22,7 @@ from keepsake.i18n import Message  # noqa: E402
 from keepsake.known import changed_defaults, setting_names  # noqa: E402
 
 CODE = ROOT / "src/keepsake"
-TEMPLATE = ROOT / "po/keepsake.pot"
+TEMPLATE = CODE / "po/keepsake.pot"
 KEYWORDS = ("i18n:1", "i18nc:1c,2", "i18np:1,2", "i18ncp:1c,2,3", "mark:1")
 """The functions of src/keepsake/i18n.py, and which argument is what (c: context)."""
 
@@ -37,6 +38,8 @@ def collect(language: str, files: list[Path]) -> None:
             *(f"--keyword={keyword}" for keyword in KEYWORDS),
             "--add-comments=i18n:",
             "--package-name=keepsake",
+            "--no-wrap",
+            "--add-location=file",  # line numbers would change with every edit
             "--join-existing",
             f"--output={TEMPLATE}",
             *(str(file.relative_to(ROOT)) for file in sorted(files)),
@@ -57,7 +60,7 @@ def add(place: str, messages: Iterable[Message]) -> None:
         lines += [f"msgid {json.dumps(message.text, ensure_ascii=False)}", 'msgstr ""\n']
         entries.append("\n".join(lines))
     subprocess.run(
-        ["msgcat", "--use-first", f"--output-file={TEMPLATE}", TEMPLATE, "-"],
+        ["msgcat", "--use-first", "--no-wrap", f"--output-file={TEMPLATE}", TEMPLATE, "-"],
         input="\n".join(entries).encode(),
         check=True,
     )
@@ -74,7 +77,15 @@ def main() -> None:
     add("src/keepsake/known/setting_names.toml", setting_names.texts())
     for translation in sorted(TEMPLATE.parent.glob("*.po")):
         subprocess.run(
-            ["msgmerge", "--update", "--backup=none", "--quiet", translation, TEMPLATE],
+            [
+                "msgmerge",
+                "--update",
+                "--no-wrap",
+                "--backup=none",
+                "--quiet",
+                translation,
+                TEMPLATE,
+            ],
             check=True,
         )
     texts = TEMPLATE.read_text().count("\nmsgid ") - 1  # without the header

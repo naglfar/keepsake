@@ -158,8 +158,9 @@ an icon of that name replaces it.
 
 Keepsake's texts go through `i18n()`, `i18np()` (plural), `i18nc()` and `i18ncp()` (with a
 context), named as in KDE's programs, from `src/keepsake/i18n.py` in Python and
-`gui/translation.py` in QML. Behind them is Python's gettext, with one catalog for CLI
-and GUI. Rules for texts:
+`gui/translation.py` in QML. The translations are gettext's `.po` files in
+`src/keepsake/po/`, one for CLI and GUI. Keepsake reads them directly, which takes a few
+milliseconds, so nothing has to be compiled and a checkout shows them, too. Rules for texts:
 
 - Whole sentences with placeholders, `{name}` in Python and `%1` in QML; not joined from
   parts, as other languages order them differently. Independent facts may be listed with
@@ -176,8 +177,13 @@ and GUI. Rules for texts:
   catalogs and are not listed.
 - The JSON output stays English.
 
-`tools/collect_texts.py` writes all texts to `po/keepsake.pot` and updates the translations
-beside it. Not all texts are converted yet, and there is no translation so far.
+After changing a text, run `tools/collect_texts.py`: it writes all texts to `keepsake.pot`
+beside the translations and brings these up to date. Texts that are new or marked `fuzzy`
+(guessed from a similar one) are shown in English until somebody translates them and removes
+the mark. For a new language, copy `keepsake.pot`, such as to `fr.po`, and fill in its header.
+
+The German translation follows KDE's: "Sie", "Kontrollleiste", "Arbeitsfläche", "Globales
+Design", "Knopf", and a space before "…".
 
 ## Development
 
