@@ -479,7 +479,7 @@ def _print_undo(plan: undo.UndoPlan) -> None:
     for title, found in (
         ("Put back as it was", [target for _, target in plan.put_back]),
         ("Taken away again (moved into the new backup)", plan.remove),
-        ("Left in place, added since by others", plan.left),
+        ("Left in place, added since the restore", plan.left),
     ):
         if found:
             print(f"{title}:")
