@@ -114,9 +114,11 @@ switch to leave it out, the changed defaults to decide on, and the store items t
 Plasma settings are shown by the names System Settings gives them, in the session's
 language ("Left click" under "Window Behavior › Unfocused Inner Window Actions" rather
 than `CommandWindow1`). They are read from the QML of the installed System Settings
-modules, by loading the plugins in a separate process (`python3 -m
-keepsake.kcm_sources`), and translated with the system's gettext catalogues. Settings no
-module shows keep their config key.
+modules and translated with the system's gettext catalogues. The plugins that contain the
+QML are only read as files, not loaded, so this works the same from the AppImage. Most of
+the QML is packed with Zstandard: Python unpacks it since 3.14, before that the system's
+`libzstd.so.1` does; without either, fewer settings have names. Settings no module shows
+keep their config key.
 
 `tools/install_desktop.sh` adds the GUI to the application launcher: it installs the
 desktop file from `data/` and the icon into `~/.local/share` (`tools/install_desktop.sh

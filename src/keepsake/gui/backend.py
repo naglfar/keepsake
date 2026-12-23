@@ -479,14 +479,7 @@ class Backend(QObject):
 
     @staticmethod
     def _read_labels() -> labels.Labels:
-        found = kcm_sources.read()
-        translate = labels.Translator()
-        names = {
-            module: kcm_sources.name(entry, translate.languages)
-            for module, entry in (found.get("names") or {}).items()
-            if isinstance(entry, dict)
-        }
-        return labels.Labels(found.get("qml") or {}, names, translate)
+        return labels.Labels(kcm_sources.read())
 
     def _close(self) -> None:
         if self._archive is not None:

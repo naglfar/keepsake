@@ -52,12 +52,8 @@ Collected along the way; not planned in any particular order.
   - Modules still written with QtWidgets (screen edges, some of KWin's) compile their
     `.ui` files into code: no labels there. The same holds for a Plasma 5 system as a
     whole. A table generated from the KCM sources (as for KTextEditor) could fill it.
-  - In the AppImage (and a Flatpak), the host's plugins cannot be loaded (another Qt): the
-    lists of settings show config keys. The QML can be read from the plugin files without
-    loading them: a scan for `import QtQuick`, plain or packed with Zstandard, found the
-    same 239 settings on Plasma 6.8 in 0.05 s. It needs a Zstandard module for Python
-    before 3.14, and the modules' names from their `kcm_*.desktop` files or the plugins'
-    metadata. It would replace the helper process everywhere. (Next.)
+  - In a Flatpak, the system's files are below `/run/host`: `kcm_sources.read()` takes that
+    as its `root`, but also needs the data directories and gettext catalogues from there.
   - A setting is found by its key name alone (the binding does not say which file), so a
     generic name like `delay` could name an unrelated key of another Plasma file. Names
     with two different labels are left out already.

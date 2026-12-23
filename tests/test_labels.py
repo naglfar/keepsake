@@ -1,7 +1,8 @@
 import struct
 from pathlib import Path
 
-from keepsake import kcm_sources, labels
+from keepsake import labels
+from keepsake.kcm_sources import Module
 
 WINDOW_ACTIONS = """
 import QtQuick
@@ -89,8 +90,7 @@ def test_parse_finds_labels_sections_and_choices():
 
 def test_labels_match_keys_and_values():
     found = labels.Labels(
-        {":/kcm/kcm_kwinoptions/WindowActions.qml": WINDOW_ACTIONS},
-        {"kcm_kwinoptions": "Window Behavior"},
+        {"kcm_kwinoptions": Module([WINDOW_ACTIONS], {"": "Window Behavior"})},
         labels.Translator([]),
     )
     window = found.get("commandwindow1")
@@ -118,7 +118,7 @@ def test_the_same_setting_with_two_labels_gets_none():
         '    X.SettingStateBinding { settingName: "BounceKeys" } }'
     )
     found = labels.Labels(
-        {":/kcm/a/main.qml": WINDOW_ACTIONS, ":/kcm/b/main.qml": other}, {}, labels.Translator([])
+        {"a": Module([WINDOW_ACTIONS]), "b": Module([other])}, labels.Translator([])
     )
     assert found.get("BounceKeys") is None
     assert found.get("CommandWindow1") is not None
@@ -160,7 +160,7 @@ def test_translated_with_the_systems_catalogues(tmp_path, monkeypatch):
         {"@option:check Bounce keys enable\x04Enable": "Aktivieren"},
     )
     found = labels.Labels(
-        {":/kcm/kcm_kwinoptions/main.qml": WINDOW_ACTIONS}, {}, labels.Translator([tmp_path])
+        {"kcm_kwinoptions": Module([WINDOW_ACTIONS])}, labels.Translator([tmp_path])
     )
     window = found.get("CommandWindow1")
     assert window.text == "Linksklick"
@@ -169,9 +169,9 @@ def test_translated_with_the_systems_catalogues(tmp_path, monkeypatch):
 
 
 def test_module_names_by_language():
-    names = {"": "Window Behavior", "de": "Fensterverhalten"}
-    assert kcm_sources.name(names, ["de_DE"]) == "Fensterverhalten"
-    assert kcm_sources.name(names, ["fr"]) == "Window Behavior"
+    module = Module(names={"": "Window Behavior", "de": "Fensterverhalten"})
+    assert module.name(["de_DE"]) == "Fensterverhalten"
+    assert module.name(["fr"]) == "Window Behavior"
 
 
 def test_a_page_binding_takes_the_module_name_and_quick_settings_are_skipped():
@@ -182,11 +182,10 @@ def test_a_page_binding_takes_the_module_name_and_quick_settings_are_skipped():
     )
     found = labels.Labels(
         {
-            ":/kcm/kcm_cursortheme/main.qml": page,
-            ":/kcm/kcm_landingpage/main.qml": quick,
-            ":/kcm/kcm_access/main.qml": WINDOW_ACTIONS,
+            "kcm_cursortheme": Module([page], {"": "Cursors"}),
+            "kcm_landingpage": Module([quick]),
+            "kcm_access": Module([WINDOW_ACTIONS]),
         },
-        {"kcm_cursortheme": "Cursors"},
         labels.Translator([]),
     )
     assert found.get("CursorTheme").text == "Cursors"
@@ -194,7 +193,9 @@ def test_a_page_binding_takes_the_module_name_and_quick_settings_are_skipped():
 
 
 def test_title_bar_buttons_are_named():
-    found = labels.Labels({}, {"kcm_kwindecoration": "Window Decorations"}, labels.Translator([]))
+    found = labels.Labels(
+        {"kcm_kwindecoration": Module(names={"": "Window Decorations"})}, labels.Translator([])
+    )
     left = found.get("ButtonsOnLeft")
     assert (left.text, left.where) == (
         "Title bar buttons on the left",

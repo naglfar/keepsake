@@ -1,0 +1,118 @@
+"""System Settings modules are read from their files, without Qt and without loading them."""
+
+import json
+import zlib
+from pathlib import Path
+
+import pytest
+
+from keepsake import kcm_sources, labels
+from keepsake.kcm_sources import Module
+
+READ = kcm_sources.read  # conftest replaces it for every test
+QML = """// Zeichen: äöü
+import QtQuick
+QQC2.CheckBox {{
+    text: i18nd("kcm", "{text}")
+    KCM.SettingStateBinding {{ settingName: "{setting}" }}
+}}
+"""
+
+
+def cbor(value: object) -> bytes:
+    """As Qt writes it: maps without a length, text and numbers."""
+    if isinstance(value, dict):
+        return b"\xbf" + b"".join(cbor(k) + cbor(v) for k, v in value.items()) + b"\xff"
+    if isinstance(value, list):
+        return bytes([0x80 + len(value)]) + b"".join(map(cbor, value))
+    if isinstance(value, bool):
+        return b"\xf5" if value else b"\xf4"
+    if isinstance(value, int):
+        return bytes([value]) if value < 24 else b"\x19" + value.to_bytes(2, "big")
+    text = str(value).encode()
+    size = bytes([0x60 + len(text)]) if len(text) < 24 else b"\x79" + len(text).to_bytes(2, "big")
+    return size + text
+
+
+def resource(content: bytes) -> bytes:
+    return len(content).to_bytes(4, "big") + content
+
+
+def plugin(path: Path, names: dict[str, str], *resources: bytes) -> None:
+    said = {"KPlugin": {**names, "Id": 7, "Tags": ["a", "b"], "Hidden": False, "Size": 1234}}
+    metadata = {2: "org.kde.KPluginFactory", 3: "A" * 40, 4: said}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(
+        b"\x7fELF\0\0" + b"qt-project!\0\x01\x06\x0c\x01" + cbor(metadata) + b"\0" * 9
+        + b"code \x28\xb5\x2f\xfd that is no resource \x78\x9c neither\0settingName\0"
+        + b"".join(resource(r) for r in resources) + b"\0\0end"
+    )  # fmt: skip
+
+
+@pytest.fixture(autouse=True)
+def no_other_plugins(monkeypatch):
+    monkeypatch.delenv("QT_PLUGIN_PATH", raising=False)
+
+
+def read(root: Path) -> dict[str, Module]:
+    return READ(root, [root / "usr/share"])
+
+
+def test_plugins_of_plasma6(tmp_path):
+    plain = QML.format(text="Plain", setting="One").encode()
+    packed = QML.format(text="Packed", setting="Two").encode()
+    folder = tmp_path / "usr/lib/qt6/plugins/plasma/kcms/systemsettings"
+    names = {"Name": "Behavior", "Name[de]": "Verhalten", "Description": "no name"}
+    plugin(folder / "kcm_a.so", names, b"\x89PNG picture", plain,
+           len(packed).to_bytes(4, "big") + zlib.compress(packed), b"import QtQuick")  # fmt: skip
+    found = read(tmp_path)
+    assert found["kcm_a"].names == {"": "Behavior", "de": "Verhalten"}
+    assert sorted(found["kcm_a"].qml) == sorted([plain.decode(), packed.decode()])
+    shown = labels.Labels(found, labels.Translator([]))
+    assert [shown.get(key).text for key in ("One", "Two")] == ["Plain", "Packed"]
+
+
+@pytest.mark.parametrize("way", ["_zstandard", "_system_zstandard"])
+def test_zstandard(tmp_path, monkeypatch, way):
+    """One frame made with ``zstd``: a single raw block, so that no packer is needed."""
+    text = QML.format(text="Packed", setting="Three").encode()
+    block = ((len(text) << 3) | 1).to_bytes(3, "little")  # the last one, not compressed
+    frame = b"\x28\xb5\x2f\xfd\x20" + bytes([len(text)]) + block + text
+    decompress = getattr(kcm_sources, way)()
+    if decompress is None:
+        pytest.skip("no Zstandard here")
+    assert decompress(frame) == text
+    for damaged in (frame[:-3], b"\x28\xb5\x2f\xfd" + b"\xff" * 30):
+        with pytest.raises(Exception):  # noqa: B017  each library has errors of its own
+            decompress(damaged)
+
+
+def test_modules_of_plasma5(tmp_path):
+    """The name is in the plugin, the QML in files beside it."""
+    plugin(tmp_path / "usr/lib/x86_64-linux-gnu/qt5/plugins/plasma/kcms/systemsettings/kcm_b.so",
+           {"Name": "Pointers"})  # fmt: skip
+    package = tmp_path / "usr/share/kpackage/kcms"
+    for name in ("kcm_b", "kcm_c"):
+        (package / name / "contents/ui").mkdir(parents=True)
+        qml = QML.format(text="From a file", setting=name)
+        (package / name / "contents/ui/main.qml").write_text(qml)
+    (package / "kcm_c/metadata.json").write_text(json.dumps({"KPlugin": {"Name": "Third"}}))
+    found = read(tmp_path)
+    assert (found["kcm_b"].names, found["kcm_c"].names) == ({"": "Pointers"}, {"": "Third"})
+    assert all(len(module.qml) == 1 for module in found.values())
+
+
+@pytest.mark.parametrize(
+    "content",
+    [b"", b"settingName", b"\0settingName\0", b"qt-project!\0", b"qt-project!\0\1\2\3\4\xbf",
+     b"qt-project!\0\1\2\3\4" + b"\x9f" * 5000, b"\0\0\1\0settingName", b"\x28\xb5\x2f\xfd"],
+)  # fmt: skip
+def test_odd_files_do_no_harm(tmp_path, content):
+    path = tmp_path / "usr/lib64/qt6/plugins/plasma/kcms/odd.so"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(content)
+    assert read(tmp_path) == {"odd": Module()}
+
+
+def test_nothing_installed(tmp_path):
+    assert read(tmp_path) == {}

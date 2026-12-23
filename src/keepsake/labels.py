@@ -22,6 +22,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from keepsake.kcm_sources import Module
+
 LOCALE_DIRS = ("/usr/share/locale", "/usr/local/share/locale")
 # Modules that repeat settings of others under labels of their own (Quick Settings).
 REPEATING = {"kcm_landingpage"}
@@ -450,20 +452,13 @@ def _domains(module: str) -> list[str]:
 class Labels:
     """Setting name → label, from the QML and metadata of this system's KCMs."""
 
-    def __init__(
-        self,
-        sources: dict[str, str],
-        names: dict[str, str] | None = None,
-        translate: Translator | None = None,
-    ) -> None:
-        """``sources``: resource path (``:/kcm/<module>/<file>.qml``) → QML text;
-        ``names``: module → its translated name."""
+    def __init__(self, modules: dict[str, Module], translate: Translator | None = None) -> None:
+        """``modules``: as ``kcm_sources.read()`` finds them."""
         translate = translate or Translator()
-        names = names or {}
+        names = {name: module.name(translate.languages) for name, module in modules.items()}
         found: dict[str, Label | None] = {}
         values: dict[str, dict[str, str]] = {}  # also from controls without a label
-        for path, source in sorted(sources.items()):
-            module = path.split("/")[2] if path.startswith(":/kcm/") else ""
+        for module, source in ((m, qml) for m in sorted(modules) for qml in modules[m].qml):
             if module in REPEATING:
                 continue
             domains = _domains(module)

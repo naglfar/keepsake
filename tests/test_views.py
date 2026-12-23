@@ -4,6 +4,7 @@ only as "undefined", so the keys the pages use are checked here."""
 import pytest
 
 from keepsake import archive, cli, compare, labels, operations, views
+from keepsake.kcm_sources import Module
 
 QML = """
 import org.kde.kirigami as Kirigami
@@ -19,7 +20,7 @@ Kirigami.Form {
 
 
 def names() -> labels.Labels:
-    return labels.Labels({":/kcm/kcm_kwinoptions/main.qml": QML}, {"kcm_kwinoptions": "Windows"})
+    return labels.Labels({"kcm_kwinoptions": Module([QML], {"": "Windows"})})
 
 
 @pytest.fixture

@@ -56,8 +56,9 @@ The stage markers carry the versions: a new `QT` or `KF` rebuilds all of KF6, a 
 - The GUI uses the `xdgdesktopportal` platform theme, for the system's file dialog. On
   Kubuntu 24.04 the portal picks GTK's dialog for every application; KDE's comes with
   `[preferred] default=kde;gtk;` in `~/.config/xdg-desktop-portal/kde-portals.conf`.
-- Setting names from System Settings are missing: the host's KCM plugins cannot be loaded
-  into the bundled Qt. See "Names of settings" in [ideas.md](ideas.md).
+- Setting names come from the host's System Settings modules, which are read as files, as
+  its KCM plugins cannot be loaded into the bundled Qt. Packed ones need the host's
+  `libzstd.so.1`, as the bundled Python has no Zstandard.
 
 ## Open
 
