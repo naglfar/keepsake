@@ -885,7 +885,10 @@ def _print_plan(
     ``here`` is the Plasma version of this system; it is not needed when comparing.
     """
     unknown = i18nc("a version is", "unknown")
-    created, saved = source.meta.get("created", "?"), source.meta.get("plasma") or unknown
+    created, saved = (
+        operations.local_time(source.meta.get("created")),
+        source.meta.get("plasma") or unknown,
+    )
     if base is not None:
         print(
             i18n(
@@ -893,7 +896,7 @@ def _print_plan(
                 "Plasma {base}",
                 created=created,
                 saved=saved,
-                base_created=base.meta.get("created", "?"),
+                base_created=operations.local_time(base.meta.get("created")),
                 base=base.meta.get("plasma") or unknown,
             )
         )

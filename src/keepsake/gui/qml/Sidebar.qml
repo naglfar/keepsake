@@ -171,7 +171,7 @@ Kirigami.GlobalDrawer {
             subtitle: root.comparing
                 ? i18nc("%1 is a file name", "Compared with %1", root.plan.base.file)
                 : root.backupMode
-                ? root.plan.archive.created.slice(0, 10)
+                ? root.plan.archive.when.slice(0, 10)
                     + (root.plan.archive.plasma ? " · Plasma " + root.plan.archive.plasma : "")
                 : (root.system ? "Plasma " + root.system.plasma : i18n("Reading…"))
             icon.name: root.comparing ? "document-compare" : root.backupMode ? "document-revert" : "computer"

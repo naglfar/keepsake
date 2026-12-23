@@ -4,7 +4,6 @@ Kept apart from the Qt bridge (gui/backend.py) so that it can be tested without 
 reads these by key, and a renamed or missing key shows up there only as "undefined".
 """
 
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -219,9 +218,10 @@ def plan_view(
     if base is not None:
         compared = report["base"]
         compared["file"] = base.name
-        compared["created"] = compared["created"] or ""
+        compared["when"] = operations.local_time(compared["created"])
         compared["plasma"] = compared["plasma"] or "unknown"
         compared["titles"] = [title(c) for c in compared["only_in"]]
+    report["archive"]["when"] = operations.local_time(report["archive"]["created"])
     report["file"] = path.name
     report["path"] = str(path)
     report["empty"] = plan.is_empty()
@@ -485,11 +485,10 @@ def last_save() -> dict[str, Any] | None:
     record = operations.last_save()
     if record is None:
         return None
-    created = datetime.fromisoformat(record["created"]).astimezone()
     return {
         "path": record["path"],
         "name": Path(record["path"]).name,
         "folder": str(Path(record["path"]).parent),
-        "when": created.strftime("%Y-%m-%d %H:%M"),
+        "when": operations.local_time(record["created"]),
         "size": operations.size_text(record["size"]),
     }

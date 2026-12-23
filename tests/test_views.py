@@ -1,6 +1,8 @@
 """The data the GUI's pages read: QML takes it by key, and a missing key shows up there
 only as "undefined", so the keys the pages use are checked here."""
 
+import time
+
 import pytest
 
 from keepsake import archive, cli, compare, labels, operations, views
@@ -122,7 +124,7 @@ def test_a_comparison(homes, tmp_path):
         report = operations.comparison_report(found, newer, base)
     view = views.plan_view(report, found.plan, later, None, base=path)
     shown = view["base"]
-    assert set(shown) == {"file", "created", "plasma", "only_in", "titles", "store"}
+    assert set(shown) == {"file", "created", "when", "plasma", "only_in", "titles", "store"}
     assert (shown["file"], view["file"]) == (path.name, later.name)
 
 
@@ -173,3 +175,15 @@ def test_the_terminal_asks_each_changed_default_until_answered(monkeypatch, caps
     out = capsys.readouterr().out
     assert "kwinrc [Windows] Delay" in out  # not explained yet: the key and its values
     assert "as in the backup: '300'" in out and "this system's default: '150'" in out
+
+
+def test_times_are_those_of_the_users_clock(monkeypatch):
+    monkeypatch.setenv("TZ", "Europe/Berlin")
+    time.tzset()
+    try:
+        assert operations.local_time("2026-12-23T18:57:20+00:00") == "2026-12-23 19:57"
+        assert operations.local_time("2026-07-01T23:30:00+00:00") == "2026-07-02 01:30"
+        assert (operations.local_time(None), operations.local_time("soon")) == ("?", "soon")
+    finally:
+        monkeypatch.undo()
+        time.tzset()

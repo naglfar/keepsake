@@ -457,6 +457,14 @@ def change_time(folder: Path, *, seconds: bool = False) -> str:
     return made.strftime(f"%Y-%m-%d %H:%M{':%S' if seconds else ''}") if made else folder.name
 
 
+def local_time(saved: str | None) -> str:
+    """When a backup was made (``created``, in UTC) as the user's clock showed it."""
+    try:
+        return datetime.fromisoformat(saved or "").astimezone().strftime("%Y-%m-%d %H:%M")
+    except (ValueError, OverflowError):  # none, or from a damaged backup
+        return saved or "?"
+
+
 def backup_time(folder: Path) -> datetime | None:
     """When a restore's backup folder was made, from its name (``20261221-101500``)."""
     try:

@@ -12,10 +12,6 @@ FormCard.FormCardPage {
         : root.backupMode ? i18n("Restore from this backup") : i18n("This system")
     actions: root.pageActions
 
-    function time(saved) {
-        return saved.replace("T", " ").slice(0, 16)
-    }
-
     function version(plasma) {
         return plasma || i18nc("a version is", "unknown")
     }
@@ -227,12 +223,12 @@ FormCard.FormCardPage {
         FormCard.FormCard {
             FormCard.FormTextDelegate {
                 icon.name: "document-open-recent"
-                text: root.plan ? i18nc("%1 is a date and time", "Saved %1", page.time(root.plan.archive.created)) : ""
+                text: root.plan ? i18nc("%1 is a date and time", "Saved %1", root.plan.archive.when) : ""
                 description: !root.plan ? ""
                     : root.comparing
                     ? i18nc("%1 and %3 are versions, %2 a file name, %4 a date and time",
                             "With Plasma %1; %2 has Plasma %3, saved %4", page.version(root.plan.archive.plasma),
-                            root.plan.base.file, page.version(root.plan.base.plasma), page.time(root.plan.base.created))
+                            root.plan.base.file, page.version(root.plan.base.plasma), root.plan.base.when)
                     : i18n("With Plasma %1; this system has Plasma %2", page.version(root.plan.archive.plasma),
                            page.version(root.plan.plasma))
             }
