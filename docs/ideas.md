@@ -1,84 +1,52 @@
 # Ideas and open points
 
-Collected along the way; not planned in any particular order.
+How the finished parts work is described in [details.md](details.md) and
+[appimage.md](appimage.md); an idea that has been built is removed here.
 
-## Open
+## For a first official release
 
-- **Migrations across versions.** A restore runs again the kconf_update scripts and the
-  shell's layout scripts that the backup missed, for the restored categories; which
-  `.upd` files belong to a category is listed in the manifests and needs keeping up to
-  date as Plasma and applications add new ones.
-- **Supported versions.** Keepsake is meant for moving away from old LTS releases, so it
-  has to run there, at least for saving.
-  - Core and CLI need Python 3.11 and nothing else, which every current distribution has.
-    There is a manifest for Plasma 5.27 (Kubuntu 24.04 LTS) and Plasma 6. The GUI needs
-    KF6, so on a Plasma 5 system saving is done with the CLI (or a Flatpak later).
-  - KTextEditor's defaults are only known for KF6; KF5 values are judged by them too.
-    The generator could read the KF5 tags as well.
-  - Started from a checkout or a distribution package, the GUI uses Kirigami, Kirigami
-    Addons and PySide6 of the system. The AppImage (and a Flatpak later) brings its own,
-    independent of the distribution's age, so older systems have a way of their own and
-    native packages are only worth it where KF6 is current. So: set the floor of the
-    native GUI to what it is developed and tried with (around KF 6.30, Kirigami Addons
-    1.14), write it into the README and the package dependencies, and replace the two
-    stand-ins for older versions with the real thing: `CountBadge.qml` with
-    `Kirigami.Badge` (Kirigami 6.26), the collapsible launcher card in `GeneralPage.qml`
-    with `FormCard.FormDelegateCollapsible` (Kirigami Addons 1.14).
-    Versions in December 2026 (Repology), Kirigami / Kirigami Addons: Arch, Manjaro,
-    Tumbleweed, Gentoo, KDE neon, Fedora 44 6.33 / 1.16; Debian 14 6.32 / 1.16; Fedora 43
-    6.30 / 1.12; Kubuntu 26.04 LTS 6.24 / 1.11; Debian 13 6.13 / 1.7; Kubuntu 24.04 and
-    Leap 15.6 only KF5. The LTS releases take the AppImage.
-  - In a Flatpak, `/usr` is the runtime: .kcfg files, .knsrc files, kconf_update
-    scripts, color schemes and .desktop files have to be read from the host
-    (`--filesystem=host-os:ro`, seen at `/run/host/usr/share`), and kscreen-doctor,
-    systemctl, busctl, plasmashell and kconf_update run on the host through
-    `flatpak-spawn --host`. The Flatpak brings its own Qt 6 and KF6, so it also runs on a
-    Plasma 5 system. Plan B if it turns out too unwieldy: a small save window with
-    QtWidgets and PySide6 from PyPI, which needs no Kirigami from the system.
-  - An AppImage brings its own Qt and KF6 too, without a sandbox: built, open points in
-    [appimage.md](appimage.md).
-  - A CI job in a container of the oldest supported distribution that loads the GUI
-    offscreen would catch such things before a user does.
-- **Names of settings.** The GUI names Plasma settings as System Settings does, from the
-  QML of the installed modules (`labels.py`, `kcm_sources.py`). Gaps:
-  - Settings whose key no module tells are only named if they are in
-    `known/setting_names.toml`. Not in it: single window rules and the settings of effects.
-  - In a Flatpak, the system's files are below `/run/host`: `kcm_sources.read()` takes that
-    as its `root`, but also needs the data directories and gettext catalogs from there.
-  - A setting is found by its key name alone (the binding does not say which file), so a
-    generic name like `delay` could name an unrelated key of another Plasma file. Names
-    with two different labels are left out already.
-  - Values are named for combo boxes, radio buttons and title bar buttons; a checkbox's
-    true and false show as "on" and "off", and theme ids (cursor theme `breeze_cursors`)
-    are not yet looked up by their theme's name.
-- **Translating Keepsake itself** (how it works is in `docs/details.md`). GUI and CLI are
-  translated into German. Open: dates and sizes look the same in every language
-  (`2026-12-23 16:45`, `98.3 MiB`), and argparse's errors about wrong arguments are English.
+- **README.** Pictures, how to install it (the AppImage, or from a checkout), and a status
+  that fits.
+- **AppStream metainfo** under the app id (`org.amilias.keepsake`), for Discover and later
+  Flathub, which verifies the id with
+  `https://amilias.org/.well-known/org.flathub.VerifiedApps.txt`.
+- **Breeze icons in the AppImage.** It takes the icons of the host; without Breeze there,
+  some are missing.
+- **CI.** The tests and ruff on each push, with Python 3.11 and the current one. Later a job
+  that loads the GUI offscreen in a container of the oldest supported distribution, to
+  notice a missing QML module before a user does.
+- **The lowest versions for the GUI without the AppImage.** Started from a checkout or a
+  distribution package, it uses Kirigami, Kirigami Addons and PySide6 of the system. The
+  AppImage brings its own, so older systems have a way, and native packages are only worth
+  it where KF6 is current. So: set the floor to what it is developed and tried with (around
+  KF 6.30, Kirigami Addons 1.14), write it into the README, and replace the two stand-ins
+  for older versions: `CountBadge.qml` with `Kirigami.Badge` (Kirigami 6.26), the
+  collapsible cards in `GeneralPage.qml` with `FormCard.FormDelegateCollapsible` (Kirigami
+  Addons 1.14).
+  Versions in December 2026 (Repology), Kirigami / Kirigami Addons: Arch, Manjaro,
+  Tumbleweed, Gentoo, KDE neon, Fedora 44 6.33 / 1.16; Debian 14 6.32 / 1.16; Fedora 43
+  6.30 / 1.12; Kubuntu 26.04 LTS 6.24 / 1.11; Debian 13 6.13 / 1.7; Kubuntu 24.04 and
+  Leap 15.6 only KF5. The LTS releases take the AppImage.
+
+## To keep up to date
+
+- **Migrations.** Which `.upd` files belong to a category is listed in the manifests;
+  Plasma and applications add new ones.
+- **Changed defaults, names of settings, KTextEditor's defaults.** With a new Plasma, run
+  `tools/changed_defaults.py`, `tools/check_setting_names.py` and
+  `tools/ktexteditor_defaults.py`.
+
+## Later: what is saved and restored
+
 - **Wallpapers outside the data directories.** A wallpaper in `~/Pictures` is only a path
   in the layout; it could be saved along with the layout.
-- **GUI, next steps.** The prototype has a save and a restore page. Open: a layout page
-  to place panels and widgets of missing screens (the base is `layout show/restore`),
-  the per-key diff, choosing categories on restore, and packaging (a Flatpak would bring
-  its own PySide6 and Kirigami; KDE Linux and other image-based systems have no
-  distribution package to install). With packaging comes an AppStream metainfo file
-  under the app id (`org.amilias.keepsake`), for Discover and Flathub; Flathub verifies
-  the id with `https://amilias.org/.well-known/org.flathub.VerifiedApps.txt`.
-- **KNewStuff bug: `knewstuff-dialog6 --url`.** Its entry page stays empty since
-  KNewStuff 6.6: `AtticaProvider::loadEntryDetails` (`src/attica/atticaprovider.cpp`)
-  emits the entry it was asked for instead of the loaded content (regression from
-  `698e8d64`, "make AtticaProvider reentrant"). Keepsake uses Discover instead, which looks
-  entries up by search. A fix is prepared locally (branch `work/fix-entry-details` in the
-  KNewStuff checkout), waiting for a merge request.
-- **Store client.** Download entries directly through the store's OCS API
-  (`content/data/<id>` gives `downloadlink`, `downloadname`, `downloadmd5sum`), unpack them
-  by the `.knsrc` `Uncompress` rules and register them: a small KNewStuff in Python, for
-  archives without bundled files on systems without Discover. The MD5 sum only guards
-  against broken downloads, it comes from the same server.
-- **Compare install scripts with the store.** Before running a bundled entry's installer,
-  fetch the current store version and compare its install scripts with the saved ones;
-  show the script either way, with "identical to the installed version" when they match.
-  Install scripts often stay the same across versions, so this adds a check even when the
-  entry was updated since. Builds on the store client.
+- **Input settings for another device.** Mouse and touchpad settings are per device
+  (`[Libinput][<vendor>][<product>][<name>]`) and come back for the same device. A backup
+  records the devices KWin reported when saving (virtual or not, pointer, keyboard,
+  touchpad). A restore could offer the settings of a saved device that is missing here to
+  a connected one of the same kind: only real devices, mouse to mouse, touchpad to
+  touchpad; virtual copies (input-remapper) and a keyboard's pointer interface shown as
+  such. Identical devices share one group: there is no serial number in it.
 - **Settings of store entries.** Some entries write a config of their own outside the
   manifests (krunner-keepassxc: `~/.config/krunner-keepassxc/config`). No metadata names
   it, and taking all of `~/.config` would also take caches, machine-specific files and
@@ -92,24 +60,23 @@ Collected along the way; not planned in any particular order.
     autostart entries).
   Restored after the entry is installed. As a fallback, single files from `~/.config`
   added by hand, which also serves the "other Linux settings" later.
-
+- **Flatpak applications.** Each has a config folder of its own
+  (`~/.var/app/<app id>/config`), so KDE applications installed that way are not covered;
+  KConfigEditor lists them separately for that reason. See also the test case without
+  Plasma below.
+- **Designs that are not looked for** (what is, see "Designs" in [details.md](details.md)):
+  `widgetStyle` and window decorations other than Aurorae, as they are compiled plugins; the
+  splash screen (`ksplashrc`, not saved today); the window and desktop switchers a global
+  theme names (`[kwinrc][WindowSwitcher] LayoutName`). A design the old distribution set as
+  its default, not the user, is not in the user's files and so not named (see "Defaults of
+  the distribution").
 - **Installed applications.** The original request also asked for "your apps": a list of
   installed packages and Flatpaks, offered for installation on restore (Flatpak directly,
   distribution packages through PackageKit or as a list). Ties in with the launcher check.
-- **Designs missing on the new system.** `save` names those the backup does not contain,
-  the restore those that are missing (`designs.py`, "Designs" in `docs/details.md`).
-  - Tried and dropped: taking them along in the backup. The code, with CLI and GUI, is on
-    the local branch `feat/bundle-themes`. Where a copy lasts, it helps little: the colors
-    in use are saved anyway, and well-known icon themes are large and packaged by many
-    distributions. Where it would help, for a Plasma style or global theme of the old
-    distribution, it is tied to the version of Plasma, gets no updates and will break some
-    day. A copy in the user's folder also hides a package installed later. Naming what to
-    install is enough.
-  - Not looked for: `widgetStyle` and window decorations other than Aurorae, as they are
-    compiled plugins; the splash screen (`ksplashrc`, not saved today); the window and
-    desktop switchers a global theme names (`[kwinrc][WindowSwitcher] LayoutName`).
-  - A design the old distribution set as its default, not the user, is not in the user's
-    files and so not named (see the next entry).
+- **Konsave import.** Read `.knsv` archives as a migration path.
+
+## Later: what is known about a setting
+
 - **Defaults of the distribution and of the global theme.** KConfig
   knows a layer between a program's defaults and the user's files: the folders in
   `XDG_CONFIG_DIRS`, the first of which wins. Distributions and administrators set
@@ -133,7 +100,7 @@ Collected along the way; not planned in any particular order.
   - Idea: `defaults.load` lays these folders over the values from the `.kcfg` files. The
     backup's `defaults.json` then holds the defaults that really applied, and a restore on
     a system with others asks through the existing question about changed defaults
-    (`plan.DefaultDecision`). Older backups stay readable.
+    (`plan.DefaultDecision`).
   - Open: values from `kdedefaults` must not lead to such questions, as Plasma writes them
     itself once `LookAndFeelPackage` is restored; they are needed only to judge the origin,
     so `defaults.json` has to mark where a default came from. Keys without a `.kcfg` entry
@@ -142,10 +109,16 @@ Collected along the way; not planned in any particular order.
     Flatpak they are the host's.
   - A key an administrator has locked there (`[$i]`) ignores the user's value; a restore
     could say that such a setting will have no effect.
-- **Flatpak applications.** Each has a config folder of its own
-  (`~/.var/app/<app id>/config`), so KDE applications installed that way are not covered;
-  KConfigEditor lists them separately for that reason. See also the test case without
-  Plasma below.
+- **Settings of KWin scripts and effects.** They are saved and restored, and the GUI has the
+  name of each script and effect. But the defaults of their single values are unknown, so
+  every value counts as "no default known", and one left at its default looks like a
+  change, also when comparing backups. The values show by their raw keys. Open:
+  - Defaults: read `contents/config/main.xml` (the kcfg format `defaults.py` already
+    reads) of every installed script and effect, in `~/.local/share/kwin/{scripts,effects}`
+    and `/usr/share/kwin/...`, for the group `[Script-<id>]` / `[Effect-<id>]`. Saving
+    then records them in `defaults.json` too.
+  - Names: from the script's settings dialog (`contents/ui/config.ui`, widgets named
+    `kcfg_<Key>`), with the script's name from `metadata.json` as the section.
 - **More defaults for "changed by you".** A value's origin is known from KConfigXT
   defaults, from how its writer writes (KConfigXT and KMainWindow only store what
   differs), and for KTextEditor from a table generated from its sources per version.
@@ -155,36 +128,51 @@ Collected along the way; not planned in any particular order.
   fresh container per distribution and keeps what it wrote, which works for any
   application without reading its sources. Doing that on the user's machine instead
   would be version-exact but too risky (services started, sessions restored).
-- **Konsave import.** Read `.knsv` archives as a migration path.
-- **Compare two archives.** Done as `diff --base` and "Compare with…" in the GUI: the
-  restore plan with another backup as its base (`compare.py`). Open: a side by side view
-  of both values instead of "from → to", and comparing a backup with an older one of
-  the same machine over time (a history of saves).
-- **Opening large archives.** Reading the member list of a backup with an icon theme
-  (about 120,000 entries) takes about two seconds, mostly Python's `tarfile` parsing the
-  headers. An index of the members written into the archive when saving brings that down
-  to 0.7 s; it is done on the branch `perf/archive-index`, and left there until the gain
-  seems worth the extra code. Another option: data folders of many small files stored as
-  one inner archive.
-- **Input settings for another device.** Mouse and touchpad settings are per device
-  (`[Libinput][<vendor>][<product>][<name>]`) and come back for the same device. A backup
-  records the devices KWin reported when saving (virtual or not, pointer, keyboard,
-  touchpad). A restore could offer the settings of a saved device that is missing here to
-  a connected one of the same kind: only real devices, mouse to mouse, touchpad to
-  touchpad; virtual copies (input-remapper) and a keyboard's pointer interface shown as
-  such. Identical devices share one group: there is no serial number in it.
-- **Settings of KWin scripts and effects.** Saved and restored already: their groups
-  (`[Script-<id>]`, `[Effect-<id>]`) and `[Plugins] <id>Enabled` come with kwinrc in
-  "Window management", the scripts themselves with `kwin/scripts` and `kwin/effects`.
-  But their defaults are unknown, so every value counts as "cannot be compared" and a
-  value left at its default looks like a change, also when comparing backups. And the
-  GUI shows the raw keys. Open:
-  - Defaults: read `contents/config/main.xml` (the kcfg format `defaults.py` already
-    reads) of every installed script and effect, in `~/.local/share/kwin/{scripts,effects}`
-    and `/usr/share/kwin/...`, for the group `[Script-<id>]` / `[Effect-<id>]`. Saving
-    then records them in `defaults.json` too.
-  - Names: from the script's settings dialog (`contents/ui/config.ui`, widgets named
-    `kcfg_<Key>`), with the script's name from `metadata.json` as the section.
+- **KTextEditor's defaults on Plasma 5.** They are only known for KF6; KF5 values are judged
+  by them too. The generator could read the KF5 tags as well.
+- **Names of settings.** The GUI names Plasma settings as System Settings does, from the
+  QML of the installed modules (`labels.py`, `kcm_sources.py`). Gaps:
+  - Settings whose key no module tells are only named if they are in
+    `known/setting_names.toml`. Not in it: single window rules and the settings of effects.
+  - A setting is found by its key name alone (the binding does not say which file), so a
+    generic name like `delay` could name an unrelated key of another Plasma file. Names
+    with two different labels are left out already.
+  - Values are named for combo boxes, radio buttons and title bar buttons; a checkbox's
+    true and false show as "on" and "off", and theme ids (cursor theme `breeze_cursors`)
+    are not yet looked up by their theme's name.
+
+## Later: interface and packaging
+
+- **A layout page in the GUI,** to place single panels and widgets, such as those of missing
+  screens. The CLI can do it (`layout show`, `layout restore`).
+- **Comparing backups.** `diff --base` and "Compare with…" show it as "from → to". Open: both
+  values side by side, and comparing the backups of one machine over time (a history).
+- **Dates and sizes** look the same in every language (`2026-12-23 16:45`, `98.3 MiB`), and
+  argparse's errors about wrong arguments are English.
+- **Flatpak.** For image-based systems such as KDE Linux, next to the AppImage. `/usr` is the
+  runtime there: .kcfg files, .knsrc files, kconf_update scripts, color schemes, .desktop
+  files, the modules of System Settings and gettext catalogs have to be read from the host
+  (`--filesystem=host-os:ro`, seen at `/run/host/usr/share`; `kcm_sources.read()` takes that
+  as its `root`), and kscreen-doctor, systemctl, busctl, plasmashell and kconf_update run on
+  the host through `flatpak-spawn --host`.
+- **Updates of the AppImage** and other points of the build: "Open" in
+  [appimage.md](appimage.md).
+- **Store client.** Download entries directly through the store's OCS API
+  (`content/data/<id>` gives `downloadlink`, `downloadname`, `downloadmd5sum`), unpack them
+  by the `.knsrc` `Uncompress` rules and register them: a small KNewStuff in Python, for
+  archives without bundled files on systems without Discover. The MD5 sum only guards
+  against broken downloads, it comes from the same server.
+- **Compare install scripts with the store.** Before running a bundled entry's installer,
+  fetch the current store version and compare its install scripts with the saved ones;
+  show the script either way, with "identical to the installed version" when they match.
+  Install scripts often stay the same across versions, so this adds a check even when the
+  entry was updated since. Builds on the store client.
+- **KNewStuff bug: `knewstuff-dialog6 --url`.** Its entry page stays empty since
+  KNewStuff 6.6: `AtticaProvider::loadEntryDetails` (`src/attica/atticaprovider.cpp`)
+  emits the entry it was asked for instead of the loaded content (regression from
+  `698e8d64`, "make AtticaProvider reentrant"). Keepsake uses Discover instead, which looks
+  entries up by search. A fix is prepared locally (branch `work/fix-entry-details` in the
+  KNewStuff checkout), waiting for a merge request.
 
 ## Beyond Plasma (later, keep the way open)
 
@@ -220,8 +208,23 @@ should not block it:
 - **Name and scope.** Keepsake would stay the tool; Plasma remains the first and best
   supported desktop.
 
-## Noted, not planned
+## Decided against, or left until it is needed
 
+- **Taking themes of the distribution along.** Built and dropped; the code, with CLI and GUI,
+  is on the local branch `feat/bundle-themes`. Where a copy lasts, it helps little: the
+  colors in use are saved anyway, and well-known icon themes are large and packaged by many
+  distributions. Where it would help, for a Plasma style or global theme of the old
+  distribution, it is tied to the version of Plasma, gets no updates and will break some
+  day. A copy in the user's folder also hides a package installed later. Naming what to
+  install is enough.
+- **Panels from Plasma 6 on Plasma 5.** They are left out by default, see "Restoring" in
+  [details.md](details.md).
+- **Opening large archives.** Reading the member list of a backup with an icon theme
+  (about 120,000 entries) takes about two seconds, mostly Python's `tarfile` parsing the
+  headers. An index of the members written into the archive when saving brings that down
+  to 0.7 s; it is done on the branch `perf/archive-index`, and left there until the gain
+  seems worth the extra code. Another option: data folders of many small files stored as
+  one inner archive.
 - **Wallpapers pointing to missing files.** Found on a real system: a desktop's
   wallpaper pointed to `/tmp/tmpXXXXXXXX/test.png`, left behind by
   `plasma-workspace/appiumtests/wallpapers/installtest.py` when it ran inside a live
