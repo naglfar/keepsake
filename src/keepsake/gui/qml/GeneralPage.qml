@@ -46,8 +46,21 @@ FormCard.FormCardPage {
             visible: root.undecided > 0
             type: Kirigami.MessageType.Information
             text: root.undecided === 1
-                ? "1 setting needs your decision before restoring; it is marked in the sidebar."
-                : root.undecided + " settings need your decision before restoring; they are marked in the sidebar."
+                ? "1 setting needs your decision before restoring, as its default has changed. It is marked in the sidebar."
+                : root.undecided + " settings need your decision before restoring, as their defaults have changed. "
+                    + "They are marked in the sidebar; or decide for all of them here."
+            actions: [
+                Kirigami.Action {
+                    text: root.undecided === 1 ? "As before" : "All as before"
+                    tooltip: "Keep the old defaults, so these settings work as on the old system"
+                    onTriggered: root.chooseOpen("keep")
+                },
+                Kirigami.Action {
+                    text: root.undecided === 1 ? "New default" : "All new defaults"
+                    tooltip: "Take the defaults of this system"
+                    onTriggered: root.chooseOpen("adopt")
+                }
+            ]
         }
         Kirigami.InlineMessage {
             Layout.fillWidth: true

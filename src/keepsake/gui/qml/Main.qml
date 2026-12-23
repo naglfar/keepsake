@@ -53,8 +53,9 @@ Kirigami.ApplicationWindow {
     // What undoing the chosen restore would change, for the confirmation.
     property var undoTarget: null
     readonly property var categories: system ? system.categories : backend.categories
-    readonly property int undecided: plan && !comparing
-        ? plan.decisions.filter(d => isRestored(d.category) && !(d.index in choices)).length : 0
+    readonly property var openDecisions: plan && !comparing
+        ? plan.decisions.filter(d => isRestored(d.category) && !(d.index in choices)) : []
+    readonly property int undecided: openDecisions.length
     readonly property bool anythingToRestore: plan !== null && !plan.empty
         && categories.some(c => isRestored(c.id) && changeCount(c.id) + fileCount(c.id) > 0)
 
@@ -90,6 +91,20 @@ Kirigami.ApplicationWindow {
         const next = Object.assign({}, choices)
         next[index] = choice
         choices = next
+    }
+
+    // One answer for all that are still open; those decided one by one stay as they are.
+    function chooseOpen(choice) {
+        const open = openDecisions
+        const next = Object.assign({}, choices)
+        for (const decision of open) {
+            backend.setDecision(decision.index, choice)
+            next[decision.index] = choice
+        }
+        choices = next
+        showPassiveNotification(count(open.length, "setting") + (choice === "keep" ? " stay" : " get")
+            + (open.length === 1 ? "s" : "") + (choice === "keep" ? " as before" : " the new default")
+            + ". You can still change each in its category.")
     }
 
     function setInstall(index, on) {
