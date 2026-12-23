@@ -221,8 +221,8 @@ def _categories(args: argparse.Namespace) -> int:
         payload = [
             {
                 "id": c.id,
-                "title": c.title,
-                "description": c.description,
+                "title": c.name(),
+                "description": c.about(),
                 "config": [e.file for e in c.config],
                 "data": list(c.data),
             }
@@ -232,7 +232,7 @@ def _categories(args: argparse.Namespace) -> int:
     else:
         width = max(len(c.id) for c in loaded.categories)
         for c in loaded.categories:
-            print(f"{c.id:<{width}}  {c.description or c.title}")
+            print(f"{c.id:<{width}}  {c.about() or c.name()}")
     return EXIT_OK
 
 

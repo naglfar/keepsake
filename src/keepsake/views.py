@@ -33,8 +33,8 @@ def categories() -> list[dict[str, Any]]:
     return [
         {
             "id": c.id,
-            "title": c.title,
-            "description": c.description,
+            "title": c.name(),
+            "description": c.about(),
             "section": c.section,
             "favorites": c.favorites,
         }
@@ -43,7 +43,7 @@ def categories() -> list[dict[str, Any]]:
 
 
 def title(category: str) -> str:
-    titles = {c.id: c.title for c in operations.load_manifest().categories}
+    titles = {c.id: c.name() for c in operations.load_manifest().categories}
     return titles.get(category, category)
 
 
@@ -169,8 +169,8 @@ def system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict[
         categories.append(
             {
                 "id": category.id,
-                "title": category.title,
-                "description": category.description,
+                "title": category.name(),
+                "description": category.about(),
                 "keys": count,
                 "changed": len(job.favorites or [])
                 if category.favorites

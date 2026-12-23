@@ -89,7 +89,7 @@ class DefaultDecision:
         """What the setting and its defaults mean to the user, as far as we know (see
         ``known/changed_defaults.py``)."""
         found = changed_defaults.find(self.file, self.group, self.key)
-        return found or changed_defaults.Setting()
+        return found.translated() if found else changed_defaults.Setting()
 
 
 @dataclass

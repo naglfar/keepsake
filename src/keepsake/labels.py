@@ -23,7 +23,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from keepsake.i18n import languages
+from keepsake.i18n import i18n, i18nc, languages, mark
 from keepsake.kcm_sources import Module
 from keepsake.known import setting_names
 from keepsake.kwin_addons import Addon
@@ -50,8 +50,8 @@ TITLE_BAR_BUTTONS = {
     "_": "Spacer",
 }
 TITLE_BAR_KEYS = {
-    "buttonsonleft": "Title bar buttons on the left",
-    "buttonsonright": "Title bar buttons on the right",
+    "buttonsonleft": mark("Title bar buttons on the left"),
+    "buttonsonright": mark("Title bar buttons on the right"),
 }
 
 
@@ -503,11 +503,13 @@ class Labels:
         names = {c: translate(Text(n, None, DECORATION), []) for c, n in TITLE_BAR_BUTTONS.items()}
 
         def decode(value: str) -> str:
-            return ", ".join(names.get(c, c) for c in value) or "none"
+            return ", ".join(names.get(c, c) for c in value) or i18nc(
+                "no title bar buttons", "none"
+            )
 
         for key, text in TITLE_BAR_KEYS.items():
             label = self._labels.get(key) or Label(
-                text, module, translate(Text("Titlebar", None, DECORATION), [])
+                i18n(text), module, translate(Text("Titlebar", None, DECORATION), [])
             )
             label.decode = decode
             self._labels[key] = label
@@ -540,7 +542,7 @@ class Labels:
         text = Text(name.text, name.context, name.catalog)
         section = Text(name.section, None, name.page_catalog) if name.section else None
         return Label(
-            self._translated(text) if name.catalog else name.text,
+            self._translated(text) if name.catalog else name.own(),
             page,
             self._translate(section, []) if section else "",
         )

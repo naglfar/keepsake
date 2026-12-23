@@ -9,12 +9,20 @@ so every path in them must be relative and must not leave its base directory.
 
 import functools
 import tomllib
+from collections.abc import Iterator
 from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from keepsake.i18n import Message, i18nc
+
 SUPPORTED_FORMAT = 1
+BUILTIN = (5, 6)
+"""The Plasma major versions with a manifest."""
+TITLE = "a category of settings"
+DESCRIPTION = "what a category of settings contains"
+"""The contexts of the texts, for translators."""
 
 
 class ManifestError(ValueError):
@@ -45,6 +53,7 @@ class ConfigEntry:
 class Category:
     id: str
     title: str
+    """In English, as is the description; ``name()`` and ``about()`` are for the user."""
     description: str
     config: tuple[ConfigEntry, ...]
     data: tuple[str, ...]
@@ -61,6 +70,12 @@ class Category:
     settings. When an older backup is restored, the ones it missed are run again on it
     (migrations.py); only those of restored categories, as many are written for old
     settings and would change fresh ones."""
+
+    def name(self) -> str:
+        return i18nc(TITLE, self.title)
+
+    def about(self) -> str:
+        return i18nc(DESCRIPTION, self.description)
 
 
 @dataclass(frozen=True)
@@ -97,6 +112,16 @@ DEFAULT_PLASMA = 6
 
 
 @functools.cache
+def texts() -> Iterator[Message]:
+    """The texts to be translated, for ``tools/collect_texts.py``: all but the names of
+    applications."""
+    for plasma in BUILTIN:
+        for category in load_builtin(plasma).categories:
+            if category.section == "plasma":
+                yield Message(category.title, TITLE)
+            yield Message(category.description, DESCRIPTION)
+
+
 def load_builtin(plasma: int) -> Manifest:
     """The desktop manifest of a Plasma major version, with all application manifests.
     Read once; a manifest cannot be changed (frozen, with tuples throughout)."""

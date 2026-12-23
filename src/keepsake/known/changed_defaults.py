@@ -4,12 +4,21 @@ A restore asks what to do where the user had left a setting at its default and t
 default is another one now. A config key and two values are no question anybody can answer,
 so ``changed_defaults.toml`` says what a setting is about and what one notices of each of
 its defaults. The values themselves tell which change it is: the old default is in the
-backup, the new one is this system's, so no versions are needed."""
+backup, the new one is this system's, so no versions are needed. The table is in English;
+``translated()`` has it in the user's language."""
 
 import tomllib
-from dataclasses import dataclass, field
+from collections.abc import Iterator
+from dataclasses import dataclass, field, replace
 from functools import cache
 from importlib import resources
+
+from keepsake.i18n import Message, i18nc
+
+TITLE = "a setting whose default has changed"
+WHERE = "a page of System Settings and the heading on it, as KDE's translation has them"
+VALUE = "what a default does, shown after “As before:” or “New default:”"
+"""The contexts of the texts, for translators."""
 
 
 @dataclass(frozen=True)
@@ -20,7 +29,26 @@ class Setting:
     values: dict[str, str] = field(default_factory=dict)
     """A default → what one notices of it."""
     obsolete: dict[str, str] = field(default_factory=dict)
-    """A former default that is not worth keeping → why."""
+    """A former default that is not worth keeping → why; not shown to the user."""
+
+    def translated(self) -> "Setting":
+        return replace(
+            self,
+            title=self.title and i18nc(TITLE, self.title),
+            where=self.where and i18nc(WHERE, self.where),
+            values={value: i18nc(VALUE, text) for value, text in self.values.items()},
+        )
+
+
+def texts() -> Iterator[Message]:
+    """The texts to be translated, for ``tools/collect_texts.py``."""
+    for setting in _table().values():
+        if setting.title:
+            yield Message(setting.title, TITLE)
+        if setting.where:
+            yield Message(setting.where, WHERE)
+        for text in setting.values.values():
+            yield Message(text, VALUE)
 
 
 def find(file: str, group: str, key: str) -> Setting | None:

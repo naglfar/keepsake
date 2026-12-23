@@ -6,8 +6,9 @@ from pathlib import Path
 import pytest
 from catalog import write_mo
 
-from keepsake import archive, cli, i18n
+from keepsake import archive, cli, i18n, labels, manifest, views
 from keepsake.i18n import fill_numbered, i18nc, i18ncp, i18np, mark
+from keepsake.known import changed_defaults, setting_names
 
 HEADER = {
     "": "Content-Type: text/plain; charset=UTF-8\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
@@ -139,3 +140,35 @@ def test_every_text_gets_the_values_it_names():
                     assert named - {None} == given - ({"n"} - named), ast.unparse(node)
                     checked += 1
     assert checked > 100
+
+
+def test_the_texts_of_the_tables_are_translated(tmp_path, monkeypatch):
+    write_mo(
+        tmp_path / "de/LC_MESSAGES/keepsake.mo",
+        HEADER
+        | {
+            f"{manifest.TITLE}\x04Appearance": "Erscheinungsbild",
+            f"{changed_defaults.TITLE}\x04Clicking files or folders": "Klick auf Dateien",
+            f"{changed_defaults.VALUE}\x04a single click opens them": "ein Klick öffnet sie",
+            f"{setting_names.OWN}\x04Dark global theme": "Dunkles globales Design",
+            "Title bar buttons on the left": "Knöpfe links",
+        },
+    )
+    i18n.use(["de"], tmp_path)
+    assert views.title("appearance") == "Erscheinungsbild"
+    click = changed_defaults.find("kdeglobals", "KDE", "SingleClick")
+    assert click is not None and click.title == "Clicking files or folders"
+    assert click.translated().title == "Klick auf Dateien"
+    assert click.translated().values["true"] == "ein Klick öffnet sie"
+    names = labels.Labels({}, labels.Translator([]))
+    dark = names.get("DefaultDarkLookAndFeel", "kdeglobals", "KDE")
+    assert dark is not None and dark.text == "Dunkles globales Design"
+    assert names.get("ButtonsOnLeft").text == "Knöpfe links"
+
+
+def test_the_tables_name_their_texts_for_translators():
+    found = [*manifest.texts(), *changed_defaults.texts(), *setting_names.texts()]
+    texts = {m.text for m in found}
+    assert {"Appearance", "a single click opens them", "Dark global theme"} <= texts
+    assert "Dolphin" not in texts  # a name
+    assert all(m.text and m.context for m in found)

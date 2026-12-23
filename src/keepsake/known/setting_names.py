@@ -5,9 +5,15 @@ none for, ``setting_names.toml`` has them: in KDE's own words where possible, so
 translations apply, and otherwise in Keepsake's."""
 
 import tomllib
+from collections.abc import Iterator
 from dataclasses import dataclass
 from functools import cache
 from importlib import resources
+
+from keepsake.i18n import Message, i18nc
+
+OWN = "the name of a setting"
+"""The context of Keepsake's own names, for translators."""
 
 
 @dataclass(frozen=True)
@@ -22,6 +28,18 @@ class Name:
     section: str | None = None
     page_catalog: str | None = None
     """The translations that have the section."""
+
+    def own(self) -> str:
+        """A text of Keepsake's own, translated."""
+        return i18nc(OWN, self.text or "")
+
+
+def texts() -> Iterator[Message]:
+    """Keepsake's own names, for ``tools/collect_texts.py``; KDE translates the others."""
+    for table in _table():
+        for name in table.values():
+            if name.text and not name.catalog:
+                yield Message(name.text, OWN)
 
 
 def find(file: str, group: str, key: str) -> Name | None:

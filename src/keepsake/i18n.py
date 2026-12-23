@@ -18,6 +18,7 @@ import gettext
 import os
 import re
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 DOMAIN = "keepsake"
@@ -56,6 +57,14 @@ def use(wanted: Sequence[str], folder: Path | None = None) -> None:
         _catalog = gettext.translation(DOMAIN, folder or FOLDER, list(wanted))
     except (OSError, ValueError, UnicodeError):  # none, or a damaged one
         _catalog = gettext.NullTranslations()
+
+
+@dataclass(frozen=True)
+class Message:
+    """A text from a table (TOML), where ``tools/collect_texts.py`` cannot see a call."""
+
+    text: str
+    context: str | None = None
 
 
 def mark(text: str) -> str:

@@ -54,13 +54,9 @@ Collected along the way; not planned in any particular order.
 - **Translating Keepsake itself** (under way; how it works is in `docs/details.md`).
   Setting names already come in the session's language, Keepsake's own texts are English
   only, so a German Plasma shows a mix ("Default changed: Linksklick"). Done: the functions,
-  the script that collects the texts, the QML files, and what the GUI shows from Python. In
-  this order:
-  1. The TOML files (`known/`, manifests). They stay English, the English text is the key.
-     `tools/collect_texts.py` has to read them itself, as xgettext does not know TOML.
-     With them the few names of its own in `labels.py`.
-  2. The CLI with its help, and `layout_edit.py`.
-  3. German: `po/de.po`, compiled when a wheel or the AppImage is built. A checkout needs
+  the script that collects the texts, and everything the GUI shows. In this order:
+  1. The CLI with its help, and `layout_edit.py`.
+  2. German: `po/de.po`, compiled when a wheel or the AppImage is built. A checkout needs
      it as well, or shows English.
   - The JSON output and what is saved in backups stay English.
 - **Wallpapers outside the data directories.** A wallpaper in `~/Pictures` is only a path

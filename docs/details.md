@@ -171,6 +171,9 @@ and GUI. Rules for texts:
   and names in the code are not texts and stay as they are.
 - A text defined when a module loads is marked with `mark()` and translated where it is
   shown. What a backup records stays English, such as the kinds of designs.
+- The TOML tables stay English. The module that reads a table translates its texts and lists
+  them in `texts()`, as xgettext cannot read TOML. Texts KDE translates come from its own
+  catalogs and are not listed.
 - The JSON output stays English.
 
 `tools/collect_texts.py` writes all texts to `po/keepsake.pot` and updates the translations
