@@ -206,6 +206,12 @@ Without uv: `python -m venv .venv && .venv/bin/pip install -e . pytest`.
 `packaging/appimage/build-in-docker.sh` builds an AppImage (GUI and CLI) in a container, into
 `dist/`; see [appimage.md](appimage.md).
 
+`tools/demo.py` opens the window with made-up settings, a backup and an earlier restore, in a
+temporary home folder: to try a change to the GUI without touching your own settings.
+Restoring and undoing work there. With `--shots` it saves pictures of all views to
+`build/demo/` instead. `--dark`, `--language de`, `--size 700x760` and `--backup newer` (from a
+newer Plasma than the demo's) change what is shown.
+
 `KEEPSAKE_TEST_REAL_CONFIG=1 uv run pytest` additionally checks that every KConfig file in
 your `$XDG_CONFIG_HOME` round-trips and that each entry is formatted exactly as KConfig
 wrote it. The files are only read.
