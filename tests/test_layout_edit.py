@@ -1,6 +1,6 @@
 import pytest
 
-from keepsake import cli, layout_edit, plasma
+from keepsake import cli, layout, layout_edit, plasma
 from keepsake.kconfig import KConfigFile
 
 SAVED = """\
@@ -218,3 +218,87 @@ def test_cli_refusal_changes_nothing(home, capsys):
     layout_file = home / "new/.config/plasma-org.kde.plasma.desktop-appletsrc"
     assert layout_file.read_text() == CURRENT
     assert not (home / "new/.state").exists()
+
+
+PLASMA5 = """\
+[Containments][25]
+lastScreen=0
+location=3
+plugin=org.kde.panel
+
+[Containments][25][Applets][30]
+plugin=org.kde.plasma.systemtray
+
+[Containments][25][Applets][30][Configuration]
+SystrayContainmentId=2
+
+[Containments][2]
+lastScreen=0
+location=3
+plugin=org.kde.plasma.private.systemtray
+
+[Containments][2][Applets][33]
+plugin=org.kde.plasma.volume
+
+[Containments][2][General]
+extraItems=org.kde.plasma.volume
+
+[Containments][8]
+lastScreen=0
+location=4
+plugin=org.kde.plasma.private.systemtray
+"""
+"""A panel whose system tray is a containment of its own, and the tray of a panel that is
+gone. #2 is the panel in ``CURRENT``."""
+
+
+def parsed(text: str) -> KConfigFile:
+    return KConfigFile.parse(text.encode())
+
+
+def test_a_plasma5_system_tray_comes_with_its_panel():
+    current = parsed(CURRENT)
+    edit = layout_edit.restore_panel(
+        parsed(PLASMA5), KConfigFile(), current, KConfigFile(), "25", 0, "left", 1
+    )
+    added = edit.layout
+    [tray] = [c.id for c in layout.containments(added) if c.kind == "system tray"]
+    [panel] = [c.id for c in layout.containments(added) if c.kind == "panel" and c.id != "2"]
+    [holder] = [g for g in added.groups() if added.get(g, "SystrayContainmentId") is not None]
+    # Plasma 6 deletes the containment with this number, so it must not be that of #2.
+    assert added.get(holder, "SystrayContainmentId") == tray != "2" and holder[1] == panel
+    assert added.get(("Containments", tray, "General"), "extraItems") == "org.kde.plasma.volume"
+    for containment in (panel, tray):
+        assert added.get(("Containments", containment), "location") == "5"
+    assert added.get(("Containments", "2"), "plugin") == "org.kde.panel"
+    numbers = [g[i + 1] for g in added.groups() for i in (0, 2) if len(g) == i + 2]
+    assert len(numbers) == len(set(numbers))
+
+
+def test_a_plasma5_system_tray_comes_with_its_widget():
+    edit = layout_edit.restore_widget(
+        parsed(PLASMA5), parsed(CURRENT), KConfigFile(), "30", to_panel="2"
+    )
+    [tray] = [c for c in layout.containments(edit.layout) if c.kind == "system tray"]
+    assert (tray.screen, tray.location) == (0, "4")
+    [holder] = [g for g in edit.layout.groups() if edit.layout.get(g, "SystrayContainmentId")]
+    assert edit.layout.get(holder, "SystrayContainmentId") == tray.id
+
+
+def test_a_tray_that_is_not_in_the_backup_is_not_named():
+    text = PLASMA5.replace("SystrayContainmentId=2", "SystrayContainmentId=99")
+    edit = layout_edit.restore_widget(
+        parsed(text), parsed(CURRENT), KConfigFile(), "30", to_panel="2"
+    )
+    assert not [g for g in edit.layout.groups() if edit.layout.get(g, "SystrayContainmentId")]
+
+
+def test_system_trays_are_no_panels():
+    saved = parsed(PLASMA5)
+    assert [e["id"] for e in layout.describe(saved, None)] == ["25"]
+    with pytest.raises(layout_edit.LayoutEditError, match="#8 is a system tray"):
+        layout_edit.restore_panel(
+            saved, KConfigFile(), parsed(CURRENT), KConfigFile(), "8", 0, "left", 1
+        )
+    # Nor does one that is left over here take up an edge.
+    layout_edit.restore_panel(saved, KConfigFile(), saved, KConfigFile(), "25", 0, "bottom", 1)

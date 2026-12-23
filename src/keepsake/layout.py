@@ -58,11 +58,15 @@ class Containment:
 
     @property
     def kind(self) -> str:
+        """``desktop``, ``panel``, or ``system tray``: Plasma 5 keeps the inside of a system
+        tray widget next to the panels, at the same edge as its panel."""
+        if self.plugin == "org.kde.plasma.private.systemtray":
+            return "system tray"
         return "panel" if self.location not in (None, "0") else "desktop"
 
 
 def containments(document: KConfigFile) -> list[Containment]:
-    """The top-level containments, i.e. desktops and panels."""
+    """The top-level containments: desktops, panels, and Plasma 5's system trays."""
     found = []
     for group in document.groups():
         if len(group) == 2 and group[0] == "Containments":
@@ -221,6 +225,10 @@ def _missing_screens(
         name = ""
         if screen is not None and screen < len(old_screens):
             name = f" ({old_screens[screen].get('name')})"
+        if containment.kind == "system tray":  # goes with its panel
+            if policy == "drop":
+                _drop(layout, shell, containment.id)
+            continue
         what = f"{containment.kind} #{containment.id} on screen {screen}{name}"
         if policy == "drop":
             _drop(layout, shell, containment.id)
@@ -249,6 +257,8 @@ def describe(
     names = (activities or {}).get("ids") or {}
     result = []
     for item in containments(document):
+        if item.kind == "system tray":  # part of the widget that shows it
+            continue
         group = ("Containments", item.id)
         widgets = []
         for child in document.groups():

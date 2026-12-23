@@ -42,7 +42,9 @@ def restore_panel(
 ) -> Edit:
     source = _containment(saved_layout, panel)
     if source.kind != "panel":
-        raise LayoutEditError(f"#{panel} is a desktop, not a panel; use --widget for its widgets")
+        raise LayoutEditError(
+            f"#{panel} is a {source.kind}, not a panel; use --widget for its widgets"
+        )
     if screen_count is not None and screen >= screen_count:
         raise LayoutEditError(f"this system has no screen {screen} (it has {screen_count})")
     location = EDGES[edge] if edge else source.location
@@ -57,8 +59,9 @@ def restore_panel(
     numbers = _Numbers(layout)
     new = numbers.next()
     _copy(saved_layout, ("Containments", panel), layout, ("Containments", new), numbers)
+    trays = _bring_trays(saved_layout, layout, ("Containments", new), numbers)
     for group in layout.groups():
-        if group[:2] != ("Containments", new):
+        if group[:1] != ("Containments",) or group[1:2] not in {(i,) for i in (new, *trays)}:
             continue
         if layout.get(group, "lastScreen") is not None:
             layout.set(group, "lastScreen", str(screen))
@@ -92,7 +95,12 @@ def restore_widget(
 
     numbers = _Numbers(layout)
     new = numbers.next()
-    _copy(saved_layout, path, layout, ("Containments", target.id, "Applets", new), numbers)
+    copied = ("Containments", target.id, "Applets", new)
+    _copy(saved_layout, path, layout, copied, numbers)
+    for tray in _bring_trays(saved_layout, layout, copied, numbers):
+        for key, value in (("lastScreen", target.screen), ("location", target.location)):
+            if value is not None:
+                layout.set(("Containments", tray), key, str(value))
     plugin = saved_layout.get(path, "plugin") or "widget"
 
     if target.kind == "panel":
@@ -188,6 +196,32 @@ def _copy(
                 value = ";".join(renamed.get(part, part) for part in value.split(";"))
             target.set(new_group, key, value, locale, expand=entry.expand)
 
+
+def _bring_trays(
+    source: KConfigFile, target: KConfigFile, prefix: GroupPath, numbers: _Numbers
+) -> list[str]:
+    """Plasma 5 keeps the inside of a system tray in a containment of its own, which the
+    widget names by number. Copy those of the widgets just copied to ``prefix`` as well, and
+    name them by their new number; returns these. With the old one, Plasma 6 would take over
+    whatever has that number here, a panel say, and delete it."""
+    brought = []
+    for group in target.groups():
+        if group[: len(prefix)] != prefix or group[-1] != "Configuration":
+            continue
+        old = target.get(group, TRAY)
+        if old is None:
+            continue
+        if any(c.id == old and c.kind == "system tray" for c in containments(source)):
+            new = numbers.next()
+            _copy(source, ("Containments", old), target, ("Containments", new), numbers)
+            target.set(group, TRAY, new)
+            brought.append(new)
+        else:  # nothing to bring: Plasma makes a new one
+            target.remove(group, TRAY)
+    return brought
+
+
+TRAY = "SystrayContainmentId"
 
 _GEOMETRY = re.compile(r"Applet-(\d+):([^;]*);")
 
