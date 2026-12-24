@@ -355,7 +355,7 @@ class Backend(QObject):
 
     @Slot(result="QVariant")
     def restores(self) -> list[dict[str, Any]]:
-        """All restores and layout changes made here, for the page that lists them."""
+        """The automatic backups, for the page that lists them."""
         return views.shown(views.restores())
 
     @Slot()

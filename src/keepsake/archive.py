@@ -226,6 +226,7 @@ class Archive:
     """Read access to an archive. Member names are only used to identify items."""
 
     def __init__(self, path: Path) -> None:
+        self.path = path
         try:
             self._tar = tarfile.open(path, "r:gz")  # noqa: SIM115 - owned by the object
         except (tarfile.TarError, OSError) as error:

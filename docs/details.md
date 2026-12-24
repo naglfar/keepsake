@@ -8,6 +8,8 @@ that need more than settings, the graphical interface, and the development tools
 A restore backs up every file it changes to `~/.local/state/keepsake/backups/<time>/`
 first (under `files/`), lists the files and folders it creates in `absent.json`, and
 records each changed key in `restore.json`: together, what it takes to undo it.
+`source.json` says which backup it was from and which categories were restored, so that the
+list of automatic backups can tell them apart.
 
 It stops the Plasma shell while writing, so the shell cannot overwrite the restored layout
 with its old state, and starts it again afterwards, also when the restore fails or is
@@ -49,7 +51,7 @@ same for a layout change (`keepsake layout restore`), and for an undo, so `keeps
 again brings the restore back. An older restore is undone by naming its folder: `keepsake
 undo ~/.local/state/keepsake/backups/<time>`; what changed in the same files since then is
 kept in the undo's own backup, and later restores that did so are named first. The window
-lists all restores under "All restores…" on the start page. If an undo stops part-way,
+lists these backups under "Automatic backups…" on the start page. If an undo stops part-way,
 `keepsake undo` finishes it, and both count as one from then on. What installers of KDE
 Store entries did is not undone.
 

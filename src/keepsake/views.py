@@ -460,24 +460,61 @@ def last_restore() -> dict[str, Any] | None:
 
 
 def restores() -> list[dict[str, Any]]:
-    """All restores and layout changes made here, the latest first, to undo one or to bring
-    it back; but for those that stopped before they changed anything."""
+    """The automatic backups to go back to, the latest first: one for each restore and layout
+    change made here, but for those that stopped before they changed anything. For one that
+    was undone it is the backup from before the undo, as the state before the change is what
+    the user has now."""
     found = []
-    for change in undo.changes_made(paths.state_home()):
+    changes = undo.changes_made(paths.state_home())
+    changes.sort(key=lambda change: backup_folder.order(_before(change)), reverse=True)
+    for change in changes:
         changed = len(backup_folder.copied(change.start))
         added = len(undo.created_paths(change.start))
         if changed or added or (change.start / "favorites.json").is_file():
             found.append(
                 {
                     "folder": str(change.folder),
-                    "title": operations.change_title(change.start),
+                    "title": _before_title(_before(change)),
                     "changed": changed,
                     "added": added,
                     "stopped": (change.start / "stopped.json").is_file(),
                     "undone": change.undone,
+                    **_source(change.start),
                 }
             )
     return found
+
+
+def _before(change: undo.Change) -> Path:
+    """The backup folder of what a row of ``restores()`` is from before: the change, or the
+    undo that took it back."""
+    return change.folder if change.undone else change.start
+
+
+def _before_title(folder: Path) -> str:
+    when = operations.change_time(folder)
+    match operations.change_kind(folder):
+        case "undo":
+            return i18n("Before the undo of {when}", when=when)
+        case "layout":
+            return i18n("Before the layout change of {when}", when=when)
+        case _:
+            return i18n("Before the restore of {when}", when=when)
+
+
+def _source(folder: Path) -> dict[str, Any]:
+    """Which backup a restore was from and what of it was restored, in the sidebar's order."""
+    source = backup_folder.source(folder)
+    if source is None:
+        return {"file": "", "saved": "", "areas": []}
+    order = [c.id for c in operations.load_manifest().categories]
+    known = [c for c in order if c in source.categories]
+    areas = [title(c) for c in known + [c for c in source.categories if c not in order]]
+    return {
+        "file": source.file,
+        "saved": operations.local_time(source.created),
+        "areas": areas + ([i18n("KDE Store")] if source.store else []),
+    }
 
 
 def last_save() -> dict[str, Any] | None:

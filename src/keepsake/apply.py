@@ -71,6 +71,7 @@ def execute(
         missed = plan.migrations if plan.migrations and plan.migrations.count else None
         records = [p for p in (missed.kconf_updaterc, missed.plasmashellrc) if p] if missed else []
         result.backup = backup_folder.make(result.backup)
+        backup_folder.write_source(result.backup, _source(plan, archive, config, install))
         backup = backup_folder.Backup(result.backup)
         # Other files first: the shell does not write them, and it is down for less time.
         backup.copy([w.target for w in data if w.status == "changed"])
@@ -184,6 +185,24 @@ def execute(
         raise stopped(result, config, error) from error
     _log(result, config)
     return result
+
+
+def _source(
+    plan: Plan,
+    archive: Archive,
+    config: list[tuple[ConfigPlan, list[KeyChange]]],
+    install: Sequence[StoreEntry],
+) -> backup_folder.Source:
+    categories = [item.category for item, _ in config]
+    categories += [d.category for d in plan.data if d.writes]
+    if plan.favorites is not None and plan.changes_favorites():
+        categories.append(plan.favorites.category)
+    return backup_folder.Source(
+        file=archive.path.name,
+        created=archive.meta.get("created"),
+        categories=list(dict.fromkeys(categories)),
+        store=bool(install),
+    )
 
 
 FAILURES_IN_A_ROW = 3

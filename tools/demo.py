@@ -27,7 +27,7 @@ import sys
 import tempfile
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -230,6 +230,8 @@ class EarlierRestore:
     """A restore made before the demo starts. It takes the files from ``before`` to
     ``after``."""
 
+    backup: str
+    """The name of the backup it is from, made some days before it."""
     ago: timedelta
     before: dict[str, str]
     after: dict[str, str]
@@ -239,6 +241,7 @@ class EarlierRestore:
 
 EARLIER_RESTORES = [  # the oldest first
     EarlierRestore(
+        "old-laptop",
         timedelta(days=23, hours=3),
         before={
             ".config/kwinrc": "[Desktops]\nNumber=1\n",
@@ -248,6 +251,7 @@ EARLIER_RESTORES = [  # the oldest first
         categories=("window-management", "konsole"),
     ),
     EarlierRestore(
+        "work-computer",
         timedelta(days=9, hours=5),
         before={".config/katerc": HERE[".config/katerc"]},
         after={".config/katerc": "[KTextEditor View]\nIcon Bar=false\nLine Numbers=false\n"},
@@ -255,6 +259,7 @@ EARLIER_RESTORES = [  # the oldest first
         undone=True,
     ),
     EarlierRestore(
+        "before-the-update",
         timedelta(days=1, hours=2),
         before={".config/dolphinrc": HERE[".config/dolphinrc"]},
         after={".config/dolphinrc": "[General]\nShowFullPath=true\n"},
@@ -397,20 +402,22 @@ def restore_earlier(home: Path, earlier: EarlierRestore) -> None:
             (home / name).write_text(content.lstrip("\n"))
 
     when = datetime.now() - earlier.ago
-    saved = home / f"earlier{archive.SUFFIX}"
+    saved = home.parent / f"{earlier.backup}{archive.SUFFIX}"
     write(earlier.after)
     operations.write_save(operations.prepare_save(list(earlier.categories)), saved)
     write(earlier.before)
     with archive.Archive(saved) as source, at(when):
+        made = when - timedelta(days=4, hours=2, minutes=35)
+        source.meta["created"] = made.astimezone(UTC).isoformat(timespec="seconds")
         plan, _here = operations.compute_plan(source)
         for decision in plan.decisions:
             decision.choice = "keep"
-        made = apply.execute(plan, source, paths.state_home(), data_home=paths.data_home())
+        result = apply.execute(plan, source, paths.state_home(), data_home=paths.data_home())
     saved.unlink()
     if earlier.undone:
         with at(when + timedelta(minutes=20)):
             undo.undo(
-                undo.plan_undo(made.backup, home), paths.state_home(), data_home=paths.data_home()
+                undo.plan_undo(result.backup, home), paths.state_home(), data_home=paths.data_home()
             )
 
 

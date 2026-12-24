@@ -580,9 +580,10 @@ def test_all_restores_with_their_state_now(restored, tmp_path, capsys):
         assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
     assert entries() == [(second, True), (first, False)]
     listed = views.restores()
-    assert [(e["undone"], e["title"].startswith("Restore of ")) for e in listed] == [
-        (True, True),
-        (False, True),
+    undone = backup_folder.backups(state)[-1]
+    assert [(e["undone"], e["title"]) for e in listed] == [
+        (True, f"Before the undo of {operations.change_time(undone)}"),
+        (False, f"Before the restore of {operations.change_time(first)}"),
     ]
     last = views.last_restore()
     assert last is not None and last["others"] == 1
@@ -592,6 +593,56 @@ def test_all_restores_with_their_state_now(restored, tmp_path, capsys):
         assert cli.main(["undo", entry["folder"], "--yes"]) == cli.EXIT_OK
         assert value in kwinrc(restored)
     assert entries() == [(second, False), (first, True)]
+
+
+def test_the_list_says_which_backup_a_restore_was_from(restored):
+    (entry,) = views.restores()
+    assert entry["file"] == "b.keepsake.tar.gz"
+    assert entry["areas"] == ["Appearance", "Window management"]  # as in the sidebar
+    with archive.Archive(restored.parent / "b.keepsake.tar.gz") as source:
+        assert entry["saved"] == operations.local_time(source.meta["created"])
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    (undone,) = views.restores()
+    assert undone["undone"] and undone["title"].startswith("Before the undo of ")
+    assert [undone[k] for k in ("file", "saved", "areas")] == [
+        entry[k] for k in ("file", "saved", "areas")
+    ]
+
+
+def test_automatic_backups_are_sorted_by_what_they_are_from_before(restored, tmp_path):
+    """An older restore that was undone just now comes first."""
+    folder = restored / ".local/state/keepsake/backups"
+    (first,) = folder.iterdir()
+    old = first.rename(folder / "20260101-100000")
+    second = str(tmp_path / "b.keepsake.tar.gz")
+    (restored / ".config/kwinrc").write_text("[Windows]\nFocusPolicy=FocusUnderMouse\n")
+    assert cli.main(["restore", second, "--yes"]) == cli.EXIT_OK
+    made = backup_folder.backups(restored / ".local/state")[-1].rename(folder / "20260102-100000")
+    assert [e["folder"] for e in views.restores()] == [str(made), str(old)]
+    assert cli.main(["undo", str(old), "--yes"]) == cli.EXIT_OK
+    listed = views.restores()
+    assert [e["undone"] for e in listed] == [True, False]
+    assert listed[1]["title"] == "Before the restore of 2026-01-02 10:00"
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        None,
+        "{",
+        "[]",
+        "{}",
+        '{"file": 1, "created": null, "categories": [], "store": false}',
+        '{"file": "b", "created": null, "categories": [["x"]], "store": false}',
+    ],
+)
+def test_without_a_readable_source_the_restore_is_still_listed(restored, content):
+    path = backup_folder.backups(restored / ".local/state")[0] / "source.json"
+    path.unlink()
+    if content is not None:
+        path.write_text(content)
+    (entry,) = views.restores()
+    assert (entry["file"], entry["areas"], entry["changed"]) == ("", [], 1)
 
 
 def test_an_undo_names_later_restores_of_the_same_files(restored, tmp_path, capsys):

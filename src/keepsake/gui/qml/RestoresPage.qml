@@ -4,12 +4,13 @@ import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import org.kde.kirigamiaddons.formcard as FormCard
 
-// All restores and layout changes made on this system: one row each, however often it was
-// undone and brought back since.
+// The backups Keepsake makes by itself before it changes anything. One row for each restore
+// and layout change, however often it was undone and brought back since: a click goes back to
+// the state the row names.
 FormCard.FormCardPage {
     id: page
 
-    title: i18n("All restores")
+    title: i18n("Automatic backups")
     // The way back in front of the title, where Kirigami has it. Its own arrow needs the overview
     // to stay on the page stack, and that would be seen sliding over the sidebar.
     titleDelegate: RowLayout {
@@ -35,19 +36,22 @@ FormCard.FormCardPage {
     readonly property var restores: backend.restores()
 
     FormCard.FormHeader {
-        title: i18n("Undo one, or bring it back")
+        title: i18n("Made before every change")
     }
     FormCard.FormCard {
         Repeater {
             model: page.restores
             delegate: FormCard.FormButtonDelegate {
                 required property var modelData
-                icon.name: modelData.undone ? "edit-redo" : "edit-undo"
+                icon.name: "document-revert"
                 text: modelData.title
-                description: [
-                    modelData.undone ? i18nc("state of a restore", "Undone")
-                        : modelData.stopped ? i18nc("state of a restore", "Stopped part-way")
-                        : i18nc("state of a restore", "In effect"),
+                // Which restore it was: the file it came from, then what it changed.
+                description: [origin, summary].filter(s => s).join("\n")
+                readonly property string origin: modelData.file
+                    ? i18nc("%1 is a file name, %2 a date and time", "Restored from %1, saved %2", modelData.file, modelData.saved) : ""
+                readonly property string summary: [
+                    modelData.stopped && !modelData.undone ? i18nc("state of a restore", "Stopped part-way") : "",
+                    modelData.areas.join(", "),
                     i18np("%1 file changed", "%1 files changed", modelData.changed),
                     modelData.added > 0 ? i18np("%1 file added", "%1 files added", modelData.added) : ""
                 ].filter(s => s).join(" · ")
@@ -59,8 +63,5 @@ FormCard.FormCardPage {
             text: i18n("Open the folder with all backups")
             onClicked: backend.openBackups()
         }
-    }
-    FormCard.FormSectionText {
-        text: i18n("Each is undone from its own backup. If later ones have changed the same files, the question before the undo says so.")
     }
 }

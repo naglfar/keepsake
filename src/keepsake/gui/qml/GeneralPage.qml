@@ -100,7 +100,7 @@ FormCard.FormCardPage {
             spacing: 0
 
             FormCard.FormHeader {
-                title: i18n("Last backup")
+                title: i18n("Your last backup")
             }
             FormCard.FormCard {
                 FormCard.FormTextDelegate {
@@ -115,7 +115,7 @@ FormCard.FormCardPage {
             // The latest restore (or layout change, or undo).
             FormCard.FormHeader {
                 visible: !!backend.lastRestore
-                title: !!backend.lastRestore && backend.lastRestore.others > 0 ? i18n("Last restores") : i18n("Last restore")
+                title: i18n("Recent changes")
             }
             FormCard.FormCard {
                 visible: !!backend.lastRestore
@@ -150,8 +150,8 @@ FormCard.FormCardPage {
                 FormCard.FormButtonDelegate {
                     visible: !!backend.lastRestore && backend.lastRestore.others > 0
                     icon.name: "view-history"
-                    text: i18n("All restores…")
-                    description: i18n("Undo an earlier one, or bring it back")
+                    text: i18n("Automatic backups…")
+                    description: i18n("Made before every change")
                     enabled: !root.blocked
                     onClicked: root.show("restores")
                 }

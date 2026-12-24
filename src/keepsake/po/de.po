@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 19:12+0100\n"
+"POT-Creation-Date: 2026-12-24 09:54+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1738,6 +1738,26 @@ msgstr "Die Wiederherstellung vom {when} rückgängig machen?"
 msgid "Bring back the restore of {when}?"
 msgstr "Die Wiederherstellung vom {when} wieder anwenden?"
 
+#: src/keepsake/views.py
+#, python-brace-format
+msgid "Before the undo of {when}"
+msgstr "Vor der Rücknahme vom {when}"
+
+#: src/keepsake/views.py
+#, python-brace-format
+msgid "Before the layout change of {when}"
+msgstr "Vor der Layoutänderung vom {when}"
+
+#: src/keepsake/views.py
+#, python-brace-format
+msgid "Before the restore of {when}"
+msgstr "Vor der Wiederherstellung vom {when}"
+
+#: src/keepsake/views.py src/keepsake/gui/qml/GeneralPage.qml
+#: src/keepsake/gui/qml/Sidebar.qml src/keepsake/gui/qml/StorePage.qml
+msgid "KDE Store"
+msgstr "KDE Store"
+
 #: src/keepsake/gui/qml/CategoryPage.qml
 msgctxt "%1 is a folder, %2 to %4 numbers of files, %5 a file name"
 msgid "%1: files only in this backup: %2, changed: %3, only in %5: %4"
@@ -1900,8 +1920,8 @@ msgid "This system already matches the backup; there is nothing to restore."
 msgstr "Dieses System entspricht bereits der Sicherung; es gibt nichts wiederherzustellen."
 
 #: src/keepsake/gui/qml/GeneralPage.qml
-msgid "Last backup"
-msgstr "Letzte Sicherung"
+msgid "Your last backup"
+msgstr "Ihre letzte Sicherung"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
 msgctxt "a backup"
@@ -1913,12 +1933,8 @@ msgid "Save one to take your settings to a fresh install."
 msgstr "Erstellen Sie eine, um Ihre Einstellungen auf ein neues System mitzunehmen."
 
 #: src/keepsake/gui/qml/GeneralPage.qml
-msgid "Last restores"
-msgstr "Letzte Wiederherstellungen"
-
-#: src/keepsake/gui/qml/GeneralPage.qml
-msgid "Last restore"
-msgstr "Letzte Wiederherstellung"
+msgid "Recent changes"
+msgstr "Letzte Änderungen"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
 msgctxt "%1 is a date and time"
@@ -1953,12 +1969,12 @@ msgid "Undo"
 msgstr "Rückgängig machen"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
-msgid "All restores…"
-msgstr "Alle Wiederherstellungen …"
+msgid "Automatic backups…"
+msgstr "Automatische Sicherungen …"
 
-#: src/keepsake/gui/qml/GeneralPage.qml
-msgid "Undo an earlier one, or bring it back"
-msgstr "Eine frühere rückgängig machen oder wieder anwenden"
+#: src/keepsake/gui/qml/GeneralPage.qml src/keepsake/gui/qml/RestoresPage.qml
+msgid "Made before every change"
+msgstr "Vor jeder Änderung angelegt"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
 msgid "Open backup folder"
@@ -1967,11 +1983,6 @@ msgstr "Sicherungsordner öffnen"
 #: src/keepsake/gui/qml/GeneralPage.qml
 msgid "Plasma settings"
 msgstr "Plasma-Einstellungen"
-
-#: src/keepsake/gui/qml/GeneralPage.qml src/keepsake/gui/qml/Sidebar.qml
-#: src/keepsake/gui/qml/StorePage.qml
-msgid "KDE Store"
-msgstr "KDE Store"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
 msgid "%1 thing installed from the store"
@@ -2341,31 +2352,22 @@ msgid "Compare with backup"
 msgstr "Mit Sicherung vergleichen"
 
 #: src/keepsake/gui/qml/RestoresPage.qml
-msgid "All restores"
-msgstr "Alle Wiederherstellungen"
+msgid "Automatic backups"
+msgstr "Automatische Sicherungen"
 
 #: src/keepsake/gui/qml/RestoresPage.qml
 msgid "Back"
 msgstr "Zurück"
 
 #: src/keepsake/gui/qml/RestoresPage.qml
-msgid "Undo one, or bring it back"
-msgstr "Rückgängig machen oder wieder anwenden"
-
-#: src/keepsake/gui/qml/RestoresPage.qml
-msgctxt "state of a restore"
-msgid "Undone"
-msgstr "Rückgängig gemacht"
+msgctxt "%1 is a file name, %2 a date and time"
+msgid "Restored from %1, saved %2"
+msgstr "Wiederhergestellt aus %1 vom %2"
 
 #: src/keepsake/gui/qml/RestoresPage.qml
 msgctxt "state of a restore"
 msgid "Stopped part-way"
 msgstr "Vorzeitig abgebrochen"
-
-#: src/keepsake/gui/qml/RestoresPage.qml
-msgctxt "state of a restore"
-msgid "In effect"
-msgstr "Wirksam"
 
 #: src/keepsake/gui/qml/RestoresPage.qml
 msgid "%1 file changed"
@@ -2382,10 +2384,6 @@ msgstr[1] "%1 Dateien hinzugefügt"
 #: src/keepsake/gui/qml/RestoresPage.qml
 msgid "Open the folder with all backups"
 msgstr "Ordner mit allen Sicherungen öffnen"
-
-#: src/keepsake/gui/qml/RestoresPage.qml
-msgid "Each is undone from its own backup. If later ones have changed the same files, the question before the undo says so."
-msgstr "Jede lässt sich aus ihrer eigenen Sicherung rückgängig machen. Haben spätere dieselben Dateien geändert, weist die Rückfrage darauf hin."
 
 #: src/keepsake/gui/qml/ResultPage.qml
 msgid "Undo stopped"

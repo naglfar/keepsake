@@ -296,7 +296,7 @@ Undo must leave the new files alone and name those in restored folders under "Le
 - The window cannot be closed during a restore, and stays open when the shell restarts.
 - On the result page the sidebar is disabled. "Undo" and "Bring it back" work from there and
   from the start page, and the start page shows the new state after "Done".
-- "All restores…" lists each restore once, with its state now.
+- "Automatic backups…" lists each restore once: from before it, or from before its undo.
 
 ### 4. Interruptions
 

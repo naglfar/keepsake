@@ -6,6 +6,7 @@ One is made for each run, ``~/.local/state/keepsake/backups/<time>/``, and holds
 - ``absent.json``: the paths it created;
 - ``favorites.json``: the launcher favorites it changed, if any;
 - ``restore.json``: each settings key a restore changed, to tell applications;
+- ``source.json``: which backup a restore was from, and what of it was restored;
 - ``edit.json`` or ``undo.json``: marks the folder as a layout change's or an undo's;
 - ``stopped.json``: how far it got, if it stopped part-way."""
 
@@ -15,6 +16,7 @@ import json
 import os
 import shutil
 from collections.abc import Generator, Sequence
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -92,6 +94,42 @@ def copy_of(path: Path, folder: Path) -> Path:
 def write_log(path: Path, content: Any) -> None:
     """Write a file undo needs, whole or not at all: on a full disk the one before stays."""
     disk.atomic_write(path, (json.dumps(content, indent=2) + "\n").encode(), 0o600)
+
+
+@dataclass(frozen=True)
+class Source:
+    """The backup a restore was from, to tell one restore from another later."""
+
+    file: str
+    """Its name, without the folder: the file may be anywhere by now, or gone."""
+    created: str | None
+    """When it was made, in UTC."""
+    categories: list[str]
+    """The ids of those the restore was to change something in."""
+    store: bool
+    """Whether it was to install entries of the KDE Store."""
+
+
+def write_source(folder: Path, source: Source) -> None:
+    write_log(folder / "source.json", asdict(source))
+
+
+def source(folder: Path) -> Source | None:
+    """The backup a restore was from. None for a layout change, and if the file is damaged:
+    it only helps the user to choose, undo does not need it."""
+    try:
+        log = json.loads((folder / "source.json").read_text())
+        file, created, categories = log["file"], log["created"], log["categories"]
+        if (
+            isinstance(file, str)
+            and isinstance(created, str | None)
+            and isinstance(categories, list)
+            and all(isinstance(c, str) for c in categories)
+        ):
+            return Source(file, created, categories, bool(log["store"]))
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
 
 
 class Backup:
