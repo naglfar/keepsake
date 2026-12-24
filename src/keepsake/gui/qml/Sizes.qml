@@ -8,6 +8,8 @@ import org.kde.kirigami as Kirigami
 QtObject {
     // The widest a card gets. Kirigami Addons has the same number, but only inside its cards.
     readonly property real cardWidth: Kirigami.Units.gridUnit * 30
+    // From the edge of a card to its text, as Kirigami Addons has it.
+    readonly property real cardPadding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
     // A column of cards next to another one: a little more than a card, as it only gets its
     // round corners when it has space around it.
     readonly property real columnWidth: cardWidth + Kirigami.Units.gridUnit

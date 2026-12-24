@@ -30,7 +30,7 @@ FormCard.FormCardPage {
 
     // -- this system --------------------------------------------------------------------
 
-    FormCard.FormHeader {
+    CardHeader {
         visible: page.here.length > 0
         title: i18n("Installed from the KDE Store")
     }
@@ -47,14 +47,14 @@ FormCard.FormCardPage {
             }
         }
     }
-    FormCard.FormSectionText {
+    CardText {
         visible: page.here.length > 0
         text: i18n("For these, a backup only contains links to the KDE Store. You can include the files when saving.")
     }
 
     // -- an opened backup ---------------------------------------------------------------
 
-    FormCard.FormHeader {
+    CardHeader {
         visible: page.bundled.length > 0 && !root.comparing
         title: i18n("Install from the backup")
     }
@@ -81,7 +81,7 @@ FormCard.FormCardPage {
         }
     }
 
-    FormCard.FormHeader {
+    CardHeader {
         visible: page.missing.length > 0 || (root.comparing && page.bundled.length > 0)
         title: root.comparing ? i18n("Only in this backup") : i18n("Install from the KDE Store")
     }
@@ -101,7 +101,7 @@ FormCard.FormCardPage {
         }
     }
 
-    FormCard.FormHeader {
+    CardHeader {
         visible: page.onlyInBase.length > 0
         title: root.comparing ? i18nc("%1 is a file name", "Only in %1", root.plan.base.file) : ""
     }
@@ -116,7 +116,7 @@ FormCard.FormCardPage {
         }
     }
 
-    FormCard.FormHeader {
+    CardHeader {
         visible: page.present.length > 0
         title: root.comparing ? i18n("In both backups") : i18n("Already installed here")
     }

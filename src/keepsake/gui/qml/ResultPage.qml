@@ -103,7 +103,7 @@ FormCard.FormCardPage {
         }
     }
 
-    FormCard.FormHeader {
+    CardHeader {
         visible: !page.stopped && (page.result.installers_started.length > 0 || page.storeLeft.length > 0)
         title: i18n("Still to do")
     }
@@ -131,7 +131,7 @@ FormCard.FormCardPage {
         }
     }
 
-    FormCard.FormHeader {
+    CardHeader {
         visible: page.changedAny
         title: i18n("Earlier versions")
     }

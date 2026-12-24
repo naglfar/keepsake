@@ -111,11 +111,11 @@ Kirigami.ScrollablePage {
             }
 
             // Changed defaults, to decide before restoring.
-            FormCard.FormHeader {
+            CardHeader {
                 visible: page.decisions.length > 0
                 title: root.comparing ? i18n("Defaults that differ") : i18n("Defaults that differ on this system")
             }
-            FormCard.FormSectionText {
+            CardText {
                 visible: page.decisions.length > 0
                 text: root.comparing
                     ? i18n("These were left at their default in this backup, and the base backup's Plasma has another default for them.")

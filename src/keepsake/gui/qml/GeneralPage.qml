@@ -91,7 +91,7 @@ FormCard.FormCardPage {
             Layout.alignment: Qt.AlignTop
             spacing: 0
 
-            FormCard.FormHeader {
+            CardHeader {
                 title: i18n("Your last backup")
             }
             FormCard.FormCard {
@@ -105,7 +105,7 @@ FormCard.FormCardPage {
             }
 
             // The latest restore (or layout change, or undo).
-            FormCard.FormHeader {
+            CardHeader {
                 title: i18n("Recent changes")
             }
             FormCard.FormCard {
@@ -160,7 +160,7 @@ FormCard.FormCardPage {
                 }
             }
 
-            FormCard.FormHeader {
+            CardHeader {
                 title: i18n("Plasma settings")
             }
             FormCard.FormCard {
@@ -199,7 +199,7 @@ FormCard.FormCardPage {
             Layout.alignment: Qt.AlignTop
             spacing: 0
 
-            FormCard.FormHeader {
+            CardHeader {
                 visible: root.globalDrawer.apps.length > 0
                 title: i18n("Applications")
             }
@@ -219,7 +219,7 @@ FormCard.FormCardPage {
                 }
             }
 
-            FormCard.FormHeader {
+            CardHeader {
                 title: i18nc("the Plasma desktop", "Desktop")
             }
             FormCard.FormCard {
@@ -248,7 +248,7 @@ FormCard.FormCardPage {
         visible: root.backupMode
         spacing: 0
 
-        FormCard.FormHeader {
+        CardHeader {
             title: i18nc("a file with saved settings", "Backup")
         }
         FormCard.FormCard {
@@ -279,7 +279,7 @@ FormCard.FormCardPage {
             }
         }
 
-        FormCard.FormHeader {
+        CardHeader {
             title: root.comparing ? i18n("What differs") : i18n("What to restore")
         }
         FormCard.FormCard {
@@ -342,7 +342,7 @@ FormCard.FormCardPage {
             }
         }
 
-        FormCard.FormHeader {
+        CardHeader {
             visible: root.plan !== null && (root.notes.length > 0 || root.missingApps.length > 0
                 || root.missingDesigns.length > 0)
             title: i18n("Good to know")

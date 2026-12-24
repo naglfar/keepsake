@@ -35,7 +35,7 @@ FormCard.FormCardPage {
 
     readonly property var restores: backend.restores()
 
-    FormCard.FormHeader {
+    CardHeader {
         title: i18n("Made before every change")
     }
     FormCard.FormCard {
