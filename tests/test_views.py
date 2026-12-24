@@ -214,3 +214,10 @@ def test_libraries_with_their_versions():
     ]
     assert all(item["url"].startswith("https://") for item in found)
     assert views.libraries([], "", "")[0]["name"] == "KDE Frameworks"
+
+
+def test_switches_are_on_or_off():
+    assert views.display("kwinrc", "true") == "on"
+    assert views.display("kwinrc", "false") == "off"
+    assert views.display("kwinrc", "TrueColor") == "TrueColor"
+    assert views.display("kglobalshortcutsrc", "Meta+W,none,false") == "Meta+W"

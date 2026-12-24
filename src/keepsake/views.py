@@ -182,12 +182,13 @@ def shown(view: Any) -> Any:
 
 
 def display(file: str, value: str) -> str:
-    """Shortcuts are stored as "active,default,name"; the active keys are what matters."""
+    """The value of a setting as the pages show it, if its page in System Settings has no name
+    for it. Shortcuts are stored as "active,default,name"; the active keys are what matters."""
     if file == origin.SHORTCUTS:
         parts = value.split(",", 2)
         if len(parts) == 3:
             return parts[0]
-    return value
+    return origin.on_or_off(value)
 
 
 def classifier() -> origin.Classifier:
@@ -454,7 +455,7 @@ def system_entries(
                     verdict.note or "",
                     raw=name,
                     where=found.where if found is not None else "",
-                    search=(name, label, value, value_text, group_text, group_name),
+                    search=(name, label, value, entry.value, value_text, group_text, group_name),
                 )
                 marked.append((origin.is_color(item.file, group, key), row))
     rows = _colors_last(marked)

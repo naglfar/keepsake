@@ -174,8 +174,15 @@ def _shortcut(group: GroupPath, key: str, value: str | None) -> Verdict:
     return Verdict("changed", _other_default(default or i18nc("no shortcut", "none")))
 
 
+def on_or_off(value: str) -> str:
+    """The value of a switch in words, any other as it is."""
+    if value == "true":
+        return i18nc("a setting is", "on")
+    return i18nc("a setting is", "off") if value == "false" else value
+
+
 def _other_default(value: str) -> str:
-    return i18nc("beside a changed setting", "default: {value}", value=value)
+    return i18nc("beside a changed setting", "default: {value}", value=on_or_off(value))
 
 
 def _bookkeeping() -> str:

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 20:56+0100\n"
+"POT-Creation-Date: 2026-12-24 21:10+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1515,6 +1515,16 @@ msgctxt "no shortcut"
 msgid "none"
 msgstr "keiner"
 
+#: src/keepsake/origin.py src/keepsake/gui/qml/CategoryPage.qml
+msgctxt "a setting is"
+msgid "on"
+msgstr "an"
+
+#: src/keepsake/origin.py src/keepsake/gui/qml/CategoryPage.qml
+msgctxt "a setting is"
+msgid "off"
+msgstr "aus"
+
 #: src/keepsake/origin.py
 #, python-brace-format
 msgctxt "beside a changed setting"
@@ -1991,16 +2001,6 @@ msgstr "Diese Einstellungen standen in dieser Sicherung auf dem Standardwert, un
 #: src/keepsake/gui/qml/CategoryPage.qml
 msgid "You had not changed these settings, but their defaults are different here. Which ones should apply?"
 msgstr "Sie hatten diese Einstellungen nicht geändert, aber ihre Standardwerte sind hier andere. Welche sollen gelten?"
-
-#: src/keepsake/gui/qml/CategoryPage.qml
-msgctxt "a setting is"
-msgid "on"
-msgstr "an"
-
-#: src/keepsake/gui/qml/CategoryPage.qml
-msgctxt "a setting is"
-msgid "off"
-msgstr "aus"
 
 #: src/keepsake/gui/qml/CategoryPage.qml
 msgctxt "the default in this backup"
