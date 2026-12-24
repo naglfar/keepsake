@@ -11,10 +11,32 @@ records each changed key in `restore.json`: together, what it takes to undo it.
 `source.json` says which backup it was from and which categories were restored, so that the
 list of automatic backups can tell them apart.
 
+A restore brings back the state of the backup, not only the settings in it. What the backup
+does not have was at its default when it was made; if you have set it since, it goes back to
+the default. The plan lists these settings like all others ("At the default in the backup").
+Left as they are:
+
+- files such as color schemes that were added since,
+- settings of a mouse, touchpad or tablet that was not there when the backup was made (or may
+  not have been: only KWin on Wayland lists them),
+- shortcuts at their default, such as those of actions that a newer version has brought; one
+  that goes back to its default does not get a key that your own shortcut in the backup uses,
+- with a backup from another major version of Plasma (or an unknown one), settings that it is
+  not known to have had: only those whose default the backup records go back. Within a major
+  version, a setting that a later release has brought counts as at its default,
+- the panels, if the backup has none,
+- the version of its settings that an application notes for itself,
+- what the backup did not look at: its `keepsake.json` lists the files, groups and keys under
+  `scope`, so a later Keepsake that saves more does not take a gap for a default.
+
+An application that had no settings at all when the backup was made, but has some now, is left
+out unless you choose it (its switch in the GUI, `--category kate`): most likely you did not
+use it yet, and only wanted something else back.
+
 It stops the Plasma shell while writing, so the shell cannot overwrite the restored layout
 with its old state, and starts it again afterwards, also when the restore fails or is
-interrupted. If it stops part-way, it says how much was written, and `stopped.json` in the
-backup folder records it. `--no-reload` only writes the files.
+interrupted, or its terminal is closed. If it stops part-way, it says how much was written, and
+`stopped.json` in the backup folder records it. `--no-reload` only writes the files.
 
 A backup from an older Plasma has missed the update scripts (kconf_update's `.upd` files)
 that a newer one ran on its own settings; the restore runs them again on the restored
@@ -56,13 +78,13 @@ an undo shows the files on request. If an undo stops part-way,
 `keepsake undo` finishes it, and both count as one from then on. What installers of KDE
 Store entries did is not undone.
 
-Where you kept a default that is different on the new system, the restore asks whether to
-keep it as in the backup or take that system's default; `--changed-defaults=keep|adopt` answers
-that for scripts. What each one changes is explained in Keepsake's own words
-(`src/keepsake/known/changed_defaults.toml`); where the old default has no effect any
-more, there is no question. A backup from a newer Plasma than the running one is restored
-only after a warning (`--allow-newer` with `--yes`), and no update scripts are run on it:
-those of an older Plasma are not made for its settings.
+Where you kept a default that is different on the new system, the restore asks whether to keep
+it as in the backup or take that system's default (also if you have set something else in the
+meantime); `--changed-defaults=keep|adopt` answers that for scripts. What each one changes is
+explained in Keepsake's own words (`src/keepsake/known/changed_defaults.toml`); where the old
+default has no effect any more, there is no question. A backup from a newer Plasma than the
+running one is restored only after a warning (`--allow-newer` with `--yes`), and no update
+scripts are run on it: those of an older Plasma are not made for its settings.
 
 If it even comes from a newer major version, the panel layout is left out unless you choose
 it (its switch in the GUI, `--category panels`). Tried with a backup of 6.8.4 on 5.27.12: the
@@ -138,6 +160,11 @@ each, key by key. It starts on this system, which can be searched and saved. Ope
 backup switches the same pages to what a restore would change here: per category, with a
 switch to leave it out, the changed defaults to decide on, and the store items to install.
 "Compare with…" shows the open backup against another one instead, only to look at.
+
+Each category page shows where its settings are and how each relates to its default, and below
+them the folders with files that are copied as a whole. An error of Keepsake's own opens a
+dialog with the versions and the traceback, to copy into a report; the home folder is written
+as `~` in it, but names of files can be in there.
 
 Plasma settings are shown by the names System Settings gives them, in the session's
 language ("Left click" under "Window Behavior › Unfocused Inner Window Actions" rather
@@ -223,7 +250,7 @@ wrote it. The files are only read.
 `tests/test_undo_model.py` takes a small home through restores, undos and changes by the
 user, with failures put in, and checks that nothing is lost. By default it tries a sample;
 `KEEPSAKE_TEST_MODEL=500 uv run pytest tests/test_undo_model.py` tries every failure and 500
-random sequences, in about two minutes.
+random sequences, in about three minutes.
 
 KTextEditor (Kate, KWrite, Ark) writes all its settings and keeps their defaults in C++.
 Keepsake ships a table of them per version, generated from a KTextEditor checkout:

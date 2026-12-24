@@ -945,6 +945,8 @@ def _print_plan(
                 print("    " + i18n("as in the backup: {text}", text=old))
             if d.choice != "keep":
                 print("    " + i18n("this system's default: {text}", text=new))
+            if d.set_here is not None:
+                print("    " + i18n("set here now: {text}", text=d.set_here))
             if detail:
                 values = f"{_repr(d.old_default)} -> {_repr(d.new_default)}"
                 print(style.faint(f"    ({d.file} [{d.group}] {d.key}: {values})"))
@@ -1018,9 +1020,15 @@ def _print_plan(
 
 
 def _print_left_out(plan: planning.Plan) -> None:
-    for category in plan.left_out:
+    for category, reason in plan.left_out.items():
         print(
             i18n(
+                "Left out: {category}, as it had no settings when the backup was made. To reset "
+                "those made since, use --category {category}.",
+                category=category,
+            )
+            if reason == "no-settings-then"
+            else i18n(
                 "Left out: {category}. To restore it anyway, use --category {category}.",
                 category=category,
             )
@@ -1049,9 +1057,10 @@ def _print_changes(plan: planning.Plan, *, detail: bool, comparing: bool) -> Non
             if detail:
                 for change in config.changes:
                     name = change.key + (f"[{change.locale}]" if change.locale else "")
+                    note = f" ({change.note})" if change.reason == "reset" else ""
                     print(
                         f"      [{']['.join(change.group)}] {name}: "
-                        f"{_show(change.current)} -> {_show(change.target)}"
+                        f"{_show(change.current)} -> {_show(change.target)}{note}"
                     )
         for data in (d for d in plan.data if d.category == category):
             new = sum(w.status == "new" for w in data.writes)

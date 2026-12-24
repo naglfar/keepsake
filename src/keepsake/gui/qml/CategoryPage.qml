@@ -182,6 +182,11 @@ Kirigami.ScrollablePage {
                         description: i18nc("the backup compared with", "Default in the base: %1",
                             decision.shown(decision.modelData.new_default, decision.modelData.new_text))
                     }
+                    // Set here since, and replaced by either choice.
+                    FormCard.FormTextDelegate {
+                        visible: !root.comparing && !!decision.modelData.set_here
+                        text: i18n("Set here now: %1", decision.shown(decision.modelData.set_here || "", ""))
+                    }
                     FormCard.FormRadioDelegate {
                         visible: !root.comparing
                         text: i18n("As in the backup: %1", decision.shown(decision.modelData.old_default, decision.modelData.old_text))

@@ -245,11 +245,15 @@ def compute_plan(
             screens=plasma.screens(), activities=plasma.activities(paths.config_home())
         ),
         installed_store=store.installed(paths.data_home(), Path.home()),
+        components=known.installed(),
         plasma=detected,
     )
     plan = planning.compute(source, loaded, here, categories, missing_screens)
     if not categories:  # else the user has chosen
-        plan.left_out = planning.risky(source, loaded, detected)
+        plan.left_out = {
+            **dict.fromkeys(planning.risky(source, loaded, detected), "newer-plasma"),
+            **dict.fromkeys(planning.unused(source, loaded, plan), "no-settings-then"),
+        }
     return plan, detected
 
 
@@ -319,6 +323,7 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
                         "locale": k.locale,
                         "from": k.current,
                         "to": k.target,
+                        "reason": k.reason,
                         "origin": k.origin,
                         "note": k.note,
                     }
@@ -338,6 +343,7 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
                 "old_default": d.old_default,
                 "new_default": d.new_default,
                 "choice": d.choice,
+                "set_here": d.set_here,
                 **_explained(d),
             }
             for index, d in enumerate(plan.decisions)

@@ -15,7 +15,7 @@ the user their own changes and leaving the rest one click away.
 
 import hashlib
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -218,6 +218,37 @@ def restored_shortcut(group: GroupPath, key: str, current: str | None, saved: st
     if len(now) == 3 and key_names(now[0]) == key_names(parts[0]):
         return current
     return saved
+
+
+def reset_shortcut(
+    group: GroupPath, key: str, current: str, taken: Collection[str] = ()
+) -> str | None:
+    """The value of a shortcut that the backup does not have, so it was at its default then:
+    that default, or None to remove the entry, which means the same for the shortcuts users
+    give applications and scripts. ``current`` if there is nothing to do.
+
+    ``taken`` are the keys of the user's own shortcuts in the backup: those keep them, also
+    from an action that has one by default."""
+    if _shortcut(group, key, current).origin != "changed" or (group, key) in UNRECORDED:
+        return current
+    if group[:1] == ("services",):
+        return None
+    active, *rest = shortcut_fields(current)
+    free = [name for name in rest[0].split("\t") if not key_names(name) & set(taken)]
+    target = "\t".join(free) or "none"
+    return current if key_names(target) == key_names(active) else ",".join([target, *rest])
+
+
+def own_keys(document: KConfigFile) -> frozenset[str]:
+    """The keys of the shortcuts in a ``kglobalshortcutsrc`` that the user has set."""
+    return frozenset().union(
+        *(
+            key_names(shortcut_fields(entry.value)[0])
+            for group in document.groups()
+            for (key, _locale), entry in document.entries(group).items()
+            if _shortcut(group, key, entry.value).origin == "changed"
+        )
+    )
 
 
 def same(a: str | None, b: str | None, kind: str) -> bool:

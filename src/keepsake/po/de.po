@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 15:53+0100\n"
+"POT-Creation-Date: 2026-12-24 17:10+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -705,6 +705,11 @@ msgstr "Von Ihnen nicht veränderte Einstellungen, deren Standardwert auf diesem
 
 #: src/keepsake/cli.py
 #, python-brace-format
+msgid "set here now: {text}"
+msgstr "hier jetzt eingestellt: {text}"
+
+#: src/keepsake/cli.py
+#, python-brace-format
 msgid "Launcher favorites: {add} to add, {remove} to remove, {unchanged} unchanged"
 msgstr "Favoriten im Anwendungsstarter: {add} hinzuzufügen, {remove} zu entfernen, {unchanged} unverändert"
 
@@ -766,6 +771,11 @@ msgstr "Ausgelassen:"
 msgctxt "everything in a category"
 msgid "(all)"
 msgstr "(alles)"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "Left out: {category}, as it had no settings when the backup was made. To reset those made since, use --category {category}."
+msgstr "Weggelassen: {category}, da es beim Erstellen der Sicherung noch keine Einstellungen gab. Mit --category {category} lassen sich die seither gemachten zurücksetzen."
 
 #: src/keepsake/cli.py
 #, python-brace-format
@@ -1479,6 +1489,10 @@ msgid "this backup does not record which migrations it went through, so settings
 msgstr "In dieser Sicherung ist nicht vermerkt, welche Aktualisierungen ihre Einstellungen durchlaufen haben. Einstellungen aus einem älteren Plasma könnten einige fehlen"
 
 #: src/keepsake/plan.py
+msgid "at the default in the backup"
+msgstr "Standard in der Sicherung"
+
+#: src/keepsake/plan.py
 msgid "removed, as it is not in the backup"
 msgstr "wird entfernt, da nicht in der Sicherung"
 
@@ -1561,6 +1575,10 @@ msgstr "unbekannte Kategorien: {unknown} (bekannt sind: {known})"
 #: src/keepsake/selection.py
 msgid "never restored"
 msgstr "wird nie wiederhergestellt"
+
+#: src/keepsake/selection.py
+msgid "not a file, or a link to something missing"
+msgstr "keine Datei oder eine Verknüpfung auf etwas Fehlendes"
 
 #: src/keepsake/selection.py
 msgid "not present (Plasma uses its defaults)"
@@ -1903,6 +1921,10 @@ msgstr "Hier: %1"
 msgctxt "the backup compared with"
 msgid "Default in the base: %1"
 msgstr "Standard in der Vergleichssicherung: %1"
+
+#: src/keepsake/gui/qml/CategoryPage.qml
+msgid "Set here now: %1"
+msgstr "Hier jetzt eingestellt: %1"
 
 #: src/keepsake/gui/qml/CategoryPage.qml
 msgid "As in the backup: %1"
@@ -2248,6 +2270,10 @@ msgstr "Die Wiederherstellung läuft noch: Ein Abbruch könnte Ihr System in ein
 #: src/keepsake/gui/qml/Main.qml
 msgid "From a newer major version of Plasma: you could end up without a panel."
 msgstr "Aus einer neueren Hauptversion von Plasma: Danach kann die Kontrollleiste fehlen."
+
+#: src/keepsake/gui/qml/Main.qml
+msgid "Had no settings when the backup was made. Restoring it resets those made since."
+msgstr "Hatte beim Erstellen der Sicherung noch keine Einstellungen. Das Wiederherstellen setzt die seither gemachten zurück."
 
 #: src/keepsake/gui/qml/Main.qml
 msgid "%1 setting"

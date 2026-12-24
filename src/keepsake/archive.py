@@ -35,7 +35,7 @@ from keepsake import __version__
 from keepsake.i18n import i18n
 from keepsake.kconfig import KConfigFile
 from keepsake.paths import to_disk
-from keepsake.selection import DataSelection, Selection, excluded
+from keepsake.selection import DataSelection, Selection, excluded, scope_to_json
 from keepsake.store import StoreItem
 
 FORMAT = 1
@@ -88,6 +88,8 @@ def metadata(
         # the new system and then cannot be read there.
         "global_themes": global_themes or {},
         "categories": categories,
+        # What was looked at: a setting missing in the backup was at its default then.
+        "scope": scope_to_json(selection),
     }
 
 
@@ -476,6 +478,7 @@ METADATA: Check = lambda meta: all(  # noqa: E731 - reads as the table it is
         "migrations": _migrations,
         "global_themes": _optional(_map_of(_map_of(_text))),
         "categories": _optional(lambda v: isinstance(v, dict)),
+        "scope": _optional(_map_of(_map_of(_map_of(_list_of(str))))),
     }.items()
 )
 """What ``metadata()`` writes."""

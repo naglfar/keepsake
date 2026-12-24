@@ -70,6 +70,44 @@ class Selection:
         return list(seen)
 
 
+SCOPE_FIELDS = ("groups", "exclude_groups", "keys", "exclude_keys")
+
+
+def scope_to_json(selection: Selection) -> dict[str, dict[str, dict[str, list[str]]]]:
+    """What was looked at, for the backup: category → file → the entry's limits. A setting
+    within them that the backup does not have was at its default when it was made; one outside
+    of them is simply not known, such as one that only a later Keepsake saves."""
+    found: dict[str, dict[str, dict[str, list[str]]]] = {}
+    for category, entry in selection.scope:
+        limits = {name: list(getattr(entry, name) or ()) for name in SCOPE_FIELDS}
+        limits["exclude_groups"] += selection.never_groups
+        if entry.groups is None:
+            del limits["groups"]
+        if entry.keys is None:
+            del limits["keys"]
+        found.setdefault(category, {})[entry.file] = limits
+    return found
+
+
+def scope_from_json(
+    raw: dict[str, dict[str, dict[str, list[str]]]],
+) -> dict[str, dict[str, ConfigEntry]]:
+    """Category → file → ``ConfigEntry``, as ``scope_to_json`` wrote it."""
+    return {
+        category: {
+            file: ConfigEntry(
+                file,
+                groups=tuple(limits["groups"]) if "groups" in limits else None,
+                exclude_groups=tuple(limits.get("exclude_groups", ())),
+                keys=tuple(limits["keys"]) if "keys" in limits else None,
+                exclude_keys=tuple(limits.get("exclude_keys", ())),
+            )
+            for file, limits in files.items()
+        }
+        for category, files in raw.items()
+    }
+
+
 class UnknownCategoryError(ValueError):
     pass
 
@@ -154,8 +192,12 @@ def _select_config(
 
     if entry.file in manifest.never:
         return skip(i18n("never restored"))
-    selection.scope.append((category.id, entry))
     path = config_home / entry.file
+    if os.path.lexists(path) and not path.is_file():
+        # Such as a link into a folder that is not mounted: that says nothing about what is
+        # set, so it is not in the scope.
+        return skip(i18n("not a file, or a link to something missing"))
+    selection.scope.append((category.id, entry))
     if not path.is_file():
         return skip(i18n("not present (Plasma uses its defaults)"))
 

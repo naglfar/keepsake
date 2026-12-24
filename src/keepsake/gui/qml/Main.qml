@@ -77,8 +77,14 @@ Kirigami.ApplicationWindow {
 
     // The warning at a category that is off until the user switches it on; empty for most.
     function leftOutText(id) {
-        return plan && plan.left_out.indexOf(id) >= 0
-            ? i18n("From a newer major version of Plasma: you could end up without a panel.") : ""
+        switch (plan ? plan.left_out[id] : undefined) {
+        case "newer-plasma":
+            return i18n("From a newer major version of Plasma: you could end up without a panel.")
+        case "no-settings-then":
+            return i18n("Had no settings when the backup was made. Restoring it resets those made since.")
+        default:
+            return ""
+        }
     }
 
     // -- what the pages share -----------------------------------------------------------
@@ -381,7 +387,7 @@ Kirigami.ApplicationWindow {
             root.choices = {}
             root.installs = {}
             const off = {}
-            for (const id of view.left_out) {
+            for (const id of Object.keys(view.left_out)) {
                 off[id] = false
             }
             root.restored = off

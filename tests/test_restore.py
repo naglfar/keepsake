@@ -113,15 +113,19 @@ def test_second_diff_is_empty(machines, capsys):
     assert all(d["new"] == d["changed"] == 0 for d in plan["data"])
 
 
-def test_existing_files_keep_other_settings_and_are_backed_up(machines):
+def test_existing_files_keep_the_rest_and_are_backed_up(machines):
+    """Comments and groups that belong to no category stay; what is set in a category and not
+    in the backup was at its default then (test_reset.py)."""
     _old, new, archive = machines
-    (new.config / "kwinrc").write_text("# mine\n[Windows]\nDelay=5\nOther=x\n")
+    (new.config / "kwinrc").write_text("# mine\n[Tiling]\npadding=4\n[Windows]\nDelay=5\nOther=x\n")
     assert restore(archive) == cli.EXIT_OK
-    assert (new.config / "kwinrc").read_text().startswith("# mine\n[Windows]\nDelay=100\nOther=x\n")
+    text = (new.config / "kwinrc").read_text()
+    assert text.startswith("# mine\n[Tiling]\npadding=4\n[Windows]\nDelay=100\n")
+    assert "Other" not in text
 
     [backup] = (new.state / "keepsake" / "backups").iterdir()
     saved = backup / "files" / (new.config / "kwinrc").relative_to("/")
-    assert saved.read_text() == "# mine\n[Windows]\nDelay=5\nOther=x\n"
+    assert saved.read_text() == "# mine\n[Tiling]\npadding=4\n[Windows]\nDelay=5\nOther=x\n"
     log = json.loads((backup / "restore.json").read_text())
     change = next(
         c for f in log if f["file"] == "kwinrc" for c in f["changes"] if c["key"] == "Delay"

@@ -106,7 +106,7 @@ def test_panels_of_a_newer_major_version_are_left_out(
     capsys.readouterr()
     assert cli.main(["restore", with_panel, "-n", "--json"]) == cli.EXIT_OK
     report = json.loads(capsys.readouterr().out)
-    assert report["left_out"] == left_out
+    assert report["left_out"] == dict.fromkeys(left_out, "newer-plasma")
     assert (LAYOUT in {c["file"] for c in report["config"]}) is not bool(left_out)
     # What only concerns the panel goes with it.
     assert bool(report["missing_apps"]) is not bool(left_out)
@@ -129,5 +129,5 @@ def test_the_gui_gets_them_to_switch_on(with_panel, monkeypatch):
     monkeypatch.setattr(plasma, "version", lambda: "5.27.12")
     with archive.Archive(Path(with_panel)) as source:
         plan, _here = operations.compute_plan(source)
-    assert plan.left_out == ["panels"]
+    assert plan.left_out == {"panels": "newer-plasma"}
     assert any(c.file == LAYOUT for c in plan.config)

@@ -23,6 +23,9 @@ deeper:
   loses nothing, so a restore changes individual keys instead of replacing whole files,
   and leaves out what belongs to the old machine (screen layouts, window positions,
   bookkeeping such as `kconf_updaterc`).
+- **The state of the backup.** What was at its default when you made the backup goes back to
+  the default, even if you have changed it since. The plan lists it like any other change.
+  Files you have added since, such as color schemes, stay.
 - **A plan before every change.** A restore is first computed as a plan, shown key by
   key, and only then written. The files it touches are backed up beforehand.
 - **Changed defaults are a decision.** A backup records Plasma's defaults. If you kept

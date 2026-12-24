@@ -279,6 +279,15 @@ keepsake restore -n ~/old.keepsake.tar.gz
 - `keepsake undo -n` names what `keepsake undo` then does. All is as before, also after
   logging out and in. Another `keepsake undo` brings the restore back.
 
+Then the same on one machine, to go back to an earlier state: save a backup, change settings of
+several categories that were at their default (window behavior, a shortcut, the keyboard
+layout), add a color scheme, and use an application for the first time. Restoring the backup:
+
+- lists these settings as "at the default in the backup" and puts them back, the shortcut at
+  once and also after a new login,
+- leaves the color scheme, and leaves out the application with the reason,
+- and a second restore says that the system already matches.
+
 ### 2. With changes in between
 
 After a restore, save a color scheme and install another one, start an application that makes

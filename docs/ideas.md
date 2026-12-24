@@ -95,6 +95,9 @@ How the finished parts work is described in [details.md](details.md) and
     window switcher put back to Plasma's default, against the global theme's, counts as
     default and is hidden; a Konsole profile chosen instead of Manjaro's is "unknown".
     All three are restored.
+  - A restore puts a setting back to its default by removing it, so the distribution's default
+    applies again, as it should. But a value set since that is Plasma's default, against that
+    of the distribution, counts as "at the default" and stays.
   - Idea: `defaults.load` lays these folders over the values from the `.kcfg` files. The
     backup's `defaults.json` then holds the defaults that really applied, and a restore on
     a system with others asks through the existing question about changed defaults
@@ -196,7 +199,9 @@ should not block it:
   other desktop) should be saved and restored too. To check on such a system:
   - With no `plasmashell`, the Plasma version is unknown and the Plasma 6 manifest is
     taken; its categories are mostly empty and should not get in the way (or be hidden
-    when there is no Plasma session).
+    when there is no Plasma session). A restore then also puts only those settings back to
+    their default whose default the backup records, as for another major version of Plasma;
+    the version of KDE Frameworks could decide instead.
   - Stopping the shell, reconfiguring KWin, DBus notifications and kactivitymanagerd must
     all be skipped without errors or warnings that alarm.
   - The GUI runs outside Plasma (Kirigami, desktop style, file dialog via the portal).

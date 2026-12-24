@@ -52,7 +52,7 @@ def compare(newer: Archive, base: Archive, categories: list[str] | None = None) 
         plan = planning.compute(newer, loaded, there, categories)
     # Screens are left out on purpose, so the note that they are unknown says nothing.
     plan.notes = [n for n in plan.notes if n.about != "screens unknown"]
-    ours = planning.archive_categories(newer, loaded)
+    ours = planning.known_categories(newer, loaded)
     theirs = planning.archive_categories(base, loaded)
     newer_store = {(i.knsrc, i.id) for i in newer.store}
     return Comparison(

@@ -146,13 +146,13 @@ def test_a_store_entry_that_cannot_be_read_is_left_out(saved, tmp_path):
 
 
 def test_settings_too_large_are_refused_before_reading(saved, tmp_path, capsys, monkeypatch):
-    monkeypatch.setattr(archive, "MAX_SETTINGS_FILE", 1000)
+    monkeypatch.setattr(archive, "MAX_SETTINGS_FILE", 20_000)
     made = rewritten(
         saved,
         tmp_path / "big.keepsake.tar.gz",
-        categories__appearance__config__kdeglobals=b"\n" * 1001,
+        categories__appearance__config__kdeglobals=b"\n" * 20_001,
     )
-    refused(capsys, made, "kdeglobals: too large (1001 bytes)")
+    refused(capsys, made, "kdeglobals: too large (20001 bytes)")
 
 
 def test_settings_too_large_together(saved, tmp_path, capsys, monkeypatch):

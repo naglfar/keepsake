@@ -91,7 +91,22 @@ def test_differences_read_from_the_base_to_the_newer(backups):
     status = {w.member.path.rsplit("/", 1)[-1]: w.status for w in schemes.writes}
     assert status == {"Edited.colors": "changed", "New.colors": "new"}
     assert schemes.removed == ["color-schemes/Gone.colors"]
+    # The newer one looked at Konsole, too, and found it at its defaults.
+    assert changes[("konsolerc", "MenuBar")] == ("Disabled", None)
+    assert found.only_in_base == []
+
+
+def test_a_category_the_newer_did_not_look_at_is_only_in_the_base(backups, tmp_path, capsys):
+    first, _ = backups
+    one = tmp_path / f"one{archive.SUFFIX}"
+    assert cli.main(["save", "-c", "window-management", str(one)]) == cli.EXIT_OK
+    with archive.Archive(one) as newer, archive.Archive(first) as base:
+        found = compare.compare(newer, base)
     assert "konsole" in found.only_in_base
+    assert all(c.file != "konsolerc" for c in found.plan.config)
+    capsys.readouterr()
+    assert cli.main(["diff", str(one), "--base", str(first)]) == cli.EXIT_OK
+    assert "Only in the base backup: konsole, appearance" in capsys.readouterr().out
 
 
 def test_same_content_with_another_time_is_the_same_file(backups, tmp_path, monkeypatch):
@@ -132,10 +147,10 @@ def test_cli_diff_with_a_base(backups, capsys):
     assert "base: archive from" in out
     assert "[Windows] FocusPolicy: 'ClickToFocus' -> 'FocusFollowsMouse'" in out
     assert "1 new, 1 changed, 2 unchanged, 1 only in the base" in out
-    assert "Only in the base backup: konsole" in out
+    assert "Only in the base backup" not in out
     assert cli.main(["diff", str(second), "--base", str(first), "--json"]) == cli.EXIT_OK
     report = json.loads(capsys.readouterr().out)
-    assert report["base"]["only_in"] == ["konsole"]
+    assert report["base"]["only_in"] == []
     assert report["base"]["plasma"] == "6.8.4"
     assert report["migrations"] is None
 

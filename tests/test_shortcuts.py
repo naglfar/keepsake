@@ -1,6 +1,7 @@
 """Restored global shortcuts reach the running session, which would overwrite them."""
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -208,3 +209,19 @@ def test_the_answer_of_busctl(monkeypatch):
     ]
     Done.stdout = b""
     assert session.query("s", "/p", "i", "m") is None
+
+
+def test_a_shortcut_set_since_goes_back_in_the_session_too(service, tmp_path, activate):
+    """The backup looked at all shortcuts: one it does not have was at its default."""
+    here = {name: os.environ[name] for name in ("HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME")}
+    without = "".join(line for line in SAVED.splitlines(True) if not line.startswith("Expose"))
+    (tmp_path / "other").mkdir()
+    backup = save(tmp_path / "other", activate, without)
+    for name, value in here.items():
+        os.environ[name] = value
+    assert service.now("kwin", "Expose") == "Meta+E"
+    assert cli.main(["restore", backup, "--yes"]) == cli.EXIT_OK
+    for _ in range(2):  # at once, and after a new login
+        assert service.now("kwin", "Expose") == DEFAULTS["kwin", "Expose"]
+        service.write()
+        service.log_in()

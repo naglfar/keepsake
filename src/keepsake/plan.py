@@ -33,10 +33,18 @@ from keepsake.known import changed_defaults
 from keepsake.manifest import Category, ConfigEntry, Manifest
 from keepsake.migrations import Missed
 from keepsake.origin import Origin
-from keepsake.selection import UnknownCategoryError, filter_document, wants_group, wants_key
+from keepsake.selection import (
+    UnknownCategoryError,
+    filter_document,
+    scope_from_json,
+    wants_group,
+    wants_key,
+)
 from keepsake.store import StoreItem
 
 Choice = Literal["keep", "adopt"]
+LeftOut = Literal["newer-plasma", "no-settings-then"]
+"""Why a category is left out unless the user chooses it: see ``risky()`` and ``unused()``."""
 
 
 @dataclass
@@ -48,7 +56,8 @@ class KeyChange:
     """The value on this system; None if the key is not set."""
     target: str | None
     """The value to write; None removes the key."""
-    reason: Literal["backup", "keep-old-default"]
+    reason: Literal["backup", "keep-old-default", "reset"]
+    """``reset``: it is not in the backup, so it was at its default when that was made."""
     expand: bool = False
     origin: Origin = "unknown"
     """Where the value in the backup came from on the old system (see origin.py)."""
@@ -84,6 +93,15 @@ class DefaultDecision:
     choice: Choice | None = None
     label: str | None = None
     """What this system's .kcfg file calls the setting, if it does."""
+
+    @property
+    def set_here(self) -> str | None:
+        """The value here if it is neither of the two to choose from: either choice replaces
+        it, so the user has to see it."""
+        both = (self.old_default, self.new_default)
+        if self.current is None or any(origin.same(self.current, v, self.type) for v in both):
+            return None
+        return self.current
 
     @property
     def explained(self) -> changed_defaults.Setting:
@@ -154,8 +172,8 @@ class Plan:
     skipped: list[Skipped] = field(default_factory=list)
     notes: list[layout.Note] = field(default_factory=list)
     never_groups: tuple[str, ...] = ()
-    left_out: list[str] = field(default_factory=list)
-    """Categories that are only restored if the user chooses them (``risky()``)."""
+    left_out: dict[str, LeftOut] = field(default_factory=dict)
+    """Categories that are only restored if the user chooses them, and why."""
     store: list[StoreEntry] = field(default_factory=list)
     favorites: FavoritesPlan | None = None
     migrations: Missed | None = None
@@ -231,6 +249,16 @@ class Plan:
                         "keep-old-default",
                     )
                 )
+            elif (
+                decision.choice == "adopt"
+                and decision.current is not None
+                and not origin.same(decision.current, decision.new_default, decision.type)
+            ):
+                # Set here since: without the entry, this system's default applies.
+                group = (decision.group,)
+                changes.append(
+                    KeyChange(group, decision.key, None, decision.current, None, "reset")
+                )
         return changes
 
     def changes_favorites(self) -> bool:
@@ -264,12 +292,32 @@ def risky(archive: Archive, manifest: Manifest, here: str | None) -> list[str]:
     ]
 
 
+def unused(archive: Archive, manifest: Manifest, plan: Plan) -> list[str]:
+    """The applications that had no settings when the backup was made, but have some here: most
+    likely they were not used yet. Someone who wants the old look back does not expect Kate to
+    be emptied, so that is only done if the user chooses it."""
+    held = archive_categories(archive, manifest)
+    here = {c.category for c in plan.config if c.changes}
+    return [
+        c.id
+        for c in manifest.categories
+        if c.section == "applications" and c.id in here and c.id not in held
+    ]
+
+
 def archive_categories(archive: Archive, manifest: Manifest) -> list[str]:
     """The categories a backup holds, in the order it holds them."""
     found = dict.fromkeys(m.category for m in [*archive.config, *archive.data])
     if archive.favorites is not None:  # not a file, so it has no member of its own
         found.update(dict.fromkeys(c.id for c in manifest.categories if c.favorites))
     return list(found)
+
+
+def known_categories(archive: Archive, manifest: Manifest) -> list[str]:
+    """The categories a backup says something about: those it holds, and those it looked at
+    without finding a setting, as all were at their defaults."""
+    looked_at = [c.id for c in manifest.categories if c.id in (archive.meta.get("scope") or {})]
+    return list(dict.fromkeys([*archive_categories(archive, manifest), *looked_at]))
 
 
 @dataclass
@@ -285,6 +333,8 @@ class Target:
     """The KConfigXT defaults there."""
     system: layout.System
     installed_store: list[StoreItem]
+    components: dict[str, str] = field(default_factory=dict)
+    """Versions of the components there whose defaults Keepsake knows (``known.installed()``)."""
     plasma: str | None = None
     """The Plasma version there; None if unknown."""
     baseline: Archive | None = None
@@ -307,7 +357,9 @@ def compute(
     system, baseline = target.system, target.baseline
     old_home = archive.meta.get("home")
     new_home = str(target.home)
-    in_archive = archive_categories(archive, manifest)
+    held = archive_categories(archive, manifest)
+    in_archive = known_categories(archive, manifest)
+    resets = _Resets(archive, target) if baseline is None else None
 
     if categories:
         unknown = [c for c in categories if c not in in_archive]
@@ -339,7 +391,8 @@ def compute(
             (old_home, new_home),
             system,
             missing_screens,
-            comparing=baseline is not None,
+            resets,
+            held,
         )
         _plan_data(plan, archive, category, data_home, baseline, ours, theirs)
     chosen = [c.id for c in manifest.categories if c.favorites and c.id in wanted]
@@ -361,7 +414,8 @@ def compute(
     # older settings (Plasma 5 still brings its first ones) would only damage them.
     newer = plasma.relation(archive.meta.get("plasma"), target.plasma) == "newer"
     if baseline is None and not newer:
-        _plan_migrations(plan, archive, manifest, wanted, config_home, data_dirs)
+        restored = [c for c in wanted if c in held]
+        _plan_migrations(plan, archive, manifest, restored, config_home, data_dirs)
     _plan_store(
         plan,
         archive,
@@ -468,6 +522,12 @@ def _classify(plan: Plan, archive: Archive, data_dirs: list[Path]) -> None:
     )
     for config in plan.config:
         for change in config.changes:
+            if change.reason == "reset":
+                # The colors go with their scheme, which has a row of its own.
+                is_color = origin.is_color(config.file, change.group, change.key)
+                change.origin = "derived" if is_color else "changed"
+                change.note = i18n("at the default in the backup")
+                continue
             if change.target is None:
                 change.origin, change.note = "changed", i18n("removed, as it is not in the backup")
                 continue
@@ -593,11 +653,12 @@ def _plan_config(
     homes: tuple[str | None, str],
     system: layout.System,
     missing_screens: layout.MissingScreens,
-    *,
-    comparing: bool = False,
+    resets: "_Resets | None",
+    held: list[str],
 ) -> None:
-    """``comparing``: the current files are another backup's, so keys only they have are
-    differences too (a restore leaves them alone unless it replaces the scope)."""
+    """``resets``: which settings go back to their default as the backup does not have them;
+    None when the current files are another backup's. Then all of those are differences."""
+    comparing = resets is None
     entries = {e.file: e for e in category.config if e.file not in manifest.never}
     members = {m.file: m for m in archive.config if m.category == category.id}
 
@@ -616,6 +677,9 @@ def _plan_config(
         rewritten[file] = _rewrite_homes(document, *homes)
         backed[file] = document
     plan.notes += layout.adjust(backed, archive.meta, system, missing_screens)
+    # An application without any settings, neither in the backup nor here: no questions about
+    # its defaults either.
+    not_used = category.section == "applications" and category.id not in held
 
     for file, entry in entries.items():
         path = config_home / file
@@ -624,11 +688,14 @@ def _plan_config(
         decisions = _decisions(
             archive, category.id, entry, manifest, saved or KConfigFile(), current, new_defaults
         )
-        plan.decisions.extend(decisions)
-        if saved is None and not decisions and not (comparing and path.is_file()):
-            continue
-        saved = saved or KConfigFile()
         decided = {((d.group,), d.key) for d in decisions}
+        reset = resets.of(category.id, current, saved, entry, manifest, decided) if resets else []
+        if saved is None and not_used and not reset:
+            decisions.clear()
+        if saved is None and not (decisions or reset) and not (comparing and path.is_file()):
+            continue
+        plan.decisions.extend(decisions)
+        saved = saved or KConfigFile()
 
         config = ConfigPlan(category.id, file, path, entry, home_rewritten=rewritten.get(file, 0))
         for group in saved.groups():
@@ -649,6 +716,10 @@ def _plan_config(
             config.replacement = saved
         if entry.replace or comparing:
             config.changes += _removed(current, saved, entry, manifest, decided)
+        config.changes += reset
+        # Each group in one piece, as they are shown under its name.
+        order = {group: n for n, group in enumerate(dict.fromkeys(c.group for c in config.changes))}
+        config.changes.sort(key=lambda change: order[change.group])
         plan.config.append(config)
 
 
@@ -672,6 +743,89 @@ def _removed(
                 continue
             removed.append(KeyChange(group, key, locale, item.value, None, "backup"))
     return removed
+
+
+class _Resets:
+    """The settings here that go back to their default with a restore: a backup only has
+    what is set, so one it looked at and does not have was at its default then."""
+
+    def __init__(self, archive: Archive, target: Target) -> None:
+        self.scope = scope_from_json(archive.meta.get("scope") or {})
+        self.defaults = archive.defaults
+        saved, here = plasma.major(archive.meta.get("plasma")), plasma.major(target.plasma)
+        self.same_plasma = saved is not None and saved == here
+        devices = archive.meta.get("input_devices") or []
+        self.devices = {
+            tuple(str(device.get(name)) for name in ("vendor", "product", "name"))
+            for device in devices
+        }
+        self.device_names = {str(device.get("name")) for device in devices}
+        self.here = origin.Classifier(
+            defaults.to_json(target.new_defaults),
+            None,
+            lambda _name, _digest: None,
+            known.defaults(target.components),
+        )
+
+    def of(
+        self,
+        category: str,
+        current: KConfigFile,
+        saved: KConfigFile | None,
+        entry: ConfigEntry,
+        manifest: Manifest,
+        decided: set[tuple[GroupPath, str]],
+    ) -> list[KeyChange]:
+        looked_at = self.scope.get(category, {}).get(entry.file)
+        # Panels and the like are replaced as a whole. Without any in the backup, nothing is
+        # known about them, and taking them away would leave no panel.
+        if looked_at is None or entry.replace:
+            return []
+        found = []
+        saved = saved or KConfigFile()
+        own_keys = origin.own_keys(saved) if entry.file == origin.SHORTCUTS else frozenset()
+        for change in _removed(current, saved, entry, manifest, decided):
+            if not wants_group(looked_at, change.group, ()) or not wants_key(looked_at, change.key):
+                continue
+            if self._stays(entry.file, change):
+                continue
+            if entry.file == origin.SHORTCUTS and change.current is not None:
+                change.target = origin.reset_shortcut(
+                    change.group, change.key, change.current, own_keys
+                )
+                if change.target == change.current:
+                    continue
+            change.reason = "reset"
+            found.append(change)
+        return found
+
+    def _stays(self, file: str, change: KeyChange) -> bool:
+        """Whether a setting that is not in the backup is left as it is here."""
+        group, key = change.group, change.key
+        # Another Plasma may simply not have had it: only what is known to have been there.
+        recorded = self.defaults.get(file, {}).get("][".join(group), {})
+        if not self.same_plasma and key not in recorded:
+            return True
+        if self._of_new_device(file, group):
+            return True
+        # Dolphin notes which version of its settings it has. Without that it would take its
+        # next start for the first one and change its window.
+        if key == "Version":
+            return True
+        # Written although it is the default, as some applications do: nothing would change.
+        verdict = self.here.classify(file, group, key, change.locale, change.current)
+        return file != origin.SHORTCUTS and verdict.origin == "default"
+
+    def _of_new_device(self, file: str, group: GroupPath) -> bool:
+        """Whether a group is for a mouse, touchpad or tablet that was not there when the
+        backup was made, or may not have been: only KWin on Wayland lists them."""
+        if file == "touchpadxlibinputrc":
+            return bool(group) and group[0] not in self.device_names
+        if len(group) == 4 and group[0] == "Libinput":
+            return group[1:] not in self.devices
+        if len(group) >= 3 and group[0] == "ButtonRebinds" and group[1].startswith("Tablet"):
+            return group[2] not in self.device_names
+        return False
 
 
 def _rewrite_homes(document: KConfigFile, old_home: str | None, new_home: str) -> int:
