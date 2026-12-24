@@ -214,7 +214,7 @@ class Plan:
             favorites = None
         notes, missing_apps = self.notes, self.missing_apps
         if layouts and layouts <= out:
-            notes = [n for n in notes if n.about == "migrations"]
+            notes = [n for n in notes if n.about in layout.ALWAYS]
             missing_apps = [replace(m, places=m.places[-1:]) for m in missing_apps if m.favorite]
         return replace(
             self,
@@ -447,8 +447,7 @@ def _missing_designs(plan: Plan, archive: Archive, target: Target) -> list[desig
         return archive.read(info)
 
     def current(file: str) -> KConfigFile:
-        path = target.config_home / file
-        return KConfigFile.read(path) if path.is_file() else KConfigFile()
+        return KConfigFile.read_or_empty(target.config_home / file)
 
     files = designs.Files(
         target.data_dirs,
@@ -480,8 +479,8 @@ def _plan_migrations(
     )
     if plan.migrations.unknown and restored:
         text = i18n(
-            "this backup does not record which migrations it went through, so settings from an "
-            "older Plasma may miss some"
+            "it is not known which migrations this backup has missed, so settings from an older "
+            "Plasma may not be brought up to date"
         )
         plan.notes.append(layout.Note(text, "migrations"))
 
@@ -683,7 +682,19 @@ def _plan_config(
 
     for file, entry in entries.items():
         path = config_home / file
-        current = KConfigFile.read(path) if path.is_file() else KConfigFile()
+        try:
+            current = KConfigFile.read(path) if path.is_file() else KConfigFile()
+        except OSError as error:
+            # The rest can be restored; this file could not be backed up before, either.
+            plan.skipped.append(Skipped(category.id, file, error.strerror or str(error)))
+            if file in backed:
+                text = i18n(
+                    "{path} cannot be read ({reason}), so its settings are not restored",
+                    path=paths.short(path),
+                    reason=error.strerror or error,
+                )
+                plan.notes.append(layout.Note(text, "unreadable", warning=True))
+            continue
         saved = backed.get(file)
         decisions = _decisions(
             archive, category.id, entry, manifest, saved or KConfigFile(), current, new_defaults

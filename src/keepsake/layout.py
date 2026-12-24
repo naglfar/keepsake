@@ -29,7 +29,9 @@ STATS = "kactivitymanagerd-statsrc"
 MissingScreens = Literal["keep", "drop"]
 
 
-About = Literal["activity", "screen", "screens unknown", "migrations"]
+About = Literal["activity", "screen", "screens unknown", "migrations", "unreadable"]
+ALWAYS = ("migrations", "unreadable")
+"""Notes that are not about the layout, so they matter without it, too."""
 
 
 @dataclass(frozen=True)

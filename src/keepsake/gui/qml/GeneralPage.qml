@@ -14,6 +14,9 @@ FormCard.FormCardPage {
         : root.backupMode ? i18n("Restore from this backup") : i18n("This system")
     actions: root.pageActions
 
+    // What a backup of this system leaves out because it may not be read.
+    readonly property var unreadable: !root.backupMode && root.system ? root.system.unreadable : []
+
     // Two columns next to each other fit.
     readonly property bool wide: width >= Sizes.columnWidth * 2 + Kirigami.Units.gridUnit * 2
 
@@ -23,8 +26,19 @@ FormCard.FormCardPage {
 
     header: ColumnLayout {
         spacing: 0
-        visible: root.backupMode && (root.undecided > 0 || root.plan.empty
+        visible: page.unreadable.length > 0 || root.backupMode && (root.undecided > 0 || root.plan.empty
             || (!root.comparing && (root.plan.version === "older" || root.plan.version === "newer")))
+
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            position: Kirigami.InlineMessage.Position.Header
+            visible: page.unreadable.length > 0
+            type: Kirigami.MessageType.Warning
+            // The first ones: a folder copied as root may have thousands.
+            text: i18np("%1 file or folder cannot be read and will be missing in a backup:",
+                        "%1 files or folders cannot be read and will be missing in a backup:", page.unreadable.length)
+                + "\n" + page.unreadable.slice(0, 3).concat(page.unreadable.length > 3 ? ["…"] : []).join("\n")
+        }
 
         // Which Plasma the backup comes from, when it is not this system's version. An older
         // one is the usual case (moving on from an old release) and is brought up to date; a
@@ -68,7 +82,8 @@ FormCard.FormCardPage {
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             position: Kirigami.InlineMessage.Position.Header
-            visible: root.backupMode && root.plan.empty
+            // Not if a file here could not be compared: "Good to know" names it.
+            visible: root.backupMode && root.plan.empty && !root.notes.some(n => n.about === "unreadable")
             type: Kirigami.MessageType.Positive
             text: root.comparing ? i18n("The two backups do not differ.")
                 : i18n("This system already matches the backup. There is nothing to restore.")

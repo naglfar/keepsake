@@ -18,6 +18,8 @@ Kirigami.ApplicationWindow {
 
     property var system: null
     property var plan: null
+    // Reading this system stopped with an error, which a page shows.
+    property bool readFailed: false
     property bool opening: false
     property bool saving: false
     property string current: "general"
@@ -68,7 +70,7 @@ Kirigami.ApplicationWindow {
     // Notes and launchers of a panel layout that is not restored say nothing.
     readonly property bool layoutRestored: !plan
         || plan.config.filter(c => c.layout).every(c => isRestored(c.category))
-    readonly property var notes: plan ? plan.notes.filter(n => layoutRestored || n.about === "migrations") : []
+    readonly property var notes: plan ? plan.notes.filter(n => layoutRestored || n.about === "migrations" || n.about === "unreadable") : []
     readonly property var missingApps: plan ? plan.missing_apps.filter(a => layoutRestored || a.favorite) : []
 
     // Whether a restore changes the panels: the backup may have none, or the same ones.
@@ -212,6 +214,7 @@ Kirigami.ApplicationWindow {
     }
 
     function wait() {
+        readFailed = false
         pageStack.clear()
         pageStack.push(busyPage)
     }
@@ -408,24 +411,32 @@ Kirigami.ApplicationWindow {
                 broughtBack: !!root.undoTarget && root.undoTarget.brings_back })
         }
         function onFailed(message) {
-            root.stopWaiting()
-            root.showPassiveNotification(message, "long")
+            if (root.stopWaiting(message)) {
+                root.showPassiveNotification(message, "long")
+            }
         }
         function onFaulted(details) {
-            root.stopWaiting()
+            root.stopWaiting("")
             faultDialog.show(details)
         }
     }
 
-    // Back from the page that shows what is under way, to where it was started.
-    function stopWaiting() {
+    // Back from the page that shows what is under way, to where it was started. Without this
+    // system's settings there is nowhere to go: a page says why, and this returns false.
+    function stopWaiting(reason) {
         const wasBlocked = root.opening || root.saving || root.restoring
         root.opening = root.saving = root.restoring = root.undoing = false
         if (root.shownResult !== null) {
             root.showResult(root.shownResult)  // an undo from there that did not start
-        } else if (wasBlocked && root.system !== null) {
+        } else if (root.system === null) {
+            readFailed = true
+            pageStack.clear()
+            pageStack.push(unreadPage, { reason: reason })
+            return false
+        } else if (wasBlocked) {
             root.show(root.current)
         }
+        return true
     }
 
     Component {
@@ -493,6 +504,34 @@ Kirigami.ApplicationWindow {
 
             BusyView {
                 text: i18nc("%1 is what is being done", "%1…", backend.busy ? backend.step : i18n("Reading your settings"))
+            }
+        }
+    }
+
+    // This system could not be read. Nothing else works without it, so it can be tried again.
+    Component {
+        id: unreadPage
+        Kirigami.Page {
+            id: unread
+            property string reason
+            title: "Keepsake"
+
+            Kirigami.PlaceholderMessage {
+                anchors.centerIn: parent
+                width: Math.min(parent.width, Sizes.cardWidth) - Kirigami.Units.gridUnit * 2
+                icon.name: "data-error"
+                text: i18n("Your settings could not be read")
+                explanation: unread.reason
+                helpfulAction: Kirigami.Action {
+                    icon.name: "view-refresh"
+                    text: i18n("Try again")
+                    onTriggered: {
+                        if (root.idle()) {
+                            root.wait()
+                            backend.loadSystem()
+                        }
+                    }
+                }
             }
         }
     }

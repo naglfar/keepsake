@@ -192,8 +192,6 @@ def monitor(connector: str) -> dict[str, str]:
 def activities(config_home: Path) -> dict[str, Any]:
     """The activities known to kactivitymanagerd: ``{"ids": {id: name}, "current": id}``."""
     path = config_home / "kactivitymanagerdrc"
-    if not path.is_file():
-        return {"ids": {}, "current": None}
-    document = KConfigFile.read(path)
+    document = KConfigFile.read_or_empty(path)
     ids = {key: entry.value for (key, _), entry in document.entries(("activities",)).items()}
     return {"ids": ids, "current": document.get(("main",), "currentActivity")}

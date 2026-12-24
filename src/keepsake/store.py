@@ -136,7 +136,7 @@ def installed(data_home: Path, home: Path) -> list[StoreItem]:
         knsrc = registry.name.removesuffix(".knsregistry") + ".knsrc"
         try:
             root = ET.parse(registry).getroot()
-        except ET.ParseError:
+        except (ET.ParseError, OSError):
             continue
         for stuff in root.findall("stuff"):
             item_id = (stuff.findtext("id") or "").strip()

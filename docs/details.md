@@ -109,6 +109,13 @@ keepsake layout restore backup.keepsake.tar.gz --widget 69 --to-panel 2
 An occupied edge is refused rather than covered; widgets put on a desktop keep their
 saved position, and Plasma moves them to the nearest free spot if it is taken.
 
+## Files that cannot be read
+
+A file or folder that belongs in the backup but may not be read, such as one that belongs to
+root, does not stop the rest: `save` and the start page name it, and a restore treats it as
+not looked at. The other way round, a restore leaves out a settings file here that it cannot
+read, and says so.
+
 ## Launchers and applications
 
 Launcher favorites (Kickoff, Kicker) are a category of their own: Plasma stores them in

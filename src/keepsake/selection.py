@@ -35,8 +35,8 @@ class DataSelection:
     files: int
     size: int
     exclude: frozenset[str] = frozenset()
-    """Paths below it, relative to ``$XDG_DATA_HOME``, that are left out of the archive
-    because they were installed from the KDE Store and are saved as references."""
+    """Paths below it, relative to ``$XDG_DATA_HOME``, that are left out of the archive:
+    installed from the KDE Store and saved as references, or not readable."""
     referenced: int = 0
     """Files left out for that reason."""
 
@@ -63,6 +63,9 @@ class Selection:
     """Every (category, config entry) that was looked at, including files that do not
     exist: keys missing from a file are at their default, which matters too."""
     never_groups: tuple[str, ...] = ()
+    unreadable: list[Path] = field(default_factory=list)
+    """Files and folders that belong in the backup but may not be read: the rest is saved
+    without them, and the user has to be told."""
 
     @property
     def categories(self) -> list[str]:
@@ -197,11 +200,17 @@ def _select_config(
         # Such as a link into a folder that is not mounted: that says nothing about what is
         # set, so it is not in the scope.
         return skip(i18n("not a file, or a link to something missing"))
+    try:
+        content = KConfigFile.read(path) if path.is_file() else None
+    except OSError as error:
+        if path not in selection.unreadable:  # several categories may share a file
+            selection.unreadable.append(path)
+        return skip(i18n("cannot be read ({reason})", reason=error.strerror or error))
     selection.scope.append((category.id, entry))
-    if not path.is_file():
+    if content is None:
         return skip(i18n("not present (Plasma uses its defaults)"))
 
-    document = filter_document(KConfigFile.read(path), entry, manifest.never_groups)
+    document = filter_document(content, entry, manifest.never_groups)
     groups = document.groups()
     if not groups:
         return skip(i18n("no matching settings"))
@@ -233,29 +242,48 @@ def _select_data(
             )
             return
     files = size = referenced = 0
-    if source.is_dir():
+    unreadable: dict[str, Path] = {}
+    if not _readable(source):
+        unreadable[path] = source
+    elif source.is_dir():
         for relative, item in _walk(source, path):
             symlink = item.is_symlink()
-            if not (symlink or item.is_file(follow_symlinks=False)):
+            folder = item.is_dir(follow_symlinks=False)
+            if not (symlink or folder or item.is_file(follow_symlinks=False)):
                 continue
             if excluded(relative, store_paths):
-                referenced += 1
+                referenced += not folder
+                continue
+            if not symlink and not _readable(item.path):
+                unreadable[relative] = Path(item.path)
+                continue
+            if folder:
                 continue
             files += 1
             size += 0 if symlink else item.stat(follow_symlinks=False).st_size
     else:
         files, size = 1, source.stat().st_size
+    selection.unreadable += unreadable.values()
     if files == 0:
         reason = (
             i18n("only KDE Store content, saved as references")
             if referenced
+            else i18n("cannot be read")
+            if unreadable
             else i18nc("a folder is", "empty")
         )
         selection.skipped.append(Skipped(category.id, path, reason))
         return
     selection.data.append(
-        DataSelection(category.id, path, source, files, size, store_paths, referenced)
+        DataSelection(
+            category.id, path, source, files, size, store_paths | set(unreadable), referenced
+        )
     )
+
+
+def _readable(path: Path | str) -> bool:
+    """Whether a file can be read, or a folder listed and entered."""
+    return os.access(path, os.R_OK | os.X_OK if os.path.isdir(path) else os.R_OK)
 
 
 def _walk(folder: Path, relative: str) -> Iterator[tuple[str, os.DirEntry[str]]]:

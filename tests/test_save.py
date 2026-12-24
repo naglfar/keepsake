@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import cli, operations, plasma
+from keepsake import archive, cli, operations, plasma, views
 from keepsake.kconfig import KConfigFile
 from keepsake.manifest import ConfigEntry
 from keepsake.selection import filter_document
@@ -298,3 +298,91 @@ def test_a_backup_the_file_dialog_has_not_asked_about(tmp_path):
     assert operations.unasked_target(tmp_path / "mine") == existing
     assert operations.unasked_target(existing) is None  # the dialog has asked
     assert operations.unasked_target(tmp_path / "other") is None
+
+
+@pytest.fixture
+def locked():
+    """Take the right to read something away, and give it back for the clean-up."""
+    if os.geteuid() == 0:
+        pytest.skip("root may read everything")
+    changed = []
+
+    def lock(path):
+        changed.append((path, path.stat().st_mode))
+        path.chmod(0)
+        return path
+
+    yield lock
+    for path, mode in changed:
+        path.chmod(mode)
+
+
+FILES = {
+    "kwinrc": "[Desktops]\nNumber=2\n",
+    "kdeglobals": "[General]\nColorScheme=Mine\n",
+    "katerc": "[General]\nShow Tabs=false\n",
+    "kactivitymanagerdrc": "[main]\ncurrentActivity=a\n",
+    "kconf_updaterc": "[kwin.upd]\ndone=a\n",
+    "plasmashellrc": "[PlasmaViews][Panel 1]\nfloating=1\n",
+    "kglobalshortcutsrc": "[kwin]\nExpose=Meta+X,Ctrl+F9,Expose\n",
+}
+SAVED = [name for name in FILES if name not in ("kactivitymanagerdrc", "kconf_updaterc")]
+
+
+@pytest.mark.parametrize("name", FILES)
+def test_one_unreadable_file_does_not_stop_the_rest(tmp_path, activate, capsys, locked, name):
+    home = activate(tmp_path / "home")
+    for file, text in FILES.items():
+        (home / ".config" / file).write_text(text)
+    assert cli.main(["save", str(tmp_path / "whole")]) == cli.EXIT_OK
+    path = locked(home / ".config" / name)
+    capsys.readouterr()
+    assert cli.main(["save", str(tmp_path / "b")]) == cli.EXIT_OK
+    out = capsys.readouterr().out
+    assert (f"~/.config/{name}" in out and "cannot be read" in out) is (name in SAVED)
+    with archive.Archive(tmp_path / "b.keepsake.tar.gz") as opened:
+        assert {m.file for m in opened.config} == set(SAVED) - {name}
+        assert all(name not in files for files in opened.meta["scope"].values())
+    job = operations.prepare_save(None)
+    view = views.system_view(job, views.classifier())  # what the window starts with
+    assert view["unreadable"] == ([f"~/.config/{name}"] if name in SAVED else [])
+
+    # A restore does the rest as well, and says which file it leaves alone.
+    for file in FILES:
+        if file != name:
+            (home / ".config" / file).unlink()
+    whole = str(tmp_path / "whole.keepsake.tar.gz")
+    capsys.readouterr()
+    assert cli.main(["restore", whole, "--yes", "--no-reload"]) == cli.EXIT_OK
+    assert ("so its settings are not restored" in capsys.readouterr().out) is (name in SAVED)
+    path.chmod(0o600)
+    assert all((home / ".config" / file).read_text() for file in SAVED)
+
+
+def test_unreadable_files_among_others(tmp_path, activate, capsys, locked):
+    home = activate(tmp_path / "home")
+    theme = home / ".local/share/icons/T"
+    (theme / "closed").mkdir(parents=True)
+    (theme / "index.theme").write_text("[Icon Theme]\n")
+    (theme / "secret.svg").write_text("x")
+    (theme / "closed/inside.svg").write_text("x")
+    locked(theme / "secret.svg")
+    locked(theme / "closed")
+    capsys.readouterr()
+    assert cli.main(["save", str(tmp_path / "b"), "--json"]) == cli.EXIT_OK
+    report = json.loads(capsys.readouterr().out)
+    assert sorted(report["unreadable"]) == [str(theme / "closed"), str(theme / "secret.svg")]
+    with tarfile.open(tmp_path / "b.keepsake.tar.gz") as tar:
+        names = [n for n in tar.getnames() if "/icons/T/" in n]
+    assert names == ["categories/appearance/data/icons/T/index.theme"]
+
+
+def test_a_system_with_an_unreadable_file_does_not_simply_match(tmp_path, activate, capsys, locked):
+    home = activate(tmp_path / "home")
+    (home / ".config/kwinrc").write_text(FILES["kwinrc"])
+    assert cli.main(["save", str(tmp_path / "b")]) == cli.EXIT_OK
+    locked(home / ".config/kwinrc")
+    capsys.readouterr()
+    assert cli.main(["restore", str(tmp_path / "b.keepsake.tar.gz"), "--yes"]) == cli.EXIT_OK
+    out = capsys.readouterr().out
+    assert "~/.config/kwinrc cannot be read" in out and "already matches" not in out

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 17:28+0100\n"
+"POT-Creation-Date: 2026-12-24 17:38+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -401,6 +401,20 @@ msgid "On a new system, install them before restoring, usually from the packages
 msgstr "Installieren Sie dies auf einem neuen System, bevor Sie wiederherstellen, meist aus den Paketen Ihrer Distribution."
 
 #: src/keepsake/cli.py
+#, python-brace-format
+msgid "{n} file or folder cannot be read and is not in the backup:"
+msgid_plural "{n} files or folders cannot be read and are not in the backup:"
+msgstr[0] "{n} Eintrag (Datei oder Ordner) ist nicht lesbar und fehlt in der Sicherung:"
+msgstr[1] "{n} Dateien oder Ordner sind nicht lesbar und fehlen in der Sicherung:"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "… and {n} more"
+msgid_plural "… and {n} more"
+msgstr[0] "… und {n} weitere"
+msgstr[1] "… und {n} weitere"
+
+#: src/keepsake/cli.py
 msgid "Dry run: nothing was written."
 msgstr "Probelauf: Es wurde nichts geschrieben."
 
@@ -562,13 +576,6 @@ msgstr "Wird entfernt"
 #: src/keepsake/cli.py src/keepsake/views.py
 msgid "To keep (added since)"
 msgstr "Bleibt (seitdem hinzugekommen)"
-
-#: src/keepsake/cli.py
-#, python-brace-format
-msgid "… and {n} more"
-msgid_plural "… and {n} more"
-msgstr[0] "… und {n} weitere"
-msgstr[1] "… und {n} weitere"
 
 #: src/keepsake/cli.py
 #, python-brace-format
@@ -1485,8 +1492,8 @@ msgid "category unknown on this system"
 msgstr "Kategorie auf diesem System nicht bekannt"
 
 #: src/keepsake/plan.py
-msgid "this backup does not record which migrations it went through, so settings from an older Plasma may miss some"
-msgstr "In dieser Sicherung ist nicht vermerkt, welche Aktualisierungen ihre Einstellungen durchlaufen haben. Einstellungen aus einem älteren Plasma könnten einige fehlen"
+msgid "it is not known which migrations this backup has missed, so settings from an older Plasma may not be brought up to date"
+msgstr "Es ist nicht bekannt, welche Aktualisierungen dieser Sicherung fehlen. Einstellungen aus einem älteren Plasma werden daher möglicherweise nicht auf den neuen Stand gebracht"
 
 #: src/keepsake/plan.py
 msgid "at the default in the backup"
@@ -1504,6 +1511,11 @@ msgstr "Dateien außerhalb von ~/{folder}, wohin der Eintrag gehört"
 #: src/keepsake/plan.py
 msgid "not restored on this system"
 msgstr "wird auf diesem System nicht wiederhergestellt"
+
+#: src/keepsake/plan.py
+#, python-brace-format
+msgid "{path} cannot be read ({reason}), so its settings are not restored"
+msgstr "{path} lässt sich nicht lesen ({reason}), daher werden die Einstellungen darin nicht wiederhergestellt"
 
 #: src/keepsake/plan.py
 msgid "takes the place of its folder"
@@ -1581,6 +1593,11 @@ msgid "not a file, or a link to something missing"
 msgstr "keine Datei oder eine Verknüpfung auf etwas Fehlendes"
 
 #: src/keepsake/selection.py
+#, python-brace-format
+msgid "cannot be read ({reason})"
+msgstr "nicht lesbar ({reason})"
+
+#: src/keepsake/selection.py
 msgid "not present (Plasma uses its defaults)"
 msgstr "nicht vorhanden (Plasma verwendet seine Standardwerte)"
 
@@ -1603,6 +1620,10 @@ msgstr "eine Verknüpfung ins Leere"
 #: src/keepsake/selection.py
 msgid "only KDE Store content, saved as references"
 msgstr "nur Inhalte aus dem KDE Store, als Verweise gesichert"
+
+#: src/keepsake/selection.py
+msgid "cannot be read"
+msgstr "nicht lesbar"
 
 #: src/keepsake/selection.py
 msgctxt "a folder is"
@@ -2009,6 +2030,12 @@ msgid "This system"
 msgstr "Dieses System"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
+msgid "%1 file or folder cannot be read and will be missing in a backup:"
+msgid_plural "%1 files or folders cannot be read and will be missing in a backup:"
+msgstr[0] "%1 Eintrag (Datei oder Ordner) ist nicht lesbar und wird in einer Sicherung fehlen:"
+msgstr[1] "%1 Dateien oder Ordner sind nicht lesbar und werden in einer Sicherung fehlen:"
+
+#: src/keepsake/gui/qml/GeneralPage.qml
 msgid "%1 setting has a different default here than in the backup. Which one should apply?"
 msgid_plural "%1 settings have different defaults here than in the backup. Which ones should apply? You can also decide one by one in the marked categories."
 msgstr[0] "%1 Einstellung hat hier einen anderen Standardwert als in der Sicherung. Welcher soll gelten?"
@@ -2401,6 +2428,14 @@ msgstr "Sicherung wird erstellt"
 msgctxt "%1 is what is being done"
 msgid "%1…"
 msgstr "%1 …"
+
+#: src/keepsake/gui/qml/Main.qml
+msgid "Your settings could not be read"
+msgstr "Ihre Einstellungen konnten nicht gelesen werden"
+
+#: src/keepsake/gui/qml/Main.qml
+msgid "Try again"
+msgstr "Erneut versuchen"
 
 #: src/keepsake/gui/qml/Main.qml
 msgid "Panels and the desktop disappear for a moment while they are restored."

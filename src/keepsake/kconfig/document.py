@@ -94,6 +94,15 @@ class KConfigFile:
     def read(cls, path: Path) -> KConfigFile:
         return cls.parse(path.read_bytes())
 
+    @classmethod
+    def read_or_empty(cls, path: Path) -> KConfigFile:
+        """An empty document if the file is missing or cannot be read. Only for what does
+        without it, never for a file that is saved or written."""
+        try:
+            return cls.read(path)
+        except OSError:
+            return cls()
+
     def dump(self) -> bytes:
         return b"".join(line.raw for line in self.lines)
 

@@ -223,6 +223,7 @@ def save_summary(job: SaveJob) -> dict[str, Any]:
         "store_not_bundled": {i.name: reason for i, reason in job.unbundled},
         "store_files_left_out": sum(d.referenced for d in job.selection.data),
         "designs_outside": [asdict(d) for d in job.designs_outside],
+        "unreadable": [str(p) for p in job.selection.unreadable],
         "categories": save_report(job.selection),
     }
 

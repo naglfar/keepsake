@@ -437,6 +437,17 @@ def _save(args: argparse.Namespace) -> int:
                 "your distribution."
             )
         )
+    if unreadable := job.selection.unreadable:
+        said = i18np(
+            "{n} file or folder cannot be read and is not in the backup:",
+            "{n} files or folders cannot be read and are not in the backup:",
+            len(unreadable),
+        )
+        print(_warning(said))
+        for path in unreadable[:LISTED]:
+            print(f"  {paths.short(path)}")
+        if (more := len(unreadable) - LISTED) > 0:
+            print("  " + i18np("… and {n} more", "… and {n} more", more))
     if args.dry_run:
         print(style.headline(i18n("Dry run: nothing was written.")))
     else:
@@ -541,9 +552,12 @@ def _restore(args: argparse.Namespace) -> int:
                 _print_result_json(args, None)
                 return EXIT_OK
             _print_left_out(plan)
+            unread = [note.text for note in plan.notes if note.about == "unreadable"]
+            for text in unread:
+                print(_warning(text))
             nothing = (
                 i18n("Nothing else to restore.")
-                if plan.left_out
+                if plan.left_out or unread
                 else i18n("Nothing to restore: this system already matches the archive.")
             )
             print(style.headline(nothing))
@@ -674,8 +688,8 @@ def _undo(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
-UNDO_LISTED = 20
-"""Paths of each kind that undo lists before it only counts the rest."""
+LISTED = 20
+"""Paths of each kind that are listed before the rest is only counted."""
 
 
 def _print_undo(plan: undo.UndoPlan) -> None:
@@ -706,9 +720,9 @@ def _print_undo(plan: undo.UndoPlan) -> None:
     ):
         if found:
             print(style.headline(heading))
-            for path in found[:UNDO_LISTED]:
+            for path in found[:LISTED]:
                 print(f"  {paths.short(path)}")
-            if (more := len(found) - UNDO_LISTED) > 0:
+            if (more := len(found) - LISTED) > 0:
                 print("  " + i18np("… and {n} more", "… and {n} more", more))
     if plan.favorites and (plan.favorites["added"] or plan.favorites["removed"]):
         print(

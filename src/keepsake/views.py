@@ -159,7 +159,7 @@ def display(file: str, value: str) -> str:
 def classifier() -> origin.Classifier:
     """Origins of this system's values: its defaults, its kdeglobals, its color schemes."""
     path = paths.config_home() / origin.GLOBALS
-    current = KConfigFile.read(path) if path.is_file() else None
+    current = KConfigFile.read_or_empty(path)
     return origin.Classifier(
         defaults.to_json(defaults.load(paths.data_dirs())),
         current,
@@ -230,6 +230,7 @@ def system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict[
             )
             for category in {d.category for d in job.designs_outside}
         },
+        "unreadable": [paths.short(p) for p in job.selection.unreadable],
         "screens": [s.get("label") or s.get("name") for s in screens],
         "activities": list((activities.get("ids") or {}).values()),
     }

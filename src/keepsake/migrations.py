@@ -48,8 +48,16 @@ BINARIES = (
 )
 
 
-def record(config_home: Path) -> dict[str, Any]:
-    """What this system's migrations have done, for a backup's metadata."""
+def record(config_home: Path) -> dict[str, Any] | None:
+    """What this system's migrations have done, for a backup's metadata; None if the files that
+    say so cannot be read."""
+    try:
+        return _record(config_home)
+    except OSError:
+        return None
+
+
+def _record(config_home: Path) -> dict[str, Any]:
     done: dict[str, list[str]] = {}
     path = config_home / KCONF_UPDATERC
     if path.is_file():
@@ -80,7 +88,8 @@ class Missed:
     shell: list[str] = field(default_factory=list)
     """File names of the shell's layout scripts."""
     unknown: bool = False
-    """The backup does not say what it went through (made by an older Keepsake)."""
+    """What the backup or this system went through is not known, as a file that says so could
+    not be read."""
     owners: dict[str, set[str]] = field(default_factory=dict)
     """``.upd`` file name → the categories it migrates, to drop it with them."""
     kconf_updaterc: Path | None = None
@@ -110,9 +119,9 @@ def missed(
     layout_restored: bool,
 ) -> Missed:
     """``patterns``: restored category → the ``.upd`` files its manifest names."""
-    if saved is None:
-        return Missed(unknown=True)
     now = record(config_home)
+    if saved is None or now is None:
+        return Missed(unknown=True)
     installed = {}
     for folder in reversed(data_dirs):  # earlier folders take precedence
         for path in sorted((folder / "kconf_update").glob("*.upd")):
