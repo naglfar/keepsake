@@ -2,6 +2,7 @@
 
 One is made for each run, ``~/.local/state/keepsake/backups/<time>/``, and holds:
 
+- ``run.json``: a number that says in which order the folders were made;
 - ``files/``: a copy of every file the run changed or took away, as it was before;
 - ``absent.json``: the paths it created;
 - ``favorites.json``: the launcher favorites it changed, if any;
@@ -48,22 +49,36 @@ def make(folder: Path) -> Path:
     already made it. A backup is never mixed into another one: that would replace its
     earlier versions with versions already restored."""
     folder.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    run = 1 + max((_run_number(p) for p in folder.parent.iterdir()), default=0)
     base, number = folder, 1
     while True:
         try:
             folder.mkdir(mode=0o700)
-            return folder
+            break
         except FileExistsError:
             number += 1
             folder = base.with_name(f"{base.name}-{number}")
+    write_log(folder / "run.json", {"number": run})
+    return folder
 
 
-def order(folder: Path) -> tuple[str, int]:
-    """To sort backup folders by when they were made."""
+def _run_number(folder: Path) -> int:
+    """The number in ``run.json``; 0 if there is none that can be read."""
+    try:
+        number = json.loads((folder / "run.json").read_text())["number"]
+    except (OSError, ValueError, LookupError, TypeError):
+        return 0
+    return number if type(number) is int and number > 0 else 0
+
+
+def order(folder: Path) -> tuple[int, str, int]:
+    """To sort backup folders by when they were made. Not by their names: those have the local
+    time, which jumps back with the end of summer time, on a journey, or when the clock is
+    set. Then an undo would seem older than the restore it took back."""
     # 20261221-101500, and 20261221-101500-2 for a second one in the same second.
     day, _, rest = folder.name.partition("-")
     time, _, number = rest.partition("-")
-    return f"{day}-{time}", int(number) if number.isdigit() else 1
+    return _run_number(folder), f"{day}-{time}", int(number) if number.isdigit() else 1
 
 
 def backups(state_home: Path) -> list[Path]:

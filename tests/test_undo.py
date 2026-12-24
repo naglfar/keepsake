@@ -154,6 +154,57 @@ def test_backups_in_the_order_they_were_made(tmp_path):
     ]
 
 
+@pytest.mark.parametrize(
+    "times",
+    [
+        # Restore, undo, undo of the undo. The end of summer time: 02:59 comes before 02:01.
+        ("20261025-025900", "20261025-020100", "20261025-020200"),
+        # The same hour and second again, and a clock that was years ahead at first.
+        ("20261025-023000", "20261025-023000", "20261025-023000"),
+        ("20310101-120000", "20261224-120000", "20261223-120000"),
+    ],
+)
+def test_the_latest_run_is_the_latest_whatever_the_clock_says(
+    tmp_path, activate, monkeypatch, times
+):
+    home = activate(tmp_path / "home")
+    kwinrc = home / ".config/kwinrc"
+    names = iter(["20261001-100000", *times])
+    monkeypatch.setattr(
+        backup_folder, "named_now", lambda state: backup_folder.all_in(state) / next(names)
+    )
+
+    def save(name: str, number: int) -> str:
+        kwinrc.write_text(f"[Desktops]\nNumber={number}\n")
+        assert cli.main(["save", str(tmp_path / name)]) == cli.EXIT_OK
+        return str(tmp_path / f"{name}.keepsake.tar.gz")
+
+    two, three = save("two", 2), save("three", 3)
+    kwinrc.write_text("[Desktops]\nNumber=1\n")
+    assert cli.main(["restore", two, "--yes"]) == cli.EXIT_OK  # an older one, to mix up
+    assert cli.main(["restore", three, "--yes"]) == cli.EXIT_OK
+    seen = []
+    for _ in range(2):
+        last = views.last_restore()
+        assert last is not None
+        seen.append((kwinrc.read_text()[-2], last["brings_back"]))
+        assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    seen.append((kwinrc.read_text()[-2], views.last_restore()["brings_back"]))
+    assert seen == [("3", False), ("2", True), ("3", False)]
+    assert [e["undone"] for e in views.restores()] == [False, False]
+
+
+@pytest.mark.parametrize("content", ["", "[]", "{}", '{"number": "x"}', '{"number": true}'])
+def test_a_folder_without_its_number_does_not_stop_anything(restored, content):
+    (folder,) = backup_folder.backups(restored / ".local/state")
+    (folder / "run.json").write_text(content)
+    assert views.last_restore() is not None
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    assert backup_folder.backups(restored / ".local/state")[0] == folder
+    last = views.last_restore()
+    assert last is not None and last["brings_back"]
+
+
 def test_the_gui_counts_what_undoing_the_latest_restore_changes(restored):
     last = views.last_restore()
     assert last is not None

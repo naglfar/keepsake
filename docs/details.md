@@ -8,7 +8,8 @@ that need more than settings, the graphical interface, and the development tools
 A restore backs up every file it changes to `~/.local/state/keepsake/backups/<time>/`
 first (under `files/`), lists the files and folders it creates in `absent.json`, and
 records each changed key in `restore.json`: together, what it takes to undo it.
-`source.json` says which backup it was from and which categories were restored, so that the
+`run.json` numbers the runs, as the time in the folder's name is the local one and can jump
+back. `source.json` says which backup it was from and which categories were restored, so that the
 list of automatic backups can tell them apart.
 
 A restore brings back the state of the backup, not only the settings in it. What the backup
