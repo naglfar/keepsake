@@ -109,7 +109,9 @@ Kirigami.ApplicationWindow {
         if (category.keys === 0) {
             return backupMode ? i18n("No settings in this backup") : i18n("No settings yet")
         }
-        return i18np("%2 changed by you, of %1 setting", "%2 changed by you, of %1 settings", category.keys, category.changed)
+        const changed = category.changed > 0
+            ? i18ncp("settings", "%1 changed by you", "%1 changed by you", category.changed) : ""
+        return [settings(category.keys), changed].filter(s => s).join(", ")
     }
 
     function isRestored(id) {
