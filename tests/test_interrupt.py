@@ -1,9 +1,12 @@
 """Asked to quit mid-restore: the Plasma shell must come back."""
 
+import contextlib
 import itertools
 import os
 import signal
+import sys
 import threading
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -72,6 +75,68 @@ def test_a_quit_request_while_the_shell_stops_starts_it_again(backup, shell, mon
 
     monkeypatch.setattr(session, "stop_plasmashell", stop_asked_to_quit)
     assert cli.main(command) == cli.EXIT_INTERRUPTED
+    assert shell == ["stop", "start"]
+
+
+@contextlib.contextmanager
+def terminal(monkeypatch) -> Iterator[Callable[[], None]]:
+    """A terminal the output goes to; calling it closes the terminal's window. Not a fixture:
+    pytest sets the output again before the test itself."""
+    window, inside = os.openpty()
+    opened = [window]
+
+    def close() -> None:
+        if opened:
+            os.close(opened.pop())
+
+    # Closing it writes what is left, which fails as well.
+    with contextlib.suppress(OSError), os.fdopen(inside, "w", buffering=1) as output:
+        with monkeypatch.context() as patched:
+            patched.setattr(sys, "stdout", output)
+            patched.setattr(sys, "stderr", output)
+            assert sys.stdout.isatty()
+            yield close
+        close()
+
+
+@pytest.mark.parametrize("hangs_up", [True, False], ids=["signal", "nohup"])
+@pytest.mark.parametrize("command", ["restore", "undo"])
+def test_the_shell_starts_again_when_the_terminal_is_closed(
+    backup, shell, monkeypatch, command, hangs_up
+):
+    """The window is closed while the shell is stopped: nothing can be printed any more, and
+    the process is asked to quit, unless nohup or the like keeps it from that."""
+    arguments = [command, "--yes"] + ([str(backup)] if command == "restore" else [])
+    if command == "undo":
+        assert cli.main(["restore", str(backup), "--yes"]) == cli.EXIT_OK
+        shell.clear()
+
+    with terminal(monkeypatch) as close:
+
+        def stop_as_it_closes(_how: str) -> bool:
+            shell.append("stop")
+            close()
+            if hangs_up:
+                os.kill(os.getpid(), signal.SIGHUP)
+            return True
+
+        monkeypatch.setattr(session, "stop_plasmashell", stop_as_it_closes)
+        with contextlib.suppress(OSError):  # its last words have nowhere to go
+            cli.main(arguments)
+    assert shell == ["stop", "start"]
+    kwinrc = Path.home() / ".config/kwinrc"
+    restored = kwinrc.is_file() and "FocusFollowsMouse" in kwinrc.read_text()
+    # Only asked to quit does it stop: without its terminal alone it does all of the work.
+    assert restored == ((command == "undo") == hangs_up)
+
+
+def test_no_fault_in_reporting_keeps_the_shell_from_starting(shell, tmp_path):
+    def broken(step: running.Step, *_rest) -> None:
+        if step is running.Step.START_SHELL:
+            raise RuntimeError("the window is gone")
+
+    with running.shell_stopped("systemd", running.Result(tmp_path), broken):
+        pass
     assert shell == ["stop", "start"]
 
 

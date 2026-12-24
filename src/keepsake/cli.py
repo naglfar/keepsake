@@ -713,12 +713,19 @@ def _print_undo(plan: undo.UndoPlan) -> None:
 
 
 def _progress(visible: bool) -> running.Progress:
-    """Print each step once; in a terminal, count written files on one line."""
+    """Print each step once; in a terminal, count written files on one line. If the terminal
+    is gone, nothing is printed any more, but the work goes on."""
     last = [""]
 
     def show(step: running.Step, done: int, total: int, detail: str = "") -> None:
-        if not visible:
-            return
+        nonlocal visible
+        if visible:
+            try:
+                write(step, done, total, detail)
+            except OSError:
+                visible = False
+
+    def write(step: running.Step, done: int, total: int, detail: str) -> None:
         text = step.text(detail)
         if total and step is running.Step.FILES:
             end = "\n" if done + 250 >= total else ""

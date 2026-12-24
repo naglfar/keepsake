@@ -312,6 +312,9 @@ timeout -s INT 1 keepsake restore --yes --changed-defaults keep --store list ~/o
 The same with `timeout -s INT 1 keepsake undo --yes` after a complete restore: a second
 `keepsake undo` finishes it, and a third brings the restore back.
 
+Close the Konsole window while a restore writes files, and another time during an undo. The
+Plasma shell must run again here as well, although nothing can be printed any more.
+
 Several in a row must not run into systemd's limit for starting the shell:
 
 ```bash

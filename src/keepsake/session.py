@@ -33,7 +33,14 @@ def _run(*command: str, timeout: float = 30) -> bool:
         return False
     try:
         result = subprocess.run(
-            command, capture_output=True, timeout=timeout, check=False, env=host.environment()
+            command,
+            capture_output=True,
+            timeout=timeout,
+            check=False,
+            env=host.environment(),
+            # Ctrl+C or closing the terminal would end the command as well, such as the one
+            # that starts the shell again.
+            start_new_session=True,
         )
     except (OSError, subprocess.SubprocessError):
         return False

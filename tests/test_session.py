@@ -1,6 +1,8 @@
 """The Plasma shell outside systemd: found, stopped and started without touching the real
 one (no process is signalled or started here)."""
 
+import subprocess
+
 from keepsake import session
 
 REAL_PLASMASHELL = session.plasmashell  # conftest replaces it for every test
@@ -137,3 +139,16 @@ def test_starting_the_shell_does_not_run_into_systemds_limit(monkeypatch):
     assert session.start_plasmashell("systemd")
     assert [command for command, _ in ran] == ["reset-failed", "start"]
     assert ran[1][1] > 40  # as long as systemd itself waits for the shell to be up
+
+
+def test_commands_do_not_end_with_the_terminal(monkeypatch):
+    seen = []
+
+    def run(command, **options):
+        seen.append(options)
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(session.shutil, "which", lambda name: name)
+    monkeypatch.setattr(session.subprocess, "run", run)
+    assert session.start_plasmashell("systemd") is True
+    assert seen and all(options["start_new_session"] is True for options in seen)

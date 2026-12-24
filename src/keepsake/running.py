@@ -185,8 +185,11 @@ def shell_stopped(
             )
         yield
     finally:
-        progress(Step.START_SHELL, 0, 0)
         with quit_held():
+            # Whatever happens to the message, the shell has to start: the terminal it goes to
+            # may be gone.
+            with contextlib.suppress(Exception):
+                progress(Step.START_SHELL, 0, 0)
             result.plasmashell_restarted = session.start_plasmashell(shell)
         if not result.plasmashell_restarted:
             result.warnings.append(
