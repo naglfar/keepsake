@@ -1048,7 +1048,7 @@ def _print_plan(
         for note in plan.notes:
             print(f"  {_warning(note.text) if note.warning else note.text}")
     if plan.missing_apps:
-        print(style.headline(i18n("Launchers that will not work here:")))
+        print(style.headline(i18n("Launchers and commands that will not work here:")))
         for missing in plan.missing_apps:
             print(f"  {missing.app} ({missing.reason}): {', '.join(missing.places)}")
     if plan.missing_designs:

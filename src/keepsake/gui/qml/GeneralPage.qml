@@ -385,10 +385,10 @@ FormCard.FormCardPage {
             visible: root.missingApps.length > 0
 
             FormCard.FormButtonDelegate {
-                text: root.plan ? i18np("%1 launcher will not work here", "%1 launchers will not work here", root.missingApps.length) : ""
+                text: root.plan ? i18np("%1 launcher or command will not work here", "%1 launchers or commands will not work here", root.missingApps.length) : ""
                 description: root.missingApps.length === 1
-                    ? i18n("Its application is not installed on this system.")
-                    : i18n("Their applications are not installed on this system.")
+                    ? i18n("Its application or script is not on this system.")
+                    : i18n("Their applications or scripts are not on this system.")
                 onClicked: launchers.expanded = !launchers.expanded
             }
             Repeater {

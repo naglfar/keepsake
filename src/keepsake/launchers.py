@@ -30,6 +30,8 @@ class MissingApp:
     """Why it would not work here."""
     favorite: bool = False
     """Also, or only, a launcher favorite; that place is then the last one."""
+    command: str = ""
+    """For the command of a shortcut: its category. It does not depend on the layout."""
 
 
 def desktop_ids(data_dirs: list[Path]) -> dict[str, Path]:

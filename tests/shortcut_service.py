@@ -3,7 +3,7 @@ reads the file once, keeps all shortcuts in memory, and with each change writes 
 
 from pathlib import Path
 
-from keepsake import session, shortcuts
+from keepsake import commands, session, shortcuts
 from keepsake.kconfig import KConfigFile
 from keepsake.origin import key_names
 
@@ -88,11 +88,20 @@ class ShortcutService:
             if of == component
         ]  # fmt: skip
 
+    def new_commands(self) -> set[str]:
+        """The desktop files there are, which the service only reads when told to."""
+        data = self.config_home.parent / ".local/share"
+        known = {component for component, _ in self.keys}
+        return {p.name for f in commands.FOLDERS for p in (data / f).glob("*.desktop")} - known
+
     @staticmethod
     def numbers(keys: Codes) -> list[int]:
         return [key[0] for key in keys]
 
     def call(self, service, _path, _interface, method, signature, *args) -> bool:
+        if method == "doRegister" and args[1] in self.new_commands():
+            self.defaults[args[1], "_launch"] = self.keys[args[1], "_launch"] = frozenset()
+            return True
         if method != "setForeignShortcutKeys":
             return False
         assert (service, signature, args[0]) == ("org.kde.kglobalaccel", "asa(ai)", "4")

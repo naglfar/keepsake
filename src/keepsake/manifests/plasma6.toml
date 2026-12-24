@@ -77,7 +77,9 @@ data = [
 [[category]]
 id = "shortcuts"
 title = "Shortcuts"
-description = "Global keyboard shortcuts and standard application shortcuts"
+description = "Global keyboard shortcuts, with your own commands, and standard application shortcuts"
+# The commands are desktop files among those of all applications (see commands.py).
+commands = true
 migrations = [
     "kwin.upd", "plasma6.0-remove-old-shortcuts.upd", "plasmashell-*-remove-*-shortcut.upd",
     "plasma6.8-remove-action-menu-shortcut.upd",

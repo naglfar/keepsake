@@ -61,6 +61,8 @@ class Category:
     favorites: bool = False
     """The category also carries the launcher favorites from kactivitymanagerd's
     database (favorites.py), which are not a file."""
+    commands: bool = False
+    """The category also carries the commands that have a global shortcut (commands.py)."""
     section: str = "plasma"
     """``plasma`` for the desktop itself, ``applications`` for an application's settings."""
     apps: tuple[str, ...] = ()
@@ -232,6 +234,7 @@ def _parse_category(raw: Any, shared: dict[str, Any], section: str) -> Category:
         config=config,
         data=tuple(_relative_path(p, where) for p in raw.get("data", [])),
         favorites=bool(_optional(raw, "favorites", bool, False)),
+        commands=bool(_optional(raw, "commands", bool, False)),
         section=section,
         apps=tuple(raw.get("apps", [])),
         migrations=tuple(raw.get("migrations", [])),

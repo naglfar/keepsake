@@ -146,7 +146,7 @@ def execute(
             # the shell starts: it makes the session write all shortcuts to the file.
             if changed_shortcuts and reload:
                 progress(running.Step.SHORTCUTS, 0, 0)
-                shortcuts.hand_over(changed_shortcuts, result)
+                shortcuts.hand_over(changed_shortcuts, result, data_home)
             elif changed_shortcuts:
                 result.shortcuts = "file"
 
@@ -468,6 +468,9 @@ def _write_data(archive: Archive, write: DataFile, root: Path, folders: "_Folder
         return
     if target.is_symlink() or (target.exists() and not target.is_file()):
         raise UnsafeMemberError(i18n("exists and is not a regular file"))
+    if write.content is not None:
+        disk.atomic_write(target, write.content, 0o644, sync=False)
+        return
     # Group and world write bits are dropped, special bits are never taken over.
     with archive.open(info) as content:  # streamed: a wallpaper may be big
         # With the time it has in the archive, same as tar does: a later plan then

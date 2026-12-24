@@ -10,17 +10,8 @@ release.
 
 ### What is saved
 
-- **Commands with a shortcut.** Only the key is saved (`kglobalshortcutsrc`, `[services]
-  [net.local.<name>.desktop]`), not the command: System Settings writes it to a `.desktop`
-  file in `~/.local/share/applications`, those taken over from Plasma 5 are in
-  `~/.local/share/kglobalaccel`. On a new system the key does nothing, and nothing says so.
-  - Save these files, only those with `X-KDE-GlobalAccel-CommandShortcut=true`.
-  - Adjust the home folder in `Exec`, as in settings.
-  - Show the name and the command instead of the file's name.
-  - Name commands whose program or script is missing, as for launchers.
-  - Open: whether the running shortcut service takes a new command at once.
-- **Scripts of these commands,** on by default, to be left out when saving. Users expect them
-  to come along. Built as "additional files", not only for shortcuts, as moving to a new
+- **Scripts of commands with a shortcut,** on by default, to be left out when saving. The
+  commands are saved, and users expect the scripts to come along. Built as "additional files", not only for shortcuts, as moving to a new
   system needs single files from the home folder anyway (see "Beyond Plasma").
   - Saving looks for files in the home folder in the command, also after an interpreter
     (`python3 ~/scripts/light.py`), and lists them. Very large files and those outside the

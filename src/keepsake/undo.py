@@ -320,7 +320,7 @@ def undo(
             if shortcuts_file in (*(where for _, _, where in put_back), *plan.remove):
                 progress(running.Step.SHORTCUTS, 0, 0)
                 if reload:
-                    shortcuts.put_back(before, after, result)
+                    shortcuts.put_back(before, after, result, data_home)
                 elif shortcuts.changes(before, after):
                     result.shortcuts = "file"
         if reload and result.config_files:

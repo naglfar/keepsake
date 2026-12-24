@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 19:54+0100\n"
+"POT-Creation-Date: 2026-12-24 20:39+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -756,8 +756,8 @@ msgid "Layout:"
 msgstr "Layout:"
 
 #: src/keepsake/cli.py
-msgid "Launchers that will not work here:"
-msgstr "Starter, die hier nicht funktionieren:"
+msgid "Launchers and commands that will not work here:"
+msgstr "Starter und Befehle, die hier nicht funktionieren:"
 
 #: src/keepsake/cli.py
 msgid "Designs missing on this system (best install them before restoring):"
@@ -1042,6 +1042,21 @@ msgstr "Hinzugefügt: {what}"
 msgid "The layout before: {path} (keepsake undo puts it back)"
 msgstr "Das bisherige Layout: {path} (keepsake undo stellt es wieder her)"
 
+#: src/keepsake/commands.py src/keepsake/launchers.py
+#, python-brace-format
+msgid "its program {program} is missing"
+msgstr "ihr Programm {program} fehlt"
+
+#: src/keepsake/commands.py
+#, python-brace-format
+msgid "its script {script} is missing"
+msgstr "das Skript {script} fehlt"
+
+#: src/keepsake/commands.py
+msgctxt "a command is used by a"
+msgid "global shortcut"
+msgstr "globaler Kurzbefehl"
+
 #: src/keepsake/designs.py src/keepsake/store.py
 msgid "Global theme"
 msgstr "Globales Design"
@@ -1204,11 +1219,6 @@ msgstr "nicht installiert, aber {apps} scheint dieselbe Anwendung zu sein"
 msgctxt "an application is"
 msgid "not installed"
 msgstr "nicht installiert"
-
-#: src/keepsake/launchers.py
-#, python-brace-format
-msgid "its program {program} is missing"
-msgstr "ihr Programm {program} fehlt"
 
 #: src/keepsake/layout.py
 #, python-brace-format
@@ -1522,6 +1532,18 @@ msgid "{path} cannot be read ({reason}), so its settings are not restored"
 msgstr "{path} lässt sich nicht lesen ({reason}), daher werden die Einstellungen darin nicht wiederhergestellt"
 
 #: src/keepsake/plan.py
+msgid "not the command of a shortcut"
+msgstr "ist kein Befehl eines Kurzbefehls"
+
+#: src/keepsake/plan.py
+msgid "an application of this system has the same name"
+msgstr "eine Anwendung dieses Systems heißt genauso"
+
+#: src/keepsake/plan.py
+msgid "exists and is not the command of a shortcut"
+msgstr "existiert und ist kein Befehl eines Kurzbefehls"
+
+#: src/keepsake/plan.py
 msgid "takes the place of its folder"
 msgstr "steht anstelle seines Ordners"
 
@@ -1738,6 +1760,10 @@ msgstr "{path} ist beschädigt: Neue Dateien lassen sich nicht von anderen unter
 #, python-brace-format
 msgid "{path} is damaged: launcher favorites stay as they are"
 msgstr "{path} ist beschädigt: Die Favoriten des Anwendungsstarters bleiben, wie sie sind"
+
+#: src/keepsake/views.py
+msgid "Commands with a global shortcut"
+msgstr "Befehle mit globalem Kurzbefehl"
 
 #: src/keepsake/views.py
 msgid "Window decorations"
@@ -2256,18 +2282,18 @@ msgid "Good to know"
 msgstr "Gut zu wissen"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
-msgid "%1 launcher will not work here"
-msgid_plural "%1 launchers will not work here"
-msgstr[0] "%1 Starter funktioniert hier nicht"
-msgstr[1] "%1 Starter funktionieren hier nicht"
+msgid "%1 launcher or command will not work here"
+msgid_plural "%1 launchers or commands will not work here"
+msgstr[0] "%1 Starter oder Befehl funktioniert hier nicht"
+msgstr[1] "%1 Starter oder Befehle funktionieren hier nicht"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
-msgid "Its application is not installed on this system."
-msgstr "Die zugehörige Anwendung ist auf diesem System nicht installiert."
+msgid "Its application or script is not on this system."
+msgstr "Die zugehörige Anwendung oder das Skript fehlt auf diesem System."
 
 #: src/keepsake/gui/qml/GeneralPage.qml
-msgid "Their applications are not installed on this system."
-msgstr "Die zugehörigen Anwendungen sind auf diesem System nicht installiert."
+msgid "Their applications or scripts are not on this system."
+msgstr "Die zugehörigen Anwendungen oder Skripte fehlen auf diesem System."
 
 #: src/keepsake/gui/qml/GeneralPage.qml
 msgctxt "%1 lists panels and the like"
@@ -2827,8 +2853,8 @@ msgstr "Kurzbefehle"
 
 #: src/keepsake/manifests
 msgctxt "what a category of settings contains"
-msgid "Global keyboard shortcuts and standard application shortcuts"
-msgstr "Globale Kurzbefehle und Standard-Kurzbefehle der Anwendungen"
+msgid "Global keyboard shortcuts, with your own commands, and standard application shortcuts"
+msgstr "Globale Kurzbefehle, auch mit eigenen Befehlen, und Standard-Kurzbefehle der Anwendungen"
 
 #: src/keepsake/manifests
 msgctxt "a category of settings"

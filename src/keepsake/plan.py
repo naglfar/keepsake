@@ -14,6 +14,7 @@ from pathlib import Path, PurePosixPath
 from typing import Literal
 
 from keepsake import (
+    commands,
     defaults,
     designs,
     favorites,
@@ -116,6 +117,8 @@ class DataFile:
     member: DataMember
     target: Path
     status: Literal["new", "changed"]
+    content: bytes | None = None
+    """What to write if it is not just what the archive has: with the home folder adjusted."""
 
 
 @dataclass
@@ -180,6 +183,8 @@ class Plan:
     """Migrations of restored categories that the backup missed (migrations.py)."""
     missing_apps: list[launchers.MissingApp] = field(default_factory=list)
     """Applications the restored layout launches that this system does not have."""
+    shortcut_commands: list[commands.Command] = field(default_factory=list)
+    """The commands of global shortcuts in the backup, as they will be here."""
     missing_designs: list[designs.MissingDesign] = field(default_factory=list)
     """Themes, icons and the like the restored settings name that this system does not
     have and the restore does not bring."""
@@ -215,7 +220,10 @@ class Plan:
         notes, missing_apps = self.notes, self.missing_apps
         if layouts and layouts <= out:
             notes = [n for n in notes if n.about in layout.ALWAYS]
-            missing_apps = [replace(m, places=m.places[-1:]) for m in missing_apps if m.favorite]
+            missing_apps = [
+                replace(m, places=m.places[-1:]) for m in missing_apps if m.favorite or m.command
+            ]
+        missing_apps = [m for m in missing_apps if m.command not in out]
         return replace(
             self,
             notes=notes,
@@ -394,7 +402,7 @@ def compute(
             resets,
             held,
         )
-        _plan_data(plan, archive, category, data_home, baseline, ours, theirs)
+        _plan_data(plan, archive, category, target, ours, theirs)
     chosen = [c.id for c in manifest.categories if c.favorites and c.id in wanted]
     if archive.favorites is not None and chosen:
         plan.favorites = _plan_favorites(archive, system, data_home, baseline)
@@ -406,7 +414,7 @@ def compute(
     )
     apps = favorites.apps(plan.favorites.add) if plan.favorites is not None else []
     if baseline is None and (restored_layout is not None or apps):
-        plan.missing_apps = launchers.missing(
+        plan.missing_apps += launchers.missing(
             restored_layout or KConfigFile(), data_dirs, favorites=apps
         )
     _classify(plan, archive, data_dirs)
@@ -928,13 +936,14 @@ def _plan_data(
     plan: Plan,
     archive: Archive,
     category: Category,
-    data_home: Path,
-    baseline: Archive | None,
+    system: Target,
     ours: _Members,
     theirs: _Members | None,
 ) -> None:
+    data_home, baseline = system.data_home, system.baseline
     claimed: set[str] = set()
-    for path in category.data:
+    folders = commands.FOLDERS if category.commands else ()
+    for path in (*category.data, *folders):
         mine = ours.under(path, category.id)
         others = theirs.under(path) if theirs is not None else []
         if not mine and not others:
@@ -945,6 +954,8 @@ def _plan_data(
         for member in mine:
             if baseline is not None and theirs is not None:
                 _compare_member(archive, baseline, data, member, theirs.by_path.get(member.path))
+            elif path in folders:
+                _plan_command(plan, archive, data, member, system)
             else:
                 _plan_member(plan, archive, data, member, data_home / member.path, root)
         if theirs is not None:
@@ -957,6 +968,50 @@ def _plan_data(
             plan.skipped.append(
                 Skipped(category.id, member.path, i18n("not restored on this system"))
             )
+
+
+def _plan_command(
+    plan: Plan, archive: Archive, data: DataPlan, member: DataMember, system: Target
+) -> None:
+    """A command that has a global shortcut. It lies among the applications, so nothing but
+    such a command is written there, and nothing else is replaced."""
+    path = system.data_home / member.path
+    info = member.info
+
+    def skip(reason: str) -> None:
+        plan.skipped.append(Skipped(data.category, member.path, reason))
+
+    saved = None
+    if info.isfile() and info.size <= commands.MAX_SIZE and path.parent == data.root:
+        document = KConfigFile.parse(archive.read(info))
+        saved = commands.parse(path.name, document)
+    if saved is None or path.suffix != ".desktop":
+        return skip(i18n("not the command of a shortcut"))
+    others = [d / member.path for d in system.data_dirs if d != system.data_home]
+    if any(os.path.lexists(other) for other in others):
+        return skip(i18n("an application of this system has the same name"))
+    content = None
+    if _rewrite_homes(document, archive.meta.get("home"), str(system.home)):
+        content = document.dump()
+    command = commands.parse(path.name, document)
+    assert command is not None
+    if os.path.lexists(path):
+        if path.is_symlink() or commands.read(path) is None:
+            return skip(i18n("exists and is not the command of a shortcut"))
+        if path.read_bytes() == (archive.read(info) if content is None else content):
+            data.unchanged += 1
+        else:
+            data.writes.append(DataFile(member, path, "changed", content))
+    else:
+        data.writes.append(DataFile(member, path, "new", content))
+    plan.shortcut_commands.append(command)
+    if command.problem:
+        plan.missing_apps.append(
+            launchers.MissingApp(
+                command.name, [commands.place()], command.problem, command=data.category
+            )
+        )
+    return None
 
 
 def _plan_member(

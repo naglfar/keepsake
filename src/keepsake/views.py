@@ -11,6 +11,7 @@ from typing import Any
 
 from keepsake import (
     backup_folder,
+    commands,
     defaults,
     favorites,
     kxmlgui,
@@ -71,6 +72,7 @@ def _heading(file: str, group: str, name: str | None) -> str:
 
 
 FOLDERS = {
+    **dict.fromkeys(commands.FOLDERS, mark("Commands with a global shortcut")),
     "aurorae": mark("Window decorations"),
     "color-schemes": mark("Color schemes"),
     "icons": mark("Icon and cursor themes"),
@@ -95,6 +97,18 @@ def copied_folder(path: str) -> dict[str, str]:
         "about": i18n(about) if about else path,
         "where": paths.short(paths.data_home() / path),
     }
+
+
+def name_commands(view: dict[str, Any], data_home: Path) -> None:
+    """Give the shortcuts of commands the name and the command, those of the backup first."""
+    known = {c.file: c for c in commands.here(data_home).values()}
+    known |= {c["file"]: commands.Command(**c) for c in view["commands"]}
+    for config in view["config"]:
+        if config["file"] == origin.SHORTCUTS:
+            for change in config["changes"]:
+                command = commands.of_shortcut(tuple(change["group"]), known)
+                if command is not None and change["key"] == "_launch":
+                    change["group_name"], change["label"] = command.name, command.command
 
 
 def label_plan(view: dict[str, Any], found: labels.Labels) -> None:
@@ -260,6 +274,7 @@ def plan_view(
         data.update(copied_folder(data["path"]))
     if names is not None:
         label_plan(report, names)
+    name_commands(report, paths.data_home())
     report["by_category"] = _by_category(report)
     return report
 
@@ -378,6 +393,7 @@ def system_entries(
     loaded = operations.load_manifest()
     sections = {c.id: c.section for c in loaded.categories}
     marked: list[tuple[bool, dict[str, Any]]] = []
+    own = {c.file: c for c in commands.here(paths.data_home()).values()}
     for item in job.selection.config:
         if item.category != category:
             continue
@@ -398,6 +414,10 @@ def system_entries(
                     names, sections, item.category, item.file, "][".join(group), key
                 )
                 label = found.text if found is not None else None
+                if item.file == origin.SHORTCUTS and key == "_launch":
+                    command = commands.of_shortcut(group, own)
+                    if command is not None:
+                        label, group_name = command.command, command.name
                 value_text = found.value(entry.value) if found is not None else None
                 row = _row(
                     _heading(item.file, group_text, group_name),
@@ -427,10 +447,16 @@ def system_entries(
     if any(c.favorites and c.id == category for c in loaded.categories):
         for app in favorites.apps(job.favorites or []):
             rows.append(_row(i18n("Favorites"), app, "", "changed", search=(app,)))
+    copied: dict[str, tuple[int, int]] = {}
+    for d in job.selection.data:
+        if d.category == category:
+            folder = d.path.split("/")[0]  # commands are selected one by one
+            place = folder if folder in commands.FOLDERS else d.path
+            files, size = copied.get(place, (0, 0))
+            copied[place] = (files + d.files, size + d.size)
     data = [
-        {**copied_folder(d.path), "files": d.files, "size": operations.size_text(d.size)}
-        for d in job.selection.data
-        if d.category == category
+        {**copied_folder(place), "files": files, "size": operations.size_text(size)}
+        for place, (files, size) in copied.items()
     ]
     return shown({"rows": rows, "data": data})
 

@@ -95,8 +95,18 @@ Overview=Meta+Tab,Meta+W,Toggle Overview
 Window Maximize=Meta+Up,Meta+PgUp,Maximize Window
 _k_friendly_name=KWin
 
+[services][net.local.python3.desktop]
+_launch=Meta+L
+
 [services][org.kde.konsole.desktop]
 _launch=Meta+Return
+""",
+    ".local/share/applications/net.local.python3.desktop": """
+[Desktop Entry]
+Exec=python3 /home/example/light.py on
+Name=Light on
+Type=Application
+X-KDE-GlobalAccel-CommandShortcut=true
 """,
     f".config/{LAYOUT}": f"""
 [Containments][1]
@@ -187,6 +197,16 @@ Overview=Meta+W,Meta+W,Toggle Overview
 Window Close=Alt+F4\\tMeta+Q,Alt+F4,Close Window
 Window Maximize=Meta+PgUp,Meta+PgUp,Maximize Window
 _k_friendly_name=KWin
+
+[services][net.local.notify-send.desktop]
+_launch=Meta+B
+""",
+    ".local/share/applications/net.local.notify-send.desktop": """
+[Desktop Entry]
+Exec=notify-send "Time for a break"
+Name=Break
+Type=Application
+X-KDE-GlobalAccel-CommandShortcut=true
 """,
     f".config/{LAYOUT}": f"""
 [Containments][1]

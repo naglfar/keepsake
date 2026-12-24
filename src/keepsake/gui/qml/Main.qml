@@ -80,7 +80,7 @@ Kirigami.ApplicationWindow {
     readonly property bool layoutRestored: !plan
         || plan.config.filter(c => c.layout).every(c => isRestored(c.category))
     readonly property var notes: plan ? plan.notes.filter(n => layoutRestored || n.about === "migrations" || n.about === "unreadable") : []
-    readonly property var missingApps: plan ? plan.missing_apps.filter(a => layoutRestored || a.favorite) : []
+    readonly property var missingApps: plan ? plan.missing_apps.filter(a => a.command ? isRestored(a.command) : layoutRestored || a.favorite) : []
 
     // Whether a restore changes the panels: the backup may have none, or the same ones.
     readonly property bool panelsReplaced: plan !== null

@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
 from pathlib import Path
 
+from keepsake import commands
 from keepsake.i18n import i18n, i18nc
 from keepsake.kconfig import DEFAULT_GROUP, GroupPath, KConfigFile, LineKind
 from keepsake.manifest import Category, ConfigEntry, Manifest
@@ -129,6 +130,9 @@ def select(
             _select_config(selection, manifest, category, entry, config_home)
         for path in category.data:
             _select_data(selection, category, path, data_home, store_paths)
+        if category.commands:
+            for path in commands.here(data_home):
+                _select_data(selection, category, path, data_home, store_paths)
     return selection
 
 

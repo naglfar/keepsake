@@ -317,7 +317,8 @@ into a folder of the `PATH`.
 
 On the **old** one, change something of each kind that is easy to recognize: the panel's edge
 and widgets, a color scheme saved under a name of its own, the focus policy, a global
-shortcut, the launcher's favorites, a setting each in Dolphin and Konsole. Then:
+shortcut, one for a command of your own, the launcher's favorites, a setting each in Dolphin and
+Konsole. Then:
 
 ```bash
 keepsake save ~/old
@@ -347,7 +348,7 @@ keepsake restore -n ~/old.keepsake.tar.gz
   test the update scripts.
 - After `keepsake restore ~/old.keepsake.tar.gz`: panel and desktop disappear for a moment and
   come back by themselves. There is no unexpected warning. The settings are those of the old
-  system, and shortcuts work at once.
+  system, and shortcuts work at once, also the one for the command.
 - The same is still true after logging out and in. This matters: services write their files
   at that time.
 - The new folder in `~/.local/state/keepsake/backups` holds only files that have really

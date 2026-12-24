@@ -119,6 +119,21 @@ root, does not stop the rest: `save` and the start page name it, and a restore t
 not looked at. The other way round, a restore leaves out a settings file here that it cannot
 read, and says so.
 
+## Commands with a global shortcut
+
+A command given a shortcut in System Settings, such as a script, is in two places: its key in
+`kglobalshortcutsrc`, and the command in a desktop file in `~/.local/share/applications` (or in
+`~/.local/share/kglobalaccel`, if Plasma took it over from KHotkeys). Keepsake saves both
+with the shortcuts (`commands.py`). The folder is the one of all applications, so only files
+marked with `X-KDE-GlobalAccel-CommandShortcut=true` are saved. A restore takes no others from
+an archive either, replaces only a command by a command, and writes none that has the name
+of an application of the system, which it would hide.
+
+The home folder in the command is adjusted. The script itself is not saved: if it or its program
+is missing, the plan names the command with the launchers that will not work. The running
+shortcut service is told of a new command as System Settings does it, so the key works at once.
+If it does not find the command within a few seconds, it works after the next login.
+
 ## Launchers and applications
 
 Launcher favorites (Kickoff, Kicker) are a category of their own: Plasma stores them in

@@ -385,8 +385,17 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
             "unchanged": plan.favorites.unchanged,
         },
         "missing_apps": [
-            {"app": m.app, "reason": m.reason, "places": m.places, "favorite": m.favorite}
+            {
+                "app": m.app,
+                "reason": m.reason,
+                "places": m.places,
+                "favorite": m.favorite,
+                "command": m.command,
+            }
             for m in plan.missing_apps
+        ],
+        "commands": [
+            {"file": c.file, "name": c.name, "command": c.command} for c in plan.shortcut_commands
         ],
         "missing_designs": [asdict(d) for d in plan.missing_designs],
         "store": [

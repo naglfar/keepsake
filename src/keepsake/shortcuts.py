@@ -7,16 +7,18 @@ the service as well, as System Settings does; then its memory and the file agree
 shortcuts work at once.
 
 Shortcuts of applications the service does not know stay in the file, which it does not
-touch for those, and work after the next login."""
+touch for those, and work after the next login. Commands the user has given a shortcut are
+made known to it, as System Settings does when one is added."""
 
 import json
+import time
 from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cache
 from importlib import resources
 from pathlib import Path
 
-from keepsake import running, session
+from keepsake import commands, running, session
 from keepsake.i18n import i18n
 from keepsake.kconfig import GroupPath, KConfigFile
 from keepsake.origin import SHORTCUTS, key_names, shortcut_fields
@@ -90,13 +92,15 @@ def _component(group: GroupPath) -> str | None:
     return group[0] if len(group) == 1 and group[0] != "services" else None
 
 
-def hand_over(wanted: dict[Action, frozenset[str] | None], result: running.Result) -> None:
+def hand_over(
+    wanted: dict[Action, frozenset[str] | None], result: running.Result, data_home: Path
+) -> None:
     """After a restore: set the shortcuts it has changed in the running session. ``result``
     gets what became of them. A key the user's own shortcut needs is taken from an action
     that has it here, such as a newer Plasma's default."""
     if not wanted:
         return
-    known = _registered()
+    known = _with_commands(wanted, _registered(), data_home)
     if known is None:
         result.shortcuts = "file"
         return
@@ -118,12 +122,14 @@ def hand_over(wanted: dict[Action, frozenset[str] | None], result: running.Resul
     result.shortcuts = "login" if any(a not in known for a in wanted) else "set"
 
 
-def put_back(before: KConfigFile, after: KConfigFile, result: running.Result) -> None:
+def put_back(
+    before: KConfigFile, after: KConfigFile, result: running.Result, data_home: Path
+) -> None:
     """After an undo: make the running session have the shortcuts of the file as it is now
     (``after``). All of them are compared, not only those that differ from the file as it
     was: an undo that stopped may have put the file back without coming this far."""
     changed = changes(before, after)
-    known = _registered()
+    known = _with_commands(changed, _registered(), data_home)
     if known is None:
         result.shortcuts = "file" if changed else ""
         return
@@ -214,6 +220,39 @@ def _registered() -> dict[Action, Shortcut] | None:
                 action, (component_title, title), _single(keys), _single(default)
             )
     return found
+
+
+ATTEMPTS = 4
+"""To make a new command known: KDE looks for new desktop files every 1.5 seconds at most."""
+
+
+def _with_commands(
+    wanted: dict[Action, frozenset[str] | None],
+    known: dict[Action, Shortcut] | None,
+    data_home: Path,
+) -> dict[Action, Shortcut] | None:
+    """``known``, with the commands in ``wanted`` that the service did not know until now."""
+    if known is None:
+        return None
+    named = {c.file: c.name for c in commands.here(data_home).values()}
+    new = {a for a, keys in wanted.items() if keys and a not in known and a[0] in named}
+    for attempt in range(ATTEMPTS if new else 0):
+        if attempt:
+            time.sleep(1)
+        for component, _ in sorted(new):
+            # An action without a name makes the service read the desktop file.
+            ids = ("4", component, named[component], "", "")
+            path, interface = "/kglobalaccel", "org.kde.KGlobalAccel"
+            if session.call(SERVICE, path, interface, "doRegister", "as", *ids):
+                # It has another name in Plasma 5.
+                session.call(
+                    SERVICE, path, interface, "unregister", "ss", component, ""
+                ) or session.call(SERVICE, path, interface, "unRegister", "as", *ids)
+        known = _registered() or known
+        new -= known.keys()
+        if not new:
+            break
+    return known
 
 
 def _single(keys: Iterable[int]) -> Keys:
