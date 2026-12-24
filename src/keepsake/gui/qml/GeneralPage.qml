@@ -183,7 +183,9 @@ FormCard.FormCardPage {
                 }
                 FormCard.FormButtonDelegate {
                     text: i18n("KDE Store")
-                    description: root.system ? i18np("%1 thing installed from the KDE Store", "%1 things installed from the KDE Store", root.system.store.length) : ""
+                    description: !root.system ? ""
+                        : root.system.store.length === 0 ? i18n("Nothing installed from the KDE Store")
+                        : i18np("%1 thing installed from the KDE Store", "%1 things installed from the KDE Store", root.system.store.length)
                     icon.name: "get-hot-new-stuff"
                     onClicked: root.show("store")
                 }

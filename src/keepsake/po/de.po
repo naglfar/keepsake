@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 13:48+0100\n"
+"POT-Creation-Date: 2026-12-24 13:52+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2006,6 +2006,10 @@ msgstr "Ordner der automatischen Sicherungen öffnen"
 msgid "Plasma settings"
 msgstr "Plasma-Einstellungen"
 
+#: src/keepsake/gui/qml/GeneralPage.qml src/keepsake/gui/qml/StorePage.qml
+msgid "Nothing installed from the KDE Store"
+msgstr "Nichts aus dem KDE Store installiert"
+
 #: src/keepsake/gui/qml/GeneralPage.qml
 msgid "%1 thing installed from the KDE Store"
 msgid_plural "%1 things installed from the KDE Store"
@@ -2560,6 +2564,14 @@ msgstr "Einstellungen durchsuchen …"
 #: src/keepsake/gui/qml/Sidebar.qml
 msgid "Reading…"
 msgstr "Wird gelesen …"
+
+#: src/keepsake/gui/qml/StorePage.qml
+msgid "Nothing from the KDE Store in either backup"
+msgstr "Keine der beiden Sicherungen enthält etwas aus dem KDE Store"
+
+#: src/keepsake/gui/qml/StorePage.qml
+msgid "Nothing from the KDE Store in this backup"
+msgstr "Nichts aus dem KDE Store in dieser Sicherung"
 
 #: src/keepsake/gui/qml/StorePage.qml
 msgid "Installed from the KDE Store"

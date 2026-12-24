@@ -16,16 +16,28 @@ FormCard.FormCardPage {
     readonly property var present: root.plan ? root.plan.store.filter(e => e.status === "installed") : []
     readonly property var onlyInBase: root.comparing ? root.plan.base.store.map(s => s.name) : []
 
+    readonly property var here: root.system && !root.backupMode ? root.system.store : []
+
+    Kirigami.PlaceholderMessage {
+        visible: page.here.length + page.bundled.length + page.missing.length + page.present.length + page.onlyInBase.length === 0
+        Layout.fillWidth: true
+        Layout.topMargin: Kirigami.Units.gridUnit * 2
+        icon.name: "get-hot-new-stuff"
+        text: root.comparing ? i18n("Nothing from the KDE Store in either backup")
+            : root.backupMode ? i18n("Nothing from the KDE Store in this backup")
+            : i18n("Nothing installed from the KDE Store")
+    }
+
     // -- this system --------------------------------------------------------------------
 
     FormCard.FormHeader {
-        visible: !root.backupMode
+        visible: page.here.length > 0
         title: i18n("Installed from the KDE Store")
     }
     FormCard.FormCard {
-        visible: !root.backupMode
+        visible: page.here.length > 0
         Repeater {
-            model: root.system && !root.backupMode ? root.system.store : []
+            model: page.here
             delegate: FormCard.FormTextDelegate {
                 required property var modelData
                 text: modelData.name
@@ -36,7 +48,7 @@ FormCard.FormCardPage {
         }
     }
     FormCard.FormSectionText {
-        visible: !root.backupMode
+        visible: page.here.length > 0
         text: i18n("For these, a backup only contains links to the KDE Store. You can include the files when saving.")
     }
 
