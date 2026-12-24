@@ -13,15 +13,14 @@ Kirigami.Dialog {
 
     title: i18n("Save a backup")
     padding: 0
-    preferredWidth: root.dialogWidth
-    maximumWidth: root.dialogWidth
+    preferredWidth: Sizes.dialogWidth
+    maximumWidth: Sizes.dialogWidth
     standardButtons: Kirigami.Dialog.Save | Kirigami.Dialog.Cancel
 
-    // As much space at the sides as in a Question.
-    readonly property real space: Kirigami.Units.largeSpacing * 2
+    // The title and the rows in line with each other, as in a Question.
     Component.onCompleted: {
-        header.leftPadding = header.rightPadding = space
-        footer.padding = space
+        header.leftPadding = header.rightPadding = Sizes.dialogPadding
+        footer.padding = Sizes.dialogPadding
     }
 
     property var chosen: []
@@ -43,7 +42,7 @@ Kirigami.Dialog {
             delegate: FormCard.FormCheckDelegate {
                 required property var modelData
                 Layout.fillWidth: true
-                horizontalPadding: dialog.space
+                horizontalPadding: Sizes.dialogPadding
                 text: modelData.title
                 description: (modelData.favorites
                     ? root.favorites(modelData.keys)
@@ -66,7 +65,7 @@ Kirigami.Dialog {
         FormCard.FormSwitchDelegate {
             id: bundle
             Layout.fillWidth: true
-            horizontalPadding: dialog.space
+            horizontalPadding: Sizes.dialogPadding
             text: i18n("Include files from the KDE Store")
             description: i18n("Then a restore can install them itself; the backup gets larger.")
         }

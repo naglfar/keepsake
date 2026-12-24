@@ -12,11 +12,8 @@ FormCard.FormCardPage {
         : root.backupMode ? i18n("Restore from this backup") : i18n("This system")
     actions: root.pageActions
 
-    // How wide a column is when there are two: a card at its full width (30) and a little more,
-    // as a card only gets its round corners when it has space around it.
-    readonly property real columnWidth: Kirigami.Units.gridUnit * 31
     // Two columns next to each other fit.
-    readonly property bool wide: width >= columnWidth * 2 + Kirigami.Units.gridUnit * 2
+    readonly property bool wide: width >= Sizes.columnWidth * 2 + Kirigami.Units.gridUnit * 2
 
     function version(plasma) {
         return plasma || i18nc("a version is", "unknown")
@@ -94,8 +91,8 @@ FormCard.FormCardPage {
 
         ColumnLayout {
             Layout.fillWidth: true
-            Layout.maximumWidth: page.wide ? page.columnWidth : Infinity
-            Layout.preferredWidth: page.columnWidth
+            Layout.maximumWidth: page.wide ? Sizes.columnWidth : Infinity
+            Layout.preferredWidth: Sizes.columnWidth
             Layout.alignment: Qt.AlignTop
             spacing: 0
 
@@ -195,8 +192,8 @@ FormCard.FormCardPage {
 
         ColumnLayout {
             Layout.fillWidth: true
-            Layout.maximumWidth: page.wide ? page.columnWidth : Infinity
-            Layout.preferredWidth: page.columnWidth
+            Layout.maximumWidth: page.wide ? Sizes.columnWidth : Infinity
+            Layout.preferredWidth: Sizes.columnWidth
             Layout.alignment: Qt.AlignTop
             spacing: 0
 
@@ -351,7 +348,7 @@ FormCard.FormCardPage {
         }
         Kirigami.InlineMessage {
             Layout.fillWidth: true
-            Layout.maximumWidth: Kirigami.Units.gridUnit * 30
+            Layout.maximumWidth: Sizes.cardWidth
             Layout.alignment: Qt.AlignHCenter
             Layout.bottomMargin: Kirigami.Units.smallSpacing
             // An older Plasma says so at the top; this is for updates of applications.
@@ -368,7 +365,7 @@ FormCard.FormCardPage {
             delegate: Kirigami.InlineMessage {
                 required property var modelData
                 Layout.fillWidth: true
-                Layout.maximumWidth: Kirigami.Units.gridUnit * 30
+                Layout.maximumWidth: Sizes.cardWidth
                 Layout.alignment: Qt.AlignHCenter
                 Layout.bottomMargin: Kirigami.Units.smallSpacing
                 visible: true

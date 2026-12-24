@@ -201,9 +201,6 @@ Kirigami.ApplicationWindow {
         pageStack.push(busyPage)
     }
 
-    // Kirigami makes a dialog as wide as its text in one line, up to the whole window.
-    readonly property real dialogWidth: Kirigami.Units.gridUnit * 26
-
     // Whether something new can be started. The backend does one thing at a time and
     // ignores what comes meanwhile: showing that as under way would wait for it forever.
     function idle() {

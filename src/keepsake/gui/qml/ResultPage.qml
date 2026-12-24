@@ -86,7 +86,7 @@ FormCard.FormCardPage {
         delegate: Kirigami.InlineMessage {
             required property string modelData
             Layout.fillWidth: true
-            Layout.maximumWidth: Kirigami.Units.gridUnit * 30
+            Layout.maximumWidth: Sizes.cardWidth
             Layout.alignment: Qt.AlignHCenter
             Layout.bottomMargin: Kirigami.Units.smallSpacing
             visible: true

@@ -9,13 +9,12 @@ Kirigami.PromptDialog {
 
     // In place of ``subtitle``, which would stick to the title.
     property list<string> paragraphs
-    readonly property real space: Kirigami.Units.largeSpacing * 2
 
-    maximumWidth: root.dialogWidth
+    maximumWidth: Sizes.dialogWidth
     standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
-    contentPadding: space
+    contentPadding: Sizes.dialogPadding
     contentBottomPadding: 0
-    Component.onCompleted: footer.padding = space
+    Component.onCompleted: footer.padding = Sizes.dialogPadding
 
     // Closer to each other than to the title, so that they read as one text.
     ColumnLayout {
