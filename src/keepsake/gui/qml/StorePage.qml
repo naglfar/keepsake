@@ -78,11 +78,12 @@ FormCard.FormCardPage {
         Repeater {
             // Comparing, nothing is installed: entries only in this backup are just listed.
             model: root.comparing ? page.bundled.concat(page.missing) : page.missing
-            delegate: FormCard.FormButtonDelegate {
+            delegate: ExternalRow {
                 required property var modelData
                 text: modelData.name
                 description: [modelData.kind, modelData.reason].filter(s => s).join("; ")
                 icon.name: root.comparing ? "" : "plasmadiscover"
+                trailingLogo.visible: !root.comparing
                 onClicked: if (!root.comparing) backend.showInDiscover(modelData.index)
             }
         }

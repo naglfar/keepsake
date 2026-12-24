@@ -113,7 +113,7 @@ FormCard.FormCardPage {
 
         Repeater {
             model: page.storeLeft
-            delegate: FormCard.FormButtonDelegate {
+            delegate: ExternalRow {
                 required property var modelData
                 text: modelData.name
                 description: i18nc("%1 is a kind of thing, such as Icon theme", "%1: install it from the KDE Store", modelData.kind)
@@ -130,7 +130,7 @@ FormCard.FormCardPage {
 
     FormCard.FormCard {
         visible: page.changedAny
-        FormCard.FormButtonDelegate {
+        ExternalRow {
             icon.name: "folder-open"
             text: i18n("Show the files as they were before")
             description: page.result.backup

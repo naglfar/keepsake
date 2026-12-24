@@ -155,7 +155,7 @@ FormCard.FormCardPage {
                     enabled: !root.blocked
                     onClicked: root.show("restores")
                 }
-                FormCard.FormButtonDelegate {
+                ExternalRow {
                     icon.name: "folder-open"
                     text: i18n("Open backup folder")
                     description: backend.lastRestore ? backend.lastRestore.folder : ""
