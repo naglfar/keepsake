@@ -18,7 +18,15 @@ Kirigami.PromptDialog {
     contentBottomPadding: 0
     Component.onCompleted: footer.padding = Sizes.dialogPadding
     // Still the OK button, only named otherwise, so that it stays in its usual place.
-    onAboutToShow: standardButton(Kirigami.Dialog.Ok).text = acceptText
+    onAboutToShow: {
+        standardButton(Kirigami.Dialog.Ok).text = acceptText
+        // KDE's style gives each button at most the same share of the space, which cuts off a
+        // long text next to a short one.
+        for (const which of [Kirigami.Dialog.Ok, Kirigami.Dialog.Cancel]) {
+            const button = standardButton(which)
+            button.width = Qt.binding(() => Math.ceil(button.implicitWidth))
+        }
+    }
 
     // Closer to each other than to the title, so that they read as one text.
     ColumnLayout {
