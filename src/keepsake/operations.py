@@ -432,10 +432,6 @@ def login_note(result: running.Result) -> str:
     return i18n("Some changes only take effect after logging out and back in.")
 
 
-KINDS = {"restore": "restore", "layout": "layout change", "undo": "undo"}
-"""``change_kind`` as the JSON output calls it."""
-
-
 def change_kind(folder: Path) -> Literal["restore", "layout", "undo"]:
     """What a backup folder is the backup of, from the log it holds."""
     if (folder / "undo.json").is_file():
@@ -480,7 +476,7 @@ def undo_report(plan: undo.UndoPlan) -> dict:
     """What undoing would change, as JSON-ready data."""
     return {
         "folder": str(plan.folder),
-        "kind": KINDS[change_kind(plan.folder)],
+        "kind": change_kind(plan.folder),
         "brings_back": undo.about(plan.folder)[1],
         "later": [str(p) for p in undo.later_changes(plan, paths.state_home())],
         "put_back": [str(target) for _, target in plan.put_back],
@@ -493,9 +489,14 @@ def undo_report(plan: undo.UndoPlan) -> dict:
     }
 
 
-def result_report(result: running.Result) -> dict:
+def result_report(result: running.Result | None) -> dict:
+    """What was done, as JSON-ready data; ``changed`` is false and ``backup`` None if there was
+    nothing to do (``result`` None)."""
+    changed = result is not None
+    result = result or running.Result(Path())
     return {
-        "backup": str(result.backup),
+        "changed": changed,
+        "backup": str(result.backup) if changed else None,
         "config_files": result.config_files,
         "data_files": result.data_files,
         "store_installed": result.store_installed,
@@ -511,7 +512,7 @@ def result_report(result: running.Result) -> dict:
         "planned_config_files": result.planned_config_files,
         "planned_data_files": result.planned_data_files,
         "error": result.error,
-        "login_note": login_note(result),
+        "login_note": login_note(result) if changed else "",
         "removed": result.removed,
     }
 

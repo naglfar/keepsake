@@ -52,8 +52,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         return args.handler(args)
     except running.RestoreError as error:
-        if getattr(args, "json", False):
-            print(json.dumps(operations.result_report(error.result), indent=2))
+        if args.json:
+            _print_result_json(args, error.result)
         _print_stopped(error, args.command)
         return EXIT_INTERRUPTED if error.interrupted else EXIT_ERROR
     except (
@@ -63,10 +63,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         UnknownCategoryError,
         OSError,
     ) as error:
-        _error(running.describe(error))
-        return EXIT_ERROR
+        return _fail(args, running.describe(error))
     except KeyboardInterrupt:
-        _error(i18n("interrupted"))
+        _fail(args, i18n("interrupted"))
         return EXIT_INTERRUPTED
 
 
@@ -92,6 +91,26 @@ class _Parser(argparse.ArgumentParser):
 
 def _error(text: str) -> None:
     print(style.error(f"keepsake: {text}"), file=sys.stderr)
+
+
+def _fail(args: argparse.Namespace, text: str) -> int:
+    """Say why nothing was done, with ``--json`` also as JSON. Returns the exit code."""
+    if args.json:
+        _print_json("error", {"error": text})
+    _error(text)
+    return EXIT_ERROR
+
+
+def _print_json(report: str, content: dict[str, Any]) -> None:
+    """With ``--json``, a command prints one object, whatever comes of it. ``report`` says what
+    it is, as some commands have more than one outcome (docs/details.md lists them)."""
+    print(json.dumps({"report": report, **content}, indent=2))
+
+
+def _print_result_json(args: argparse.Namespace, result: running.Result | None) -> None:
+    """What a restore, an undo or a layout change did; None if there was nothing to do."""
+    content = operations.result_report(result)
+    _print_json("result", {**content, **getattr(args, "beside_result", {})})
 
 
 def _warning(text: str, stream: TextIO | None = None) -> str:
@@ -337,7 +356,7 @@ def _add_missing_screens(cmd: argparse.ArgumentParser) -> None:
 def _categories(args: argparse.Namespace) -> int:
     loaded = manifest.load_builtin(operations.manifest_version(args.plasma, plasma.version()))
     if args.json:
-        payload = [
+        categories = [
             {
                 "id": c.id,
                 "title": c.name(),
@@ -347,7 +366,7 @@ def _categories(args: argparse.Namespace) -> int:
             }
             for c in loaded.categories
         ]
-        print(json.dumps(payload, indent=2))
+        _print_json("categories", {"categories": categories})
     else:
         width = max(len(c.id) for c in loaded.categories)
         for c in loaded.categories:
@@ -361,15 +380,14 @@ def _save(args: argparse.Namespace) -> int:
     )
     target = operations.archive_path(args.archive)
     if job.empty:
-        _error(i18n("nothing to save"))
-        return EXIT_ERROR
+        return _fail(args, i18n("nothing to save"))
     if not args.dry_run:
         operations.write_save(job, target, force=args.force)
 
     summary = operations.save_summary(job)
     if args.json:
         payload = {"archive": None if args.dry_run else str(target), "dry_run": args.dry_run}
-        print(json.dumps({**payload, **summary}, indent=2))
+        _print_json("save", {**payload, **summary})
         return EXIT_OK
     _print_save_report(summary["categories"])
     print(
@@ -474,7 +492,7 @@ def _diff(args: argparse.Namespace) -> int:
     with archive.Archive(Path(args.archive)) as source:
         plan, here = _compute_plan(args, source)
         if args.json:
-            print(json.dumps(operations.plan_report(plan, source, here), indent=2))
+            _print_json("plan", operations.plan_report(plan, source, here))
         else:
             _print_plan(plan, source, detail=True, here=here)
     return EXIT_OK
@@ -484,7 +502,7 @@ def _diff_archives(args: argparse.Namespace) -> int:
     with archive.Archive(Path(args.archive)) as source, archive.Archive(Path(args.base)) as base:
         found = comparing.compare(source, base, args.category)
         if args.json:
-            print(json.dumps(operations.comparison_report(found, source, base), indent=2))
+            _print_json("comparison", operations.comparison_report(found, source, base))
             return EXIT_OK
         _print_plan(found.plan, source, detail=True, base=base)
         if found.only_in_base:
@@ -505,13 +523,23 @@ def _restore(args: argparse.Namespace) -> int:
 
         if args.dry_run:
             if args.json:
-                print(json.dumps(operations.plan_report(plan, source, here), indent=2))
+                _print_json("plan", operations.plan_report(plan, source, here))
             else:
                 _print_plan(plan, source, detail=False, here=here)
                 print(style.headline(i18n("Dry run: nothing was changed.")))
             return EXIT_OK
 
+        # What the user may still want to do, beside what the restore does.
+        args.beside_result = {
+            "left_out": plan.left_out,
+            "store_missing": [
+                {"name": i.name, "url": i.url, "web": i.web_url} for i in plan.missing_store
+            ],
+        }
         if plan.is_empty():
+            if args.json:
+                _print_result_json(args, None)
+                return EXIT_OK
             _print_left_out(plan)
             nothing = (
                 i18n("Nothing else to restore.")
@@ -525,25 +553,25 @@ def _restore(args: argparse.Namespace) -> int:
             _print_plan(plan, source, detail=False, here=here)
         newer = plasma.relation(source.meta.get("plasma"), here) == "newer"
         if newer and args.yes and not args.allow_newer:
-            _error(
+            return _fail(
+                args,
                 i18n(
                     "the backup comes from a newer Plasma than this system. Use --allow-newer to "
                     "restore it anyway"
-                )
+                ),
             )
-            return EXIT_ERROR
         if plan.open_decisions:
             if not interactive:
-                _error(
+                return _fail(
+                    args,
                     i18np(
                         "{n} differing default needs a decision: use --changed-defaults=keep or "
                         "=adopt",
                         "{n} differing defaults need a decision: use --changed-defaults=keep or "
                         "=adopt",
                         len(plan.open_decisions),
-                    )
+                    ),
                 )
-                return EXIT_ERROR
             _ask_decisions(plan)
         mode = args.store or ("ask" if interactive else "list")
         install, declined = _store_install(plan, mode, as_json=args.json)
@@ -551,8 +579,7 @@ def _restore(args: argparse.Namespace) -> int:
             entry.install = True
         if not args.yes and (plan.writes_files() or install):
             if not interactive:
-                _error(i18n("use --yes to restore without confirmation"))
-                return EXIT_ERROR
+                return _fail(args, i18n("use --yes to restore without confirmation"))
             if not _agreed(i18n("Apply these changes?")):
                 print(style.headline(i18n("Nothing was changed.")))
                 return EXIT_OK
@@ -570,11 +597,10 @@ def _restore(args: argparse.Namespace) -> int:
             else None
         )
 
-    if result is not None:
-        if args.json:
-            print(json.dumps(operations.result_report(result), indent=2))
-        else:
-            _print_result(result)
+    if args.json:
+        _print_result_json(args, result)
+    elif result is not None:
+        _print_result(result)
     _store_step(plan, mode, args.json, declined)
     return EXIT_OK
 
@@ -583,16 +609,17 @@ def _undo(args: argparse.Namespace) -> int:
     if args.backup:
         folder = Path(args.backup)
         if not folder.is_dir():
-            _error(i18n("{path}: not a backup folder", path=folder))
-            return EXIT_ERROR
+            return _fail(args, i18n("{path}: not a backup folder", path=folder))
         plan = undo.plan_undo(folder, Path.home())
     else:
         plan = undo.plan_latest_undo(paths.state_home(), Path.home())
         if plan is None:
-            _error(i18n("nothing to undo: no restore was made here"))
-            return EXIT_ERROR
-    if args.json and (args.dry_run or plan.empty()):
-        print(json.dumps(operations.undo_report(plan), indent=2))
+            return _fail(args, i18n("nothing to undo: no restore was made here"))
+    if args.json and args.dry_run:
+        _print_json("undo-plan", operations.undo_report(plan))
+        return EXIT_OK
+    if args.json and plan.empty():
+        _print_result_json(args, None)
         return EXIT_OK
     if not args.json:
         _print_undo(plan)
@@ -609,8 +636,7 @@ def _undo(args: argparse.Namespace) -> int:
         return EXIT_OK
     if not args.yes:
         if not sys.stdin.isatty() or args.json:
-            _error(i18n("use --yes to undo without confirmation"))
-            return EXIT_ERROR
+            return _fail(args, i18n("use --yes to undo without confirmation"))
         brings_back = undo.about(plan.folder)[1]
         if not _agreed(i18n("Bring it back?") if brings_back else i18n("Undo it?")):
             print(style.headline(i18n("Nothing was changed.")))
@@ -623,7 +649,7 @@ def _undo(args: argparse.Namespace) -> int:
         progress=_progress(sys.stdout.isatty() and not args.json),
     )
     if args.json:
-        print(json.dumps(operations.result_report(result), indent=2))
+        _print_result_json(args, result)
         return EXIT_OK
     if result.config_files or not result.removed:
         count = len(result.config_files)
@@ -1208,7 +1234,7 @@ def _layout_show(args: argparse.Namespace) -> int:
         entries = operations.layout_entries(None)
 
     if args.json:
-        print(json.dumps(entries, indent=2))
+        _print_json("layout", {"entries": entries})
         return EXIT_OK
     panel, desktop = i18nc("on a screen", "panel"), i18nc("on a screen", "desktop")
     width = max(len(panel), len(desktop))
@@ -1246,11 +1272,9 @@ def _short(plugin: str | None) -> str:
 
 def _layout_restore(args: argparse.Namespace) -> int:
     if args.panel and args.screen is None:
-        _error(i18n("--panel needs --screen"))
-        return EXIT_ERROR
+        return _fail(args, i18n("--panel needs --screen"))
     if args.widget and args.to_panel is None and args.to_desktop is None:
-        _error(i18n("--widget needs --to-panel or --to-desktop"))
-        return EXIT_ERROR
+        return _fail(args, i18n("--widget needs --to-panel or --to-desktop"))
 
     with archive.Archive(Path(args.archive)) as source:
         change = operations.prepare_layout_change(
@@ -1265,16 +1289,14 @@ def _layout_restore(args: argparse.Namespace) -> int:
 
     preview = change.build()  # checks the request before anything is touched
     if args.dry_run:
-        print(
-            i18n("Would add: {what}", what=preview.summary)
-            if not args.json
-            else json.dumps({"summary": preview.summary, "dry_run": True})
-        )
+        if args.json:
+            _print_json("layout-plan", {"summary": preview.summary})
+        else:
+            print(i18n("Would add: {what}", what=preview.summary))
         return EXIT_OK
     if not args.yes:
         if not sys.stdin.isatty() or args.json:
-            _error(i18n("use --yes to change the layout without confirmation"))
-            return EXIT_ERROR
+            return _fail(args, i18n("use --yes to change the layout without confirmation"))
         print(style.headline(i18n("About to add: {what}", what=preview.summary)))
         if not _agreed(i18n("Apply?")):
             print(style.headline(i18n("Nothing was changed.")))
@@ -1282,7 +1304,8 @@ def _layout_restore(args: argparse.Namespace) -> int:
 
     summary, result = operations.apply_layout_change(change, reload=not args.no_reload)
     if args.json:
-        print(json.dumps({"summary": summary, **operations.result_report(result)}, indent=2))
+        args.beside_result = {"summary": summary}
+        _print_result_json(args, result)
     else:
         print(style.headline(i18n("Added: {what}", what=summary)))
         print(i18n("The layout before: {path} (keepsake undo puts it back)", path=result.backup))

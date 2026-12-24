@@ -7,7 +7,7 @@ from keepsake import cli
 
 def test_categories_json(capsys):
     assert cli.main(["categories", "--json"]) == cli.EXIT_OK
-    ids = [c["id"] for c in json.loads(capsys.readouterr().out)]
+    ids = [c["id"] for c in json.loads(capsys.readouterr().out)["categories"]]
     assert "appearance" in ids
 
 

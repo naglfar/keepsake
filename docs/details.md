@@ -231,6 +231,26 @@ In a terminal, headlines and results are bold, warnings yellow, errors red, and 
 not change is dimmed (`src/keepsake/style.py`). A pipe, a file and `--json` get plain text,
 and `NO_COLOR=1` turns it off.
 
+With `--json`, a command prints exactly one JSON object, in English, whatever comes of it.
+`report` says what it is:
+
+| `report` | From | What it holds |
+|---|---|---|
+| `categories` | `categories` | the known categories |
+| `save` | `save` | what was saved, or would be with `-n` |
+| `plan` | `diff`, `restore -n` | what a restore would change |
+| `comparison` | `diff --base` | what differs between two backups |
+| `result` | `restore`, `undo`, `layout restore` | what was done; `changed` is false if there was nothing to do, and `error` says why it stopped part-way |
+| `undo-plan` | `undo -n` | what undoing would change |
+| `layout`, `layout-plan` | `layout show`, `layout restore -n` | desktops and panels, and what would be added |
+| `error` | all | why nothing was done |
+
+The result of a restore also names what is left for you: `store_missing`, and in `left_out` the
+categories it left alone and why. Fields may be added later, so ignore those you do not know.
+
+The exit code is 0 if all went well (also if there was nothing to do), 1 after an error, 2 for
+wrong arguments and 130 when interrupted. Errors are printed to stderr as well.
+
 ## Development
 
 Without uv: `python -m venv .venv && .venv/bin/pip install -e . pytest`.
