@@ -469,6 +469,7 @@ VIEWS: dict[str, tuple[str, ...]] = {
     "save": ("show('general')", "saveDialog.open()"),
     "restores": ("saveDialog.close()", "show('restores')"),
     "undo": ("askUndo('{restore}')",),
+    "undo-files": ("undoFiles.expanded = true",),
     "backup": ("undoConfirm.close()", "openBackup('{old}')"),
     "decisions": ("show('appearance')",),
     "changes": ("show('window-management')",),
@@ -507,11 +508,23 @@ class Photographer:
                 yield
             if name in left:
                 target = self.folder / f"{name}.png"
+                self._redraw()
                 self.window.grabWindow().save(str(target))
                 print(target)
                 left.remove(name)
             if not left:
                 return
+
+    def _redraw(self) -> None:
+        """Have the next picture drawn from scratch. Qt's software renderer only draws what
+        has changed, and can leave remains of a page on top of a dialog or the sidebar."""
+        from PySide6.QtCore import QCoreApplication
+
+        width = self.window.width()
+        for changed in (width + 1, width):  # only a new size makes it draw everything
+            self.window.setWidth(changed)
+            QCoreApplication.processEvents()
+            self.window.grabWindow()
 
     def _run(self, command: str) -> None:
         from PySide6.QtQml import QQmlEngine, QQmlExpression
