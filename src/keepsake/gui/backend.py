@@ -16,12 +16,13 @@ from pathlib import Path
 from typing import Any, TypeVar
 
 from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
-from PySide6.QtGui import QDesktopServices, QFont
+from PySide6.QtGui import QDesktopServices, QFont, QGuiApplication
 
 from keepsake import (
     apply,
     archive,
     backup_folder,
+    fault,
     kcm_sources,
     kwin_addons,
     labels,
@@ -29,6 +30,7 @@ from keepsake import (
     operations,
     origin,
     paths,
+    plasma,
     running,
     store,
     undo,
@@ -57,13 +59,16 @@ EXPECTED = (
 message is shown as it is."""
 
 
-def _log_stopped(error: running.RestoreError) -> None:
-    """Note on the terminal why a restore or an undo stopped; with a traceback only if it
-    may be a fault of Keepsake's own."""
+def _stopped_report(error: running.RestoreError) -> dict[str, Any]:
+    """The result of a restore or an undo that stopped, also noted on the terminal. If it may
+    be a fault of Keepsake's own, ``details`` has what to report."""
+    report = operations.result_report(error.result)
     if isinstance(error.__cause__, EXPECTED):
         print(f"keepsake-gui: stopped: {error}", file=sys.stderr)
     else:
         traceback.print_exc()
+        report["details"] = fault.details(error, plasma.version())
+    return report
 
 
 class Backend(QObject):
@@ -78,6 +83,8 @@ class Backend(QObject):
     restored = Signal("QVariant")
     undone = Signal("QVariant")
     failed = Signal(str)
+    # A fault of Keepsake's own, with what to report about it.
+    faulted = Signal(str)
 
     # Emitted from worker threads; Qt queues them to the GUI thread.
     _progress = Signal(str, int, int)
@@ -350,8 +357,7 @@ class Backend(QObject):
             except running.RestoreError as error:
                 # The restore stopped with only some files written. The relevant information
                 # is shown on the result page (which files, and where their earlier versions are)
-                _log_stopped(error)
-                result = error.result
+                return views.shown(_stopped_report(error))
             return views.shown(operations.result_report(result))
 
         self._run(i18nc("under way", "Restoring"), work, self.restored.emit, writes_system=True)
@@ -373,6 +379,10 @@ class Backend(QObject):
             self.failed.emit(running.describe(error))
             return
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
+
+    @Slot(str)
+    def copyText(self, text: str) -> None:
+        QGuiApplication.clipboard().setText(text)
 
     @Slot(str, result="QVariant")
     def undoView(self, folder: str) -> dict[str, Any] | None:
@@ -402,8 +412,7 @@ class Backend(QObject):
                 )
             except running.RestoreError as error:
                 # As for a restore: the result page says what was written.
-                _log_stopped(error)
-                result = error.result
+                return views.shown(_stopped_report(error))
             return views.shown(operations.result_report(result))
 
         self._run(i18nc("under way", "Undoing"), work, self.undone.emit, writes_system=True)
@@ -447,12 +456,7 @@ class Backend(QObject):
                 self.failed.emit(running.describe(error))
             except Exception as error:  # a fault of Keepsake's own
                 traceback.print_exc()
-                self.failed.emit(
-                    i18n(
-                        "Unexpected error: {error}. Please report it with the terminal output.",
-                        error=f"{type(error).__name__}: {error}",
-                    )
-                )
+                self.faulted.emit(views.shown(fault.details(error, plasma.version())))
             else:
                 self._finished.emit(lambda: then(result))
             finally:

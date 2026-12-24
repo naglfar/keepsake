@@ -9,6 +9,10 @@ requires-python = ">=3.11"
 # The core and the CLI deliberately use the standard library only.
 dependencies = []
 
+[project.urls]
+Homepage = "https://github.com/naglfar/keepsake"
+Issues = "https://github.com/naglfar/keepsake/issues"
+
 [project.scripts]
 keepsake = "keepsake.cli:main"
 keepsake-gui = "keepsake.gui:main"

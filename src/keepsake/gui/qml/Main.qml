@@ -397,14 +397,23 @@ Kirigami.ApplicationWindow {
                 broughtBack: !!root.undoTarget && root.undoTarget.brings_back })
         }
         function onFailed(message) {
-            const wasBlocked = root.opening || root.saving || root.restoring
-            root.opening = root.saving = root.restoring = root.undoing = false
-            if (root.shownResult !== null) {
-                root.showResult(root.shownResult)  // an undo from there that did not start
-            } else if (wasBlocked && root.system !== null) {
-                root.show(root.current)
-            }
+            root.stopWaiting()
             root.showPassiveNotification(message, "long")
+        }
+        function onFaulted(details) {
+            root.stopWaiting()
+            faultDialog.show(details)
+        }
+    }
+
+    // Back from the page that shows what is under way, to where it was started.
+    function stopWaiting() {
+        const wasBlocked = root.opening || root.saving || root.restoring
+        root.opening = root.saving = root.restoring = root.undoing = false
+        if (root.shownResult !== null) {
+            root.showResult(root.shownResult)  // an undo from there that did not start
+        } else if (wasBlocked && root.system !== null) {
+            root.show(root.current)
         }
     }
 
@@ -495,6 +504,10 @@ Kirigami.ApplicationWindow {
 
     SaveDialog {
         id: saveDialog
+    }
+
+    FaultDialog {
+        id: faultDialog
     }
 
     Question {

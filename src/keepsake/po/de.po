@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 13:40+0100\n"
+"POT-Creation-Date: 2026-12-24 13:48+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1141,11 +1141,6 @@ msgctxt "under way"
 msgid "Undoing"
 msgstr "Wird rückgängig gemacht"
 
-#: src/keepsake/gui/backend.py
-#, python-brace-format
-msgid "Unexpected error: {error}. Please report it with the terminal output."
-msgstr "Unerwarteter Fehler: {error}. Bitte melden Sie ihn mit der Terminal-Ausgabe."
-
 #: src/keepsake/labels.py
 msgid "Title bar buttons on the left"
 msgstr "Titelleistenknöpfe links"
@@ -1864,6 +1859,27 @@ msgstr "Hier haben Sie nichts geändert"
 msgid "Settings at their default are hidden; “Show all settings” shows them."
 msgstr "Einstellungen mit Standardwert sind ausgeblendet; „Alle Einstellungen anzeigen“ blendet sie ein."
 
+#: src/keepsake/gui/qml/FaultDialog.qml
+msgid "Unexpected error"
+msgstr "Unerwarteter Fehler"
+
+#: src/keepsake/gui/qml/FaultDialog.qml
+msgid "Please report it on GitHub with these details. They can contain names of your files."
+msgstr "Bitte melden Sie ihn auf GitHub mit diesen Details. Darin können Namen von Dateien vorkommen."
+
+#: src/keepsake/gui/qml/FaultDialog.qml
+msgctxt "the details are"
+msgid "Copied"
+msgstr "Kopiert"
+
+#: src/keepsake/gui/qml/FaultDialog.qml
+msgid "Copy details"
+msgstr "Details kopieren"
+
+#: src/keepsake/gui/qml/FaultDialog.qml
+msgid "Open GitHub"
+msgstr "GitHub öffnen"
+
 #: src/keepsake/gui/qml/GeneralPage.qml src/keepsake/gui/qml/Sidebar.qml
 msgctxt "%1 is a file name"
 msgid "Compared with %1"
@@ -2429,6 +2445,10 @@ msgstr "Ihre früheren Einstellungen sind wieder da"
 #: src/keepsake/gui/qml/ResultPage.qml
 msgid "Your settings are back"
 msgstr "Ihre Einstellungen sind wieder da"
+
+#: src/keepsake/gui/qml/ResultPage.qml
+msgid "Show details"
+msgstr "Details anzeigen"
 
 #: src/keepsake/gui/qml/ResultPage.qml
 msgid "%2 of %1 file was changed."

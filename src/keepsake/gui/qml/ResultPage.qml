@@ -48,6 +48,13 @@ FormCard.FormCardPage {
         text: page.stopped && !page.changedAny ? i18n("Nothing was changed")
             : page.stopped ? (page.undo ? i18n("The undo stopped part-way") : i18n("The restore stopped part-way"))
             : page.undo && !page.broughtBack ? i18n("Your earlier settings are back") : i18n("Your settings are back")
+        // Only for a fault of Keepsake's own; a full disk needs no report.
+        helpfulAction: Kirigami.Action {
+            enabled: !!page.result.details
+            icon.name: "tools-report-bug"
+            text: i18n("Show details")
+            onTriggered: faultDialog.show(page.result.details)
+        }
         // Whole sentences one after the other: each has a number of its own.
         explanation: {
             const done = page.result
