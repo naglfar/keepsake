@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 17:38+0100\n"
+"POT-Creation-Date: 2026-12-24 17:47+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -131,6 +131,10 @@ msgstr "{path}: unerwarteter Inhalt"
 #, python-brace-format
 msgid "could not back up {path} before running update scripts ({reason}), so undo cannot put it back"
 msgstr "{path} ließ sich vor den Aktualisierungsskripten nicht sichern ({reason}), daher kommt die Datei beim Rückgängigmachen nicht zurück"
+
+#: src/keepsake/cli.py
+msgid "no answer, so nothing was changed"
+msgstr "keine Antwort, daher wurde nichts geändert"
 
 #: src/keepsake/cli.py src/keepsake/running.py
 msgid "interrupted"
@@ -1571,6 +1575,10 @@ msgid "Telling running applications"
 msgstr "Laufende Anwendungen werden benachrichtigt"
 
 #: src/keepsake/running.py
+msgid "another restore or undo is under way. Try again when it is done"
+msgstr "Eine andere Wiederherstellung oder Rücknahme läuft gerade. Versuchen Sie es danach noch einmal"
+
+#: src/keepsake/running.py
 msgid "could not stop the Plasma shell, so panels may need a re-login"
 msgstr "Die Plasma-Shell ließ sich nicht beenden, daher ist für die Kontrollleisten möglicherweise eine neue Anmeldung nötig"
 
@@ -2457,6 +2465,12 @@ msgstr "Diese Sicherung stammt von einem neueren Plasma. Manche Einstellungen k�
 #: src/keepsake/gui/qml/Main.qml
 msgid "Your current panels will be replaced."
 msgstr "Ihre jetzigen Kontrollleisten werden ersetzt."
+
+#: src/keepsake/gui/qml/Main.qml
+msgid "%1 entry from the KDE Store will be installed from the backup."
+msgid_plural "%1 entries from the KDE Store will be installed from the backup."
+msgstr[0] "%1 Eintrag aus dem KDE Store wird aus der Sicherung installiert."
+msgstr[1] "%1 Einträge aus dem KDE Store werden aus der Sicherung installiert."
 
 #: src/keepsake/gui/qml/Main.qml
 msgid "Restore the earlier version of %1 file"

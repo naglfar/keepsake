@@ -60,8 +60,17 @@ Kirigami.ApplicationWindow {
     readonly property var openDecisions: plan && !comparing
         ? plan.decisions.filter(d => isRestored(d.category) && !(d.index in choices)) : []
     readonly property int undecided: openDecisions.length
+    // Store entries ticked to install from the backup.
+    readonly property int chosenInstalls: plan ? plan.store.filter(e => e.status === "bundled" && installs[e.index]).length : 0
+    // Differing defaults whose answer changes something here.
+    readonly property bool defaultsChange: plan !== null && !comparing && plan.decisions.some(d => isRestored(d.category)
+        && (choices[d.index] === "keep" ? d.current !== d.old_default
+            : choices[d.index] === "adopt" && !!d.current && d.current !== d.new_default))
+    // Only then the Plasma shell is stopped.
+    readonly property bool settingsChange: defaultsChange
+        || categories.some(c => isRestored(c.id) && changeCount(c.id) > 0)
     readonly property bool anythingToRestore: plan !== null && !plan.empty
-        && categories.some(c => isRestored(c.id) && changeCount(c.id) + fileCount(c.id) > 0)
+        && (chosenInstalls > 0 || settingsChange || categories.some(c => isRestored(c.id) && fileCount(c.id) > 0))
 
     // Themes the restored settings name that are not here, without categories left out.
     readonly property var missingDesigns: plan
@@ -552,7 +561,8 @@ Kirigami.ApplicationWindow {
             BusyView {
                 determinate: true
                 text: i18nc("%1 is what is being done", "%1…", backend.step)
-                explanation: i18n("Panels and the desktop disappear for a moment while they are restored.")
+                explanation: root.undoing || root.settingsChange
+                    ? i18n("Panels and the desktop disappear for a moment while they are restored.") : ""
             }
         }
     }
@@ -573,7 +583,10 @@ Kirigami.ApplicationWindow {
             root.plan && root.plan.version === "newer"
                 ? i18n("This backup is from a newer Plasma. Some settings may not come back as saved.") : "",
             root.panelsReplaced ? i18n("Your current panels will be replaced.") : "",
-            root.shellStops,
+            root.chosenInstalls > 0
+                ? i18np("%1 entry from the KDE Store will be installed from the backup.",
+                        "%1 entries from the KDE Store will be installed from the backup.", root.chosenInstalls) : "",
+            root.settingsChange ? root.shellStops : "",
             root.backupFirst
         ].filter(s => s)
         onAccepted: {
