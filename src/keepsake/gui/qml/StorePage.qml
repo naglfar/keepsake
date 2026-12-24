@@ -91,7 +91,7 @@ FormCard.FormCardPage {
             delegate: ExternalRow {
                 required property var modelData
                 text: modelData.name
-                description: [modelData.kind, modelData.reason].filter(s => s).join("; ")
+                description: [modelData.kind, modelData.reason].filter(s => s).join(" · ")
                 icon.name: root.comparing ? "" : "plasmadiscover"
                 trailingLogo.visible: !root.comparing
                 onClicked: if (!root.comparing) backend.showInDiscover(modelData.index)

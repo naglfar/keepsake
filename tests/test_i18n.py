@@ -206,6 +206,13 @@ def test_the_tables_name_their_texts_for_translators():
     assert all(m.text and m.context for m in found)
 
 
+def test_texts_have_no_semicolons():
+    """Two short sentences read easier. Only the English texts: Greek asks questions with it."""
+    entries = i18n._entries((i18n.FOLDER / "de.po").read_text())
+    texts = [entry.get("msgid", "") + entry.get("msgid_plural", "") for entry in entries]
+    assert not [text for text in texts if ";" in text]
+
+
 @pytest.mark.parametrize("path", sorted(i18n.FOLDER.glob("*.po")), ids=lambda p: p.stem)
 def test_translations_keep_the_placeholders(path):
     """A lost one hides a number or a name from the user, a misspelt one all the text."""

@@ -188,14 +188,14 @@ def _add_copies(folder: Path, seen: set[str], home: Path, plan: UndoPlan) -> Non
                 in_the_way.add(parent)
                 plan.warnings.append(
                     i18n(
-                        "{path} is no folder any more; what was in it is in {copy}",
+                        "{path} is no folder any more. What was in it is in {copy}",
                         path=blocked,
                         copy=copy.parent,
                     )
                 )
         elif is_real_folder(place):
             plan.warnings.append(
-                i18n("{path} is a folder now; the earlier file is {copy}", path=place, copy=copy)
+                i18n("{path} is a folder now. The earlier file is {copy}", path=place, copy=copy)
             )
         else:
             plan.put_back.append((copy, place))

@@ -180,7 +180,8 @@ def shell_stopped(
         progress(Step.STOP_SHELL, 0, 0)
         if not session.stop_plasmashell(shell):
             result.warnings.append(
-                not_stopped or i18n("could not stop the Plasma shell; panels may need a re-login")
+                not_stopped
+                or i18n("could not stop the Plasma shell, so panels may need a re-login")
             )
         yield
     finally:
@@ -190,7 +191,7 @@ def shell_stopped(
         if not result.plasmashell_restarted:
             result.warnings.append(
                 i18n(
-                    "could not start the Plasma shell again; panels and desktop come back with "
+                    "could not start the Plasma shell again. Panels and desktop come back with "
                     "“{command}” or at the next login",
                     command=session.start_command(shell),
                 )

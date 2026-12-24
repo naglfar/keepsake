@@ -259,22 +259,22 @@ def version_note(saved: str | None, here: str | None) -> str:
     relation = plasma.relation(saved, here)
     if relation == "older":
         return i18n(
-            "This backup comes from Plasma {saved}; this system has Plasma {here}. "
-            "Its settings are brought up to date while restoring.",
+            "This backup comes from Plasma {saved}, while this system has Plasma {here}. Its "
+            "settings are brought up to date while restoring.",
             saved=saved,
             here=here,
         )
     if relation == "newer":
         if plasma.major(saved) != plasma.major(here):
             return i18n(
-                "This backup is from Plasma {saved}; this system has {here}. Some settings may "
-                "not work afterwards. Panels and widgets are left out unless you choose them, as "
-                "you could end up without a panel.",
+                "This backup is from Plasma {saved}, but this system has {here}. Some settings "
+                "may not work afterwards. Panels and widgets are left out unless you choose "
+                "them, as you could end up without a panel.",
                 saved=saved,
                 here=here,
             )
         return i18n(
-            "This backup is from Plasma {saved}; this system has {here}. Panels and some "
+            "This backup is from Plasma {saved}, but this system has {here}. Panels and some "
             "settings may not come back as saved.",
             saved=saved,
             here=here,

@@ -174,6 +174,7 @@ milliseconds, so nothing has to be compiled and a checkout shows them, too. Rule
 - Whole sentences with placeholders, `{name}` in Python and `%1` in QML; not joined from
   parts, as other languages order them differently. Independent facts may be listed with
   " · " between them.
+- No semicolons: two short sentences or a comma with "so" or "but" read easier.
 - A number that decides the form goes through `i18np()`; no "s" is appended.
 - Two numbers need two sentences, as a text has plural forms for one number only.
 - A single word gets a context that says what it is.

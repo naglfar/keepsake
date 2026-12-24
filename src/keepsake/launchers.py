@@ -107,7 +107,7 @@ def _problem(app: str, installed: dict[str, Path]) -> str | None:
     if path is None or not path.is_file():
         similar = _similar(app, installed)
         return (
-            i18n("not installed; {apps} looks like the same app", apps=", ".join(similar))
+            i18n("not installed, but {apps} looks like the same app", apps=", ".join(similar))
             if similar
             else i18nc("an application is", "not installed")
         )

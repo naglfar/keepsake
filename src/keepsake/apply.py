@@ -348,7 +348,7 @@ def edit_files(
         (result.backup / "edit.json").write_text(json.dumps(log or {}, indent=2) + "\n")
         shell = session.plasmashell() if reload else None
         backup = backup_folder.Backup(result.backup)
-        not_stopped = i18n("could not stop the Plasma shell; the change may be overwritten")
+        not_stopped = i18n("could not stop the Plasma shell, so the change may be overwritten")
         with running.shell_stopped(shell, result, running.quiet, not_stopped), backup.settled():
             # Once the shell is stopped: it writes these files as it exits.
             backup.copy([through_links(p) for p in paths])

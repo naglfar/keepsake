@@ -426,8 +426,8 @@ def _plan_migrations(
     )
     if plan.migrations.unknown and restored:
         text = i18n(
-            "this backup does not record which migrations it went through; settings from "
-            "an older Plasma may miss some"
+            "this backup does not record which migrations it went through, so settings from an "
+            "older Plasma may miss some"
         )
         plan.notes.append(layout.Note(text, "migrations"))
 
@@ -469,7 +469,7 @@ def _classify(plan: Plan, archive: Archive, data_dirs: list[Path]) -> None:
     for config in plan.config:
         for change in config.changes:
             if change.target is None:
-                change.origin, change.note = "changed", i18n("not in the backup; removed")
+                change.origin, change.note = "changed", i18n("removed, as it is not in the backup")
                 continue
             verdict = classifier.classify(
                 config.file, change.group, change.key, change.locale, change.target

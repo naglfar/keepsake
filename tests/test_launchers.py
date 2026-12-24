@@ -76,4 +76,4 @@ def test_a_similar_installed_app_is_named(tmp_path):
         b"launchers=applications:firefox.desktop\n"
     )
     (found,) = launchers.missing(document, [tmp_path / "flatpak"])
-    assert found.reason == "not installed; org.mozilla.firefox.desktop looks like the same app"
+    assert found.reason == "not installed, but org.mozilla.firefox.desktop looks like the same app"

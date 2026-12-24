@@ -241,10 +241,10 @@ def _parser() -> argparse.ArgumentParser:
         "--store",
         choices=["ask", "install", "list", "skip"],
         help=i18n(
-            "things from the KDE Store this system lacks: ask whether to install those "
-            "bundled in the archive and to open the others in Discover (default in a "
-            "terminal); install the bundled ones without asking; only list them (default "
-            "otherwise); or leave them out"
+            "things from the KDE Store this system lacks: ask whether to install those bundled "
+            "in the archive and to open the others in Discover (default in a terminal), install "
+            "the bundled ones without asking, only list them (default otherwise), or leave them "
+            "out"
         ),
     )
     cmd.add_argument("-y", "--yes", action="store_true", help=i18n("apply without asking"))
@@ -259,7 +259,9 @@ def _parser() -> argparse.ArgumentParser:
     cmd.add_argument(
         "--no-reload",
         action="store_true",
-        help=i18n("only write files; do not stop the Plasma shell or notify running applications"),
+        help=i18n(
+            "only write files, without stopping the Plasma shell or notifying running applications"
+        ),
     )
     cmd.set_defaults(handler=_restore)
 
@@ -280,7 +282,9 @@ def _parser() -> argparse.ArgumentParser:
     cmd.add_argument(
         "--no-reload",
         action="store_true",
-        help=i18n("only write files; do not stop the Plasma shell or notify running applications"),
+        help=i18n(
+            "only write files, without stopping the Plasma shell or notifying running applications"
+        ),
     )
     cmd.set_defaults(handler=_undo)
 
@@ -309,7 +313,9 @@ def _parser() -> argparse.ArgumentParser:
     )
     take.add_argument("-y", "--yes", action="store_true", help=i18n("apply without asking"))
     take.add_argument(
-        "--no-reload", action="store_true", help=i18n("only write; do not stop the Plasma shell")
+        "--no-reload",
+        action="store_true",
+        help=i18n("only write, without stopping the Plasma shell"),
     )
     take.set_defaults(handler=_layout_restore)
 
@@ -521,8 +527,8 @@ def _restore(args: argparse.Namespace) -> int:
         if newer and args.yes and not args.allow_newer:
             _error(
                 i18n(
-                    "the backup comes from a newer Plasma than this system; "
-                    "use --allow-newer to restore it anyway"
+                    "the backup comes from a newer Plasma than this system. Use --allow-newer to "
+                    "restore it anyway"
                 )
             )
             return EXIT_ERROR
@@ -530,10 +536,10 @@ def _restore(args: argparse.Namespace) -> int:
             if not interactive:
                 _error(
                     i18np(
-                        "{n} differing default needs a decision; "
-                        "use --changed-defaults=keep or =adopt",
-                        "{n} differing defaults need a decision; "
-                        "use --changed-defaults=keep or =adopt",
+                        "{n} differing default needs a decision: use --changed-defaults=keep or "
+                        "=adopt",
+                        "{n} differing defaults need a decision: use --changed-defaults=keep or "
+                        "=adopt",
                         len(plan.open_decisions),
                     )
                 )
@@ -809,7 +815,7 @@ def _store_step(
         ):
             break
         if _is_yes(answer, by_default=True) and not store.open_in_discover(item):
-            print("  " + i18n("could not open Discover; install it from {url}", url=item.web_url))
+            print("  " + i18n("could not open Discover. Install it from {url}", url=item.web_url))
 
 
 def _in_words(decision: planning.DefaultDecision) -> tuple[str, str, str]:
@@ -886,8 +892,8 @@ def _print_plan(
     if base is not None:
         print(
             i18n(
-                "Archive from {created}, Plasma {saved}; base: archive from {base_created}, "
-                "Plasma {base}",
+                "Archive from {created}, Plasma {saved} (base: archive from {base_created}, "
+                "Plasma {base})",
                 created=created,
                 saved=saved,
                 base_created=operations.local_time(base.meta.get("created")),
@@ -897,7 +903,7 @@ def _print_plan(
     else:
         print(
             i18n(
-                "Archive from {created}, Plasma {saved}; this system: Plasma {here}",
+                "Archive from {created}, Plasma {saved} (this system: Plasma {here})",
                 created=created,
                 saved=saved,
                 here=here or unknown,
@@ -912,7 +918,7 @@ def _print_plan(
     if plan.decisions and base is not None:
         print(
             style.headline(
-                i18n("Left at the default in this archive; the base has another default:")
+                i18n("Left at the default in this archive, but the base has another default:")
             )
         )
         for d in plan.decisions:
@@ -1166,9 +1172,9 @@ def _print_stopped(error: running.RestoreError, command: str) -> None:
         say(
             "  "
             + (
-                i18n("(keepsake undo finishes it; keepsake undo with this folder takes it back)")
+                i18n("(keepsake undo finishes it, keepsake undo with this folder takes it back)")
                 if command == "undo"
-                else i18n("(keepsake undo puts them back; stopped.json lists what was written)")
+                else i18n("(keepsake undo puts them back, stopped.json lists what was written)")
             )
         )
     for warning in result.warnings:

@@ -150,10 +150,10 @@ def _map_activities(layout: KConfigFile, old: dict[str, Any], new: dict[str, Any
         notes.append(Note(text, "activity"))
     for value in sorted(unknown):
         name = (old.get("ids") or {}).get(value, value)
-        text = i18n("activity “{name}” does not exist here; its desktops stay hidden", name=name)
+        text = i18n("activity “{name}” does not exist here, so its desktops stay hidden", name=name)
         notes.append(Note(text, "activity", warning=True))
     if not new_ids:
-        text = i18n("no activities known on this system yet; log in once before restoring")
+        text = i18n("no activities known on this system yet. Log in once before restoring")
         notes.append(Note(text, "activity", warning=True))
     return notes
 
@@ -240,7 +240,7 @@ def _missing_screens(
     policy: MissingScreens,
 ) -> list[Note]:
     if system.screens is None:
-        text = i18n("the screens of this system are unknown; all desktops and panels are kept")
+        text = i18n("the screens of this system are unknown, so all desktops and panels are kept")
         return [Note(text, "screens unknown")]
     count = len(system.screens)
     old_screens = meta.get("screens") or []
@@ -271,8 +271,8 @@ def _missing_screens(
             notes.append(Note(text, "screen"))
         else:
             text = i18n(
-                "{what}: kept for when that screen is connected; "
-                "use “Manage Desktops and Panels” to move it",
+                "{what}: kept for when that screen is connected. Use “Manage Desktops and "
+                "Panels” to move it",
                 what=what,
             )
             notes.append(Note(text, "screen"))

@@ -71,7 +71,7 @@ FormCard.FormCardPage {
             visible: root.backupMode && root.plan.empty
             type: Kirigami.MessageType.Positive
             text: root.comparing ? i18n("The two backups do not differ.")
-                : i18n("This system already matches the backup; there is nothing to restore.")
+                : i18n("This system already matches the backup. There is nothing to restore.")
         }
     }
 
@@ -260,9 +260,9 @@ FormCard.FormCardPage {
                 description: !root.plan ? ""
                     : root.comparing
                     ? i18nc("%1 and %3 are versions, %2 a file name, %4 a date and time",
-                            "With Plasma %1; %2 has Plasma %3, saved %4", page.version(root.plan.archive.plasma),
+                            "With Plasma %1 (%2: Plasma %3, saved %4)", page.version(root.plan.archive.plasma),
                             root.plan.base.file, page.version(root.plan.base.plasma), root.plan.base.when)
-                    : i18n("With Plasma %1; this system has Plasma %2", page.version(root.plan.archive.plasma),
+                    : i18n("With Plasma %1 (this system: Plasma %2)", page.version(root.plan.archive.plasma),
                            page.version(root.plan.plasma))
             }
             FormCard.FormTextDelegate {

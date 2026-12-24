@@ -203,7 +203,7 @@ def replay(plan: Missed) -> list[str]:
         _write(plan.kconf_updaterc, document)
         executable = binary()
         if executable is None:
-            warnings.append(i18n("kconf_update not found; the migrations run at the next login"))
+            warnings.append(i18n("kconf_update not found, so the migrations run at the next login"))
         else:
             files = [str(plan.files[name]) for name in plan.kconf_update]
             try:
@@ -215,10 +215,12 @@ def replay(plan: Missed) -> list[str]:
                 )
                 if done.returncode != 0:
                     warnings.append(
-                        i18n("kconf_update failed; the migrations run at the next login")
+                        i18n("kconf_update failed, so the migrations run at the next login")
                     )
             except (OSError, subprocess.SubprocessError):
-                warnings.append(i18n("kconf_update failed; the migrations run at the next login"))
+                warnings.append(
+                    i18n("kconf_update failed, so the migrations run at the next login")
+                )
     if plan.shell and plan.plasmashellrc is not None and plan.plasmashellrc.is_file():
         document = KConfigFile.read(plan.plasmashellrc)
         performed = _list(document.get(SHELL_UPDATES, "performed"))

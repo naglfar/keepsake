@@ -55,7 +55,7 @@ def restore_panel(
     source = _containment(saved_layout, panel)
     if source.kind != "panel":
         raise LayoutEditError(
-            i18n("#{id} is not a panel; use --widget for the widgets on it", id=panel)
+            i18n("#{id} is not a panel. Use --widget for the widgets on it", id=panel)
         )
     if screen_count is not None and screen >= screen_count:
         raise LayoutEditError(
@@ -72,8 +72,8 @@ def restore_panel(
             raise LayoutEditError(
                 i18nc(
                     "an edge such as top",
-                    "screen {screen} already has a panel at this edge: {edge} (#{id}); "
-                    "choose another --edge",
+                    "screen {screen} already has a panel at this edge: {edge} (#{id}). Choose "
+                    "another --edge",
                     screen=screen,
                     edge=where,
                     id=other.id,
@@ -191,7 +191,7 @@ def _desktop(layout: KConfigFile, screen: int, activity: str | None) -> Containm
         desktops = mine or desktops
     if not desktops:
         raise LayoutEditError(
-            i18n("there is no desktop on screen {screen}; log in once first", screen=screen)
+            i18n("there is no desktop on screen {screen}. Log in once first", screen=screen)
         )
     return desktops[0]
 
@@ -204,8 +204,8 @@ def _find_widget(layout: KConfigFile, widget: str) -> tuple[str, GroupPath]:
         if group[-2:] == ("Applets", widget):
             raise LayoutEditError(
                 i18n(
-                    "widget #{id} sits inside another widget (such as the system tray); "
-                    "restore the panel instead",
+                    "widget #{id} sits inside another widget (such as the system tray). Restore "
+                    "the panel instead",
                     id=widget,
                 )
             )

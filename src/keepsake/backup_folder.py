@@ -248,8 +248,8 @@ class Backup:
                 except PermissionError as error:
                     warnings.append(
                         i18n(
-                            "could not back up {path} before running update scripts ({reason}); "
-                            "undo cannot put it back",
+                            "could not back up {path} before running update scripts ({reason}), "
+                            "so undo cannot put it back",
                             path=path,
                             reason=error.strerror or error,
                         )

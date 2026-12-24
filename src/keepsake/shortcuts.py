@@ -152,7 +152,7 @@ def _targets(
         if keys is None:
             result.warnings.append(
                 i18n(
-                    "shortcut {action}: unknown key in {keys}; set it again in System Settings",
+                    "shortcut {action}: unknown key in {keys}. Set it again in System Settings",
                     action=_title(known[action]),
                     keys=" / ".join(sorted(names or ())),
                 )
@@ -178,7 +178,7 @@ def _set_all(
         if action not in now or _first(now[action].keys) != _first(keys):
             result.warnings.append(
                 i18n(
-                    "shortcut {action} could not be set; set it again in System Settings",
+                    "shortcut {action} could not be set. Set it again in System Settings",
                     action=_title(known[action]),
                 )
             )

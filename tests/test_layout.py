@@ -354,10 +354,10 @@ def test_activities_that_are_missing_here_are_warnings():
     missing = [n for n in notes if n.warning]
     assert [n.text for n in moved] == ["activity “Home”: desktops moved to this system's “Home”"]
     assert [n.text for n in missing] == [
-        "activity “Work” does not exist here; its desktops stay hidden"
+        "activity “Work” does not exist here, so its desktops stay hidden"
     ]
     assert {n.about for n in notes} == {"activity"}
     none_yet = layout._map_activities(document, old, {"ids": {}, "current": None})
-    assert [(n.warning, n.text.endswith("log in once before restoring")) for n in none_yet] == [
+    assert [(n.warning, n.text.endswith("Log in once before restoring")) for n in none_yet] == [
         (True, True)
     ]
