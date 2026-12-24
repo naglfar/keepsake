@@ -31,6 +31,7 @@ Kirigami.ApplicationWindow {
     property var restored: ({})
 
     readonly property bool backupMode: plan !== null
+    readonly property string website: "https://github.com/naglfar/keepsake"
 
     // Closing mid-restore would end up with the Plasma shell stopped and files half written.
     onClosing: close => {
@@ -197,6 +198,8 @@ Kirigami.ApplicationWindow {
             page = storePage
         } else if (id === "restores") {
             page = restoresPage
+        } else if (id === "about") {
+            page = aboutPage
         }
         pageStack.clear()
         pageStack.push(page, page === categoryPage ? { categoryId: id } : {})
@@ -437,6 +440,11 @@ Kirigami.ApplicationWindow {
     Component {
         id: restoresPage
         RestoresPage {}
+    }
+
+    Component {
+        id: aboutPage
+        AboutPage {}
     }
 
     // While Keepsake works: the keepsake box over what is being done and how far it got.

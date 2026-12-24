@@ -64,7 +64,7 @@ Kirigami.PromptDialog {
         QQC2.Button {
             icon.name: "open-link-symbolic"
             text: i18n("Open GitHub")
-            onClicked: Qt.openUrlExternally("https://github.com/naglfar/keepsake/issues/new")
+            onClicked: Qt.openUrlExternally(root.website + "/issues/new")
         }
     }
 }

@@ -15,7 +15,8 @@ from datetime import date
 from pathlib import Path
 from typing import Any, TypeVar
 
-from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
+import PySide6
+from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot, qVersion
 from PySide6.QtGui import QDesktopServices, QFont, QGuiApplication
 
 from keepsake import (
@@ -379,6 +380,15 @@ class Backend(QObject):
             self.failed.emit(running.describe(error))
             return
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
+
+    @Property(str, constant=True)
+    def version(self) -> str:
+        return fault.version()
+
+    @Slot("QVariantList", result="QVariant")
+    def libraries(self, information: list[str]) -> list[dict[str, str]]:
+        """What Keepsake is made with, for the page about it."""
+        return views.libraries(information, qVersion(), PySide6.__version__)
 
     @Slot(str)
     def copyText(self, text: str) -> None:

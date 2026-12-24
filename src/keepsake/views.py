@@ -4,6 +4,8 @@ Kept apart from the Qt bridge (gui/backend.py) so that it can be tested without 
 reads these by key, and a renamed or missing key shows up there only as "undefined".
 """
 
+import platform
+import re
 from pathlib import Path
 from typing import Any
 
@@ -571,6 +573,24 @@ def _source(folder: Path) -> dict[str, Any]:
         "saved": operations.local_time(source.created),
         "areas": areas + ([i18n("KDE Store")] if source.store else []),
     }
+
+
+def libraries(information: list[str], qt: str, pyside: str) -> list[dict[str, str]]:
+    """What Keepsake is made with, and where to find it. ``information`` is what Kirigami
+    knows, such as "KDE Frameworks 6.33.0" among other things: Python has no other way to
+    ask for that version."""
+    known = (re.search(r"KDE Frameworks.*?(\d+(?:\.\d+)+)", text) for text in information)
+    frameworks = next((found[1] for found in known if found), "")
+    return [
+        {"name": f"{name} {version}".strip(), "url": url}
+        for name, version, url in (
+            ("KDE Frameworks", frameworks, "https://develop.kde.org/products/frameworks/"),
+            ("Kirigami Addons", "", "https://invent.kde.org/libraries/kirigami-addons"),
+            ("Qt", qt, "https://www.qt.io/"),
+            ("PySide", pyside, "https://doc.qt.io/qtforpython-6/"),
+            ("Python", platform.python_version(), "https://www.python.org/"),
+        )
+    ]
 
 
 def last_save() -> dict[str, Any] | None:

@@ -180,6 +180,13 @@ Kirigami.GlobalDrawer {
             badgeWarning: true
             onClicked: root.show("general")
         },
+        Entry {
+            visible: !root.backupMode
+            text: i18n("About Keepsake")
+            icon.name: "help-about"
+            highlighted: root.current === "about"
+            onClicked: root.show("about")
+        },
         Kirigami.Separator {
             Layout.fillWidth: true
             Layout.topMargin: Kirigami.Units.smallSpacing

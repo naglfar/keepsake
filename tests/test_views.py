@@ -201,3 +201,16 @@ def test_times_are_those_of_the_users_clock(monkeypatch):
     finally:
         monkeypatch.undo()
         time.tzset()
+
+
+def test_libraries_with_their_versions():
+    known = ["The wayland windowing system", "KDE Frameworks 6.33.0", "Qt 6.12.1 (built …)"]
+    found = views.libraries(known, "6.12.1", "6.12.0")
+    assert [item["name"] for item in found][:4] == [
+        "KDE Frameworks 6.33.0",
+        "Kirigami Addons",
+        "Qt 6.12.1",
+        "PySide 6.12.0",
+    ]
+    assert all(item["url"].startswith("https://") for item in found)
+    assert views.libraries([], "", "")[0]["name"] == "KDE Frameworks"

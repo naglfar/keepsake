@@ -9,7 +9,7 @@ from keepsake import gui
 
 PAGES = sorted((Path(gui.__file__).parent / "qml").glob("*.qml"))
 STRING = r'"((?:[^"\\\n]|\\.)*)"'
-NAMES = {"Keepsake", " — Keepsake", "Plasma ", " · Plasma "}
+NAMES = {"Keepsake", "Keepsake ", " — Keepsake", "Plasma ", " · Plasma "}
 """Names, the same in every language."""
 
 
