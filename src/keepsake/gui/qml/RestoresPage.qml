@@ -32,11 +32,6 @@ FormCard.FormCardPage {
         }
     }
 
-    Shortcut {
-        sequences: [StandardKey.Back]
-        onActivated: root.show("general")
-    }
-
     readonly property var restores: backend.restores()
 
     FormCard.FormHeader {
@@ -59,7 +54,7 @@ FormCard.FormCardPage {
                 onClicked: root.askUndo(modelData.folder)
             }
         }
-        FormCard.FormButtonDelegate {
+        ExternalRow {
             icon.name: "folder-open"
             text: i18n("Open the folder with all backups")
             onClicked: backend.openBackups()

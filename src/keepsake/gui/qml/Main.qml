@@ -347,6 +347,13 @@ Kirigami.ApplicationWindow {
 
     globalDrawer: Sidebar {}
 
+    // Alt+Left: from every page back to the overview, which is where all of them start.
+    Shortcut {
+        sequences: [StandardKey.Back]
+        enabled: root.current !== "general" && !root.blocked
+        onActivated: root.show("general")
+    }
+
     pageStack.columnView.columnResizeMode: Kirigami.ColumnView.SingleColumn
     pageStack.globalToolBar.style: Kirigami.ApplicationHeaderStyle.ToolBar
     pageStack.globalToolBar.showNavigationButtons: Kirigami.ApplicationHeaderStyle.NoNavigationButtons
