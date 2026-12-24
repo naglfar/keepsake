@@ -46,6 +46,12 @@ def below(path: str | Path, root: str | Path) -> bool:
     return inside(path, root) and os.path.normpath(path) != os.path.normpath(root)
 
 
+def short(path: Path) -> str:
+    """For the user to read: ``~/`` for the home folder."""
+    home = Path.home()
+    return "~/" + str(path.relative_to(home)) if path.is_relative_to(home) else str(path)
+
+
 def config_home() -> Path:
     """``$XDG_CONFIG_HOME``, usually ``~/.config``."""
     return _xdg("XDG_CONFIG_HOME", ".config")

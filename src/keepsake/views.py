@@ -25,6 +25,7 @@ from keepsake import plan as planning
 from keepsake.i18n import i18n, i18nc
 from keepsake.kconfig import KConfigFile
 from keepsake.kconfig.escape import printable
+from keepsake.paths import is_real_folder
 
 
 def categories() -> list[dict[str, Any]]:
@@ -405,7 +406,33 @@ def system_entries(
 def undo_view(folder: Path) -> dict[str, Any]:
     """What undoing the restore (or layout change, or undo) backed up in ``folder`` would
     change, for the GUI."""
-    return _undo_counts(undo.plan_undo(folder, Path.home()))
+    plan = undo.plan_undo(folder, Path.home())
+    return {**_undo_counts(plan), "files": _undo_files(plan)}
+
+
+def _undo_files(plan: undo.UndoPlan) -> list[dict[str, Any]]:
+    """The files behind the numbers, as rows of one list: headings and paths. A new folder
+    with nothing else in it is one row, also for an icon theme with thousands of files."""
+    rows = []
+    for heading, found in (
+        (i18n("To restore"), [target for _, target in plan.put_back]),
+        (i18n("To remove"), plan.remove),
+        (i18n("To keep (added since)"), plan.left),
+        (
+            i18n("Cannot be restored (folder is missing)"),
+            plan.outside,
+        ),
+    ):
+        if found:
+            rows.append({"text": heading, "heading": True})
+            rows += [
+                {
+                    "text": paths.short(path) + ("/" if is_real_folder(path) else ""),
+                    "heading": False,
+                }
+                for path in found
+            ]
+    return rows
 
 
 def _undo_counts(plan: undo.UndoPlan) -> dict[str, Any]:

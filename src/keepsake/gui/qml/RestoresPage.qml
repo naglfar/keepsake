@@ -12,7 +12,7 @@ FormCard.FormCardPage {
 
     title: i18n("Automatic backups")
     // The way back in front of the title, where Kirigami has it. Its own arrow needs the overview
-    // to stay on the page stack, and that would be seen sliding over the sidebar.
+    // to stay on the page stack, which has a single page everywhere else.
     titleDelegate: RowLayout {
         spacing: Kirigami.Units.smallSpacing
         QQC2.ToolButton {

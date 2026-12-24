@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Dialogs
 import QtQuick.Layouts
+import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 
 // One browser for two sources: "this system" (what is set now, and saving it) and an
@@ -95,7 +96,8 @@ Kirigami.ApplicationWindow {
     ]
 
     // What to expect of a restore or an undo.
-    readonly property string shellStops: i18n("Keepsake stops the Plasma shell while it writes, so panels and the desktop disappear for a moment.")
+    readonly property string shellStops: i18n("The Plasma shell will be stopped while writing, so panels and the desktop disappear for a moment.")
+    readonly property string backupFirst: i18n("An automatic backup will be created beforehand.")
 
     // A category's or an application's settings, for the overview: how many, and how many
     // of them you changed.
@@ -485,9 +487,7 @@ Kirigami.ApplicationWindow {
             BusyView {
                 determinate: true
                 text: i18nc("%1 is what is being done", "%1…", backend.step)
-                explanation: root.undoing
-                    ? i18n("Panels and the desktop disappear for a moment while they are put back.")
-                    : i18n("Panels and the desktop disappear for a moment while they are restored.")
+                explanation: i18n("Panels and the desktop disappear for a moment while they are restored.")
             }
         }
     }
@@ -496,17 +496,15 @@ Kirigami.ApplicationWindow {
         id: saveDialog
     }
 
-    Kirigami.PromptDialog {
+    Question {
         id: confirm
-        maximumWidth: root.dialogWidth
         title: i18n("Restore now?")
-        subtitle: [
+        paragraphs: [
             root.plan && root.plan.version === "newer"
                 ? i18n("This backup comes from a newer Plasma than this system; some settings may not come back as saved.") : "",
             root.shellStops,
-            i18n("Every file it changes is backed up first.")
-        ].filter(s => s).join(" ")
-        standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
+            root.backupFirst
+        ].filter(s => s)
         onAccepted: {
             if (!root.idle()) {
                 return
@@ -518,50 +516,63 @@ Kirigami.ApplicationWindow {
         }
     }
 
-    Kirigami.PromptDialog {
+    Question {
         id: undoConfirm
-        maximumWidth: root.dialogWidth
         title: root.undoTarget ? root.undoTarget.question : ""
-        subtitle: {
+        paragraphs: {
             const target = root.undoTarget
             if (!target) {
-                return ""
+                return []
             }
-            // Whole sentences one after the other: each has a number of its own.
-            let said = []
-            if (target.put_back > 0) {
-                said.push(i18np("This puts back the earlier version of %1 file.",
-                                "This puts back the earlier versions of %1 files.", target.put_back))
-            }
-            if (target.remove > 0) {
-                said.push(i18np("It takes away %1 file or folder that was new.",
-                                "It takes away %1 files or folders that were new.", target.remove))
-            }
-            if (target.favorites > 0) {
-                said.push(i18np("It turns back %1 launcher favorite.",
-                                "It turns back %1 launcher favorites.", target.favorites))
-            }
+            const does = [
+                [target.put_back,
+                 i18np("Restore the earlier version of %1 file", "Restore the earlier versions of %1 files", target.put_back),
+                 i18np("This will restore the earlier version of %1 file.",
+                       "This will restore the earlier versions of %1 files.", target.put_back)],
+                [target.remove,
+                 i18np("Remove %1 newly created file or folder", "Remove %1 newly created files or folders", target.remove),
+                 i18np("This will remove %1 newly created file or folder.",
+                       "This will remove %1 newly created files or folders.", target.remove)],
+                [target.favorites,
+                 i18np("Change %1 launcher favorite", "Change %1 launcher favorites", target.favorites),
+                 i18np("This will change %1 launcher favorite.", "This will change %1 launcher favorites.", target.favorites)]
+            ].filter(([count]) => count > 0)
+            // A list, but for a single point: that is a sentence.
+            let said = [does.length === 1 ? does[0][2] : does.map(([count, point]) => "• " + point).join("\n")]
+            // What is out of the ordinary matters most for the decision, so it comes next.
             if (target.left > 0) {
                 said.push(i18np("%1 file or folder added since to the restored folders stays.",
                                 "%1 files or folders added since to the restored folders stay.", target.left))
             }
             if (target.outside.length) {
-                said.push(i18np("%1 file outside your home folder cannot be put back, as the folder is gone.",
-                                "%1 files outside your home folder cannot be put back, as the folder is gone.",
+                said.push(i18np("%1 file outside your home folder cannot be restored, as the folder is gone.",
+                                "%1 files outside your home folder cannot be restored, as the folder is gone.",
                                 target.outside.length))
             }
             if (target.later.length) {
                 said.push(i18nc("%1 lists later changes, such as Restore of 2026-12-23 16:45",
-                                "Some of these files were changed again later (%1); that goes as well.",
+                                "Some of these files were changed again later (%1). Those changes will be undone too.",
                                 target.later.join(", ")))
             }
             for (const warning of target.warnings) {
                 said.push(i18n("Warning: %1.", warning))
             }
-            said.push(root.shellStops, i18n("What the undo changes is backed up first, so it can be undone as well."))
-            return said.join(" ")
+            said.push(root.shellStops, root.backupFirst)
+            return said.filter(s => s)
         }
-        standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
+        FileList {
+            id: undoFiles
+            Layout.fillWidth: true
+            Layout.topMargin: Kirigami.Units.largeSpacing
+            rows: root.undoTarget ? root.undoTarget.files : []
+        }
+        onAboutToShow: undoFiles.expanded = false
+        footerLeadingComponent: QQC2.Button {
+            visible: undoFiles.rows.length > 0
+            icon.name: "view-list-details"
+            text: undoFiles.expanded ? i18n("Hide files") : i18n("Show files")
+            onClicked: undoFiles.expanded = !undoFiles.expanded
+        }
         onAccepted: {
             if (!root.idle()) {
                 return

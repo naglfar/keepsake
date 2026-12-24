@@ -73,8 +73,8 @@ FormCard.FormCardPage {
             }
             const taken = done.removed.length
             const sentences = page.undo
-                ? [i18np("Put back %1 file.", "Put back %1 files.", settings),
-                   taken ? i18np("Took away %1 new one.", "Took away %1 new ones.", taken) : ""]
+                ? [i18np("Restored %1 file.", "Restored %1 files.", settings),
+                   taken ? i18np("Removed %1 new one.", "Removed %1 new ones.", taken) : ""]
                 : [i18np("Restored %1 settings file.", "Restored %1 settings files.", settings),
                    i18np("Restored %1 other file.", "Restored %1 other files.", done.data_files)]
             return sentences.concat(done.login_note).filter(s => s).join(" ")

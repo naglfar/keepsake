@@ -57,7 +57,7 @@ def test_undo_puts_back_what_the_restore_changed(restored, capsys):
     assert json.loads((undo_backup / "undo.json").read_text())["undid"].endswith(
         backup_folder.backups(restored / ".local/state")[0].name
     )
-    assert "Put back 1 file.\nTook away 1 file or folder." in out
+    assert "Restored 1 file.\nRemoved 1 file or folder." in out
 
 
 def test_an_undo_can_be_undone(restored):
@@ -122,7 +122,7 @@ def test_no_folders_are_made_outside_the_home_folder(linked_outside, capsys):
     capsys.readouterr()
     assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
     out = capsys.readouterr().out
-    assert f"are gone:\n  {file}\n" in out and "Nothing to undo" in out
+    assert f"(folder is missing)\n  {file}\n" in out and "Nothing to undo" in out
     assert not file.parent.exists()
 
 
@@ -234,7 +234,7 @@ def test_what_was_added_to_a_restored_folder_stays(restored, capsys):
     capsys.readouterr()
     assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
     out = capsys.readouterr().out
-    left = out[out.index("Left in place") :]
+    left = out[out.index("To keep") :]
     assert "~/.local/share/color-schemes/Mine.colors" in left
     assert "~/.local/share/color-schemes/sub\n" in left
     assert not (schemes / "A.colors").exists()
@@ -662,6 +662,26 @@ def test_an_undo_names_later_restores_of_the_same_files(restored, tmp_path, caps
     assert undo.later_changes(undo.plan_undo(second, restored), state) == []
     assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
     assert undo.later_changes(plan, state) == []
+
+
+def test_the_question_lists_the_files(restored):
+    (folder,) = backup_folder.backups(restored / ".local/state")
+
+    def rows() -> list[tuple[str, bool]]:
+        return [(r["text"], r["heading"]) for r in views.undo_view(folder)["files"]]
+
+    assert rows() == [
+        ("To restore", True),
+        ("~/.config/kwinrc", False),
+        ("To remove", True),
+        ("~/.local/share/color-schemes/", False),  # new as a whole: not file by file
+    ]
+    (restored / ".local/share/color-schemes/Mine.colors").touch()
+    assert rows()[3:] == [
+        ("~/.local/share/color-schemes/A.colors", False),
+        ("To keep (added since)", True),
+        ("~/.local/share/color-schemes/Mine.colors", False),
+    ]
 
 
 def test_restores_that_changed_nothing_are_not_listed(restored):

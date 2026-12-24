@@ -621,9 +621,9 @@ def _undo(args: argparse.Namespace) -> int:
         return EXIT_OK
     if result.config_files or not result.removed:
         count = len(result.config_files)
-        print(style.headline(i18np("Put back {n} file.", "Put back {n} files.", count)))
+        print(style.headline(i18np("Restored {n} file.", "Restored {n} files.", count)))
     if count := len(result.removed):
-        said = i18np("Took away {n} file or folder.", "Took away {n} files or folders.", count)
+        said = i18np("Removed {n} file or folder.", "Removed {n} files or folders.", count)
         print(style.headline(said))
     if count := result.favorites_changed:
         print(
@@ -667,20 +667,15 @@ def _print_undo(plan: undo.UndoPlan) -> None:
     )
     print(style.headline(said))
     print(i18n("Its backup: {path}", path=plan.folder))
-    home = Path.home()
-
-    def shown(path: Path) -> str:
-        return "~/" + str(path.relative_to(home)) if path.is_relative_to(home) else str(path)
-
     for heading, found in (
-        (i18n("Put back as it was:"), [target for _, target in plan.put_back]),
-        (i18n("Taken away again (moved into the new backup):"), plan.remove),
-        (i18n("Left in place, added since the restore:"), plan.left),
+        (i18n("To restore"), [target for _, target in plan.put_back]),
+        (i18n("To remove"), plan.remove),
+        (i18n("To keep (added since)"), plan.left),
     ):
         if found:
             print(style.headline(heading))
             for path in found[:UNDO_LISTED]:
-                print(f"  {shown(path)}")
+                print(f"  {paths.short(path)}")
             if (more := len(found) - UNDO_LISTED) > 0:
                 print("  " + i18np("… and {n} more", "… and {n} more", more))
     if plan.favorites and (plan.favorites["added"] or plan.favorites["removed"]):
@@ -692,18 +687,17 @@ def _print_undo(plan: undo.UndoPlan) -> None:
             )
         )
     if plan.outside:
-        print(
-            style.headline(
-                i18n("Cannot be put back, their folders outside your home folder are gone:")
-            )
-        )
+        print(style.headline(i18n("Cannot be restored (folder is missing)")))
         for path in plan.outside:
             print(f"  {path}")
     later = undo.later_changes(plan, paths.state_home())
     if later:
         print(
             style.headline(
-                i18n("Some of these files were changed again since; that goes as well, from:")
+                i18n(
+                    "Some of these files were changed again since. "
+                    "Those changes will be undone too:"
+                )
             )
         )
         for folder in later:

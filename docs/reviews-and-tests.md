@@ -288,7 +288,7 @@ a new file in `~/.config`, and move a settings file elsewhere:
 mkdir -p ~/dotfiles && mv ~/.config/kwinrc ~/dotfiles/ && ln -s ~/dotfiles/kwinrc ~/.config/kwinrc
 ```
 
-Undo must leave the new files alone and name those in restored folders under "Left in place".
+Undo must leave the new files alone and name those in restored folders under "To keep".
 `kwinrc` must still be a link, with the old content where it leads.
 
 ### 3. In the window

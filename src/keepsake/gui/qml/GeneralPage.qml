@@ -129,9 +129,9 @@ FormCard.FormCardPage {
                         : last.empty ? root.nothingToUndo(last)
                         : last.brings_back ? i18nc("%1 is a date and time", "Undone on %1.", last.when)
                         : last.put_back === 0 && last.remove > 0
-                        ? i18np("Undoing it takes away %1 new file or folder.", "Undoing it takes away %1 new files or folders.", last.remove)
-                        : [i18np("Undoing it puts back %1 file.", "Undoing it puts back %1 files.", last.put_back),
-                           last.remove > 0 ? i18np("It takes away %1 new one.", "It takes away %1 new ones.", last.remove) : ""]
+                        ? i18np("Undoing it removes %1 new file or folder.", "Undoing it removes %1 new files or folders.", last.remove)
+                        : [i18np("Undoing it restores %1 file.", "Undoing it restores %1 files.", last.put_back),
+                           last.remove > 0 ? i18np("It removes %1 new one.", "It removes %1 new ones.", last.remove) : ""]
                             .filter(s => s).join(" ")
                     enabled: !root.blocked
                     // The arrow of the other rows, with a word before it that says what a
@@ -428,8 +428,8 @@ FormCard.FormCardPage {
         FormCard.FormSectionText {
             visible: root.anythingToRestore && !root.comparing
             text: root.layoutRestored
-                ? i18n("Restoring replaces your panels and restarts the Plasma shell. Every file it changes is backed up first.")
-                : i18n("Restoring restarts the Plasma shell. Every file it changes is backed up first.")
+                ? i18n("Restoring replaces your panels and restarts the Plasma shell. An automatic backup is created beforehand.")
+                : i18n("Restoring restarts the Plasma shell. An automatic backup is created beforehand.")
         }
     }
 }

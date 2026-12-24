@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 09:54+0100\n"
+"POT-Creation-Date: 2026-12-24 11:05+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -510,15 +510,15 @@ msgstr "Rückgängig machen?"
 
 #: src/keepsake/cli.py
 #, python-brace-format
-msgid "Put back {n} file."
-msgid_plural "Put back {n} files."
-msgstr[0] "{n} Datei zurückgesetzt."
-msgstr[1] "{n} Dateien zurückgesetzt."
+msgid "Restored {n} file."
+msgid_plural "Restored {n} files."
+msgstr[0] "{n} Datei wiederhergestellt."
+msgstr[1] "{n} Dateien wiederhergestellt."
 
 #: src/keepsake/cli.py
 #, python-brace-format
-msgid "Took away {n} file or folder."
-msgid_plural "Took away {n} files or folders."
+msgid "Removed {n} file or folder."
+msgid_plural "Removed {n} files or folders."
 msgstr[0] "{n} Eintrag (Datei oder Ordner) entfernt."
 msgstr[1] "{n} Dateien oder Ordner entfernt."
 
@@ -551,17 +551,17 @@ msgstr "Wird rückgängig gemacht: {change}"
 msgid "Its backup: {path}"
 msgstr "Zugehörige Sicherung: {path}"
 
-#: src/keepsake/cli.py
-msgid "Put back as it was:"
-msgstr "Wird auf den früheren Stand zurückgesetzt:"
+#: src/keepsake/cli.py src/keepsake/views.py
+msgid "To restore"
+msgstr "Wird wiederhergestellt"
 
-#: src/keepsake/cli.py
-msgid "Taken away again (moved into the new backup):"
-msgstr "Wird wieder entfernt (und in die neue Sicherung verschoben):"
+#: src/keepsake/cli.py src/keepsake/views.py
+msgid "To remove"
+msgstr "Wird entfernt"
 
-#: src/keepsake/cli.py
-msgid "Left in place, added since the restore:"
-msgstr "Bleibt erhalten, seit der Wiederherstellung hinzugekommen:"
+#: src/keepsake/cli.py src/keepsake/views.py
+msgid "To keep (added since)"
+msgstr "Bleibt (seitdem hinzugekommen)"
 
 #: src/keepsake/cli.py
 #, python-brace-format
@@ -575,13 +575,13 @@ msgstr[1] "… und {n} weitere"
 msgid "Launcher favorites: unlinked again: {added}, linked again: {removed}"
 msgstr "Favoriten im Anwendungsstarter: wieder entfernt: {added}, wieder hinzugefügt: {removed}"
 
-#: src/keepsake/cli.py
-msgid "Cannot be put back, their folders outside your home folder are gone:"
-msgstr "Lässt sich nicht zurücksetzen, weil es die Ordner außerhalb Ihres persönlichen Ordners nicht mehr gibt:"
+#: src/keepsake/cli.py src/keepsake/views.py
+msgid "Cannot be restored (folder is missing)"
+msgstr "Nicht wiederherstellbar (Ordner fehlt)"
 
 #: src/keepsake/cli.py
-msgid "Some of these files were changed again since; that goes as well, from:"
-msgstr "Einige dieser Dateien wurden seither erneut geändert; auch das geht dabei verloren, und zwar von:"
+msgid "Some of these files were changed again since. Those changes will be undone too:"
+msgstr "Einige dieser Dateien wurden seitdem erneut geändert. Auch diese Änderungen werden rückgängig gemacht:"
 
 #: src/keepsake/cli.py
 #, python-brace-format
@@ -1942,20 +1942,20 @@ msgid "Undone on %1."
 msgstr "Rückgängig gemacht am %1."
 
 #: src/keepsake/gui/qml/GeneralPage.qml
-msgid "Undoing it takes away %1 new file or folder."
-msgid_plural "Undoing it takes away %1 new files or folders."
+msgid "Undoing it removes %1 new file or folder."
+msgid_plural "Undoing it removes %1 new files or folders."
 msgstr[0] "Beim Rückgängigmachen wird %1 neuer Eintrag (Datei oder Ordner) entfernt."
 msgstr[1] "Beim Rückgängigmachen werden %1 neue Dateien oder Ordner entfernt."
 
 #: src/keepsake/gui/qml/GeneralPage.qml
-msgid "Undoing it puts back %1 file."
-msgid_plural "Undoing it puts back %1 files."
-msgstr[0] "Beim Rückgängigmachen wird %1 Datei zurückgesetzt."
-msgstr[1] "Beim Rückgängigmachen werden %1 Dateien zurückgesetzt."
+msgid "Undoing it restores %1 file."
+msgid_plural "Undoing it restores %1 files."
+msgstr[0] "Beim Rückgängigmachen wird %1 Datei wiederhergestellt."
+msgstr[1] "Beim Rückgängigmachen werden %1 Dateien wiederhergestellt."
 
 #: src/keepsake/gui/qml/GeneralPage.qml
-msgid "It takes away %1 new one."
-msgid_plural "It takes away %1 new ones."
+msgid "It removes %1 new one."
+msgid_plural "It removes %1 new ones."
 msgstr[0] "%1 neue wird entfernt."
 msgstr[1] "%1 neue werden entfernt."
 
@@ -2133,12 +2133,12 @@ msgid "Part of the KDE Store entry “%1” of this backup"
 msgstr "Teil des KDE-Store-Eintrags „%1“ dieser Sicherung"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
-msgid "Restoring replaces your panels and restarts the Plasma shell. Every file it changes is backed up first."
-msgstr "Beim Wiederherstellen werden Ihre Kontrollleisten ersetzt und die Plasma-Shell neu gestartet. Jede Datei, die sich ändert, wird vorher gesichert."
+msgid "Restoring replaces your panels and restarts the Plasma shell. An automatic backup is created beforehand."
+msgstr "Beim Wiederherstellen werden Ihre Kontrollleisten ersetzt und die Plasma-Shell neu gestartet. Vorher wird eine automatische Sicherung angelegt."
 
 #: src/keepsake/gui/qml/GeneralPage.qml
-msgid "Restoring restarts the Plasma shell. Every file it changes is backed up first."
-msgstr "Beim Wiederherstellen wird die Plasma-Shell neu gestartet. Jede Datei, die sich ändert, wird vorher gesichert."
+msgid "Restoring restarts the Plasma shell. An automatic backup is created beforehand."
+msgstr "Beim Wiederherstellen wird die Plasma-Shell neu gestartet. Vorher wird eine automatische Sicherung angelegt."
 
 #: src/keepsake/gui/qml/Main.qml
 msgid "Restore is in progress: stopping now could leave your system in a broken state."
@@ -2177,8 +2177,12 @@ msgid "All files (%1)"
 msgstr "Alle Dateien (%1)"
 
 #: src/keepsake/gui/qml/Main.qml
-msgid "Keepsake stops the Plasma shell while it writes, so panels and the desktop disappear for a moment."
-msgstr "Keepsake beendet die Plasma-Shell, während es schreibt; Kontrollleisten und Arbeitsfläche verschwinden daher für einen Moment."
+msgid "The Plasma shell will be stopped while writing, so panels and the desktop disappear for a moment."
+msgstr "Die Plasma-Shell ist während des Schreibens beendet, daher verschwinden Kontrollleisten und Arbeitsfläche für einen Moment."
+
+#: src/keepsake/gui/qml/Main.qml
+msgid "An automatic backup will be created beforehand."
+msgstr "Vorher wird eine automatische Sicherung angelegt."
 
 #: src/keepsake/gui/qml/Main.qml
 msgid "No settings in this backup"
@@ -2281,10 +2285,6 @@ msgid "Restoring"
 msgstr "Wiederherstellung läuft"
 
 #: src/keepsake/gui/qml/Main.qml
-msgid "Panels and the desktop disappear for a moment while they are put back."
-msgstr "Kontrollleisten und Arbeitsfläche verschwinden für einen Moment, während sie zurückgesetzt werden."
-
-#: src/keepsake/gui/qml/Main.qml
 msgid "Panels and the desktop disappear for a moment while they are restored."
 msgstr "Kontrollleisten und Arbeitsfläche verschwinden für einen Moment, während sie wiederhergestellt werden."
 
@@ -2297,26 +2297,40 @@ msgid "This backup comes from a newer Plasma than this system; some settings may
 msgstr "Diese Sicherung stammt von einem neueren Plasma als dem auf diesem System; manche Einstellungen kommen möglicherweise nicht so zurück, wie sie gesichert wurden."
 
 #: src/keepsake/gui/qml/Main.qml
-msgid "Every file it changes is backed up first."
-msgstr "Jede Datei, die sich ändert, wird vorher gesichert."
+msgid "Restore the earlier version of %1 file"
+msgid_plural "Restore the earlier versions of %1 files"
+msgstr[0] "Frühere Fassung von %1 Datei wiederherstellen"
+msgstr[1] "Frühere Fassungen von %1 Dateien wiederherstellen"
 
 #: src/keepsake/gui/qml/Main.qml
-msgid "This puts back the earlier version of %1 file."
-msgid_plural "This puts back the earlier versions of %1 files."
-msgstr[0] "Dabei wird %1 Datei auf ihre frühere Fassung zurückgesetzt."
-msgstr[1] "Dabei werden %1 Dateien auf ihre frühere Fassung zurückgesetzt."
+msgid "This will restore the earlier version of %1 file."
+msgid_plural "This will restore the earlier versions of %1 files."
+msgstr[0] "Die frühere Fassung von %1 Datei wird wiederhergestellt."
+msgstr[1] "Die früheren Fassungen von %1 Dateien werden wiederhergestellt."
 
 #: src/keepsake/gui/qml/Main.qml
-msgid "It takes away %1 file or folder that was new."
-msgid_plural "It takes away %1 files or folders that were new."
-msgstr[0] "%1 neuer Eintrag (Datei oder Ordner) wird entfernt."
-msgstr[1] "%1 neue Dateien oder Ordner werden entfernt."
+msgid "Remove %1 newly created file or folder"
+msgid_plural "Remove %1 newly created files or folders"
+msgstr[0] "%1 neu angelegten Eintrag (Datei oder Ordner) entfernen"
+msgstr[1] "%1 neu angelegte Dateien oder Ordner entfernen"
 
 #: src/keepsake/gui/qml/Main.qml
-msgid "It turns back %1 launcher favorite."
-msgid_plural "It turns back %1 launcher favorites."
-msgstr[0] "%1 Favorit des Anwendungsstarters wird zurückgesetzt."
-msgstr[1] "%1 Favoriten des Anwendungsstarters werden zurückgesetzt."
+msgid "This will remove %1 newly created file or folder."
+msgid_plural "This will remove %1 newly created files or folders."
+msgstr[0] "%1 neu angelegter Eintrag (Datei oder Ordner) wird entfernt."
+msgstr[1] "%1 neu angelegte Dateien oder Ordner werden entfernt."
+
+#: src/keepsake/gui/qml/Main.qml
+msgid "Change %1 launcher favorite"
+msgid_plural "Change %1 launcher favorites"
+msgstr[0] "%1 Favoriten im Anwendungsstarter ändern"
+msgstr[1] "%1 Favoriten im Anwendungsstarter ändern"
+
+#: src/keepsake/gui/qml/Main.qml
+msgid "This will change %1 launcher favorite."
+msgid_plural "This will change %1 launcher favorites."
+msgstr[0] "%1 Favorit im Anwendungsstarter wird geändert."
+msgstr[1] "%1 Favoriten im Anwendungsstarter werden geändert."
 
 #: src/keepsake/gui/qml/Main.qml
 msgid "%1 file or folder added since to the restored folders stays."
@@ -2325,23 +2339,27 @@ msgstr[0] "%1 Eintrag (Datei oder Ordner), der seither in den wiederhergestellte
 msgstr[1] "%1 Dateien oder Ordner, die seither in den wiederhergestellten Ordnern hinzugekommen sind, bleiben erhalten."
 
 #: src/keepsake/gui/qml/Main.qml
-msgid "%1 file outside your home folder cannot be put back, as the folder is gone."
-msgid_plural "%1 files outside your home folder cannot be put back, as the folder is gone."
-msgstr[0] "%1 Datei außerhalb Ihres persönlichen Ordners lässt sich nicht zurücksetzen, weil es ihren Ordner nicht mehr gibt."
-msgstr[1] "%1 Dateien außerhalb Ihres persönlichen Ordners lassen sich nicht zurücksetzen, weil es ihren Ordner nicht mehr gibt."
+msgid "%1 file outside your home folder cannot be restored, as the folder is gone."
+msgid_plural "%1 files outside your home folder cannot be restored, as the folder is gone."
+msgstr[0] "%1 Datei außerhalb Ihres persönlichen Ordners lässt sich nicht wiederherstellen, weil es ihren Ordner nicht mehr gibt."
+msgstr[1] "%1 Dateien außerhalb Ihres persönlichen Ordners lassen sich nicht wiederherstellen, weil es ihren Ordner nicht mehr gibt."
 
 #: src/keepsake/gui/qml/Main.qml
 msgctxt "%1 lists later changes, such as Restore of 2026-12-23 16:45"
-msgid "Some of these files were changed again later (%1); that goes as well."
-msgstr "Einige dieser Dateien wurden später erneut geändert (%1); auch das geht dabei verloren."
+msgid "Some of these files were changed again later (%1). Those changes will be undone too."
+msgstr "Einige dieser Dateien wurden später erneut geändert (%1). Auch diese Änderungen werden rückgängig gemacht."
 
 #: src/keepsake/gui/qml/Main.qml
 msgid "Warning: %1."
 msgstr "Warnung: %1."
 
 #: src/keepsake/gui/qml/Main.qml
-msgid "What the undo changes is backed up first, so it can be undone as well."
-msgstr "Was sich dabei ändert, wird vorher gesichert und lässt sich ebenfalls rückgängig machen."
+msgid "Hide files"
+msgstr "Dateien ausblenden"
+
+#: src/keepsake/gui/qml/Main.qml
+msgid "Show files"
+msgstr "Dateien anzeigen"
 
 #: src/keepsake/gui/qml/Main.qml
 msgid "Open backup"
@@ -2460,14 +2478,14 @@ msgid "The start page offers to finish it."
 msgstr "Auf der Startseite können Sie es zu Ende führen."
 
 #: src/keepsake/gui/qml/ResultPage.qml
-msgid "Put back %1 file."
-msgid_plural "Put back %1 files."
-msgstr[0] "%1 Datei zurückgesetzt."
-msgstr[1] "%1 Dateien zurückgesetzt."
+msgid "Restored %1 file."
+msgid_plural "Restored %1 files."
+msgstr[0] "%1 Datei wiederhergestellt."
+msgstr[1] "%1 Dateien wiederhergestellt."
 
 #: src/keepsake/gui/qml/ResultPage.qml
-msgid "Took away %1 new one."
-msgid_plural "Took away %1 new ones."
+msgid "Removed %1 new one."
+msgid_plural "Removed %1 new ones."
 msgstr[0] "%1 neue entfernt."
 msgstr[1] "%1 neue entfernt."
 
