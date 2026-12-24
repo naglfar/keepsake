@@ -21,6 +21,7 @@ from keepsake import (
     origin,
     paths,
     plasma,
+    shortcuts,
     undo,
 )
 from keepsake import known as components
@@ -101,14 +102,17 @@ def copied_folder(path: str) -> dict[str, str]:
 
 
 def name_shortcuts(view: dict[str, Any], data_dirs: list[Path]) -> None:
-    """Name the shortcuts that start applications and commands in the plan. The commands of
+    """Name the global shortcuts in the plan. The commands of
     the backup go before those here."""
     own = commands.here(paths.data_home()).values()
-    names = ShortcutNames(data_dirs, [*own, *(commands.Command(**c) for c in view["commands"])])
+    saved = [commands.Command(**c) for c in view["commands"]]
+    names = ShortcutNames(data_dirs, [*own, *saved], shortcuts.read(paths.config_home()))
     for config in view["config"]:
         if config["file"] == origin.SHORTCUTS:
             for change in config["changes"]:
-                name, action = names.find(tuple(change["group"]), change["key"])
+                name, action = names.find(
+                    tuple(change["group"]), change["key"], change["to"] or change["from"]
+                )
                 change["group_name"] = name or change.get("group_name")
                 change["label"] = action or change.get("label")
 
@@ -395,7 +399,11 @@ def system_entries(
     loaded = operations.load_manifest()
     sections = {c.id: c.section for c in loaded.categories}
     marked: list[tuple[bool, dict[str, Any]]] = []
-    shortcut_names = ShortcutNames(paths.data_dirs(), commands.here(paths.data_home()).values())
+    shortcut_names = ShortcutNames(
+        paths.data_dirs(),
+        commands.here(paths.data_home()).values(),
+        shortcuts.read(paths.config_home()),
+    )
     for item in job.selection.config:
         if item.category != category:
             continue
@@ -417,7 +425,7 @@ def system_entries(
                 )
                 label = found.text if found is not None else None
                 if item.file == origin.SHORTCUTS:
-                    group_name, label = shortcut_names.find(group, key)
+                    group_name, label = shortcut_names.find(group, key, entry.value)
                 value_text = found.value(entry.value) if found is not None else None
                 row = _row(
                     _heading(item.file, group_text, group_name),
