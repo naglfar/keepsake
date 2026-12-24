@@ -1869,8 +1869,8 @@ msgid "Nothing changed by you here"
 msgstr "Hier haben Sie nichts geändert"
 
 #: src/keepsake/gui/qml/CategoryPage.qml
-msgid "Settings at their default are hidden; “Show all settings” shows them."
-msgstr "Einstellungen mit Standardwert sind ausgeblendet; „Alle Einstellungen anzeigen“ blendet sie ein."
+msgid "Settings at their default are hidden."
+msgstr "Einstellungen mit Standardwert sind ausgeblendet."
 
 #: src/keepsake/gui/qml/FaultDialog.qml
 msgid "Unexpected error"

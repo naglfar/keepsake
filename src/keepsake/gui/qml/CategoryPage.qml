@@ -28,6 +28,10 @@ Kirigami.ScrollablePage {
     readonly property var systemData: root.backupMode ? ({ rows: [], data: [] })
         : backend.systemEntries(categoryId)
 
+    // Whether there is anything that only "Show all settings" shows.
+    readonly property bool anyQuiet: root.backupMode ? root.changesIn(categoryId).quiet > 0
+        : systemData.rows.some(r => r.quiet)
+
     // Rows of the list, with a header row whenever the file or group changes. The rows of a
     // group are drawn as a card: ``first`` and ``last`` are where it starts and ends.
     readonly property var rows: {
@@ -210,12 +214,12 @@ Kirigami.ScrollablePage {
 
             CardHeader {
                 limit: Sizes.settingsWidth
-                visible: !page.category.favorites
+                visible: page.anyQuiet || (list.count > 0 && !page.category.favorites)
                 title: i18n("Settings")
             }
             Card {
                 limit: Sizes.settingsWidth
-                visible: !page.category.favorites
+                visible: page.anyQuiet
                 FormCard.FormSwitchDelegate {
                     text: i18n("Show all settings")
                     description: i18n("Also those at their default, and colors that come with the color scheme")
@@ -234,7 +238,7 @@ Kirigami.ScrollablePage {
                 text: root.searchText ? i18n("No settings match “%1”", root.searchText)
                     : (root.comparing ? i18n("No differences here")
                         : root.backupMode ? i18n("Nothing changes here") : i18n("Nothing changed by you here"))
-                explanation: !root.showAll && !root.searchText ? i18n("Settings at their default are hidden; “Show all settings” shows them.") : ""
+                explanation: page.anyQuiet && !root.showAll && !root.searchText ? i18n("Settings at their default are hidden.") : ""
             }
         }
         footer: Item { height: Kirigami.Units.gridUnit }
