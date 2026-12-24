@@ -9,9 +9,10 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from keepsake.commands import Command
-from keepsake.i18n import i18nc, languages
+from keepsake.i18n import i18nc
 from keepsake.kconfig import GroupPath, KConfigFile
 from keepsake.launchers import desktop_ids
+from keepsake.named_files import NamedFiles, files_in
 from keepsake.origin import shortcut_fields
 
 LAUNCH = "_launch"
@@ -27,14 +28,10 @@ class ShortcutNames:
         backup may be from a session in another one."""
         self._here = here
         # Those in kglobalaccel are of parts of the desktop that are no applications as well.
-        self._files = {
-            path.name: path
-            for folder in reversed(data_dirs)
-            for path in (folder / "kglobalaccel").glob("*.desktop")
-        } | desktop_ids(data_dirs)
+        self._files = NamedFiles(
+            files_in("kglobalaccel", "*.desktop", data_dirs) | desktop_ids(data_dirs)
+        )
         self._commands = {c.file: c for c in commands}
-        self._read: dict[str, KConfigFile] = {}
-        self._languages = languages()
 
     def find(
         self, group: GroupPath, key: str, value: str | None = None
@@ -51,10 +48,10 @@ class ShortcutNames:
         if file in self._commands:
             command = self._commands[file]
             return command.name, command.command if key == LAUNCH else None
-        name = self._name(file, "Desktop Entry")
+        name = self._files.name(file, "Desktop Entry")
         if key == LAUNCH:
             return name, i18nc("what a shortcut does with an application", "Launch")
-        return name, self._name(file, f"Desktop Action {key}")
+        return name, self._files.name(file, f"Desktop Action {key}")
 
     def _told(self, group: GroupPath, key: str, value: str | None) -> str | None:
         if key == PROGRAM:
@@ -64,22 +61,3 @@ class ShortcutNames:
             if len(fields) == 3 and fields[2]:
                 return fields[2].replace("\\,", ",")
         return None
-
-    def _name(self, file: str, group: str) -> str | None:
-        if file not in self._files:
-            return None
-        if file not in self._read:
-            self._read[file] = _document(self._files[file])
-        document = self._read[file]
-        for language in self._languages:
-            for locale in (language, language.split("_")[0]):
-                if name := document.get((group,), "Name", locale):
-                    return name
-        return document.get((group,), "Name") or None
-
-
-def _document(path: Path) -> KConfigFile:
-    try:
-        return KConfigFile.read(path)
-    except OSError:
-        return KConfigFile()

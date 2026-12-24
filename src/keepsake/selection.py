@@ -5,8 +5,8 @@ archive. Nothing is written here, so the same selection backs ``save --dry-run``
 """
 
 import os
-from collections.abc import Iterator
-from dataclasses import dataclass, field
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
 from pathlib import Path
 
@@ -126,14 +126,31 @@ def select(
     """``store_paths`` (relative to ``$XDG_DATA_HOME``) are left out of the data."""
     selection = Selection(never_groups=manifest.never_groups)
     for category in _categories(manifest, categories):
-        for entry in category.config:
-            _select_config(selection, manifest, category, entry, config_home)
+        for pattern in category.config:
+            if pattern.is_pattern:  # of a file that is not there, all is at the default
+                selection.scope.append((category.id, pattern))
+            for entry in with_files(pattern, _names(config_home)):
+                _select_config(selection, manifest, category, entry, config_home)
         for path in category.data:
             _select_data(selection, category, path, data_home, store_paths)
         if category.commands:
             for path in commands.here(data_home):
                 _select_data(selection, category, path, data_home, store_paths)
     return selection
+
+
+def with_files(entry: ConfigEntry, names: Iterable[str]) -> list[ConfigEntry]:
+    """The entry itself, or for a pattern one for each of ``names`` that it matches."""
+    if not entry.is_pattern:
+        return [entry]
+    return [replace(entry, file=name) for name in sorted(set(names)) if entry.matches(name)]
+
+
+def _names(folder: Path) -> list[str]:
+    try:
+        return os.listdir(folder)
+    except OSError:
+        return []
 
 
 def group_matches(group: GroupPath, patterns: tuple[str, ...]) -> bool:

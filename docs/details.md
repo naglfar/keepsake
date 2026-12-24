@@ -119,6 +119,15 @@ root, does not stop the rest: `save` and the start page name it, and a restore t
 not looked at. The other way round, a restore leaves out a settings file here that it cannot
 read, and says so.
 
+## Notifications
+
+`plasmanotifyrc` has the settings of Plasma and those for single applications, and
+`<program>.notifyrc` whether single events of a program show a popup or play a sound. As any
+program can have such a file, the manifest names them with a pattern (`*.notifyrc`): it only
+matches files directly in `~/.config`, whatever an archive has. Not saved is what is only
+state: until when Do Not Disturb is on, whether it has muted the sounds, and which applications
+have ever sent a notification. A sound file of your own is saved as a path only.
+
 ## Commands with a global shortcut
 
 A command given a shortcut in System Settings, such as a script, is in two places: its key in

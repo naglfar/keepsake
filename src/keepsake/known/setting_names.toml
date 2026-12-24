@@ -531,3 +531,44 @@ groups = ["ScreenReader"]
 
 [page.settings]
 Enabled = { text = "Enable Screen Reader", context = "@option:check" }
+
+# -- Notifications ----------------------------------------------------------------------
+
+[[page]]
+module = "kcm_notifications"
+file = "plasmanotifyrc"
+groups = ["DoNotDisturb"]
+
+[page.own]
+WhenScreensMirrored = "Do Not Disturb when screens are mirrored"
+WhenScreenSharing = "Do Not Disturb while sharing the screen"
+WhenFullscreen = "Do Not Disturb while an application is full screen"
+
+[[page]]
+module = "kcm_notifications"
+file = "plasmanotifyrc"
+groups = ["Notifications"]
+
+[page.own]
+CriticalInDndMode = "Critical notifications in Do Not Disturb mode"
+LowPriorityPopups = "Popups for low priority notifications"
+LowPriorityHistory = "Low priority notifications in the history"
+NormalAlwaysOnTop = "Popups over full screen windows"
+PopupPosition = "Position of popups"
+PopupTimeout = "Milliseconds until popups hide"
+
+[[page]]
+module = "kcm_notifications"
+file = "plasmanotifyrc"
+groups = ["Jobs"]
+
+[page.own]
+InNotifications = "Progress of applications as notifications"
+
+[[page]]
+module = "kcm_notifications"
+file = "plasmanotifyrc"
+groups = ["Badges"]
+
+[page.own]
+InTaskManager = "Badges for notifications in the task manager"

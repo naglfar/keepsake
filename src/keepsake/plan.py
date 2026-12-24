@@ -40,6 +40,7 @@ from keepsake.selection import (
     scope_from_json,
     wants_group,
     wants_key,
+    with_files,
 )
 from keepsake.store import StoreItem
 
@@ -666,8 +667,17 @@ def _plan_config(
     """``resets``: which settings go back to their default as the backup does not have them;
     None when the current files are another backup's. Then all of those are differences."""
     comparing = resets is None
-    entries = {e.file: e for e in category.config if e.file not in manifest.never}
     members = {m.file: m for m in archive.config if m.category == category.id}
+    try:
+        names = [*members, *os.listdir(config_home)]
+    except OSError:
+        names = list(members)
+    entries = {
+        e.file: e
+        for pattern in category.config
+        for e in with_files(pattern, names)
+        if e.file not in manifest.never
+    }
 
     for file in members:
         if file not in entries:
@@ -795,7 +805,10 @@ class _Resets:
         manifest: Manifest,
         decided: set[tuple[GroupPath, str]],
     ) -> list[KeyChange]:
-        looked_at = self.scope.get(category, {}).get(entry.file)
+        entries = self.scope.get(category, {})
+        looked_at = entries.get(entry.file) or next(
+            (e for e in entries.values() if e.matches(entry.file)), None
+        )
         # Panels and the like are replaced as a whole. Without any in the backup, nothing is
         # known about them, and taking them away would leave no panel.
         if looked_at is None or entry.replace:

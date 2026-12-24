@@ -15,6 +15,7 @@ Kirigami.GlobalDrawer {
         "panels": "preferences-desktop-plasma",
         "favorites": "bookmarks",
         "input": "preferences-desktop-keyboard",
+        "notifications": "preferences-desktop-notification",
         "dolphin": "system-file-manager",
         "konsole": "utilities-terminal",
         "kate": "kate",

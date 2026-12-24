@@ -11,6 +11,7 @@ import functools
 import tomllib
 from collections.abc import Iterator
 from dataclasses import dataclass
+from fnmatch import fnmatchcase
 from importlib import resources
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -40,6 +41,7 @@ class ConfigEntry:
     """
 
     file: str
+    """With a ``*``: all files of that kind, which ``matches`` finds."""
     groups: tuple[str, ...] | None = None
     exclude_groups: tuple[str, ...] = ()
     keys: tuple[str, ...] | None = None
@@ -47,6 +49,20 @@ class ConfigEntry:
     replace: bool = False
     """Restore the selected part of the file as a whole instead of key by key, for files
     whose groups are numbered objects (containments, applets) that must not be mixed."""
+
+    @property
+    def is_pattern(self) -> bool:
+        return "*" in self.file
+
+    def matches(self, name: str) -> bool:
+        """Whether a file is one of those; never one in a subfolder. The name may be from an
+        archive."""
+        return (
+            self.is_pattern
+            and "/" not in name
+            and not name.startswith(".")
+            and fnmatchcase(name, self.file)
+        )
 
 
 @dataclass(frozen=True)

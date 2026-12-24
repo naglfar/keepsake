@@ -148,6 +148,16 @@ lastScreen=1
 location=3
 plugin=org.kde.panel
 """,
+    ".config/plasmanotifyrc": """
+[Applications][org.kde.kate]
+ShowInHistory=false
+
+[DoNotDisturb]
+WhenScreensMirrored=false
+
+[Notifications]
+PopupPosition=TopRight
+""",
     ".config/dolphinrc": "[DetailsMode]\nPreviewSize=32\n\n[General]\nShowFullPath=true\n",
     ".config/konsolerc": "[Desktop Entry]\nDefaultProfile=Example.profile\n",
     ".config/katerc": "[KTextEditor View]\nIcon Bar=true\nScroll Bar MiniMap=false\n",
@@ -223,6 +233,16 @@ plugin=org.kde.panel
 [Containments][2][Applets][4]
 plugin=org.kde.plasma.kickoff
 """,
+    ".config/plasmanotifyrc": """
+[Applications][org.kde.dolphin]
+Seen=true
+ShowPopups=false
+
+[Notifications]
+PopupPosition=BottomRight
+PopupTimeout=8000
+""",
+    ".config/powerdevil.notifyrc": "[Event/lowbattery]\nAction=Popup|Sound\n",
     ".config/dolphinrc": "[General]\nShowFullPath=false\n",
     ".config/katerc": "[KTextEditor View]\nIcon Bar=true\n",
 }

@@ -29,6 +29,7 @@ from keepsake import plan as planning
 from keepsake.i18n import i18n, i18nc, mark
 from keepsake.kconfig import KConfigFile
 from keepsake.kconfig.escape import printable
+from keepsake.notification_names import NotificationNames
 from keepsake.paths import is_real_folder
 from keepsake.shortcut_names import ShortcutNames
 
@@ -115,6 +116,19 @@ def name_shortcuts(view: dict[str, Any], data_dirs: list[Path]) -> None:
                 )
                 change["group_name"] = name or change.get("group_name")
                 change["label"] = action or change.get("label")
+
+
+def name_notifications(view: dict[str, Any], data_dirs: list[Path]) -> None:
+    """Name the applications and events in the plan's settings for notifications."""
+    names = NotificationNames(data_dirs)
+    for config in view["config"]:
+        for change in config["changes"]:
+            place = (config["file"], tuple(change["group"]), change["key"])
+            shown, before = names.find(*place, change["to"]), names.find(*place, change["from"])
+            change["group_name"] = shown.group or change.get("group_name")
+            change["label"] = shown.key or change.get("label")
+            change["to_text"] = shown.value or change.get("to_text")
+            change["from_text"] = before.value or change.get("from_text")
 
 
 def label_plan(view: dict[str, Any], found: labels.Labels) -> None:
@@ -281,6 +295,7 @@ def plan_view(
     if names is not None:
         label_plan(report, names)
     name_shortcuts(report, paths.data_dirs())
+    name_notifications(report, paths.data_dirs())
     report["by_category"] = _by_category(report)
     return report
 
@@ -404,6 +419,7 @@ def system_entries(
         commands.here(paths.data_home()).values(),
         shortcuts.read(paths.config_home()),
     )
+    notification_names = NotificationNames(paths.data_dirs())
     for item in job.selection.config:
         if item.category != category:
             continue
@@ -427,6 +443,9 @@ def system_entries(
                 if item.file == origin.SHORTCUTS:
                     group_name, label = shortcut_names.find(group, key, entry.value)
                 value_text = found.value(entry.value) if found is not None else None
+                shown_as = notification_names.find(item.file, group, key, entry.value)
+                group_name = shown_as.group or group_name
+                label, value_text = shown_as.key or label, shown_as.value or value_text
                 row = _row(
                     _heading(item.file, group_text, group_name),
                     label or name,

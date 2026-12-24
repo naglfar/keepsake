@@ -2,6 +2,7 @@
 # (applications/*.toml), loaded with this one.
 #
 # config: KConfig files below $XDG_CONFIG_HOME.
+#   file            a name; with a * all files there that match, none in a subfolder
 #   groups          only these top-level groups ([Tiling][abc] counts as "Tiling");
 #                   shell-style globs allowed ("Colors:*"); omitted = the whole file
 #   exclude_groups  top-level groups to leave out, e.g. ones bound to a screen
@@ -146,4 +147,17 @@ config = [
     # Accessibility: sticky keys, mouse keys, bell, screen reader. The other aids are KWin
     # effects. SystemdManaged only notes how the screen reader was last started.
     { file = "kaccessrc", exclude_keys = ["SystemdManaged"] },
+]
+
+[[category]]
+id = "notifications"
+title = "Notifications"
+description = "Popups, history and Do Not Disturb, also for single applications and events"
+migrations = ["plasma6.4-migrate-fullscreen-notifications-to-dnd.upd"]
+config = [
+    # State: until when Do Not Disturb is on, whether it has muted the sounds, and which
+    # applications have ever sent a notification.
+    { file = "plasmanotifyrc", exclude_keys = ["Until", "NotificationSoundsMuted", "Seen"] },
+    # Popup and sound of single events, one file for each application or service.
+    { file = "*.notifyrc", groups = ["Event/*"] },
 ]
