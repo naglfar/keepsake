@@ -1,14 +1,16 @@
 # Reviews and tests, December 2026
 
-In December 2026, Keepsake was reviewed four times and then tried in virtual machines with a
-real Plasma session. This documents what was found and what became of it,
-what was tested and how, and what was not. Everything listed here is closed; open ideas are
-in [ideas.md](ideas.md).
+In December 2026, Keepsake was reviewed four times, tried in virtual machines with a real
+Plasma session, and reviewed twice more before the first official release. This documents
+what was found and what became of it, what was tested and how, and what was not. Everything
+listed here is closed, except for a few minor points marked as open; ideas are in
+[ideas.md](ideas.md).
 
 - [Summary](#summary)
 - [First review: restore, speed, code](#first-review-restore-speed-code)
 - [Second to fourth review: the fixes and undo](#second-to-fourth-review-the-fixes-and-undo)
 - [Test in virtual machines](#test-in-virtual-machines)
+- [Fifth and sixth review: before 1.0.0](#fifth-and-sixth-review-before-100)
 - [Known limits and what was not tested](#known-limits-and-what-was-not-tested)
 - [Repeating the test in virtual machines](#repeating-the-test-in-virtual-machines)
 
@@ -21,13 +23,15 @@ in [ideas.md](ideas.md).
 | 22 December | Third review: undo as a whole (U) | 9 |
 | 22 December | Fourth review: the fixes for undo together (V) | 9 |
 | 22 and 23 December | Test in virtual machines, Plasma 5.27 to 6.8 (W) | 5 |
+| 24 December | Fifth review: everything, before 1.0.0 (B, S, M) | 20 |
+| 24 December | Sixth review: restoring the complete state (T) | 12 |
 
 The reviews were done by AI agents (Claude) that were given the code but not the reasoning
 behind it; the more serious findings were reproduced before they were fixed. Where it was
 possible, a fix came with a test that fails without it. The window itself has no
 automated tests: it was driven offscreen by scripts, and by hand in the virtual machines.
 
-The most valuable lesson: the five problems of the last row did not show in any of the
+The most valuable lesson: the five problems found in the virtual machines did not show in any of the
 automated tests, as these replace the Plasma session. Two of the five were serious and easy
 to run into.
 
@@ -212,6 +216,76 @@ no longer as wide as the window, and expected errors come without a traceback.
 - A disk without room for the backups: "Nothing was changed".
 - A single panel added next to the existing one, and its undo.
 
+## Fifth and sixth review: before 1.0.0
+
+### Fifth review: everything (B, S, M)
+
+One finding that had to be fixed before a release (B), five that should be (S), and minor
+ones (M).
+
+- **B1 Closing the terminal left the Plasma shell stopped.** During a restore or an undo, the
+  next line of progress could not be printed any more, and that error came before the start
+  of the shell. The shell is started first now, whatever happens to the output.
+- **S1 A setting changed since the backup stayed** if it was at its default when the backup
+  was made, and the restore said that the system already matched. A restore now brings back
+  the complete state of the backup, see "Restoring" in [details.md](details.md).
+- **S2 "The latest" automatic backup went by the local time,** and was the wrong one after
+  the change from summer time or a journey west. The backups are numbered.
+- **S3 One unreadable settings file blocked the window** at "Reading your settings…". Such a
+  file is left out with a warning, and if reading fails altogether, a page gives the reason
+  and offers to try again.
+- **S4 Saving in the window could replace a backup without asking,** if the file dialog did
+  not add the file extension itself. Keepsake asks.
+- **S5 `--json` did not always print JSON,** and `undo` printed two kinds without saying which.
+  It is always one object, with a name for the outcome.
+- **M1** Saving with no category ticked saved all of them.
+- **M2** The window could not restore only store entries or changed defaults.
+- **M5** One unreadable file stopped the whole backup.
+- **M6** Ctrl+D at a question gave a traceback.
+- **M12** Two restores or undos could run at the same time, such as in the window and in a
+  terminal. A lock prevents it.
+
+Minor and still open:
+
+- **M3** A Plasma shell outside systemd is reported as started without checking that it runs.
+- **M4** A settings file that two categories share, such as `kdeglobals`, is counted twice in
+  the result.
+- **M7** A made-up layout with a screen number like `--1` gives a traceback, before anything is
+  written.
+- **M8** A backup made with `/` as the home folder gets wrong paths when restored.
+- **M9** If only the note about the last backup cannot be written, saving reports an error
+  although the backup is complete.
+- **M10** Closing the window during a save leaves a hidden temporary file next to the backup.
+- **M11** Restoring only the shortcuts of an older backup also runs KWin's update scripts for
+  other settings. Undo covers what they change.
+- **M13** The name `keepsake` may be taken on PyPI. Not checked, it matters only for a release
+  there.
+- **M14** Some areas are not saved, and nothing says so. Compared with Plasma's sources since:
+  the options of Breeze, the splash screen, the times of night light and accessibility have
+  been added; what is still missing is in [ideas.md](ideas.md).
+
+### Sixth review: restoring the complete state (T)
+
+The change for S1 was reviewed on its own before it was committed, as it lets a restore
+remove settings. Undo brought everything back in every attempt.
+
+- **T1 The user's own shortcut could lose its key** to another action that was put back to its
+  default. The user's shortcut keeps it.
+- **T2 Touchpads under X11 and graphics tablets** the backup did not know were put back to their
+  defaults. They are left alone, as other input devices were already.
+- **T3 A link that led nowhere when saving,** such as to a disk not mounted, counted as "all at
+  the default", and a restore would have reset everything in that file. It counts as not
+  looked at.
+- **Nine minor ones.** Among those fixed: a question about a changed default shows the value set
+  here now, Dolphin's note of its version stays, the single colors of a color scheme no
+  longer fill the list, and `diff` and `--json` give the reason for a reset. Five gaps in the
+  tests, found by putting mistakes in, were closed.
+
+It also led to a decision: an application first used after the backup was made is left out by
+default, with the reason, instead of being emptied. On another computer, settings such as the
+keyboard layout do go back to their default; they are listed before, and the category can be
+left out.
+
 ## Known limits and what was not tested
 
 - **SIGKILL or a power cut** during a restore. Settings files are synced and replaced as a
@@ -225,6 +299,8 @@ no longer as wide as the window, and expected errors come without a traceback.
 - **Archives have no checksum** for each entry; a damaged one is noticed when it is read.
 - Only in automated tests: undo with the backups on another disk, more than one screen, store
   entries with installers, archives that are damaged or made to harm.
+- Also only in automated tests so far: the fixes of the fifth and sixth review. The steps
+  below cover the most important ones.
 - Only one pair of versions (5.27 to 6.8) and of distributions was tested.
 
 ## Repeating the test in virtual machines
