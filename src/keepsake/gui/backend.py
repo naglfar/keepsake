@@ -213,6 +213,12 @@ class Backend(QObject):
 
     # -- save ---------------------------------------------------------------------------
 
+    @Slot(str, result=str)
+    def replacedBy(self, target: str) -> str:
+        """The name of the backup that saving as ``target`` would replace unasked, if any."""
+        found = operations.unasked_target(_local(target))
+        return views.shown(found.name) if found else ""
+
     @Slot(str, "QVariant", bool)
     def save(self, target: str, categories: list[str], bundle: bool) -> None:
         chosen = _ids(categories)

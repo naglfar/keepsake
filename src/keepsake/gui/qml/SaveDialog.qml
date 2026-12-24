@@ -24,6 +24,10 @@ Kirigami.Dialog {
     }
 
     property var chosen: []
+    // Applications without any settings are not listed, but saved as well: so the backup says
+    // that they had none, and a restore can tell.
+    readonly property var listed: root.categories.filter(c => c.section !== "applications" || c.keys > 0 || c.files > 0)
+    readonly property var unlisted: root.categories.filter(c => listed.indexOf(c) < 0).map(c => c.id)
 
     // Themes from the distribution's packages are only named in a backup.
     function leftOut(id) {
@@ -31,14 +35,17 @@ Kirigami.Dialog {
         return names ? "\n" + i18n("Not included: %1. Install them on the new system before restoring.", names.join(", ")) : ""
     }
 
-    onOpened: chosen = root.categories.filter(c => c.section !== "applications" || c.keys > 0 || c.files > 0).map(c => c.id)
+    onAboutToShow: {
+        chosen = listed.map(c => c.id)
+        standardButton(Kirigami.Dialog.Save).enabled = Qt.binding(() => chosen.length > 0)
+    }
     onAccepted: fileDialog.open()
 
     ColumnLayout {
         spacing: 0
 
         Repeater {
-            model: root.categories.filter(c => c.section !== "applications" || c.keys > 0 || c.files > 0)
+            model: dialog.listed
             delegate: FormCard.FormCheckDelegate {
                 required property var modelData
                 Layout.fillWidth: true
@@ -77,6 +84,34 @@ Kirigami.Dialog {
         fileMode: FileDialog.SaveFile
         nameFilters: root.backupFilters
         selectedFile: "file://" + backend.suggestedName
-        onAccepted: root.save(selectedFile.toString(), dialog.chosen, bundle.checked)
+        onAccepted: dialog.saveAs(selectedFile.toString())
+    }
+
+    // The file dialog's answer; it is asked again if that would replace something.
+    function saveAs(file) {
+        replace.file = file
+        replace.name = backend.replacedBy(file)
+        if (replace.name) {
+            replace.open()
+        } else {
+            save(file)
+        }
+    }
+
+    function save(file) {
+        root.save(file, chosen.concat(unlisted), bundle.checked)
+    }
+
+    // The file dialog asks this by itself, but not if the suffix was left to Keepsake.
+    Question {
+        id: replace
+        property string file
+        property string name
+        parent: dialog.parent
+        title: i18n("Replace the existing backup?")
+        paragraphs: [i18nc("%1 is a file name", "%1 is already in this folder. Its content will be lost.", name)]
+        acceptText: i18nc("a button", "Replace")
+        onAccepted: dialog.save(file)
+        onRejected: fileDialog.open()
     }
 }

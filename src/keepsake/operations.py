@@ -112,6 +112,13 @@ def archive_path(name: str | Path) -> Path:
     return target
 
 
+def unasked_target(name: str | Path) -> Path | None:
+    """The existing backup that saving as ``name`` would replace without the file dialog having
+    asked: it only knows the name as typed, not the suffix that comes to it."""
+    target = archive_path(name)
+    return target if target.name != Path(name).name and target.exists() else None
+
+
 def write_save(job: SaveJob, target: Path, *, force: bool = False) -> None:
     meta = archive.metadata(
         job.selection,

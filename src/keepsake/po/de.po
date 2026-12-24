@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 17:10+0100\n"
+"POT-Creation-Date: 2026-12-24 17:28+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2668,6 +2668,20 @@ msgstr "Dateien aus dem KDE Store einschließen"
 #: src/keepsake/gui/qml/SaveDialog.qml
 msgid "This way, they can be installed during the restore. Increases backup size."
 msgstr "Dadurch lassen sie sich beim Wiederherstellen direkt installieren. Die Sicherung wird größer."
+
+#: src/keepsake/gui/qml/SaveDialog.qml
+msgid "Replace the existing backup?"
+msgstr "Vorhandene Sicherung ersetzen?"
+
+#: src/keepsake/gui/qml/SaveDialog.qml
+msgctxt "%1 is a file name"
+msgid "%1 is already in this folder. Its content will be lost."
+msgstr "%1 gibt es in diesem Ordner bereits. Ihr Inhalt geht verloren."
+
+#: src/keepsake/gui/qml/SaveDialog.qml
+msgctxt "a button"
+msgid "Replace"
+msgstr "Ersetzen"
 
 #: src/keepsake/gui/qml/Sidebar.qml
 msgid "Search the differences…"

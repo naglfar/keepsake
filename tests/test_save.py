@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import cli, plasma
+from keepsake import cli, operations, plasma
 from keepsake.kconfig import KConfigFile
 from keepsake.manifest import ConfigEntry
 from keepsake.selection import filter_document
@@ -289,3 +289,12 @@ def test_further_hard_links_to_a_file_are_saved_with_their_content(home, tmp_pat
             content = saved.extractfile(f"categories/appearance/data/icons/Mine/{name}")
             assert content is not None and content.read() == b"drawing"
             assert saved.getmember(f"categories/appearance/data/icons/Mine/{name}").isfile()
+
+
+def test_a_backup_the_file_dialog_has_not_asked_about(tmp_path):
+    """Typed "mine" while mine.keepsake.tar.gz exists: the dialog looks for "mine" only."""
+    existing = tmp_path / "mine.keepsake.tar.gz"
+    existing.write_bytes(b"")
+    assert operations.unasked_target(tmp_path / "mine") == existing
+    assert operations.unasked_target(existing) is None  # the dialog has asked
+    assert operations.unasked_target(tmp_path / "other") is None
