@@ -94,7 +94,7 @@ FormCard.FormCardPage {
         delegate: Kirigami.InlineMessage {
             required property string modelData
             Layout.fillWidth: true
-            Layout.maximumWidth: Sizes.cardWidth
+            Layout.maximumWidth: Sizes.cardWidthIn(page.width, Sizes.cardWidth)
             Layout.alignment: Qt.AlignHCenter
             Layout.bottomMargin: Kirigami.Units.smallSpacing
             visible: true
@@ -108,7 +108,7 @@ FormCard.FormCardPage {
         title: i18n("Still to do")
     }
 
-    FormCard.FormCard {
+    Card {
         visible: !page.stopped && (page.result.installers_started.length > 0 || page.storeLeft.length > 0)
 
         FormCard.FormTextDelegate {
@@ -136,7 +136,7 @@ FormCard.FormCardPage {
         title: i18n("Earlier versions")
     }
 
-    FormCard.FormCard {
+    Card {
         visible: page.changedAny
         ExternalRow {
             icon.name: "folder-open"

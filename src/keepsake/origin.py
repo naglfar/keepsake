@@ -102,9 +102,9 @@ class Classifier:
                 return Verdict("default")
             return Verdict("changed", i18n(note))
         if file == RULES:
-            return (
-                Verdict("derived", _bookkeeping()) if group == ("General",) else Verdict("changed")
-            )
+            if group == ("General",):
+                return Verdict("derived", _bookkeeping())
+            return Verdict("changed", i18nc("a value in a window rule is", "set by you"))
         if file == GLOBALS and group == ("General",) and key == "ColorSchemeHash":
             return Verdict("derived", i18n("identifies the color scheme"))
         if value is not None and is_color(file, group, key):

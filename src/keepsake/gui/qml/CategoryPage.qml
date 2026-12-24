@@ -13,41 +13,50 @@ Kirigami.ScrollablePage {
 
     readonly property var category: root.categories.find(c => c.id === categoryId) || ({ title: categoryId, description: "" })
     readonly property var decisions: root.plan ? root.plan.decisions.filter(d => d.category === categoryId) : []
-    readonly property var dataRows: {
-        if (root.backupMode) {
-            return root.plan.data.filter(d => d.category === categoryId)
-                .map(d => root.comparing
-                    ? i18nc("%1 is a folder, %2 to %4 numbers of files, %5 a file name",
-                            "%1: files only in this backup: %2, changed: %3, only in %5: %4",
-                            d.path, d.new, d.changed, d.removed, root.plan.base.file)
-                    : i18nc("%1 is a folder, %2 and %3 numbers of files", "%1: new files: %2, changed: %3",
-                            d.path, d.new, d.changed))
-        }
-        return systemData.data.map(d => d.path + ": " + root.files(d.files) + ", " + d.size)
-    }
+    // Folders with files, such as color schemes, and what is known of them.
+    readonly property var dataRows: root.backupMode
+        ? root.plan.data.filter(d => d.category === categoryId).map(d => ({
+            path: d.path,
+            files: root.comparing
+                ? i18nc("%1 to %3 are numbers of files, %4 a file name",
+                        "Only in this backup: %1, changed: %2, only in %4: %3",
+                        d.new, d.changed, d.removed, root.plan.base.file)
+                : i18nc("%1 and %2 are numbers of files", "New files: %1, changed: %2", d.new, d.changed)
+        }))
+        : systemData.data.map(d => ({ path: d.path, files: root.files(d.files) + ", " + d.size }))
     // Only this system's: with a backup open, the page shows the plan.
     readonly property var systemData: root.backupMode ? ({ rows: [], data: [] })
         : backend.systemEntries(categoryId)
 
-    // Rows of the list, with a header row whenever the file or group changes.
+    // Rows of the list, with a header row whenever the file or group changes. The rows of a
+    // group are drawn as a card: ``first`` and ``last`` are where it starts and ends.
     readonly property var rows: {
         const items = root.rowsFor(categoryId)
         let result = []
         let last = null
-        for (const item of items) {
-            if (item.section !== last) {
+        items.forEach((item, i) => {
+            const first = item.section !== last
+            if (first) {
                 result.push({ header: true, text: item.section })
                 last = item.section
             }
-            result.push(item)
-        }
+            const next = items[i + 1]
+            result.push(Object.assign({}, item, { first: first, last: !next || next.section !== item.section }))
+        })
         return result
     }
 
+    // What is known of a setting's default. Every row says something, so that nobody has to
+    // guess what an empty one means; only favorites have no default.
     function originText(row) {
+        const text = originNote(row)
+        return text.charAt(0).toLocaleUpperCase() + text.slice(1)
+    }
+
+    function originNote(row) {
         switch (row.origin) {
         case "default":
-            return row.note || i18nc("a value is", "default")
+            return row.note || i18nc("a value is", "at the default")
         case "derived":
             return row.note || i18nc("a value is", "derived")
         case "unknown":
@@ -68,38 +77,48 @@ Kirigami.ScrollablePage {
     title: category.title
     actions: root.pageActions
 
+    // The gray behind the cards that FormCardPage has.
+    background: Rectangle {
+        Kirigami.Theme.colorSet: Kirigami.Theme.Window
+        Kirigami.Theme.inherit: false
+        color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, view.Kirigami.Theme.backgroundColor, 0.5)
+
+        Item {
+            id: view
+            Kirigami.Theme.colorSet: Kirigami.Theme.View
+            Kirigami.Theme.inherit: false
+        }
+    }
+
     ListView {
         id: list
         model: page.rows
         reuseItems: true
 
+        // A list keeps its rows in place when what is above them grows, which happens as the
+        // page is laid out: the page would start scrolled down.
+        property bool atTop: true
+        onContentYChanged: atTop = contentY <= originY + 1
+        onOriginYChanged: if (atTop) Qt.callLater(positionViewAtBeginning)
+
         header: ColumnLayout {
             width: list.width
             spacing: 0
 
-            QQC2.Label {
-                Layout.fillWidth: true
-                Layout.margins: Kirigami.Units.largeSpacing
+            // What the page is about: more than an explanation of a card.
+            CardText {
+                limit: Sizes.settingsWidth
+                Layout.topMargin: Sizes.pageTop + Sizes.cardPadding  // as above a heading
+                Layout.bottomMargin: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
                 visible: text !== ""
                 text: page.category.description
-                wrapMode: Text.Wrap
-                opacity: 0.8
+                color: Kirigami.Theme.textColor
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.1
             }
 
-            FormCard.FormCard {
-                Layout.bottomMargin: Kirigami.Units.largeSpacing
-                visible: !page.category.favorites
-                FormCard.FormSwitchDelegate {
-                    text: i18n("Show all settings")
-                    description: i18n("Also those at their default, and colors that come with the color scheme")
-                    checked: root.showAll
-                    onToggled: root.showAll = checked
-                }
-            }
-
-            FormCard.FormCard {
+            Card {
+                limit: Sizes.settingsWidth
                 visible: root.backupMode && !root.comparing
-                Layout.bottomMargin: Kirigami.Units.largeSpacing
                 FormCard.FormSwitchDelegate {
                     text: i18n("Restore this category")
                     readonly property int total: root.changeCount(page.categoryId) + root.fileCount(page.categoryId)
@@ -112,10 +131,12 @@ Kirigami.ScrollablePage {
 
             // Changed defaults, to decide before restoring.
             CardHeader {
+                limit: Sizes.settingsWidth
                 visible: page.decisions.length > 0
                 title: root.comparing ? i18n("Defaults that differ") : i18n("Defaults that differ on this system")
             }
             CardText {
+                limit: Sizes.settingsWidth
                 visible: page.decisions.length > 0
                 text: root.comparing
                     ? i18n("These were left at their default in this backup, and the base backup's Plasma has another default for them.")
@@ -123,10 +144,12 @@ Kirigami.ScrollablePage {
             }
             Repeater {
                 model: page.decisions
-                delegate: FormCard.FormCard {
+                delegate: Card {
                     id: decision
                     required property var modelData
-                    Layout.bottomMargin: Kirigami.Units.largeSpacing
+                    required property int index
+                    limit: Sizes.settingsWidth
+                    Layout.topMargin: index > 0 ? Kirigami.Units.largeSpacing : 0
 
                     function shown(value, named) {
                         if (named) return named
@@ -167,55 +190,119 @@ Kirigami.ScrollablePage {
                 }
             }
 
-            Repeater {
-                model: page.dataRows
-                delegate: QQC2.Label {
-                    required property string modelData
-                    Layout.fillWidth: true
-                    Layout.leftMargin: Kirigami.Units.largeSpacing
-                    text: modelData
-                    opacity: 0.8
+            CardHeader {
+                limit: Sizes.settingsWidth
+                visible: page.dataRows.length > 0
+                title: i18n("Files")
+            }
+            Card {
+                limit: Sizes.settingsWidth
+                visible: page.dataRows.length > 0
+                Repeater {
+                    model: page.dataRows
+                    delegate: FormCard.FormTextDelegate {
+                        required property var modelData
+                        text: modelData.path
+                        description: modelData.files
+                    }
                 }
             }
+
+            CardHeader {
+                limit: Sizes.settingsWidth
+                visible: !page.category.favorites
+                title: i18n("Settings")
+            }
+            Card {
+                limit: Sizes.settingsWidth
+                visible: !page.category.favorites
+                FormCard.FormSwitchDelegate {
+                    text: i18n("Show all settings")
+                    description: i18n("Also those at their default, and colors that come with the color scheme")
+                    checked: root.showAll
+                    onToggled: root.showAll = checked
+                }
+            }
+
+            Kirigami.PlaceholderMessage {
+                Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.gridUnit * 3
+                Layout.leftMargin: Kirigami.Units.gridUnit * 2
+                Layout.rightMargin: Kirigami.Units.gridUnit * 2
+                visible: list.count === 0 && page.dataRows.length === 0 && page.decisions.length === 0
+                icon.name: root.searchText && !root.backupMode ? "edit-find" : "checkmark"
+                text: root.searchText ? i18n("No settings match “%1”", root.searchText)
+                    : (root.comparing ? i18n("No differences here")
+                        : root.backupMode ? i18n("Nothing changes here") : i18n("Nothing changed by you here"))
+                explanation: !root.showAll && !root.searchText ? i18n("Settings at their default are hidden; “Show all settings” shows them.") : ""
+            }
         }
+        footer: Item { height: Kirigami.Units.gridUnit }
 
         delegate: Loader {
             required property var modelData
             width: ListView.view.width
             sourceComponent: modelData.header ? headerRow : keyRow
 
+            // The file and group, lighter than the headings of the page.
             Component {
                 id: headerRow
-                Kirigami.ListSectionHeader {
-                    text: modelData.text
+                CardHeader {
+                    limit: Sizes.settingsWidth
+                    title: modelData.text
+                    opacity: 0.7
                 }
             }
 
             Component {
                 id: keyRow
-                QQC2.ItemDelegate {
-                    hoverEnabled: true
-                    // The other parts of the row have their own.
-                    QQC2.ToolTip.visible: valueHover.hovered && valueLabel.truncated
-                    QQC2.ToolTip.text: page.shown(modelData.value)
-                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                CardSlice {
+                    first: modelData.first === true
+                    last: modelData.last === true
+                    limit: Sizes.settingsWidth
+                    implicitHeight: parts.implicitHeight + Kirigami.Units.largeSpacing * 2
 
-                    contentItem: RowLayout {
+                    RowLayout {
+                        id: parts
+                        anchors {
+                            left: parent.left
+                            right: parent.right
+                            verticalCenter: parent.verticalCenter
+                        }
                         spacing: Kirigami.Units.largeSpacing
 
-                        QQC2.Label {
-                            Layout.preferredWidth: Math.round(parent.width * 0.35)
-                            text: modelData.key
-                            elide: Text.ElideRight
+                        ColumnLayout {
+                            // The same for every row, so that the values are below each other.
+                            Layout.minimumWidth: Math.round(parts.width * 0.4)
+                            Layout.maximumWidth: Layout.minimumWidth
+                            spacing: 0
 
-                            // The name in full, and for a named setting where System
-                            // Settings shows it and the config key.
-                            readonly property bool named: modelData.raw !== undefined && modelData.raw !== modelData.key
-                            HoverHandler { id: keyHover }
-                            QQC2.ToolTip.visible: keyHover.hovered && (named || truncated)
-                            QQC2.ToolTip.text: [truncated ? modelData.key : "", named ? modelData.where : "", named ? modelData.raw : ""]
-                                .filter(s => s).join("\n")
-                            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                            QQC2.Label {
+                                Layout.fillWidth: true
+                                text: modelData.key
+                                elide: Text.ElideRight
+
+                                // The name in full, and for a named setting where System
+                                // Settings shows it and the config key.
+                                readonly property bool named: modelData.raw !== undefined && modelData.raw !== modelData.key
+                                HoverHandler { id: keyHover }
+                                QQC2.ToolTip.visible: keyHover.hovered && (named || truncated)
+                                QQC2.ToolTip.text: [truncated ? modelData.key : "", named ? modelData.where : "", named ? modelData.raw : ""]
+                                    .filter(s => s).join("\n")
+                                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                            }
+                            QQC2.Label {
+                                Layout.fillWidth: true
+                                visible: text !== ""
+                                text: page.originText(modelData)
+                                elide: Text.ElideRight
+                                font: backend.smallFont || Kirigami.Theme.smallFont
+                                opacity: 0.6
+                                HoverHandler { id: originHover }
+                                QQC2.ToolTip.visible: originHover.hovered && truncated
+                                QQC2.ToolTip.text: text
+                                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                            }
                         }
                         QQC2.Label {
                             visible: modelData.diff === true
@@ -236,38 +323,18 @@ Kirigami.ScrollablePage {
                             Layout.preferredHeight: Kirigami.Units.iconSizes.small
                         }
                         QQC2.Label {
-                            id: valueLabel
                             HoverHandler { id: valueHover }
+                            QQC2.ToolTip.visible: valueHover.hovered && truncated
+                            QQC2.ToolTip.text: text
+                            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                             Layout.fillWidth: true
                             text: page.shown(modelData.value)
                             elide: Text.ElideRight
                             opacity: modelData.origin === "default" || modelData.origin === "derived" ? 0.5 : 1
                         }
-                        QQC2.Label {
-                            Layout.maximumWidth: Math.round(parent.width * 0.3)
-                            text: page.originText(modelData)
-                            elide: Text.ElideRight
-                            HoverHandler { id: originHover }
-                            QQC2.ToolTip.visible: originHover.hovered && truncated
-                            QQC2.ToolTip.text: text
-                            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
-                            font: backend.smallFont || Kirigami.Theme.smallFont
-                            opacity: 0.6
-                        }
                     }
                 }
             }
-        }
-
-        Kirigami.PlaceholderMessage {
-            anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
-            visible: list.count === 0 && page.dataRows.length === 0 && page.decisions.length === 0
-            icon.name: root.searchText && !root.backupMode ? "edit-find" : "checkmark"
-            text: root.searchText ? i18n("No settings match “%1”", root.searchText)
-                : (root.comparing ? i18n("No differences here")
-                    : root.backupMode ? i18n("Nothing changes here") : i18n("Nothing changed by you here"))
-            explanation: !root.showAll && !root.searchText ? i18n("Settings at their default are hidden; “Show all settings” shows them.") : ""
         }
     }
 }

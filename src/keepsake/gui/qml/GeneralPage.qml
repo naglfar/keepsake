@@ -8,6 +8,8 @@ import org.kde.kirigamiaddons.formcard as FormCard
 FormCard.FormCardPage {
     id: page
 
+    topPadding: Sizes.pageTop
+
     title: root.comparing ? i18nc("%1 is a file name", "Compared with %1", root.plan.base.file)
         : root.backupMode ? i18n("Restore from this backup") : i18n("This system")
     actions: root.pageActions
@@ -94,7 +96,7 @@ FormCard.FormCardPage {
             CardHeader {
                 title: i18n("Your last backup")
             }
-            FormCard.FormCard {
+            Card {
                 FormCard.FormTextDelegate {
                     icon.name: "document-save"
                     text: backend.lastSave ? backend.lastSave.when : i18nc("a backup", "None yet")
@@ -108,7 +110,7 @@ FormCard.FormCardPage {
             CardHeader {
                 title: i18n("Recent changes")
             }
-            FormCard.FormCard {
+            Card {
                 // Before the first one: that a restore is safe to try.
                 FormCard.FormTextDelegate {
                     visible: !backend.lastRestore
@@ -163,7 +165,7 @@ FormCard.FormCardPage {
             CardHeader {
                 title: i18n("Plasma settings")
             }
-            FormCard.FormCard {
+            Card {
                 Repeater {
                     model: root.categories.filter(c => (c.section || "plasma") === "plasma")
                     delegate: FormCard.FormButtonDelegate {
@@ -203,7 +205,7 @@ FormCard.FormCardPage {
                 visible: root.globalDrawer.apps.length > 0
                 title: i18n("Applications")
             }
-            FormCard.FormCard {
+            Card {
                 visible: root.globalDrawer.apps.length > 0
                 Repeater {
                     model: root.globalDrawer.apps
@@ -222,7 +224,7 @@ FormCard.FormCardPage {
             CardHeader {
                 title: i18nc("the Plasma desktop", "Desktop")
             }
-            FormCard.FormCard {
+            Card {
                 FormCard.FormTextDelegate {
                     icon.name: "plasma"
                     text: root.system ? "Plasma " + root.system.plasma : ""
@@ -251,7 +253,7 @@ FormCard.FormCardPage {
         CardHeader {
             title: i18nc("a file with saved settings", "Backup")
         }
-        FormCard.FormCard {
+        Card {
             FormCard.FormTextDelegate {
                 icon.name: "document-open-recent"
                 text: root.plan ? i18nc("%1 is a date and time", "Saved %1", root.plan.archive.when) : ""
@@ -282,7 +284,7 @@ FormCard.FormCardPage {
         CardHeader {
             title: root.comparing ? i18n("What differs") : i18n("What to restore")
         }
-        FormCard.FormCard {
+        Card {
             // Comparing: each category leads to its differences.
             Repeater {
                 model: root.comparing
@@ -352,7 +354,7 @@ FormCard.FormCardPage {
             delegate: Kirigami.InlineMessage {
                 required property var modelData
                 Layout.fillWidth: true
-                Layout.maximumWidth: Sizes.cardWidth
+                Layout.maximumWidth: Sizes.cardWidthIn(page.width, Sizes.cardWidth)
                 Layout.alignment: Qt.AlignHCenter
                 Layout.bottomMargin: Kirigami.Units.smallSpacing
                 visible: true
@@ -362,7 +364,7 @@ FormCard.FormCardPage {
         }
         // Collapsed by hand: FormCard.FormDelegateCollapsible only exists since Kirigami
         // Addons 1.14.
-        FormCard.FormCard {
+        Card {
             id: launchers
             property bool expanded: false
             visible: root.missingApps.length > 0
@@ -384,7 +386,7 @@ FormCard.FormCardPage {
             }
         }
 
-        FormCard.FormCard {
+        Card {
             id: designs
             property bool expanded: false
             visible: root.missingDesigns.length > 0

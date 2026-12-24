@@ -10,6 +10,8 @@ import org.kde.kirigamiaddons.formcard as FormCard
 FormCard.FormCardPage {
     id: page
 
+    topPadding: Sizes.pageTop
+
     title: i18n("Automatic backups")
     // The way back in front of the title, where Kirigami has it. Its own arrow needs the overview
     // to stay on the page stack, which has a single page everywhere else.
@@ -38,7 +40,7 @@ FormCard.FormCardPage {
     CardHeader {
         title: i18n("Made before every change")
     }
-    FormCard.FormCard {
+    Card {
         Repeater {
             model: page.restores
             delegate: FormCard.FormButtonDelegate {

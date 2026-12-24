@@ -8,8 +8,20 @@ import org.kde.kirigami as Kirigami
 QtObject {
     // The widest a card gets. Kirigami Addons has the same number, but only inside its cards.
     readonly property real cardWidth: Kirigami.Units.gridUnit * 30
+    // The cards of a page that lists settings: a row has a name, a value, the value before and
+    // the default.
+    readonly property real settingsWidth: Kirigami.Units.gridUnit * 45
     // From the edge of a card to its text, as Kirigami Addons has it.
     readonly property real cardPadding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
+    // Above the first heading of a page, which has some space of its own: about as much as it
+    // has to the side in a narrow window.
+    readonly property real pageTop: Kirigami.Units.largeSpacing
+    // The space a card keeps to the edges of a narrow window.
+    readonly property real cardMargin: Kirigami.Units.largeSpacing
+    // How wide a card gets in something this wide.
+    function cardWidthIn(width, limit) {
+        return Math.max(0, Math.min(limit, width - cardMargin * 2))
+    }
     // A column of cards next to another one: a little more than a card, as it only gets its
     // round corners when it has space around it.
     readonly property real columnWidth: cardWidth + Kirigami.Units.gridUnit

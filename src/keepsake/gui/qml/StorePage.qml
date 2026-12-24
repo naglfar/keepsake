@@ -8,6 +8,8 @@ import org.kde.kirigamiaddons.formcard as FormCard
 FormCard.FormCardPage {
     id: page
 
+    topPadding: Sizes.pageTop
+
     title: i18n("KDE Store")
     actions: root.pageActions
 
@@ -34,7 +36,7 @@ FormCard.FormCardPage {
         visible: page.here.length > 0
         title: i18n("Installed from the KDE Store")
     }
-    FormCard.FormCard {
+    Card {
         visible: page.here.length > 0
         Repeater {
             model: page.here
@@ -58,7 +60,7 @@ FormCard.FormCardPage {
         visible: page.bundled.length > 0 && !root.comparing
         title: i18n("Install from the backup")
     }
-    FormCard.FormCard {
+    Card {
         visible: page.bundled.length > 0 && !root.comparing
         Repeater {
             model: page.bundled
@@ -85,7 +87,7 @@ FormCard.FormCardPage {
         visible: page.missing.length > 0 || (root.comparing && page.bundled.length > 0)
         title: root.comparing ? i18n("Only in this backup") : i18n("Install from the KDE Store")
     }
-    FormCard.FormCard {
+    Card {
         visible: page.missing.length > 0 || (root.comparing && page.bundled.length > 0)
         Repeater {
             // Comparing, nothing is installed: entries only in this backup are just listed.
@@ -105,7 +107,7 @@ FormCard.FormCardPage {
         visible: page.onlyInBase.length > 0
         title: root.comparing ? i18nc("%1 is a file name", "Only in %1", root.plan.base.file) : ""
     }
-    FormCard.FormCard {
+    Card {
         visible: page.onlyInBase.length > 0
         Repeater {
             model: page.onlyInBase
@@ -120,7 +122,7 @@ FormCard.FormCardPage {
         visible: page.present.length > 0
         title: root.comparing ? i18n("In both backups") : i18n("Already installed here")
     }
-    FormCard.FormCard {
+    Card {
         visible: page.present.length > 0
         Repeater {
             model: page.present
