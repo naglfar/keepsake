@@ -2,10 +2,13 @@
 """Keepsake's window with made-up settings: to try it out and to take pictures of it.
 
     tools/demo.py                          open the window
+    tools/demo.py --dark                   with dark colors (Breeze Dark)
     tools/demo.py --shots                  save pictures of all views in build/demo/
     tools/demo.py --shots system backup    only these views
 
-The settings, a backup and an earlier restore are made in a temporary folder, which is the
+The options can be combined; --help lists the others, such as --language and --size.
+
+The settings, a backup and some earlier restores are made in a temporary folder, which is the
 home folder of the demo. Saving, restoring and undoing work, but only there: the Plasma shell,
 KWin and every other program are replaced by stand-ins. What comes from this system is only
 read: icons, the names of settings and their defaults.
@@ -24,6 +27,7 @@ import sys
 import tempfile
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -221,6 +225,44 @@ OLD_DEFAULTS = {
 """Defaults the backup's system had, where this one has others."""
 
 
+@dataclasses.dataclass(frozen=True)
+class EarlierRestore:
+    """A restore made before the demo starts. It takes the files from ``before`` to
+    ``after``."""
+
+    ago: timedelta
+    before: dict[str, str]
+    after: dict[str, str]
+    categories: tuple[str, ...]
+    undone: bool = False
+
+
+EARLIER_RESTORES = [  # the oldest first
+    EarlierRestore(
+        timedelta(days=23, hours=3),
+        before={
+            ".config/kwinrc": "[Desktops]\nNumber=1\n",
+            ".config/konsolerc": "[KonsoleWindow]\nRememberWindowSize=true\n",
+        },
+        after={name: HERE[name] for name in (".config/kwinrc", ".config/konsolerc")},
+        categories=("window-management", "konsole"),
+    ),
+    EarlierRestore(
+        timedelta(days=9, hours=5),
+        before={".config/katerc": HERE[".config/katerc"]},
+        after={".config/katerc": "[KTextEditor View]\nIcon Bar=false\nLine Numbers=false\n"},
+        categories=("kate",),
+        undone=True,
+    ),
+    EarlierRestore(
+        timedelta(days=1, hours=2),
+        before={".config/dolphinrc": HERE[".config/dolphinrc"]},
+        after={".config/dolphinrc": "[General]\nShowFullPath=true\n"},
+        categories=("dolphin",),
+    ),
+]
+
+
 def write_home(home: Path, files: dict[str, str], favorites: tuple[str, ...]) -> None:
     for name, content in {**BOTH, **files}.items():
         path = home / name
@@ -332,9 +374,49 @@ def old_system(version: str) -> Iterator[None]:
         plasma.version, plasma.screens, defaults.load = before
 
 
+@contextmanager
+def at(time: datetime) -> Iterator[None]:
+    """While a restore or an undo is made: the time its backup folder is named by."""
+    from keepsake import backup_folder
+
+    before = backup_folder.named_now
+    name = time.strftime("%Y%m%d-%H%M%S")
+    backup_folder.named_now = lambda state_home: before(state_home).with_name(name)
+    try:
+        yield
+    finally:
+        backup_folder.named_now = before
+
+
+def restore_earlier(home: Path, earlier: EarlierRestore) -> None:
+    """Make a restore as if it had been made some time ago, and undo it if it was undone."""
+    from keepsake import apply, archive, operations, paths, undo
+
+    def write(files: dict[str, str]) -> None:
+        for name, content in files.items():
+            (home / name).write_text(content.lstrip("\n"))
+
+    when = datetime.now() - earlier.ago
+    saved = home / f"earlier{archive.SUFFIX}"
+    write(earlier.after)
+    operations.write_save(operations.prepare_save(list(earlier.categories)), saved)
+    write(earlier.before)
+    with archive.Archive(saved) as source, at(when):
+        plan, _here = operations.compute_plan(source)
+        for decision in plan.decisions:
+            decision.choice = "keep"
+        made = apply.execute(plan, source, paths.state_home(), data_home=paths.data_home())
+    saved.unlink()
+    if earlier.undone:
+        with at(when + timedelta(minutes=20)):
+            undo.undo(
+                undo.plan_undo(made.backup, home), paths.state_home(), data_home=paths.data_home()
+            )
+
+
 def prepare(folder: Path, backup: str, *, dark: bool) -> tuple[Path, Path, Path]:
     """Make the demo's home the active one; it, a backup of an old system and one of now."""
-    from keepsake import apply, archive, operations, paths
+    from keepsake import archive, operations, paths
 
     saved_with, here = VERSIONS[backup]
     old, home = folder / "old", folder / "home"
@@ -349,17 +431,8 @@ def prepare(folder: Path, backup: str, *, dark: bool) -> tuple[Path, Path, Path]
         operations.write_save(operations.prepare_save(), from_old)
 
     use(home)
-    # An earlier restore, to be undone: its settings are those of the demo already but for one.
-    (home / ".config/dolphinrc").write_text("[General]\nShowFullPath=true\n")
-    earlier = home / f"earlier{archive.SUFFIX}"
-    operations.write_save(operations.prepare_save(["dolphin"]), earlier)
-    (home / ".config/dolphinrc").write_text(HERE[".config/dolphinrc"])
-    with archive.Archive(earlier) as source:
-        plan, _here = operations.compute_plan(source)
-        for decision in plan.decisions:
-            decision.choice = "keep"
-        apply.execute(plan, source, paths.state_home(), data_home=paths.data_home())
-    earlier.unlink()
+    for earlier in EARLIER_RESTORES:
+        restore_earlier(home, earlier)
 
     today = operations.archive_path(home / "this-computer")
     operations.write_save(operations.prepare_save(), today)
@@ -565,7 +638,7 @@ def main() -> int:
         home, old, today = prepare(folder, arguments.backup, dark=arguments.dark)
         photographer = None
         if arguments.shots:
-            (restore,) = (home / ".local/state/keepsake/backups").iterdir()
+            restore = max((home / ".local/state/keepsake/backups").iterdir())  # the latest
             files = {"old": old, "today": today, "restore": restore}
             hide_folder(home)
             photographer = Photographer(
