@@ -49,10 +49,6 @@ FormCard.FormCardPage {
             }
         }
     }
-    CardText {
-        visible: page.here.length > 0
-        text: i18n("For these, a backup only contains links to the KDE Store. You can include the files when saving.")
-    }
 
     // -- an opened backup ---------------------------------------------------------------
 
