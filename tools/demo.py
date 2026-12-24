@@ -320,7 +320,7 @@ def use(home: Path) -> None:
 
 def stand_ins(here: str) -> None:
     """Replace everything that starts a program or talks to the session."""
-    from keepsake import favorites, migrations, plasma, session, store
+    from keepsake import favorites, migrations, plasma, running, session, shortcuts, store
 
     def refuse(*command: Any, **_options: Any) -> None:
         raise OSError(f"the demo starts no programs: {command}")
@@ -341,6 +341,15 @@ def stand_ins(here: str) -> None:
     favorites.link = change(f"INSERT INTO ResourceLink ({','.join(columns)}) VALUES (?,?,?)")
     favorites.unlink = change(
         "DELETE FROM ResourceLink WHERE " + " AND ".join(f"{c}=?" for c in columns)
+    )
+
+    def set_shortcuts(changed: dict, result: running.Result) -> None:
+        """As a session does that knows all applications: they apply right away."""
+        result.shortcuts = "set" if changed else ""
+
+    shortcuts.hand_over = set_shortcuts
+    shortcuts.put_back = lambda before, after, result: set_shortcuts(
+        shortcuts.changes(before, after), result
     )
     plasma.version = lambda: here
     plasma.screens = lambda: SCREENS
