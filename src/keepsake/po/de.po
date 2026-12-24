@@ -1965,8 +1965,8 @@ msgid "Open backup folder"
 msgstr "Sicherungsordner öffnen"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
-msgid "What Keepsake looks after"
-msgstr "Worum sich Keepsake kümmert"
+msgid "Plasma settings"
+msgstr "Plasma-Einstellungen"
 
 #: src/keepsake/gui/qml/GeneralPage.qml src/keepsake/gui/qml/Sidebar.qml
 #: src/keepsake/gui/qml/StorePage.qml

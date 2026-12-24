@@ -12,6 +12,12 @@ FormCard.FormCardPage {
         : root.backupMode ? i18n("Restore from this backup") : i18n("This system")
     actions: root.pageActions
 
+    // How wide a column is when there are two: a card at its full width (30) and a little more,
+    // as a card only gets its round corners when it has space around it.
+    readonly property real columnWidth: Kirigami.Units.gridUnit * 31
+    // Two columns next to each other fit.
+    readonly property bool wide: width >= columnWidth * 2 + Kirigami.Units.gridUnit * 2
+
     function version(plasma) {
         return plasma || i18nc("a version is", "unknown")
     }
@@ -77,135 +83,155 @@ FormCard.FormCardPage {
 
     // -- this system --------------------------------------------------------------------
 
-    ColumnLayout {
-        Layout.fillWidth: true
+    // In a wide window the second half moves next to the first one.
+    GridLayout {
+        Layout.fillWidth: !page.wide
+        Layout.alignment: Qt.AlignHCenter
         visible: !root.backupMode
-        spacing: 0
+        columns: page.wide ? 2 : 1
+        columnSpacing: 0
+        rowSpacing: 0
 
-        FormCard.FormHeader {
-            title: i18n("Last backup")
-        }
-        FormCard.FormCard {
-            FormCard.FormTextDelegate {
-                icon.name: "document-save"
-                text: backend.lastSave ? backend.lastSave.when : i18nc("a backup", "None yet")
-                description: backend.lastSave
-                    ? backend.lastSave.path + " (" + backend.lastSave.size + ")"
-                    : i18n("Save one to take your settings to a fresh install.")
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.maximumWidth: page.wide ? page.columnWidth : Infinity
+            Layout.preferredWidth: page.columnWidth
+            Layout.alignment: Qt.AlignTop
+            spacing: 0
+
+            FormCard.FormHeader {
+                title: i18n("Last backup")
             }
-        }
-
-        // The latest restore (or layout change, or undo).
-        FormCard.FormHeader {
-            visible: !!backend.lastRestore
-            title: !!backend.lastRestore && backend.lastRestore.others > 0 ? i18n("Last restores") : i18n("Last restore")
-        }
-        FormCard.FormCard {
-            visible: !!backend.lastRestore
-
-            FormCard.FormTextDelegate {
-                readonly property var last: backend.lastRestore
-                icon.name: "document-revert"
-                // The restore itself, also if the latest run was an undo of it.
-                text: last ? last.title : ""
-                description: !last ? ""
-                    : last.empty ? root.nothingToUndo(last)
-                    : last.brings_back ? i18nc("%1 is a date and time", "Undone on %1.", last.when)
-                    : last.put_back === 0 && last.remove > 0
-                    ? i18np("Undoing it takes away %1 new file or folder.", "Undoing it takes away %1 new files or folders.", last.remove)
-                    : [i18np("Undoing it puts back %1 file.", "Undoing it puts back %1 files.", last.put_back),
-                       last.remove > 0 ? i18np("It takes away %1 new one.", "It takes away %1 new ones.", last.remove) : ""]
-                        .filter(s => s).join(" ")
-                trailing: QQC2.Button {
-                    visible: !!backend.lastRestore && !backend.lastRestore.empty
-                    enabled: !root.blocked
-                    icon.name: !!backend.lastRestore && backend.lastRestore.brings_back ? "edit-redo" : "edit-undo"
-                    text: !!backend.lastRestore && backend.lastRestore.brings_back ? i18n("Bring it back") : i18nc("a button", "Undo")
-                    onClicked: root.askUndo(backend.lastRestore.folder)
+            FormCard.FormCard {
+                FormCard.FormTextDelegate {
+                    icon.name: "document-save"
+                    text: backend.lastSave ? backend.lastSave.when : i18nc("a backup", "None yet")
+                    description: backend.lastSave
+                        ? backend.lastSave.path + " (" + backend.lastSave.size + ")"
+                        : i18n("Save one to take your settings to a fresh install.")
                 }
             }
-            FormCard.FormButtonDelegate {
-                visible: !!backend.lastRestore && backend.lastRestore.others > 0
-                icon.name: "view-history"
-                text: i18n("All restores…")
-                description: i18n("Undo an earlier one, or bring it back")
-                enabled: !root.blocked
-                onClicked: root.show("restores")
-            }
-            FormCard.FormButtonDelegate {
-                icon.name: "folder-open"
-                text: i18n("Open backup folder")
-                description: backend.lastRestore ? backend.lastRestore.folder : ""
-                onClicked: Qt.openUrlExternally("file://" + backend.lastRestore.folder)
-            }
-        }
 
-        FormCard.FormHeader {
-            title: i18n("What Keepsake looks after")
-        }
-        FormCard.FormCard {
-            Repeater {
-                model: root.categories.filter(c => (c.section || "plasma") === "plasma")
-                delegate: FormCard.FormButtonDelegate {
-                    required property var modelData
-                    text: modelData.title
-                    description: {
-                        let parts = [modelData.favorites ? root.favorites(modelData.keys)
-                            : root.settingsSummary(modelData)]
-                        if (modelData.files > 0) {
-                            parts.push(root.files(modelData.files) + ", " + modelData.size)
-                        }
-                        return parts.join(" · ")
+            // The latest restore (or layout change, or undo).
+            FormCard.FormHeader {
+                visible: !!backend.lastRestore
+                title: !!backend.lastRestore && backend.lastRestore.others > 0 ? i18n("Last restores") : i18n("Last restore")
+            }
+            FormCard.FormCard {
+                visible: !!backend.lastRestore
+
+                FormCard.FormTextDelegate {
+                    readonly property var last: backend.lastRestore
+                    icon.name: "document-revert"
+                    // The restore itself, also if the latest run was an undo of it.
+                    text: last ? last.title : ""
+                    description: !last ? ""
+                        : last.empty ? root.nothingToUndo(last)
+                        : last.brings_back ? i18nc("%1 is a date and time", "Undone on %1.", last.when)
+                        : last.put_back === 0 && last.remove > 0
+                        ? i18np("Undoing it takes away %1 new file or folder.", "Undoing it takes away %1 new files or folders.", last.remove)
+                        : [i18np("Undoing it puts back %1 file.", "Undoing it puts back %1 files.", last.put_back),
+                           last.remove > 0 ? i18np("It takes away %1 new one.", "It takes away %1 new ones.", last.remove) : ""]
+                            .filter(s => s).join(" ")
+                    trailing: QQC2.Button {
+                        visible: !!backend.lastRestore && !backend.lastRestore.empty
+                        enabled: !root.blocked
+                        icon.name: !!backend.lastRestore && backend.lastRestore.brings_back ? "edit-redo" : "edit-undo"
+                        text: !!backend.lastRestore && backend.lastRestore.brings_back ? i18n("Bring it back") : i18nc("a button", "Undo")
+                        onClicked: root.askUndo(backend.lastRestore.folder)
                     }
-                    icon.name: root.globalDrawer.icons[modelData.id] || "configure"
-                    onClicked: root.show(modelData.id)
+                }
+                FormCard.FormButtonDelegate {
+                    visible: !!backend.lastRestore && backend.lastRestore.others > 0
+                    icon.name: "view-history"
+                    text: i18n("All restores…")
+                    description: i18n("Undo an earlier one, or bring it back")
+                    enabled: !root.blocked
+                    onClicked: root.show("restores")
+                }
+                FormCard.FormButtonDelegate {
+                    icon.name: "folder-open"
+                    text: i18n("Open backup folder")
+                    description: backend.lastRestore ? backend.lastRestore.folder : ""
+                    onClicked: Qt.openUrlExternally("file://" + backend.lastRestore.folder)
                 }
             }
-            FormCard.FormButtonDelegate {
-                text: i18n("KDE Store")
-                description: root.system ? i18np("%1 thing installed from the store", "%1 things installed from the store", root.system.store.length) : ""
-                icon.name: "get-hot-new-stuff"
-                onClicked: root.show("store")
+
+            FormCard.FormHeader {
+                title: i18n("Plasma settings")
+            }
+            FormCard.FormCard {
+                Repeater {
+                    model: root.categories.filter(c => (c.section || "plasma") === "plasma")
+                    delegate: FormCard.FormButtonDelegate {
+                        required property var modelData
+                        text: modelData.title
+                        description: {
+                            let parts = [modelData.favorites ? root.favorites(modelData.keys)
+                                : root.settingsSummary(modelData)]
+                            if (modelData.files > 0) {
+                                parts.push(root.files(modelData.files) + ", " + modelData.size)
+                            }
+                            return parts.join(" · ")
+                        }
+                        icon.name: root.globalDrawer.icons[modelData.id] || "configure"
+                        onClicked: root.show(modelData.id)
+                    }
+                }
+                FormCard.FormButtonDelegate {
+                    text: i18n("KDE Store")
+                    description: root.system ? i18np("%1 thing installed from the store", "%1 things installed from the store", root.system.store.length) : ""
+                    icon.name: "get-hot-new-stuff"
+                    onClicked: root.show("store")
+                }
             }
         }
 
-        FormCard.FormHeader {
-            visible: root.globalDrawer.apps.length > 0
-            title: i18n("Applications")
-        }
-        FormCard.FormCard {
-            visible: root.globalDrawer.apps.length > 0
-            Repeater {
-                model: root.globalDrawer.apps
-                delegate: FormCard.FormButtonDelegate {
-                    required property var modelData
-                    text: modelData.title
-                    description: modelData.installed ? root.settingsSummary(modelData)
-                        : [i18nc("an application is", "Not installed"),
-                           modelData.keys > 0 ? root.settingsSummary(modelData) : ""].filter(s => s).join(" · ")
-                    icon.name: root.globalDrawer.icons[modelData.id] || "configure"
-                    onClicked: root.show(modelData.id)
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.maximumWidth: page.wide ? page.columnWidth : Infinity
+            Layout.preferredWidth: page.columnWidth
+            Layout.alignment: Qt.AlignTop
+            spacing: 0
+
+            FormCard.FormHeader {
+                visible: root.globalDrawer.apps.length > 0
+                title: i18n("Applications")
+            }
+            FormCard.FormCard {
+                visible: root.globalDrawer.apps.length > 0
+                Repeater {
+                    model: root.globalDrawer.apps
+                    delegate: FormCard.FormButtonDelegate {
+                        required property var modelData
+                        text: modelData.title
+                        description: modelData.installed ? root.settingsSummary(modelData)
+                            : [i18nc("an application is", "Not installed"),
+                               modelData.keys > 0 ? root.settingsSummary(modelData) : ""].filter(s => s).join(" · ")
+                        icon.name: root.globalDrawer.icons[modelData.id] || "configure"
+                        onClicked: root.show(modelData.id)
+                    }
                 }
             }
-        }
 
-        FormCard.FormHeader {
-            title: i18nc("the Plasma desktop", "Desktop")
-        }
-        FormCard.FormCard {
-            FormCard.FormTextDelegate {
-                icon.name: "plasma"
-                text: root.system ? "Plasma " + root.system.plasma : ""
+            FormCard.FormHeader {
+                title: i18nc("the Plasma desktop", "Desktop")
             }
-            FormCard.FormTextDelegate {
-                icon.name: "video-display"
-                text: i18n("Screens")
-                description: root.system ? root.system.screens.join(", ") : ""
-            }
-            FormCard.FormTextDelegate {
-                icon.name: "activities"
-                text: i18n("Activities")
-                description: root.system ? root.system.activities.join(", ") : ""
+            FormCard.FormCard {
+                FormCard.FormTextDelegate {
+                    icon.name: "plasma"
+                    text: root.system ? "Plasma " + root.system.plasma : ""
+                }
+                FormCard.FormTextDelegate {
+                    icon.name: "video-display"
+                    text: i18n("Screens")
+                    description: root.system ? root.system.screens.join(", ") : ""
+                }
+                FormCard.FormTextDelegate {
+                    icon.name: "activities"
+                    text: i18n("Activities")
+                    description: root.system ? root.system.activities.join(", ") : ""
+                }
             }
         }
     }
