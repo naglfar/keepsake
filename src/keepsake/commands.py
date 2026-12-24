@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from keepsake.i18n import i18n, i18nc
-from keepsake.kconfig import GroupPath, KConfigFile
+from keepsake.kconfig import KConfigFile
 
 FOLDERS = ("applications", "kglobalaccel")
 """Below ``$XDG_DATA_HOME``. The second one has those Plasma has taken over from KHotkeys."""
@@ -77,12 +77,6 @@ def here(data_home: Path) -> dict[str, Command]:
             if command is not None:
                 found[f"{folder}/{path.name}"] = command
     return found
-
-
-def of_shortcut(group: GroupPath, commands: dict[str, Command]) -> Command | None:
-    """The command whose key a group of ``kglobalshortcutsrc`` has. ``commands``: by file.
-    Plasma 5 has the groups of applications at the top, 6 in "services"."""
-    return commands.get(group[-1]) if group and len(group) <= 2 else None
 
 
 def place() -> str:

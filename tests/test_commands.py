@@ -90,7 +90,7 @@ def test_the_plan_names_the_command_and_a_missing_script(backup, tmp_path, activ
     assert (light["name"], light["command"]) == ("Light", f"sh {new}/light.sh 50%")
     missing = next(m for m in report["missing_apps"] if m["app"] == "Light")
     assert missing["reason"] == f"its script {new}/light.sh is missing"
-    views.name_commands(report, new / ".local/share")
+    views.name_shortcuts(report, [])
     change = next(c for f in report["config"] for c in f["changes"] if c["key"] == "_launch")
     assert (change["group_name"], change["label"]) == ("Light", light["command"])
 

@@ -29,6 +29,7 @@ from keepsake.i18n import i18n, i18nc, mark
 from keepsake.kconfig import KConfigFile
 from keepsake.kconfig.escape import printable
 from keepsake.paths import is_real_folder
+from keepsake.shortcut_names import ShortcutNames
 
 
 def categories() -> list[dict[str, Any]]:
@@ -99,16 +100,17 @@ def copied_folder(path: str) -> dict[str, str]:
     }
 
 
-def name_commands(view: dict[str, Any], data_home: Path) -> None:
-    """Give the shortcuts of commands the name and the command, those of the backup first."""
-    known = {c.file: c for c in commands.here(data_home).values()}
-    known |= {c["file"]: commands.Command(**c) for c in view["commands"]}
+def name_shortcuts(view: dict[str, Any], data_dirs: list[Path]) -> None:
+    """Name the shortcuts that start applications and commands in the plan. The commands of
+    the backup go before those here."""
+    own = commands.here(paths.data_home()).values()
+    names = ShortcutNames(data_dirs, [*own, *(commands.Command(**c) for c in view["commands"])])
     for config in view["config"]:
         if config["file"] == origin.SHORTCUTS:
             for change in config["changes"]:
-                command = commands.of_shortcut(tuple(change["group"]), known)
-                if command is not None and change["key"] == "_launch":
-                    change["group_name"], change["label"] = command.name, command.command
+                name, action = names.find(tuple(change["group"]), change["key"])
+                change["group_name"] = name or change.get("group_name")
+                change["label"] = action or change.get("label")
 
 
 def label_plan(view: dict[str, Any], found: labels.Labels) -> None:
@@ -274,7 +276,7 @@ def plan_view(
         data.update(copied_folder(data["path"]))
     if names is not None:
         label_plan(report, names)
-    name_commands(report, paths.data_home())
+    name_shortcuts(report, paths.data_dirs())
     report["by_category"] = _by_category(report)
     return report
 
@@ -393,7 +395,7 @@ def system_entries(
     loaded = operations.load_manifest()
     sections = {c.id: c.section for c in loaded.categories}
     marked: list[tuple[bool, dict[str, Any]]] = []
-    own = {c.file: c for c in commands.here(paths.data_home()).values()}
+    shortcut_names = ShortcutNames(paths.data_dirs(), commands.here(paths.data_home()).values())
     for item in job.selection.config:
         if item.category != category:
             continue
@@ -414,10 +416,8 @@ def system_entries(
                     names, sections, item.category, item.file, "][".join(group), key
                 )
                 label = found.text if found is not None else None
-                if item.file == origin.SHORTCUTS and key == "_launch":
-                    command = commands.of_shortcut(group, own)
-                    if command is not None:
-                        label, group_name = command.command, command.name
+                if item.file == origin.SHORTCUTS:
+                    group_name, label = shortcut_names.find(group, key)
                 value_text = found.value(entry.value) if found is not None else None
                 row = _row(
                     _heading(item.file, group_text, group_name),
