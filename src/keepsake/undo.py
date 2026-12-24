@@ -272,6 +272,7 @@ def _sort_created(path: str, created: set[str]) -> tuple[list[Path], list[Path]]
 
 
 @running.finish_on_quit
+@running.one_at_a_time
 def undo(
     plan: UndoPlan,
     state_home: Path,

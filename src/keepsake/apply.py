@@ -33,6 +33,7 @@ from keepsake.selection import wants_group
 
 
 @running.finish_on_quit
+@running.one_at_a_time
 def execute(
     plan: Plan,
     archive: Archive,
@@ -330,6 +331,7 @@ def _register(entry: StoreEntry, result: running.Result, data_home: Path, home: 
 
 
 @running.finish_on_quit
+@running.one_at_a_time
 def edit_files(
     paths: list[Path],
     build: Callable[[], dict[Path, bytes]],

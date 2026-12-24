@@ -2,7 +2,10 @@
 they report, their result, and how they handle requests to quit and the Plasma shell."""
 
 import contextlib
+import fcntl
 import functools
+import inspect
+import os
 import signal
 import threading
 from collections.abc import Callable, Generator
@@ -97,6 +100,49 @@ def finish_on_quit(function: Callable[P, R]) -> Callable[P, R]:
                 signal.signal(number, signal.SIG_DFL if handler is None else handler)
 
     return guarded
+
+
+class UnderWayError(OSError):
+    """Another restore, undo or layout change is running."""
+
+
+def one_at_a_time(function: Callable[P, R]) -> Callable[P, R]:
+    """Only one of the decorated functions runs at a time, also in different processes, such as
+    the window and a terminal: two at once would stop and start the shell for each other, and
+    undo might take a backup folder for complete that is still being filled. They are given a
+    ``state_home``, where a lock file is kept. The system lets go of the lock when the process
+    ends, however that happens; the programs started here do not inherit it."""
+    signature = inspect.signature(function)
+
+    @functools.wraps(function)
+    def guarded(*args: P.args, **kwargs: P.kwargs) -> R:
+        state_home = signature.bind(*args, **kwargs).arguments["state_home"]
+        with _locked(state_home / "keepsake"):
+            return function(*args, **kwargs)
+
+    return guarded
+
+
+@contextlib.contextmanager
+def _locked(folder: Path) -> Generator[None, None, None]:
+    try:
+        folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+        descriptor = os.open(folder / "lock", os.O_RDWR | os.O_CREAT, 0o600)
+    except OSError:  # a full disk, for one: what follows says so in its own words
+        yield
+        return
+    try:
+        try:
+            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise UnderWayError(
+                i18n("another restore or undo is under way. Try again when it is done")
+            ) from None
+        except OSError:  # a file system without locks
+            pass
+        yield
+    finally:
+        os.close(descriptor)
 
 
 @dataclass

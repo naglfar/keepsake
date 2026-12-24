@@ -64,6 +64,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         OSError,
     ) as error:
         return _fail(args, running.describe(error))
+    except _NoAnswerError:
+        return _fail(args, i18n("no answer, so nothing was changed"))
     except KeyboardInterrupt:
         _fail(args, i18n("interrupted"))
         return EXIT_INTERRUPTED
@@ -133,7 +135,19 @@ def _agreed(question: str, *, unless_no: bool = False) -> bool:
         if unless_no
         else i18nc("yes or no; the capital letter is what Enter means", "[y/N]")
     )
-    return _is_yes(input(f"{style.headline(question)} {choices} "), unless_no)
+    return _is_yes(_answer(f"{style.headline(question)} {choices} "), unless_no)
+
+
+class _NoAnswerError(Exception):
+    """Ctrl+D at a question, or the end of what is piped in."""
+
+
+def _answer(question: str) -> str:
+    try:
+        return input(question)
+    except EOFError:
+        print()  # what comes next would stand behind the question
+        raise _NoAnswerError from None
 
 
 def _is_yes(answer: str, by_default: bool = False) -> bool:
@@ -856,7 +870,10 @@ def _store_step(
     )
     choices = i18nc("yes, no or quit; the capital letter is what Enter means", "[Y/n/q]")
     for item in missing:
-        answer = input(f"{i18n('Show “{name}” in Discover?', name=item.name)} {choices} ")
+        try:
+            answer = _answer(f"{i18n('Show “{name}” in Discover?', name=item.name)} {choices} ")
+        except _NoAnswerError:  # the restore is done by now
+            break
         if _is(
             answer, "q", "quit", i18nc("answers accepted: a letter, a comma and a word", "q,quit")
         ):
@@ -902,7 +919,7 @@ def _ask_decisions(plan: planning.Plan) -> None:
         print("    " + i18n("as in the backup: {text}", text=old))
         print("    " + i18n("this system's default: {text}", text=new))
         while decision.choice is None:
-            answer = input(f"    {question} ")
+            answer = _answer(f"    {question} ")
             if _is(
                 answer,
                 "k",

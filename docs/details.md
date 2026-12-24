@@ -64,6 +64,9 @@ key your shortcut needs is taken from another action that has it by a new defaul
 restore says so. With `--no-reload`, or if the service does not answer, only the file is
 written, and Plasma may overwrite it until you log out.
 
+Only one restore, undo or layout change runs at a time, whether in the window or in a terminal:
+another one is refused until it is done (`~/.local/state/keepsake/lock`).
+
 `keepsake undo` takes the latest restore back: it puts back the files from `files/`, moves
 what the restore created into a new backup folder, and turns the launcher favorites back;
 `-n` shows what it would do first. A run with nothing left to take back is passed over,
