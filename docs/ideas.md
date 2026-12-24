@@ -5,14 +5,58 @@ How the finished parts work is described in [details.md](details.md) and
 
 ## For a first official release
 
-- **More areas of Plasma.** Still missing, as new categories: notifications
-  (`plasmanotifyrc`), power management and screen lock (`powerdevilrc`,
-  `kscreenlockerrc`), and search, session and sound (`krunnerrc`, `ksmserverrc`,
-  `klipperrc`, `plasmaparc`). The README should also name what is left out on purpose:
-  region and language, network, Bluetooth, KWallet, file indexing, autostart, default
-  applications, the arrangement of screens and background services.
-- **README.** Pictures, how to install it (the AppImage, or from a checkout), and a status
-  that fits.
+There is no date for it: it should be useful first, so what is missing comes before the
+release.
+
+### What is saved
+
+- **Commands with a shortcut.** Only the key is saved (`kglobalshortcutsrc`, `[services]
+  [net.local.<name>.desktop]`), not the command: System Settings writes it to a `.desktop`
+  file in `~/.local/share/applications`, those taken over from Plasma 5 are in
+  `~/.local/share/kglobalaccel`. On a new system the key does nothing, and nothing says so.
+  - Save these files, only those with `X-KDE-GlobalAccel-CommandShortcut=true`.
+  - Adjust the home folder in `Exec`, as in settings.
+  - Show the name and the command instead of the file's name.
+  - Name commands whose program or script is missing, as for launchers.
+  - Open: whether the running shortcut service takes a new command at once.
+- **Scripts of these commands,** on by default, to be left out when saving. Users expect them
+  to come along. Built as "additional files", not only for shortcuts, as moving to a new
+  system needs single files from the home folder anyway (see "Beyond Plasma").
+  - Saving looks for files in the home folder in the command, also after an interpreter
+    (`python3 ~/scripts/light.py`), and lists them. Very large files and those outside the
+    home folder, where a restore could not write, are only named.
+  - Only the script itself: what else it loads or needs cannot be told reliably, and its
+    folder may be a whole project. The dialog should say so.
+  - They return to the same place in the home folder and stay executable. If another version
+    is there, it stays unless the user chooses the one in the backup. Undo covers them.
+  - So far a backup never decides where something is written, only the manifest does. Here the
+    path comes from the backup, so: only files that a saved command names, only below the
+    home folder, never over something else without asking.
+- **Notifications** (`plasmanotifyrc`), without "Do not disturb until" and the notes on which
+  applications have been seen.
+- **Power management and screen lock** (`powerdevilrc`, `kscreenlockerrc`). The most likely not
+  to suit another computer. May name commands to run, so scripts as above.
+- **Search, session and sound** (`krunnerrc`, `ksmserverrc`, `klipperrc`, `plasmaparc`).
+- **Left out on purpose,** to be named in the README: region and language (a language missing
+  on the new system leaves the session with an invalid one), network, Bluetooth and
+  KWallet (credentials, or tied to the device), file indexing, autostart and default
+  applications (name folders and programs that may be missing), the arrangement of screens
+  and background services.
+
+For each new file: which entries are only state, which update scripts belong to it, what is
+different in Plasma 5, whether it works at once or after the next login.
+
+### Before the release
+
+- **Small faults** from the fifth review, see "Minor and still open" in
+  [reviews-and-tests.md](reviews-and-tests.md). The first to fix is M4, as users see it: a file
+  that two categories share is counted twice.
+- **Test in virtual machines** with the finished AppImage, as described in
+  [reviews-and-tests.md](reviews-and-tests.md): the fixes of the last two reviews and everything
+  saved since have only been tested automatically.
+- **README.** Pictures, how to install it (the AppImage, or from a checkout), a status that
+  fits, and what is not saved. Next to "Only restore archives you made yourself", also that
+  backups are private and not meant to be passed on.
 - **AppStream metainfo** under the app id (`org.amilias.keepsake`), for Discover and later
   Flathub, which verifies the id with
   `https://amilias.org/.well-known/org.flathub.VerifiedApps.txt`.
