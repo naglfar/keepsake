@@ -42,8 +42,12 @@ FormCard.FormCardPage {
     ]
 
     Kirigami.PlaceholderMessage {
+        // As wide as the text in the cards below.
         Layout.fillWidth: true
+        Layout.maximumWidth: Sizes.cardWidthIn(page.width, Sizes.cardWidth) - (Sizes.cardPadding + 1) * 2
+        Layout.alignment: Qt.AlignHCenter
         Layout.topMargin: Kirigami.Units.gridUnit * 2
+        Layout.bottomMargin: Kirigami.Units.largeSpacing
         icon.name: page.stopped ? "data-error" : page.result.warnings.length ? "data-warning" : "data-success"
         text: page.stopped && !page.changedAny ? i18n("Nothing was changed")
             : page.stopped ? (page.undo ? i18n("The undo stopped part-way") : i18n("The restore stopped part-way"))
