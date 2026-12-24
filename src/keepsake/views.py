@@ -22,7 +22,7 @@ from keepsake import (
 )
 from keepsake import known as components
 from keepsake import plan as planning
-from keepsake.i18n import i18n, i18nc
+from keepsake.i18n import i18n, i18nc, mark
 from keepsake.kconfig import KConfigFile
 from keepsake.kconfig.escape import printable
 from keepsake.paths import is_real_folder
@@ -64,8 +64,35 @@ def setting_label(
 
 def _heading(file: str, group: str, name: str | None) -> str:
     """Above the settings of a group; ``name``: of the effect or script they belong to."""
-    place = f"{file}  [{group}]"
+    place = f"{paths.short(paths.config_home() / file)}  [{group}]"
     return f"{name}  ({place})" if name else place
+
+
+FOLDERS = {
+    "aurorae": mark("Window decorations"),
+    "color-schemes": mark("Color schemes"),
+    "icons": mark("Icon and cursor themes"),
+    "konsole": mark("Profiles, color schemes and bookmarks"),
+    "kwin/effects": mark("Desktop effects"),
+    "kwin/scripts": mark("KWin scripts"),
+    "plasma/desktoptheme": mark("Plasma styles"),
+    "plasma/look-and-feel": mark("Global themes"),
+    "plasma/plasmoids": mark("Installed widgets"),
+    "wallpapers": mark("Wallpaper images"),
+}
+"""What is in the folders below ``$XDG_DATA_HOME`` that the categories copy as a whole."""
+KXMLGUI = mark("Customized shortcuts, menus and toolbars")
+"""What is in those below ``kxmlgui5``, one or more for each application."""
+
+
+def copied_folder(path: str) -> dict[str, str]:
+    """What a copied folder has (``about``; its path if that is not known) and where it is
+    on this system (``where``)."""
+    about = KXMLGUI if path.startswith("kxmlgui5/") else FOLDERS.get(path)
+    return {
+        "about": i18n(about) if about else path,
+        "where": paths.short(paths.data_home() / path),
+    }
 
 
 def label_plan(view: dict[str, Any], found: labels.Labels) -> None:
@@ -226,6 +253,8 @@ def plan_view(
     report["file"] = path.name
     report["path"] = str(path)
     report["empty"] = plan.is_empty()
+    for data in report["data"]:
+        data.update(copied_folder(data["path"]))
     if names is not None:
         label_plan(report, names)
     report["by_category"] = _by_category(report)
@@ -384,7 +413,7 @@ def system_entries(
         keys = shortcut.shortcut.replace(";", " /").strip(" /") or i18nc("no shortcut", "none")
         rows.append(
             _row(
-                f"{shortcut.file}  [Shortcuts]",
+                f"{paths.short(paths.data_home() / 'kxmlgui5' / shortcut.file)}  [Shortcuts]",
                 shortcut.action,
                 keys,
                 "changed",
@@ -396,7 +425,7 @@ def system_entries(
         for app in favorites.apps(job.favorites or []):
             rows.append(_row(i18n("Favorites"), app, "", "changed", search=(app,)))
     data = [
-        {"path": d.path, "files": d.files, "size": operations.size_text(d.size)}
+        {**copied_folder(d.path), "files": d.files, "size": operations.size_text(d.size)}
         for d in job.selection.data
         if d.category == category
     ]

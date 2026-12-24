@@ -16,6 +16,9 @@ QtObject {
     // Above the first heading of a page, which has some space of its own: about as much as it
     // has to the side in a narrow window.
     readonly property real pageTop: Kirigami.Units.largeSpacing
+    // Above a heading that has smaller headings below it. More than between the two, so that it
+    // does not seem to belong to the card before it.
+    readonly property real sectionTop: Kirigami.Units.gridUnit * 1.5
     // The space a card keeps to the edges of a narrow window.
     readonly property real cardMargin: Kirigami.Units.largeSpacing
     // How wide a card gets in something this wide.

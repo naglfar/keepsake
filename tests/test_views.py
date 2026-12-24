@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from keepsake import archive, cli, compare, labels, operations, views
+from keepsake import archive, cli, compare, labels, manifest, operations, views
 from keepsake.kcm_sources import Module
 
 QML = """
@@ -54,7 +54,7 @@ def test_rows_of_a_category(homes):
     rows = views.system_entries(job, views.classifier(), names(), "window-management")
     (row,) = [r for r in rows["rows"] if r["raw"] == "FocusPolicy"]
     assert (row["section"], row["key"], row["where"], row["value"]) == (
-        "kwinrc  [Windows]",
+        "~/.config/kwinrc  [Windows]",
         "Focus policy",
         "Windows",
         "Focus follows mouse",
@@ -64,7 +64,21 @@ def test_rows_of_a_category(homes):
     shortcuts = views.system_entries(job, None, names(), "shortcuts")["rows"]
     assert [r["value"] for r in shortcuts if r["raw"] == "Expose"] == ["Meta+A"]  # active only
     data = views.system_entries(job, None, None, "appearance")["data"]
-    assert data == [{"path": "color-schemes", "files": 1, "size": "20 B"}]
+    assert data == [
+        {
+            "about": "Color schemes",
+            "where": "~/.local/share/color-schemes",
+            "files": 1,
+            "size": "20 B",
+        }
+    ]
+
+
+def test_every_copied_folder_says_what_is_in_it():
+    for version in manifest.BUILTIN:
+        for category in manifest.load_builtin(version).categories:
+            for path in category.data:
+                assert views.copied_folder(path)["about"] != path, path
 
 
 def test_colors_come_last(tmp_path, activate):

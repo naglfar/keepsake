@@ -16,14 +16,15 @@ Kirigami.ScrollablePage {
     // Folders with files, such as color schemes, and what is known of them.
     readonly property var dataRows: root.backupMode
         ? root.plan.data.filter(d => d.category === categoryId).map(d => ({
-            path: d.path,
+            about: d.about,
+            where: d.where,
             files: root.comparing
                 ? i18nc("%1 to %3 are numbers of files, %4 a file name",
                         "Only in this backup: %1, changed: %2, only in %4: %3",
                         d.new, d.changed, d.removed, root.plan.base.file)
                 : i18nc("%1 and %2 are numbers of files", "New files: %1, changed: %2", d.new, d.changed)
         }))
-        : systemData.data.map(d => ({ path: d.path, files: root.files(d.files) + ", " + d.size }))
+        : systemData.data.map(d => ({ about: d.about, where: d.where, files: root.files(d.files) + ", " + d.size }))
     // Only this system's: with a backup open, the page shows the plan.
     readonly property var systemData: root.backupMode ? ({ rows: [], data: [] })
         : backend.systemEntries(categoryId)
@@ -113,7 +114,8 @@ Kirigami.ScrollablePage {
             CardText {
                 limit: Sizes.settingsWidth
                 Layout.topMargin: Sizes.pageTop + Sizes.cardPadding  // as above a heading
-                Layout.bottomMargin: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
+                // A heading below has enough space of its own, the card of a restore has none.
+                Layout.bottomMargin: root.backupMode && !root.comparing ? Sizes.cardPadding : 0
                 visible: text !== ""
                 text: page.category.description
                 color: Kirigami.Theme.textColor
@@ -137,6 +139,7 @@ Kirigami.ScrollablePage {
             CardHeader {
                 limit: Sizes.settingsWidth
                 visible: page.decisions.length > 0
+                topPadding: Sizes.sectionTop
                 title: root.comparing ? i18n("Defaults that differ") : i18n("Defaults that differ on this system")
             }
             CardText {
@@ -196,25 +199,8 @@ Kirigami.ScrollablePage {
 
             CardHeader {
                 limit: Sizes.settingsWidth
-                visible: page.dataRows.length > 0
-                title: i18n("Files")
-            }
-            Card {
-                limit: Sizes.settingsWidth
-                visible: page.dataRows.length > 0
-                Repeater {
-                    model: page.dataRows
-                    delegate: FormCard.FormTextDelegate {
-                        required property var modelData
-                        text: modelData.path
-                        description: modelData.files
-                    }
-                }
-            }
-
-            CardHeader {
-                limit: Sizes.settingsWidth
                 visible: page.anyQuiet || (list.count > 0 && !page.category.favorites)
+                topPadding: Sizes.sectionTop
                 title: i18n("Settings")
             }
             Card {
@@ -241,7 +227,37 @@ Kirigami.ScrollablePage {
                 explanation: page.anyQuiet && !root.showAll && !root.searchText ? i18n("Settings at their default are hidden.") : ""
             }
         }
-        footer: Item { height: Kirigami.Units.gridUnit }
+        // Files that are copied as they are, such as color schemes. The settings above are in
+        // files as well, but each is saved and restored by itself.
+        footer: ColumnLayout {
+            width: list.width
+            spacing: 0
+
+            CardHeader {
+                limit: Sizes.settingsWidth
+                visible: page.dataRows.length > 0
+                topPadding: Sizes.sectionTop
+                title: i18n("Additional files")
+            }
+            CardText {
+                limit: Sizes.settingsWidth
+                visible: page.dataRows.length > 0
+                text: i18n("Not everything is a setting. These files are copied as a whole.")
+            }
+            Card {
+                limit: Sizes.settingsWidth
+                visible: page.dataRows.length > 0
+                Repeater {
+                    model: page.dataRows
+                    delegate: FormCard.FormTextDelegate {
+                        required property var modelData
+                        text: modelData.about
+                        description: modelData.where + "\n" + modelData.files
+                    }
+                }
+            }
+            Item { Layout.preferredHeight: Kirigami.Units.gridUnit }
+        }
 
         delegate: Loader {
             required property var modelData
