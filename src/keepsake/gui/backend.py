@@ -153,6 +153,11 @@ class Backend(QObject):
             self._last_restore, self._last_restore_read = views.last_restore(), True
         return self._last_restore
 
+    @Property(str, constant=True)
+    def backupsFolder(self) -> str:
+        """Where the automatic backups are, to read."""
+        return paths.short(backup_folder.all_in(paths.state_home()))
+
     @Property("QVariant", constant=True)
     def categories(self) -> list[dict[str, Any]]:
         return views.categories()
@@ -360,10 +365,14 @@ class Backend(QObject):
 
     @Slot()
     def openBackups(self) -> None:
-        """Show the folder of all backups in the file manager."""
-        QDesktopServices.openUrl(
-            QUrl.fromLocalFile(str(paths.state_home() / "keepsake" / "backups"))
-        )
+        """Show the folder of all automatic backups in the file manager. It is made if there
+        was no restore yet, as the start page already offers it then."""
+        try:
+            folder = backup_folder.make_all_in(paths.state_home())
+        except OSError as error:
+            self.failed.emit(running.describe(error))
+            return
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
 
     @Slot(str, result="QVariant")
     def undoView(self, folder: str) -> dict[str, Any] | None:

@@ -167,6 +167,15 @@ def test_no_last_restore_without_one(tmp_path, activate):
     assert views.last_restore() is None
 
 
+def test_the_folder_for_automatic_backups_can_be_made_before_the_first_one(tmp_path, activate):
+    home = activate(tmp_path / "home")
+    state = home / ".local/state"
+    folder = backup_folder.make_all_in(state)
+    assert folder.is_dir() and folder == backup_folder.make_all_in(state)
+    assert folder == backup_folder.named_now(state).parent
+    assert views.last_restore() is None and views.restores() == []
+
+
 def test_backup_time_from_the_folder_name():
     made = operations.backup_time(Path("20261221-101500-2"))
     assert made is not None and made.strftime("%Y-%m-%d %H:%M:%S") == "2026-12-21 10:15:00"

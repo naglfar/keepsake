@@ -60,7 +60,8 @@ FormCard.FormCardPage {
         }
         ExternalRow {
             icon.name: "folder-open"
-            text: i18n("Open the folder with all backups")
+            text: i18n("Open automatic backups folder")
+            description: backend.backupsFolder
             onClicked: backend.openBackups()
         }
     }

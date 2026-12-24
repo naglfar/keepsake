@@ -106,14 +106,19 @@ FormCard.FormCardPage {
 
             // The latest restore (or layout change, or undo).
             FormCard.FormHeader {
-                visible: !!backend.lastRestore
                 title: i18n("Recent changes")
             }
             FormCard.FormCard {
-                visible: !!backend.lastRestore
-
+                // Before the first one: that a restore is safe to try.
+                FormCard.FormTextDelegate {
+                    visible: !backend.lastRestore
+                    icon.name: "document-revert"
+                    text: i18n("No restores yet")
+                    description: i18n("An automatic backup is created before every restore.")
+                }
                 FormCard.FormButtonDelegate {
                     readonly property var last: backend.lastRestore
+                    visible: !!last
                     icon.name: "document-revert"
                     // The restore itself, also if the latest run was an undo of it.
                     text: last ? last.title : ""
@@ -149,9 +154,9 @@ FormCard.FormCardPage {
                 }
                 ExternalRow {
                     icon.name: "folder-open"
-                    text: i18n("Open backup folder")
-                    description: backend.lastRestore ? backend.lastRestore.folder : ""
-                    onClicked: Qt.openUrlExternally("file://" + backend.lastRestore.folder)
+                    text: i18n("Open automatic backups folder")
+                    description: backend.backupsFolder
+                    onClicked: backend.openBackups()
                 }
             }
 

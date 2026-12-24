@@ -26,9 +26,21 @@ from keepsake.i18n import i18n
 from keepsake.paths import inside, is_real_folder, through_links
 
 
+def all_in(state_home: Path) -> Path:
+    """The folder that holds them all; missing before the first restore."""
+    return state_home / "keepsake" / "backups"
+
+
+def make_all_in(state_home: Path) -> Path:
+    """``all_in()``, made if it is missing."""
+    folder = all_in(state_home)
+    folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+    return folder
+
+
 def named_now(state_home: Path) -> Path:
     """Where a restore keeps the earlier versions of what it changes: named by the time."""
-    return state_home / "keepsake" / "backups" / datetime.now().strftime("%Y%m%d-%H%M%S")
+    return all_in(state_home) / datetime.now().strftime("%Y%m%d-%H%M%S")
 
 
 def make(folder: Path) -> Path:
@@ -56,7 +68,7 @@ def order(folder: Path) -> tuple[str, int]:
 
 def backups(state_home: Path) -> list[Path]:
     """The backup folders of restores, layout changes and undos, the latest last."""
-    folder = state_home / "keepsake" / "backups"
+    folder = all_in(state_home)
     if not folder.is_dir():
         return []
 
