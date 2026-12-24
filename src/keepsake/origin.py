@@ -34,6 +34,8 @@ UNRECORDED = {
 the default. Plasma 6 uses the older keys to switch windows."""
 GLOBALS = "kdeglobals"
 RULES = "kwinrulesrc"
+EXCEPTIONS = ("breezerc", "Windeco Exception ")
+"""Breeze's options for single windows: the file, and how the groups begin."""
 COLOR_GROUPS = ("Colors:", "ColorEffects:")
 MAIN_WINDOW = {
     "MenuBar": ("Enabled", mark("menu bar hidden by you")),
@@ -104,6 +106,8 @@ class Classifier:
         if file == RULES:
             if group == ("General",):
                 return Verdict("derived", _bookkeeping())
+            return Verdict("changed", i18nc("a value in a window rule is", "set by you"))
+        if file == EXCEPTIONS[0] and group and group[0].startswith(EXCEPTIONS[1]):
             return Verdict("changed", i18nc("a value in a window rule is", "set by you"))
         if file == GLOBALS and group == ("General",) and key == "ColorSchemeHash":
             return Verdict("derived", i18n("identifies the color scheme"))

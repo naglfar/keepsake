@@ -20,7 +20,7 @@ import gettext
 import os
 import re
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from keepsake.i18n import i18n, i18nc, languages, mark
@@ -518,8 +518,16 @@ class Labels:
         return len(self._labels)
 
     def get(self, key: str, file: str = "", group: str = "") -> Label | None:
-        """``file`` and ``group`` find the settings whose key no module tells."""
-        found = self._labels.get(key.lower()) or self._from_table(file, group, key)
+        """``file`` and ``group`` find the settings in the table. Modules only tell the key,
+        and one like ``Timeout`` is in several files: the table goes first if it has another
+        page, or a text of Keepsake's own, which it has where KDE's cannot stand alone."""
+        found = self._labels.get(key.lower())
+        name = setting_names.find(file, group, key)
+        listed = self._from_table(name) if name else None
+        if name and listed and (found is None or found.module != listed.module):
+            found = listed
+        elif name and listed and found and name.text and not name.catalog:
+            found = replace(listed, values=found.values, decode=found.decode)
         if found is None and (file, group) == ("kwinrc", "Plugins") and key.endswith("Enabled"):
             return self._addons.get(key.removesuffix("Enabled"))
         return found
@@ -532,10 +540,7 @@ class Labels:
         found = self._addons.get(rest.split("][")[0])
         return found.text if found else None
 
-    def _from_table(self, file: str, group: str, key: str) -> Label | None:
-        name = setting_names.find(file, group, key)
-        if name is None:
-            return None
+    def _from_table(self, name: setting_names.Name) -> Label | None:
         page = self._pages.get(name.module, "")
         if name.text is None:
             return Label(page, "", "") if page else None

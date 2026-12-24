@@ -1,5 +1,6 @@
 # Names of settings that System Settings has, but does not tie to their config key in a way
-# Keepsake can read (see labels.py, which asks this table last). See setting_names.py.
+# Keepsake can read, or whose key means something else in another file (see labels.py, which
+# has the rules). See setting_names.py.
 #
 # One [[page]] per page of System Settings, or per section of one:
 #   module     the page; its name is shown below the setting, in the user's language
@@ -131,6 +132,125 @@ groups = ["General"]
 
 [page.own]
 UseSystemBell = "System bell"
+
+# Breeze's own options, behind the button to configure it on the page.
+[[page]]
+module = "kcm_kwindecoration"
+catalog = "breeze_kwin_deco"
+file = "breezerc"
+groups = ["Windeco*"]
+
+[page.settings]
+TitleAlignment = "Tit&le alignment:"
+ButtonSize = "B&utton size:"
+DrawBorderOnMaximizedWindows = "Draw border on maximized and tiled windows"
+DrawBackgroundGradient = "Draw titlebar background gradient"
+BorderSize = "Border size:"
+HideTitleBar = "Hide window title bar"
+ExceptionType = "&Matching window property: "
+ExceptionPattern = "Regular expression &to match: "
+
+[page.own]
+Enabled = "Exception is active"
+Mask = "Border size is set by the exception"
+
+[[page]]
+module = "kcm_kwindecoration"
+catalog = "breeze_kwin_deco"
+file = "breezerc"
+groups = ["Common"]
+
+[page.settings]
+OutlineCloseButton = "Draw a circle around close button"
+OutlineEnabled = "Draw window outline"
+RoundedCorners = "Round bottom corners of windows with no borders"
+ShadowSize = "Shadow size:"
+ShadowColor = "Shadow color:"
+
+[page.own]
+ShadowStrength = "Shadow strength"
+
+[[page]]
+module = "kcm_style"
+catalog = "breeze_style_config"
+file = "breezerc"
+groups = ["Style"]
+
+[page.settings]
+WindowDragMode = "W&indows' drag mode:"
+MnemonicsMode = "&Keyboard accelerators visibility:"
+ViewDrawFocusIndicator = "Draw focus indicator in lists"
+TabBarDrawCenteredTabs = "Center tabbar tabs"
+ToolBarDrawItemSeparator = "Draw toolbar item separators"
+SliderDrawTickMarks = "Draw slider tick marks"
+SplitterProxyEnabled = "Enable extended resize handles"
+DockWidgetDrawFrame = "Draw frame around dockable panels"
+SidePanelDrawFrame = "Draw frame around side panels"
+ScrollBarAddLineButtons = "Bottom arrow button t&ype:"
+ScrollBarSubLineButtons = "&Top arrow button type:"
+
+[page.own]
+MenuOpacity = "Opacity of menus"
+AnimationsEnabled = "Animations"
+AnimationsDuration = "Duration of animations"
+
+[[page]]
+module = "kcm_splashscreen"
+file = "ksplashrc"
+groups = ["KSplash"]
+page_itself = ["Theme"]
+
+[page.own]
+Engine = "Program that shows the splash screen"
+
+# The hints that an application is starting, on the page of cursors.
+[[page]]
+module = "kcm_cursortheme"
+file = "klaunchrc"
+groups = ["FeedbackStyle"]
+
+[page.own]
+BusyCursor = "Show at the cursor that an application starts"
+TaskbarButton = "Show in the task manager that an application starts"
+
+[[page]]
+module = "kcm_cursortheme"
+file = "klaunchrc"
+groups = ["BusyCursorSettings"]
+
+[page.own]
+Blinking = "Blinking icon at the cursor"
+Bouncing = "Bouncing icon at the cursor"
+Timeout = "Seconds until the hint at the cursor ends"
+
+[[page]]
+module = "kcm_cursortheme"
+file = "klaunchrc"
+groups = ["TaskbarButtonSettings"]
+
+[page.own]
+Timeout = "Seconds until the hint in the task manager ends"
+
+[[page]]
+module = "kcm_workspace"
+catalog = "kcm_workspace"
+file = "plasmarc"
+groups = ["PlasmaToolTips"]
+
+[page.own]
+Delay = "Tooltips of panels and widgets"
+
+[[page]]
+module = "kcm_workspace"
+catalog = "kcm_workspace"
+file = "plasmarc"
+groups = ["OSD"]
+
+[page.settings]
+Enabled = { text = "OSD popups for status changes", context = "Part of the sentence 'Allow Plasma to show OSD popups for status changes'" }
+
+[page.own]
+kbdLayoutChangedEnabled = "Popup when the keyboard layout changes"
 
 # -- Window management ------------------------------------------------------------------
 
@@ -280,6 +400,17 @@ groups = ["Wayland"]
 [page.settings]
 VirtualKeyboardMode = { text = "Show Virtual Keyboard:", context = "Selector label" }
 
+[[page]]
+module = "kcm_nighttime"
+catalog = "kcm_nighttime"
+file = "knighttimerc"
+groups = ["Location"]
+
+[page.settings]
+Automatic = { text = "Automatically detect location", context = "@option:radio" }
+Latitude = { text = "Latitude:", context = "@label" }
+Longitude = { text = "Longitude:", context = "@label" }
+
 # -- Keyboard and mouse -----------------------------------------------------------------
 
 [[page]]
@@ -352,3 +483,51 @@ DisableEventsOnExternalMouse = { text = "Disable while mouse is connected", cont
 PointerAccelerationProfile = "Pointer acceleration"
 LeftHanded = "Swap left and right buttons"
 MiddleButtonEmulation = "Press left and right buttons for middle-click"
+
+# -- Accessibility ----------------------------------------------------------------------
+
+[[page]]
+module = "kcm_access"
+catalog = "kcm_access"
+file = "kaccessrc"
+groups = ["Bell"]
+
+[page.settings]
+ArtsBell = { text = "Custom sound:", context = "Defines if the system will use a sound system bell" }
+
+[page.own]
+ArtsBellFile = "Sound file of the system bell"
+VisibleBellInvert = "Visual bell: invert screen colors"
+VisibleBellColor = "Visual bell: color"
+VisibleBellPause = "Visual bell: duration"
+
+[[page]]
+module = "kcm_access"
+catalog = "kcm_access"
+file = "kaccessrc"
+groups = ["Keyboard"]
+
+[page.settings]
+kNotifyModifiers = { text = "Show notification when modifier or locking keys are used", context = "@option:check" }
+
+[[page]]
+module = "kcm_access"
+catalog = "kcm_access"
+file = "kaccessrc"
+groups = ["Mouse"]
+
+[page.settings]
+MKDelay = { text = "Acceleration delay:", context = "@label:spinbox" }
+MKInterval = { text = "Repeat interval:", context = "@label:spinbox" }
+MKTimeToMax = { text = "Acceleration time:", context = "@label:spinbox" }
+MKMaxSpeed = { text = "Maximum speed:", context = "@label:spinbox" }
+MKCurve = { text = "Pointer acceleration:", context = "@label:spinbox" }
+
+[[page]]
+module = "kcm_access"
+catalog = "kcm_access"
+file = "kaccessrc"
+groups = ["ScreenReader"]
+
+[page.settings]
+Enabled = { text = "Enable Screen Reader", context = "@option:check" }

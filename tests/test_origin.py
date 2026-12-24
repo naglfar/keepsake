@@ -129,6 +129,13 @@ def test_window_rules_are_the_users(tmp_path):
     assert verdict(c, "kwinrulesrc", ("General",), "count", "1").origin == "derived"
 
 
+def test_exceptions_of_breeze_are_the_users(tmp_path):
+    c = classifier(tmp_path, "")
+    exception = ("breezerc", ("Windeco Exception 0",), "BorderSize", "0")
+    assert verdict(c, *exception).origin == "changed"
+    assert verdict(c, "breezerc", ("Windeco",), "BorderSize", "0").origin == "unknown"
+
+
 def test_plan_marks_the_origin_of_backup_values(tmp_path, monkeypatch, capsys):
     import json
 

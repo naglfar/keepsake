@@ -396,3 +396,25 @@ def test_no_questions_about_an_application_that_is_not_used(home):
         assert "dolphinrc" in opened.defaults
         plan, _ = operations.compute_plan(opened)
     assert plan.decisions == [] and plan.left_out == {}
+
+
+def test_exceptions_of_breeze_go_back_to_those_of_the_backup(home):
+    kept = "[Windeco Exception 0]\nEnabled=true\nExceptionPattern=kate\n"
+    write(home, breezerc=kept)
+    backup = save(home)
+    write(home, breezerc=kept + "\n[Windeco Exception 1]\nExceptionPattern=dolphin\n")
+    restore(backup)
+    text = read(home, "breezerc")
+    # Breeze reads the exceptions by number, up to the first group without a setting.
+    assert "kate" in text and "dolphin" not in text
+
+
+def test_the_place_for_night_light_comes_back(home):
+    place = "[Location]\nAutomatic=false\nLatitude=12.5\n"
+    write(home, knighttimerc=place)
+    backup = save(home)
+    write(home, knighttimerc="[General]\nSource=Times\n\n[Times]\nSunsetStart=21:00:00\n")
+    restore(backup)
+    text = read(home, "knighttimerc")
+    assert "Latitude=12.5" in text and "Automatic=false" in text
+    assert "Source" not in text and "SunsetStart" not in text

@@ -28,14 +28,20 @@ never_groups = ["$Version"]
 [[category]]
 id = "appearance"
 title = "Appearance"
-description = "Global theme, colors, fonts, icons, Plasma style, window decorations, cursors"
+description = "Global theme, colors, fonts, icons, Plasma style, window decorations, cursors, splash screen"
 migrations = ["plasma6.0-remove-dpi-settings.upd", "breath2tobreath.upd"]
 config = [
     # The active color scheme is copied into kdeglobals as [Colors:*] and [ColorEffects:*].
     { file = "kdeglobals", groups = [
-        "General", "KDE", "Icons", "WM", "Sounds", "Colors:*", "ColorEffects:*",
+        "General", "KDE", "Icons", "WM", "Sounds", "Toolbar style", "Colors:*", "ColorEffects:*",
     ] },
-    { file = "plasmarc", groups = ["Theme"] },
+    { file = "plasmarc", groups = ["Theme", "PlasmaToolTips", "OSD"] },
+    # Options of the Breeze style and window decoration, with exceptions for single windows
+    # in [Windeco Exception <number>].
+    { file = "breezerc" },
+    { file = "ksplashrc", groups = ["KSplash"] },
+    # The bouncing icon at the cursor while an application starts.
+    { file = "klaunchrc" },
     { file = "kwinrc", groups = ["org.kde.kdecoration2"] },
     { file = "kcminputrc", groups = ["Mouse"], keys = ["cursorTheme", "cursorSize"] },
 ]
@@ -51,7 +57,7 @@ data = [
 [[category]]
 id = "window-management"
 title = "Window management"
-description = "KWin behavior, effects, window rules and KWin scripts"
+description = "KWin behavior, effects, window rules, KWin scripts and night light"
 migrations = ["kwin.upd"]
 config = [
     # [Tiling] is stored per output; [Xwayland] holds the display-dependent scale and
@@ -60,6 +66,8 @@ config = [
         "org.kde.kdecoration2", "Tiling", "Xwayland", "Windows_HDR",
     ] },
     { file = "kwinrulesrc" },
+    # When night light begins and ends, since Plasma 6.5; before, it was in kwinrc.
+    { file = "knighttimerc" },
 ]
 data = [
     "kwin/scripts",
@@ -120,7 +128,7 @@ config = [
 [[category]]
 id = "input"
 title = "Keyboard and mouse"
-description = "Keyboard layouts and options, key repeat, mouse and touchpad settings, extra buttons"
+description = "Keyboard layouts and options, key repeat, mouse and touchpad settings, extra buttons, accessibility"
 config = [
     { file = "kxkbrc", groups = ["Layout"] },
     # Pointer speed, acceleration, scrolling and the like are per device on Wayland,
@@ -133,4 +141,7 @@ config = [
     ] },
     # The touchpad in the X11 session, one group per device name.
     { file = "touchpadxlibinputrc" },
+    # Accessibility: sticky keys, mouse keys, bell, screen reader. The other aids are KWin
+    # effects. SystemdManaged only notes how the screen reader was last started.
+    { file = "kaccessrc", exclude_keys = ["SystemdManaged"] },
 ]

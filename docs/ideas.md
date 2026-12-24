@@ -5,6 +5,12 @@ How the finished parts work is described in [details.md](details.md) and
 
 ## For a first official release
 
+- **More areas of Plasma.** Still missing, as new categories: notifications
+  (`plasmanotifyrc`), power management and screen lock (`powerdevilrc`,
+  `kscreenlockerrc`), and search, session and sound (`krunnerrc`, `ksmserverrc`,
+  `klipperrc`, `plasmaparc`). The README should also name what is left out on purpose:
+  region and language, network, Bluetooth, KWallet, file indexing, autostart, default
+  applications, the arrangement of screens and background services.
 - **README.** Pictures, how to install it (the AppImage, or from a checkout), and a status
   that fits.
 - **AppStream metainfo** under the app id (`org.amilias.keepsake`), for Discover and later
@@ -64,7 +70,7 @@ How the finished parts work is described in [details.md](details.md) and
   Plasma below.
 - **Designs that are not looked for** (what is, see "Designs" in [details.md](details.md)):
   `widgetStyle` and window decorations other than Aurorae, as they are compiled plugins; the
-  splash screen (`ksplashrc`, not saved today); the window and desktop switchers a global
+  splash screen (`ksplashrc`); the window and desktop switchers a global
   theme names (`[kwinrc][WindowSwitcher] LayoutName`). A design the old distribution set as
   its default, not the user, is not in the user's files and so not named (see "Defaults of
   the distribution").
@@ -146,6 +152,10 @@ How the finished parts work is described in [details.md](details.md) and
 
 - **A layout page in the GUI,** to place single panels and widgets, such as those of missing
   screens. The CLI can do it (`layout show`, `layout restore`).
+- **An export to pass on.** Backups are private: they hold paths, names of devices and
+  activities, and the coordinates for night light. If sharing a setup turns out to be a
+  real wish, an export of its own could filter such data out, rather than leaving it out of
+  the backups.
 - **Comparing backups.** `diff --base` and "Compare with…" show it as "from → to". Open: both
   values side by side, and comparing the backups of one machine over time (a history).
 - **Dates and sizes** look the same in every language (`2026-12-23 16:45`, `98.3 MiB`), and

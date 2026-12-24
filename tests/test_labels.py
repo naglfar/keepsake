@@ -247,3 +247,23 @@ def test_the_table_of_names_is_sound():
                 assert place not in seen, place
                 seen.add(place)
                 assert setting_names.find(page["file"], group.replace("*", "][1"), key)
+
+
+def test_the_table_goes_before_a_key_that_is_in_several_files():
+    page = """Kirigami.Form { QQC2.CheckBox { text: i18n("Lock automatically")
+        KCM.SettingStateBinding { settingName: "Timeout" } } }"""
+    found = labels.Labels(
+        {"kcm_screenlocker": Module([page], {"": "Screen Locking"})}, labels.Translator([])
+    )
+    assert found.get("Timeout", "kscreenlockerrc", "Daemon").text == "Lock automatically"
+    assert "cursor" in found.get("Timeout", "klaunchrc", "BusyCursorSettings").text
+
+
+def test_the_table_keeps_the_names_of_the_values():
+    found = labels.Labels(
+        {"kcm_kwinoptions": Module([WINDOW_ACTIONS], {"": "Window Behavior"})},
+        labels.Translator([]),
+    )
+    window = found.get("CommandWindow1", "kwinrc", "MouseBindings")
+    assert window.text == "Left click on an inactive window"
+    assert window.value("Activate and raise") == "Focus and raise"
