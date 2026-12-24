@@ -120,7 +120,7 @@ FormCard.FormCardPage {
             FormCard.FormCard {
                 visible: !!backend.lastRestore
 
-                FormCard.FormTextDelegate {
+                FormCard.FormButtonDelegate {
                     readonly property var last: backend.lastRestore
                     icon.name: "document-revert"
                     // The restore itself, also if the latest run was an undo of it.
@@ -133,13 +133,19 @@ FormCard.FormCardPage {
                         : [i18np("Undoing it puts back %1 file.", "Undoing it puts back %1 files.", last.put_back),
                            last.remove > 0 ? i18np("It takes away %1 new one.", "It takes away %1 new ones.", last.remove) : ""]
                             .filter(s => s).join(" ")
-                    trailing: QQC2.Button {
+                    enabled: !root.blocked
+                    // The arrow of the other rows, with a word before it that says what a
+                    // click does here.
+                    trailingLogo.visible: false
+                    trailing: RowLayout {
                         visible: !!backend.lastRestore && !backend.lastRestore.empty
-                        enabled: !root.blocked
-                        icon.name: !!backend.lastRestore && backend.lastRestore.brings_back ? "edit-redo" : "edit-undo"
-                        text: !!backend.lastRestore && backend.lastRestore.brings_back ? i18n("Bring it back") : i18nc("a button", "Undo")
-                        onClicked: root.askUndo(backend.lastRestore.folder)
+                        spacing: Kirigami.Units.largeSpacing
+                        QQC2.Label {
+                            text: !!backend.lastRestore && backend.lastRestore.brings_back ? i18n("Bring it back") : i18nc("a button", "Undo")
+                        }
+                        FormCard.FormArrow {}
                     }
+                    onClicked: root.askUndo(last.folder)
                 }
                 FormCard.FormButtonDelegate {
                     visible: !!backend.lastRestore && backend.lastRestore.others > 0
