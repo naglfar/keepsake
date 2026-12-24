@@ -657,7 +657,7 @@ def test_an_undo_names_later_restores_of_the_same_files(restored, tmp_path, caps
     assert len(views.undo_view(first)["later"]) == 1
     capsys.readouterr()
     assert cli.main(["undo", str(first), "-n"]) == cli.EXIT_OK
-    assert "changed again since" in capsys.readouterr().out
+    assert "changed again later" in capsys.readouterr().out
     # Not for the latest, nor once the later one is undone.
     assert undo.later_changes(undo.plan_undo(second, restored), state) == []
     assert cli.main(["undo", "--yes"]) == cli.EXIT_OK

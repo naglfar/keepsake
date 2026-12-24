@@ -70,10 +70,14 @@ Kirigami.ApplicationWindow {
     readonly property var notes: plan ? plan.notes.filter(n => layoutRestored || n.about === "migrations") : []
     readonly property var missingApps: plan ? plan.missing_apps.filter(a => layoutRestored || a.favorite) : []
 
+    // Whether a restore changes the panels: the backup may have none, or the same ones.
+    readonly property bool panelsReplaced: plan !== null
+        && plan.config.some(c => c.layout && c.changes.length > 0 && isRestored(c.category))
+
     // The warning at a category that is off until the user switches it on; empty for most.
     function leftOutText(id) {
         return plan && plan.left_out.indexOf(id) >= 0
-            ? i18n("From a newer major version of Plasma: the panel may be gone afterwards.") : ""
+            ? i18n("From a newer major version of Plasma: you could end up without a panel.") : ""
     }
 
     // -- what the pages share -----------------------------------------------------------
@@ -96,7 +100,7 @@ Kirigami.ApplicationWindow {
     ]
 
     // What to expect of a restore or an undo.
-    readonly property string shellStops: i18n("The Plasma shell will be stopped while writing, so panels and the desktop disappear for a moment.")
+    readonly property string shellStops: i18n("Panels and the desktop will disappear for a moment.")
     readonly property string backupFirst: i18n("An automatic backup will be created beforehand.")
 
     // A category's or an application's settings, for the overview: how many, and how many
@@ -257,14 +261,14 @@ Kirigami.ApplicationWindow {
 
     function nothingToUndo(target) {
         return target.warnings.length ? target.warnings.join("\n")
-            : i18n("Nothing to undo: changes are gone or were never written.")
+            : i18n("There is nothing left to undo here.")
     }
 
     // Ask before undoing the restore (or layout change, or undo) backed up in folder.
     function askUndo(folder) {
         const found = backend.undoView(folder)
         if (!found) {  // None arrives as undefined
-            showPassiveNotification(i18n("%1 is not a valid Keepsake backup folder.", folder), "long")
+            showPassiveNotification(i18n("%1 is not a Keepsake backup folder.", folder), "long")
         } else if (found.empty) {
             showPassiveNotification(nothingToUndo(found), "long")
         } else {
@@ -297,14 +301,14 @@ Kirigami.ApplicationWindow {
 
     readonly property list<Kirigami.Action> pageActions: [
         Kirigami.Action {
-            text: i18n("Save a backup…")
+            text: i18n("Save backup…")
             icon.name: "document-save"
             visible: !root.backupMode
             enabled: !root.blocked
             onTriggered: saveDialog.open()
         },
         Kirigami.Action {
-            text: i18n("Open a backup…")
+            text: i18n("Open backup…")
             icon.name: "document-open"
             visible: !root.backupMode
             enabled: !root.blocked
@@ -495,10 +499,12 @@ Kirigami.ApplicationWindow {
 
     Question {
         id: confirm
-        title: i18n("Restore now?")
+        title: i18n("Restore settings?")
+        acceptText: i18nc("a button", "Restore")
         paragraphs: [
             root.plan && root.plan.version === "newer"
-                ? i18n("This backup comes from a newer Plasma than this system; some settings may not come back as saved.") : "",
+                ? i18n("This backup is from a newer Plasma. Some settings may not come back as saved.") : "",
+            root.panelsReplaced ? i18n("Your current panels will be replaced.") : "",
             root.shellStops,
             root.backupFirst
         ].filter(s => s)
@@ -516,6 +522,7 @@ Kirigami.ApplicationWindow {
     Question {
         id: undoConfirm
         title: root.undoTarget ? root.undoTarget.question : ""
+        acceptText: root.undoTarget && root.undoTarget.brings_back ? i18n("Bring it back") : i18nc("a button", "Undo")
         paragraphs: {
             const target = root.undoTarget
             if (!target) {
@@ -538,12 +545,12 @@ Kirigami.ApplicationWindow {
             let said = [does.length === 1 ? does[0][2] : does.map(([count, point]) => "• " + point).join("\n")]
             // What is out of the ordinary matters most for the decision, so it comes next.
             if (target.left > 0) {
-                said.push(i18np("%1 file or folder added since to the restored folders stays.",
-                                "%1 files or folders added since to the restored folders stay.", target.left))
+                said.push(i18np("%1 file or folder added since then will be kept.",
+                                "%1 files or folders added since then will be kept.", target.left))
             }
             if (target.outside.length) {
-                said.push(i18np("%1 file outside your home folder cannot be restored, as the folder is gone.",
-                                "%1 files outside your home folder cannot be restored, as the folder is gone.",
+                said.push(i18np("%1 file cannot be restored because its folder is missing.",
+                                "%1 files cannot be restored because their folders are missing.",
                                 target.outside.length))
             }
             if (target.later.length) {

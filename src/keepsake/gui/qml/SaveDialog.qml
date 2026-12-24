@@ -11,7 +11,7 @@ import org.kde.kirigamiaddons.formcard as FormCard
 Kirigami.Dialog {
     id: dialog
 
-    title: i18n("Save a backup")
+    title: i18n("Save backup")
     padding: 0
     preferredWidth: Sizes.dialogWidth
     maximumWidth: Sizes.dialogWidth
@@ -67,7 +67,7 @@ Kirigami.Dialog {
             Layout.fillWidth: true
             horizontalPadding: Sizes.dialogPadding
             text: i18n("Include files from the KDE Store")
-            description: i18n("Then a restore can install them itself; the backup gets larger.")
+            description: i18n("This way, they can be installed during the restore. Increases backup size.")
         }
     }
 

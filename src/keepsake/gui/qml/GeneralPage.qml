@@ -33,11 +33,6 @@ FormCard.FormCardPage {
             visible: root.backupMode && !root.comparing && root.plan.version === "older"
             type: Kirigami.MessageType.Information
             text: !visible ? "" : root.plan.version_note
-                + (root.plan.migrations && root.plan.migrations.count > 0
-                    ? " " + i18np("%1 update that Plasma applies to old settings is run again on them.",
-                                  "%1 updates that Plasma applies to old settings are run again on them.",
-                                  root.plan.migrations.count)
-                    : "")
         }
         Kirigami.InlineMessage {
             Layout.fillWidth: true
@@ -52,8 +47,8 @@ FormCard.FormCardPage {
             position: Kirigami.InlineMessage.Position.Header
             visible: root.undecided > 0
             type: Kirigami.MessageType.Information
-            text: i18np("%1 setting needs your decision before restoring, as its default is different on this system. It is marked in the sidebar.",
-                        "%1 settings need your decision before restoring, as their defaults are different on this system. They are marked in the sidebar; or decide for all of them here.",
+            text: i18np("%1 setting has a different default here than in the backup. Which one should apply?",
+                        "%1 settings have different defaults here than in the backup. Which ones should apply? You can also decide one by one in the marked categories.",
                         root.undecided)
             actions: [
                 Kirigami.Action {
@@ -147,7 +142,7 @@ FormCard.FormCardPage {
                 FormCard.FormButtonDelegate {
                     visible: !!backend.lastRestore && backend.lastRestore.others > 0
                     icon.name: "view-history"
-                    text: i18n("Automatic backups…")
+                    text: i18n("Automatic backups")
                     description: i18n("Made before every change")
                     enabled: !root.blocked
                     onClicked: root.show("restores")
@@ -183,7 +178,7 @@ FormCard.FormCardPage {
                 }
                 FormCard.FormButtonDelegate {
                     text: i18n("KDE Store")
-                    description: root.system ? i18np("%1 thing installed from the store", "%1 things installed from the store", root.system.store.length) : ""
+                    description: root.system ? i18np("%1 thing installed from the KDE Store", "%1 things installed from the KDE Store", root.system.store.length) : ""
                     icon.name: "get-hot-new-stuff"
                     onClicked: root.show("store")
                 }
@@ -265,7 +260,7 @@ FormCard.FormCardPage {
                 visible: root.comparing
                 icon.name: "document-compare"
                 text: root.comparing ? i18nc("%1 is a file name", "Changes read from %1 to this backup", root.plan.base.file) : ""
-                description: i18n("Restoring is off while comparing; stop comparing to restore this backup here.")
+                description: i18n("Stop comparing to restore this backup.")
             }
             FormCard.FormTextDelegate {
                 visible: root.comparing && (root.plan.base.titles.length + root.plan.base.store.length) > 0
@@ -333,7 +328,7 @@ FormCard.FormCardPage {
                 text: i18n("KDE Store")
                 description: [
                     bundled ? i18ncp("things", "%1 can be installed from the backup", "%1 can be installed from the backup", bundled) : "",
-                    missing ? i18ncp("things to install", "%1 from the store", "%1 from the store", missing) : ""
+                    missing ? i18ncp("things to install", "%1 from the KDE Store", "%1 from the KDE Store", missing) : ""
                 ].filter(s => s).join(", ")
                 icon.name: "get-hot-new-stuff"
                 onClicked: root.show("store")
@@ -342,23 +337,8 @@ FormCard.FormCardPage {
 
         FormCard.FormHeader {
             visible: root.plan !== null && (root.notes.length > 0 || root.missingApps.length > 0
-                || root.missingDesigns.length > 0
-                || (root.plan.version !== "older" && !!root.plan.migrations && root.plan.migrations.count > 0))
+                || root.missingDesigns.length > 0)
             title: i18n("Good to know")
-        }
-        Kirigami.InlineMessage {
-            Layout.fillWidth: true
-            Layout.maximumWidth: Sizes.cardWidth
-            Layout.alignment: Qt.AlignHCenter
-            Layout.bottomMargin: Kirigami.Units.smallSpacing
-            // An older Plasma says so at the top; this is for updates of applications.
-            visible: !!(root.plan && root.plan.version !== "older" && root.plan.migrations && root.plan.migrations.count > 0)
-            type: Kirigami.MessageType.Information
-            text: visible
-                ? i18np("The backup comes from an older setup: %1 update that Plasma applies to old settings is run again on the restored ones.",
-                        "The backup comes from an older setup: %1 updates that Plasma applies to old settings are run again on the restored ones.",
-                        root.plan.migrations.count)
-                : ""
         }
         Repeater {
             model: root.notes
@@ -420,13 +400,6 @@ FormCard.FormCardPage {
                     ].filter(s => s).join("\n")
                 }
             }
-        }
-
-        FormCard.FormSectionText {
-            visible: root.anythingToRestore && !root.comparing
-            text: root.layoutRestored
-                ? i18n("Restoring replaces your panels and restarts the Plasma shell. An automatic backup is created beforehand.")
-                : i18n("Restoring restarts the Plasma shell. An automatic backup is created beforehand.")
         }
     }
 }

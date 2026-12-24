@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 11:05+0100\n"
+"POT-Creation-Date: 2026-12-24 13:11+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -580,8 +580,8 @@ msgid "Cannot be restored (folder is missing)"
 msgstr "Nicht wiederherstellbar (Ordner fehlt)"
 
 #: src/keepsake/cli.py
-msgid "Some of these files were changed again since. Those changes will be undone too:"
-msgstr "Einige dieser Dateien wurden seitdem erneut geändert. Auch diese Änderungen werden rückgängig gemacht:"
+msgid "Some of these files were changed again later. Those changes will be undone too:"
+msgstr "Einige dieser Dateien wurden später erneut geändert. Auch diese Änderungen werden rückgängig gemacht:"
 
 #: src/keepsake/cli.py
 #, python-brace-format
@@ -1118,11 +1118,12 @@ msgstr "Die Sicherungen werden verglichen"
 msgid "Open a backup to restore it."
 msgstr "Öffnen Sie eine Sicherung, um sie wiederherzustellen."
 
-#: src/keepsake/gui/backend.py
+#: src/keepsake/gui/backend.py src/keepsake/gui/qml/GeneralPage.qml
 msgid "Stop comparing to restore this backup."
 msgstr "Beenden Sie den Vergleich, um diese Sicherung wiederherzustellen."
 
-#: src/keepsake/gui/backend.py
+#: src/keepsake/gui/backend.py src/keepsake/gui/qml/Main.qml
+msgctxt "under way"
 msgid "Restoring"
 msgstr "Wiederherstellung läuft"
 
@@ -1132,17 +1133,18 @@ msgid "{path} is not a Keepsake backup folder."
 msgstr "{path} ist kein Sicherungsordner von Keepsake."
 
 #: src/keepsake/gui/backend.py src/keepsake/gui/qml/Main.qml
-msgid "Nothing to undo: changes are gone or were never written."
-msgstr "Nichts rückgängig zu machen: Die Änderungen sind nicht mehr vorhanden oder wurden nie geschrieben."
+msgid "There is nothing left to undo here."
+msgstr "Hier gibt es nichts mehr rückgängig zu machen."
 
-#: src/keepsake/gui/backend.py
+#: src/keepsake/gui/backend.py src/keepsake/gui/qml/Main.qml
+msgctxt "under way"
 msgid "Undoing"
 msgstr "Wird rückgängig gemacht"
 
 #: src/keepsake/gui/backend.py
 #, python-brace-format
-msgid "Keepsake ran into an internal error ({error}). The details are in its terminal output; please report them."
-msgstr "In Keepsake ist ein interner Fehler aufgetreten ({error}). Einzelheiten stehen in der Terminal-Ausgabe; bitte melden Sie sie."
+msgid "Unexpected error: {error}. Please report it with the terminal output."
+msgstr "Unerwarteter Fehler: {error}. Bitte melden Sie ihn mit der Terminal-Ausgabe."
 
 #: src/keepsake/labels.py
 msgid "Title bar buttons on the left"
@@ -1213,13 +1215,13 @@ msgstr "Bildschirm {number}: {before} -> {now}"
 
 #: src/keepsake/layout.py
 #, python-brace-format
-msgid "{name} was the primary screen and is screen {now} here; its desktop and panels follow the position, so set the screen order in Display Settings to move them back to it"
-msgstr "{name} war der primäre Bildschirm und ist hier Bildschirm {now}. Arbeitsfläche und Kontrollleisten richten sich nach der Position. Damit sie auf diesen Bildschirm zurückkommen, ändern Sie die Reihenfolge der Bildschirme in der Anzeige-Einrichtung"
+msgid "{name} was the primary screen and is screen {now} here. To move its desktop and panels back to it, change the screen order in Display Settings"
+msgstr "{name} war der primäre Bildschirm und ist hier Bildschirm {now}. Damit Arbeitsfläche und Kontrollleisten dorthin zurückkommen, ändern Sie die Reihenfolge der Bildschirme in der Anzeige-Einrichtung"
 
 #: src/keepsake/layout.py
 #, python-brace-format
-msgid "{name} was screen {before} and is screen {now} here; its desktop and panels follow the position, so set the screen order in Display Settings to move them back to it"
-msgstr "{name} war Bildschirm {before} und ist hier Bildschirm {now}. Arbeitsfläche und Kontrollleisten richten sich nach der Position. Damit sie auf diesen Bildschirm zurückkommen, ändern Sie die Reihenfolge der Bildschirme in der Anzeige-Einrichtung"
+msgid "{name} is screen {now} here instead of {before}. To move its desktop and panels back to it, change the screen order in Display Settings"
+msgstr "{name} ist hier Bildschirm {now} statt {before}. Damit Arbeitsfläche und Kontrollleisten dorthin zurückkommen, ändern Sie die Reihenfolge der Bildschirme in der Anzeige-Einrichtung"
 
 #: src/keepsake/layout.py
 msgid "the screens of this system are unknown; all desktops and panels are kept"
@@ -1347,21 +1349,21 @@ msgstr "Diese Sicherung stammt von Plasma {saved}, auf diesem System läuft Plas
 
 #: src/keepsake/operations.py
 #, python-brace-format
-msgid "This backup comes from a newer major version of Plasma ({saved}) than this system has ({here}). Plasma cannot convert settings back, so some may not work. Panels and widgets are left out unless you choose them, as the panel may be gone afterwards."
-msgstr "Diese Sicherung stammt aus einer neueren Hauptversion von Plasma ({saved}) als der auf diesem System ({here}). Plasma kann Einstellungen nicht zurückwandeln, daher funktionieren manche möglicherweise nicht. Kontrollleisten und Miniprogramme werden weggelassen, sofern Sie sie nicht auswählen, denn danach kann die Kontrollleiste fehlen."
+msgid "This backup is from Plasma {saved}; this system has {here}. Some settings may not work afterwards. Panels and widgets are left out unless you choose them, as you could end up without a panel."
+msgstr "Diese Sicherung stammt von Plasma {saved}, hier läuft {here}. Manche Einstellungen funktionieren danach möglicherweise nicht. Kontrollleisten und Miniprogramme werden nur wiederhergestellt, wenn Sie sie auswählen, denn danach kann die Kontrollleiste fehlen."
 
 #: src/keepsake/operations.py
 #, python-brace-format
-msgid "This backup comes from a newer Plasma ({saved}) than this system ({here}). Plasma cannot convert settings back, so panels and some settings may not come back as saved."
-msgstr "Diese Sicherung stammt von einem neueren Plasma ({saved}) als dem auf diesem System ({here}). Plasma kann Einstellungen nicht zurückwandeln, daher kommen Kontrollleisten und manche Einstellungen möglicherweise nicht so zurück, wie sie gesichert wurden."
+msgid "This backup is from Plasma {saved}; this system has {here}. Panels and some settings may not come back as saved."
+msgstr "Diese Sicherung stammt von Plasma {saved}, hier läuft {here}. Kontrollleisten und manche Einstellungen können danach abweichen."
 
 #: src/keepsake/operations.py
 msgid "Global shortcuts of applications that are not in use here yet take effect only after logging out and back in, as do some other changes."
 msgstr "Globale Kurzbefehle von Anwendungen, die hier noch nicht benutzt wurden, gelten erst nach dem Ab- und Anmelden, ebenso einige andere Änderungen."
 
 #: src/keepsake/operations.py
-msgid "Global shortcuts take effect only after logging out and back in, as do some other changes. Until then Plasma may overwrite them, so best do it now."
-msgstr "Globale Kurzbefehle gelten erst nach dem Ab- und Anmelden, ebenso einige andere Änderungen. Bis dahin kann Plasma sie überschreiben, melden Sie sich daher am besten gleich ab."
+msgid "Log out and back in now. Otherwise Plasma may overwrite your global shortcuts."
+msgstr "Melden Sie sich jetzt ab und wieder an. Sonst kann Plasma Ihre globalen Kurzbefehle überschreiben."
 
 #: src/keepsake/operations.py
 msgid "Some changes only take effect after logging out and back in."
@@ -1811,8 +1813,8 @@ msgid "These were left at their default in this backup, and the base backup's Pl
 msgstr "Diese Einstellungen standen in dieser Sicherung auf dem Standardwert, und das Plasma der Vergleichssicherung hat dafür einen anderen."
 
 #: src/keepsake/gui/qml/CategoryPage.qml
-msgid "These settings have another default on this system. You had not changed them when the backup was made: keep them as they were then, or take this system's default."
-msgstr "Für diese Einstellungen gilt auf diesem System ein anderer Standardwert. Sie hatten sie beim Erstellen der Sicherung nicht verändert: Lassen Sie sie, wie sie damals waren, oder übernehmen Sie den Standard dieses Systems."
+msgid "You had not changed these settings, but their defaults are different here. Which ones should apply?"
+msgstr "Sie hatten diese Einstellungen nicht geändert, aber ihre Standardwerte sind hier andere. Welche sollen gelten?"
 
 #: src/keepsake/gui/qml/CategoryPage.qml
 msgctxt "a setting is"
@@ -1876,16 +1878,10 @@ msgid "This system"
 msgstr "Dieses System"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
-msgid "%1 update that Plasma applies to old settings is run again on them."
-msgid_plural "%1 updates that Plasma applies to old settings are run again on them."
-msgstr[0] "%1 Aktualisierung, die Plasma auf alte Einstellungen anwendet, wird dabei erneut ausgeführt."
-msgstr[1] "%1 Aktualisierungen, die Plasma auf alte Einstellungen anwendet, werden dabei erneut ausgeführt."
-
-#: src/keepsake/gui/qml/GeneralPage.qml
-msgid "%1 setting needs your decision before restoring, as its default is different on this system. It is marked in the sidebar."
-msgid_plural "%1 settings need your decision before restoring, as their defaults are different on this system. They are marked in the sidebar; or decide for all of them here."
-msgstr[0] "Bei %1 Einstellung müssen Sie vor dem Wiederherstellen entscheiden, weil ihr Standardwert auf diesem System anders ist. Sie ist in der Seitenleiste markiert."
-msgstr[1] "Bei %1 Einstellungen müssen Sie vor dem Wiederherstellen entscheiden, weil ihre Standardwerte auf diesem System anders sind. Sie sind in der Seitenleiste markiert; oder entscheiden Sie hier für alle."
+msgid "%1 setting has a different default here than in the backup. Which one should apply?"
+msgid_plural "%1 settings have different defaults here than in the backup. Which ones should apply? You can also decide one by one in the marked categories."
+msgstr[0] "%1 Einstellung hat hier einen anderen Standardwert als in der Sicherung. Welcher soll gelten?"
+msgstr[1] "%1 Einstellungen haben hier andere Standardwerte als in der Sicherung. Welche sollen gelten? In den markierten Kategorien können Sie auch einzeln entscheiden."
 
 #: src/keepsake/gui/qml/GeneralPage.qml
 msgid "As in the backup"
@@ -1959,18 +1955,20 @@ msgid_plural "It removes %1 new ones."
 msgstr[0] "%1 neue wird entfernt."
 msgstr[1] "%1 neue werden entfernt."
 
-#: src/keepsake/gui/qml/GeneralPage.qml src/keepsake/gui/qml/ResultPage.qml
+#: src/keepsake/gui/qml/GeneralPage.qml src/keepsake/gui/qml/Main.qml
+#: src/keepsake/gui/qml/ResultPage.qml
 msgid "Bring it back"
 msgstr "Wieder anwenden"
 
-#: src/keepsake/gui/qml/GeneralPage.qml src/keepsake/gui/qml/ResultPage.qml
+#: src/keepsake/gui/qml/GeneralPage.qml src/keepsake/gui/qml/Main.qml
+#: src/keepsake/gui/qml/ResultPage.qml
 msgctxt "a button"
 msgid "Undo"
 msgstr "Rückgängig machen"
 
-#: src/keepsake/gui/qml/GeneralPage.qml
-msgid "Automatic backups…"
-msgstr "Automatische Sicherungen …"
+#: src/keepsake/gui/qml/GeneralPage.qml src/keepsake/gui/qml/RestoresPage.qml
+msgid "Automatic backups"
+msgstr "Automatische Sicherungen"
 
 #: src/keepsake/gui/qml/GeneralPage.qml src/keepsake/gui/qml/RestoresPage.qml
 msgid "Made before every change"
@@ -1985,10 +1983,10 @@ msgid "Plasma settings"
 msgstr "Plasma-Einstellungen"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
-msgid "%1 thing installed from the store"
-msgid_plural "%1 things installed from the store"
-msgstr[0] "%1 Eintrag aus dem Store installiert"
-msgstr[1] "%1 Einträge aus dem Store installiert"
+msgid "%1 thing installed from the KDE Store"
+msgid_plural "%1 things installed from the KDE Store"
+msgstr[0] "%1 Eintrag aus dem KDE Store installiert"
+msgstr[1] "%1 Einträge aus dem KDE Store installiert"
 
 #: src/keepsake/gui/qml/GeneralPage.qml src/keepsake/gui/qml/Sidebar.qml
 msgid "Applications"
@@ -2036,10 +2034,6 @@ msgctxt "%1 is a file name"
 msgid "Changes read from %1 to this backup"
 msgstr "Änderungen von %1 zu dieser Sicherung"
 
-#: src/keepsake/gui/qml/GeneralPage.qml
-msgid "Restoring is off while comparing; stop comparing to restore this backup here."
-msgstr "Beim Vergleichen ist das Wiederherstellen ausgeschaltet; beenden Sie den Vergleich, um diese Sicherung hier wiederherzustellen."
-
 #: src/keepsake/gui/qml/GeneralPage.qml src/keepsake/gui/qml/StorePage.qml
 msgctxt "%1 is a file name"
 msgid "Only in %1"
@@ -2074,20 +2068,14 @@ msgstr[1] "%1 aus der Sicherung installierbar"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
 msgctxt "things to install"
-msgid "%1 from the store"
-msgid_plural "%1 from the store"
-msgstr[0] "%1 aus dem Store"
-msgstr[1] "%1 aus dem Store"
+msgid "%1 from the KDE Store"
+msgid_plural "%1 from the KDE Store"
+msgstr[0] "%1 aus dem KDE Store"
+msgstr[1] "%1 aus dem KDE Store"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
 msgid "Good to know"
 msgstr "Gut zu wissen"
-
-#: src/keepsake/gui/qml/GeneralPage.qml
-msgid "The backup comes from an older setup: %1 update that Plasma applies to old settings is run again on the restored ones."
-msgid_plural "The backup comes from an older setup: %1 updates that Plasma applies to old settings are run again on the restored ones."
-msgstr[0] "Die Sicherung stammt von einem älteren Stand: %1 Aktualisierung, die Plasma auf alte Einstellungen anwendet, wird mit den wiederhergestellten erneut ausgeführt."
-msgstr[1] "Die Sicherung stammt von einem älteren Stand: %1 Aktualisierungen, die Plasma auf alte Einstellungen anwendet, werden mit den wiederhergestellten erneut ausgeführt."
 
 #: src/keepsake/gui/qml/GeneralPage.qml
 msgid "%1 launcher will not work here"
@@ -2132,20 +2120,12 @@ msgstr "Verwendet durch: %1"
 msgid "Part of the KDE Store entry “%1” of this backup"
 msgstr "Teil des KDE-Store-Eintrags „%1“ dieser Sicherung"
 
-#: src/keepsake/gui/qml/GeneralPage.qml
-msgid "Restoring replaces your panels and restarts the Plasma shell. An automatic backup is created beforehand."
-msgstr "Beim Wiederherstellen werden Ihre Kontrollleisten ersetzt und die Plasma-Shell neu gestartet. Vorher wird eine automatische Sicherung angelegt."
-
-#: src/keepsake/gui/qml/GeneralPage.qml
-msgid "Restoring restarts the Plasma shell. An automatic backup is created beforehand."
-msgstr "Beim Wiederherstellen wird die Plasma-Shell neu gestartet. Vorher wird eine automatische Sicherung angelegt."
-
 #: src/keepsake/gui/qml/Main.qml
 msgid "Restore is in progress: stopping now could leave your system in a broken state."
 msgstr "Die Wiederherstellung läuft noch: Ein Abbruch könnte Ihr System in einem unbrauchbaren Zustand hinterlassen."
 
 #: src/keepsake/gui/qml/Main.qml
-msgid "From a newer major version of Plasma: the panel may be gone afterwards."
+msgid "From a newer major version of Plasma: you could end up without a panel."
 msgstr "Aus einer neueren Hauptversion von Plasma: Danach kann die Kontrollleiste fehlen."
 
 #: src/keepsake/gui/qml/Main.qml
@@ -2177,8 +2157,8 @@ msgid "All files (%1)"
 msgstr "Alle Dateien (%1)"
 
 #: src/keepsake/gui/qml/Main.qml
-msgid "The Plasma shell will be stopped while writing, so panels and the desktop disappear for a moment."
-msgstr "Die Plasma-Shell ist während des Schreibens beendet, daher verschwinden Kontrollleisten und Arbeitsfläche für einen Moment."
+msgid "Panels and the desktop will disappear for a moment."
+msgstr "Kontrollleisten und Arbeitsfläche verschwinden kurz."
 
 #: src/keepsake/gui/qml/Main.qml
 msgid "An automatic backup will be created beforehand."
@@ -2220,16 +2200,16 @@ msgid "Keepsake is still busy: %1…"
 msgstr "Keepsake ist noch beschäftigt: %1 …"
 
 #: src/keepsake/gui/qml/Main.qml
-msgid "%1 is not a valid Keepsake backup folder."
-msgstr "%1 ist kein gültiger Sicherungsordner von Keepsake."
+msgid "%1 is not a Keepsake backup folder."
+msgstr "%1 ist kein Sicherungsordner von Keepsake."
 
 #: src/keepsake/gui/qml/Main.qml
-msgid "Save a backup…"
-msgstr "Sicherung erstellen …"
+msgid "Save backup…"
+msgstr "Sicherung erstellen …"
 
 #: src/keepsake/gui/qml/Main.qml
-msgid "Open a backup…"
-msgstr "Sicherung öffnen …"
+msgid "Open backup…"
+msgstr "Sicherung öffnen …"
 
 #: src/keepsake/gui/qml/Main.qml
 msgid "Compare with…"
@@ -2275,26 +2255,25 @@ msgid "%1…"
 msgstr "%1 …"
 
 #: src/keepsake/gui/qml/Main.qml
-msgctxt "under way"
-msgid "Undoing"
-msgstr "Wird rückgängig gemacht"
-
-#: src/keepsake/gui/qml/Main.qml
-msgctxt "under way"
-msgid "Restoring"
-msgstr "Wiederherstellung läuft"
-
-#: src/keepsake/gui/qml/Main.qml
 msgid "Panels and the desktop disappear for a moment while they are restored."
 msgstr "Kontrollleisten und Arbeitsfläche verschwinden für einen Moment, während sie wiederhergestellt werden."
 
 #: src/keepsake/gui/qml/Main.qml
-msgid "Restore now?"
-msgstr "Jetzt wiederherstellen?"
+msgid "Restore settings?"
+msgstr "Einstellungen wiederherstellen?"
 
 #: src/keepsake/gui/qml/Main.qml
-msgid "This backup comes from a newer Plasma than this system; some settings may not come back as saved."
-msgstr "Diese Sicherung stammt von einem neueren Plasma als dem auf diesem System; manche Einstellungen kommen möglicherweise nicht so zurück, wie sie gesichert wurden."
+msgctxt "a button"
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+#: src/keepsake/gui/qml/Main.qml
+msgid "This backup is from a newer Plasma. Some settings may not come back as saved."
+msgstr "Diese Sicherung stammt von einem neueren Plasma. Manche Einstellungen können danach abweichen."
+
+#: src/keepsake/gui/qml/Main.qml
+msgid "Your current panels will be replaced."
+msgstr "Ihre jetzigen Kontrollleisten werden ersetzt."
 
 #: src/keepsake/gui/qml/Main.qml
 msgid "Restore the earlier version of %1 file"
@@ -2333,16 +2312,16 @@ msgstr[0] "%1 Favorit im Anwendungsstarter wird geändert."
 msgstr[1] "%1 Favoriten im Anwendungsstarter werden geändert."
 
 #: src/keepsake/gui/qml/Main.qml
-msgid "%1 file or folder added since to the restored folders stays."
-msgid_plural "%1 files or folders added since to the restored folders stay."
-msgstr[0] "%1 Eintrag (Datei oder Ordner), der seither in den wiederhergestellten Ordnern hinzugekommen ist, bleibt erhalten."
-msgstr[1] "%1 Dateien oder Ordner, die seither in den wiederhergestellten Ordnern hinzugekommen sind, bleiben erhalten."
+msgid "%1 file or folder added since then will be kept."
+msgid_plural "%1 files or folders added since then will be kept."
+msgstr[0] "%1 seither hinzugekommener Eintrag (Datei oder Ordner) bleibt erhalten."
+msgstr[1] "%1 seither hinzugekommene Dateien oder Ordner bleiben erhalten."
 
 #: src/keepsake/gui/qml/Main.qml
-msgid "%1 file outside your home folder cannot be restored, as the folder is gone."
-msgid_plural "%1 files outside your home folder cannot be restored, as the folder is gone."
-msgstr[0] "%1 Datei außerhalb Ihres persönlichen Ordners lässt sich nicht wiederherstellen, weil es ihren Ordner nicht mehr gibt."
-msgstr[1] "%1 Dateien außerhalb Ihres persönlichen Ordners lassen sich nicht wiederherstellen, weil es ihren Ordner nicht mehr gibt."
+msgid "%1 file cannot be restored because its folder is missing."
+msgid_plural "%1 files cannot be restored because their folders are missing."
+msgstr[0] "%1 Datei lässt sich nicht wiederherstellen, weil ihr Ordner fehlt."
+msgstr[1] "%1 Dateien lassen sich nicht wiederherstellen, weil ihre Ordner fehlen."
 
 #: src/keepsake/gui/qml/Main.qml
 msgctxt "%1 lists later changes, such as Restore of 2026-12-23 16:45"
@@ -2368,10 +2347,6 @@ msgstr "Sicherung öffnen"
 #: src/keepsake/gui/qml/Main.qml
 msgid "Compare with backup"
 msgstr "Mit Sicherung vergleichen"
-
-#: src/keepsake/gui/qml/RestoresPage.qml
-msgid "Automatic backups"
-msgstr "Automatische Sicherungen"
 
 #: src/keepsake/gui/qml/RestoresPage.qml
 msgid "Back"
@@ -2452,22 +2427,22 @@ msgid "Your settings are back"
 msgstr "Ihre Einstellungen sind wieder da"
 
 #: src/keepsake/gui/qml/ResultPage.qml
-msgid "Written until then: %2 of %1 file."
-msgid_plural "Written until then: %2 of %1 files."
-msgstr[0] "Bis dahin geschrieben: %2 von %1 Datei."
-msgstr[1] "Bis dahin geschrieben: %2 von %1 Dateien."
+msgid "%2 of %1 file was changed."
+msgid_plural "%2 of %1 files were changed."
+msgstr[0] "%2 von %1 Datei wurde geändert."
+msgstr[1] "%2 von %1 Dateien wurden geändert."
 
 #: src/keepsake/gui/qml/ResultPage.qml
-msgid "Written until then: %2 of %1 settings file."
-msgid_plural "Written until then: %2 of %1 settings files."
-msgstr[0] "Bis dahin geschrieben: %2 von %1 Einstellungsdatei."
-msgstr[1] "Bis dahin geschrieben: %2 von %1 Einstellungsdateien."
+msgid "%2 of %1 settings file was changed."
+msgid_plural "%2 of %1 settings files were changed."
+msgstr[0] "%2 von %1 Einstellungsdatei wurde geändert."
+msgstr[1] "%2 von %1 Einstellungsdateien wurden geändert."
 
 #: src/keepsake/gui/qml/ResultPage.qml
-msgid "Of the other files: %2 of %1."
-msgid_plural "Of the other files: %2 of %1."
-msgstr[0] "Von den übrigen Dateien: %2 von %1."
-msgstr[1] "Von den übrigen Dateien: %2 von %1."
+msgid "%2 of %1 other file was changed."
+msgid_plural "%2 of %1 other files were changed."
+msgstr[0] "%2 von %1 weiteren Datei wurde geändert."
+msgstr[1] "%2 von %1 weiteren Dateien wurden geändert."
 
 #: src/keepsake/gui/qml/ResultPage.qml
 msgid "Their earlier versions are kept below."
@@ -2476,6 +2451,10 @@ msgstr "Die früheren Fassungen finden Sie unten."
 #: src/keepsake/gui/qml/ResultPage.qml
 msgid "The start page offers to finish it."
 msgstr "Auf der Startseite können Sie es zu Ende führen."
+
+#: src/keepsake/gui/qml/ResultPage.qml
+msgid "“Undo” brings back the previous state."
+msgstr "„Rückgängig machen“ stellt den vorherigen Stand wieder her."
 
 #: src/keepsake/gui/qml/ResultPage.qml
 msgid "Restored %1 file."
@@ -2527,7 +2506,7 @@ msgid "%1 lists each changed setting, %2 what was written."
 msgstr "%1 führt jede geänderte Einstellung auf, %2, was geschrieben wurde."
 
 #: src/keepsake/gui/qml/SaveDialog.qml
-msgid "Save a backup"
+msgid "Save backup"
 msgstr "Sicherung erstellen"
 
 #: src/keepsake/gui/qml/SaveDialog.qml
@@ -2539,12 +2518,8 @@ msgid "Include files from the KDE Store"
 msgstr "Dateien aus dem KDE Store einschließen"
 
 #: src/keepsake/gui/qml/SaveDialog.qml
-msgid "Then a restore can install them itself; the backup gets larger."
-msgstr "Dann lassen sie sich beim Wiederherstellen direkt installieren; die Sicherung wird größer."
-
-#: src/keepsake/gui/qml/SaveDialog.qml
-msgid "Save backup"
-msgstr "Sicherung speichern"
+msgid "This way, they can be installed during the restore. Increases backup size."
+msgstr "Dadurch lassen sie sich beim Wiederherstellen direkt installieren. Die Sicherung wird größer."
 
 #: src/keepsake/gui/qml/Sidebar.qml
 msgid "Search the differences…"
@@ -2563,8 +2538,8 @@ msgid "Reading…"
 msgstr "Wird gelesen …"
 
 #: src/keepsake/gui/qml/StorePage.qml
-msgid "Installed from the store"
-msgstr "Aus dem Store installiert"
+msgid "Installed from the KDE Store"
+msgstr "Aus dem KDE Store installiert"
 
 #: src/keepsake/gui/qml/StorePage.qml
 msgctxt "%1 is a kind of thing, such as Icon theme"
@@ -2572,8 +2547,8 @@ msgid "%1, version %2"
 msgstr "%1, Version %2"
 
 #: src/keepsake/gui/qml/StorePage.qml
-msgid "A backup notes these, or includes their files if you choose so when saving."
-msgstr "Eine Sicherung vermerkt diese Einträge oder enthält auch ihre Dateien, wenn Sie das beim Erstellen auswählen."
+msgid "For these, a backup only contains links to the KDE Store. You can include the files when saving."
+msgstr "Hiervon enthält eine Sicherung nur Verweise auf den KDE Store. Die Dateien können Sie beim Erstellen der Sicherung einschließen."
 
 #: src/keepsake/gui/qml/StorePage.qml
 msgid "Install from the backup"
@@ -2772,7 +2747,7 @@ msgstr "erscheint links, solange ein Fenster davor verborgen ist"
 
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "a setting whose default has changed"
-msgid "Mouse pointer theme"
+msgid "Cursor theme"
 msgstr "Mauszeigerdesign"
 
 #: src/keepsake/known/changed_defaults.toml
@@ -2792,8 +2767,8 @@ msgstr "das von Ihrer Distribution gewählte, wahrscheinlich Breeze"
 
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "a setting whose default has changed"
-msgid "Left click on an unfocused window"
-msgstr "Linksklick auf ein nicht fokussiertes Fenster"
+msgid "Left click on an inactive window"
+msgstr "Linksklick auf ein inaktives Fenster"
 
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "a page of System Settings and the heading on it, as KDE's translation has them"

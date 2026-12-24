@@ -267,17 +267,15 @@ def version_note(saved: str | None, here: str | None) -> str:
     if relation == "newer":
         if plasma.major(saved) != plasma.major(here):
             return i18n(
-                "This backup comes from a newer major version of Plasma ({saved}) than this "
-                "system has ({here}). Plasma cannot convert settings back, so some may not "
-                "work. Panels and widgets are left out unless you choose them, as the panel may "
-                "be gone afterwards.",
+                "This backup is from Plasma {saved}; this system has {here}. Some settings may "
+                "not work afterwards. Panels and widgets are left out unless you choose them, as "
+                "you could end up without a panel.",
                 saved=saved,
                 here=here,
             )
         return i18n(
-            "This backup comes from a newer Plasma ({saved}) than this system ({here}). "
-            "Plasma cannot convert settings back, so panels and some settings may not come "
-            "back as saved.",
+            "This backup is from Plasma {saved}; this system has {here}. Panels and some "
+            "settings may not come back as saved.",
             saved=saved,
             here=here,
         )
@@ -423,8 +421,7 @@ def login_note(result: running.Result) -> str:
         )
     if result.shortcuts == "file":
         return i18n(
-            "Global shortcuts take effect only after logging out and back in, as do some other "
-            "changes. Until then Plasma may overwrite them, so best do it now."
+            "Log out and back in now. Otherwise Plasma may overwrite your global shortcuts."
         )
     return i18n("Some changes only take effect after logging out and back in.")
 

@@ -209,17 +209,15 @@ def screen_notes(old: list[dict], new: list[dict] | None) -> list[Note]:
         name = old[was].get("label") or model
         text = (
             i18n(
-                "{name} was the primary screen and is screen {now} here; its desktop and panels "
-                "follow the position, so set the screen order in Display Settings to move them "
-                "back to it",
+                "{name} was the primary screen and is screen {now} here. To move its desktop and "
+                "panels back to it, change the screen order in Display Settings",
                 name=name,
                 now=now_at,
             )
             if was == 0
             else i18n(
-                "{name} was screen {before} and is screen {now} here; its desktop and panels "
-                "follow the position, so set the screen order in Display Settings to move them "
-                "back to it",
+                "{name} is screen {now} here instead of {before}. To move its desktop and panels "
+                "back to it, change the screen order in Display Settings",
                 name=name,
                 before=was,
                 now=now_at,

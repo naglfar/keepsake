@@ -119,7 +119,7 @@ Kirigami.ScrollablePage {
                 visible: page.decisions.length > 0
                 text: root.comparing
                     ? i18n("These were left at their default in this backup, and the base backup's Plasma has another default for them.")
-                    : i18n("These settings have another default on this system. You had not changed them when the backup was made: keep them as they were then, or take this system's default.")
+                    : i18n("You had not changed these settings, but their defaults are different here. Which ones should apply?")
             }
             Repeater {
                 model: page.decisions

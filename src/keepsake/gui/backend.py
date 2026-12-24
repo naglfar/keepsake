@@ -36,7 +36,7 @@ from keepsake import (
 )
 from keepsake import compare as comparing
 from keepsake import plan as planning
-from keepsake.i18n import i18n
+from keepsake.i18n import i18n, i18nc
 from keepsake.selection import UnknownCategoryError
 
 T = TypeVar("T")
@@ -349,7 +349,7 @@ class Backend(QObject):
                 result = error.result
             return views.shown(operations.result_report(result))
 
-        self._run(i18n("Restoring"), work, self.restored.emit, writes_system=True)
+        self._run(i18nc("under way", "Restoring"), work, self.restored.emit, writes_system=True)
 
     # -- undo ---------------------------------------------------------------------------
 
@@ -383,7 +383,7 @@ class Backend(QObject):
         def work() -> dict[str, Any]:
             plan = undo.plan_undo(found, Path.home())
             if plan.empty():
-                raise Refused(i18n("Nothing to undo: changes are gone or were never written."))
+                raise Refused(i18n("There is nothing left to undo here."))
             try:
                 result = undo.undo(
                     plan,
@@ -397,7 +397,7 @@ class Backend(QObject):
                 result = error.result
             return views.shown(operations.result_report(result))
 
-        self._run(i18n("Undoing"), work, self.undone.emit, writes_system=True)
+        self._run(i18nc("under way", "Undoing"), work, self.undone.emit, writes_system=True)
 
     @staticmethod
     def _backup_folder(folder: str) -> Path | None:
@@ -440,8 +440,7 @@ class Backend(QObject):
                 traceback.print_exc()
                 self.failed.emit(
                     i18n(
-                        "Keepsake ran into an internal error ({error}). "
-                        "The details are in its terminal output; please report them.",
+                        "Unexpected error: {error}. Please report it with the terminal output.",
                         error=f"{type(error).__name__}: {error}",
                     )
                 )

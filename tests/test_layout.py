@@ -295,7 +295,7 @@ def test_swapped_monitors_are_pointed_out():
     assert any(
         n.startswith("BenQ EX321UX was the primary screen and is screen 1 here") for n in notes
     )
-    assert any(n.startswith("ASUS VP28U was screen 1 and is screen 0 here") for n in notes)
+    assert any(n.startswith("ASUS VP28U is screen 0 here instead of 1.") for n in notes)
 
 
 def test_identical_setup_needs_no_note():

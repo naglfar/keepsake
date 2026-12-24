@@ -695,7 +695,7 @@ def _print_undo(plan: undo.UndoPlan) -> None:
         print(
             style.headline(
                 i18n(
-                    "Some of these files were changed again since. "
+                    "Some of these files were changed again later. "
                     "Those changes will be undone too:"
                 )
             )

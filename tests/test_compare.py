@@ -145,4 +145,4 @@ def test_comparing_says_nothing_about_this_systems_plasma(backups, monkeypatch, 
     monkeypatch.setattr(plasma, "version", lambda: "5.27.12")
     assert cli.main(["diff", str(second), "--base", str(first)]) == cli.EXIT_OK
     out = capsys.readouterr().out
-    assert "newer Plasma" not in out and "older Plasma" not in out
+    assert "This backup is from Plasma" not in out and "This backup comes from Plasma" not in out

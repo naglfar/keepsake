@@ -146,7 +146,7 @@ def test_without_the_service_the_file_has_them(service, backup, monkeypatch, cap
     monkeypatch.setattr(session, "query", lambda *_args: None)
     monkeypatch.setattr(session, "start_plasmashell", lambda _how: True)
     assert cli.main(["restore", backup, "--yes", *options]) == cli.EXIT_OK
-    assert "Until then Plasma may overwrite them" in capsys.readouterr().out
+    assert "Otherwise Plasma may overwrite your global shortcuts" in capsys.readouterr().out
     assert not service.calls
     assert (service.file().get(("kwin",), "Expose") or "").startswith("Meta+X,")
 

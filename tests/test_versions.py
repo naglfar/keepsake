@@ -56,7 +56,7 @@ def test_a_newer_backup_warns_and_needs_allow_newer(backup_from, monkeypatch, ca
     capsys.readouterr()
     assert cli.main(["restore", str(archive), "-n"]) == cli.EXIT_OK
     out = capsys.readouterr().out
-    assert "Warning: This backup comes from a newer major version of Plasma (6.8.4)" in out
+    assert "Warning: This backup is from Plasma 6.8.4; this system has 5.27.12." in out
     kwinrc = Path.home() / ".config/kwinrc"
     assert cli.main(["restore", str(archive), "--yes", "--no-reload"]) == cli.EXIT_ERROR
     assert "--allow-newer" in capsys.readouterr().err

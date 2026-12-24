@@ -480,7 +480,7 @@ def test_leaving_categories_out_keeps_the_plan_as_it_is(machines):
 def test_restored_shortcuts_say_they_need_a_new_login(tmp_path):
     shortcuts = running.Result(tmp_path, config_files=["kglobalshortcutsrc"], shortcuts="file")
     others = running.Result(tmp_path, config_files=["kwinrc"])
-    assert operations.login_note(shortcuts).startswith("Global shortcuts take effect only after")
+    assert operations.login_note(shortcuts).startswith("Log out and back in now.")
     assert operations.result_report(shortcuts)["login_note"] == operations.login_note(shortcuts)
     assert operations.login_note(others) == (
         "Some changes only take effect after logging out and back in."

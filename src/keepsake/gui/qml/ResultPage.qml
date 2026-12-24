@@ -56,17 +56,18 @@ FormCard.FormCardPage {
                 let lines = [done.error]
                 if (page.changedAny) {
                     lines.push("", page.undo
-                        ? i18np("Written until then: %2 of %1 file.", "Written until then: %2 of %1 files.",
+                        ? i18np("%2 of %1 file was changed.", "%2 of %1 files were changed.",
                                 done.planned_config_files, settings)
-                        : i18np("Written until then: %2 of %1 settings file.", "Written until then: %2 of %1 settings files.",
+                        : i18np("%2 of %1 settings file was changed.", "%2 of %1 settings files were changed.",
                                 done.planned_config_files, settings))
                     if (done.planned_data_files) {
-                        lines.push(i18np("Of the other files: %2 of %1.", "Of the other files: %2 of %1.",
+                        lines.push(i18np("%2 of %1 other file was changed.", "%2 of %1 other files were changed.",
                                          done.planned_data_files, done.data_files))
                     }
-                    lines.push(i18n("Their earlier versions are kept below."))
                     if (page.undo) {
-                        lines.push(i18n("The start page offers to finish it."))
+                        lines.push(i18n("Their earlier versions are kept below."), i18n("The start page offers to finish it."))
+                    } else {
+                        lines.push(i18n("“Undo” brings back the previous state."))
                     }
                 }
                 return lines.join("\n")

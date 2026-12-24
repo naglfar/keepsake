@@ -37,7 +37,7 @@ top. Restore is a short linear flow on the page stack: open → review → runni
   listed under it.
 - After saving, the header changes to the new backup; no message box.
 
-**Restore: open.** A `PlaceholderMessage` with "Open a backup…"; later a list of recent
+**Restore: open.** A `PlaceholderMessage` with "Open backup…"; later a list of recent
 backups.
 
 **Restore: review** (Discover-style).
@@ -89,8 +89,8 @@ start page is one click too many. The layout is now Discover's:
   the source as first entry, the categories, and the KDE Store. Badges show search hits,
   or with a backup open, changes per category and "?" where a decision is open.
 - The source is "this system" or an opened backup. The same pages show the settings key
-  by key, or what a restore would change (old → new). Actions follow the source: "Save a
-  backup…" and "Open a backup…", or "Restore…" and "Close backup".
+  by key, or what a restore would change (old → new). Actions follow the source: "Save
+  backup…" and "Open backup…", or "Restore…" and "Close backup".
 - With a backup open, each category has a switch to leave it out of the restore.
 - Saving asks what to include in a dialog, like the Global Theme KCM asks what to apply.
 - While reading, opening, saving or restoring, the window shows only a busy page and the

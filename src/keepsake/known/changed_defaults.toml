@@ -53,7 +53,7 @@ where = "Window Decorations › Titlebar"
 file = "kcminputrc"
 group = "Mouse"
 key = "cursorTheme"
-title = "Mouse pointer theme"
+title = "Cursor theme"
 where = "Pointers"
 
 [setting.values]
@@ -64,7 +64,7 @@ where = "Pointers"
 file = "kwinrc"
 group = "MouseBindings"
 key = "CommandWindow1"
-title = "Left click on an unfocused window"
+title = "Left click on an inactive window"
 where = "Window Behavior › Unfocused Inner Window Actions"
 
 [setting.values]

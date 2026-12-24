@@ -20,7 +20,7 @@ FormCard.FormCardPage {
 
     FormCard.FormHeader {
         visible: !root.backupMode
-        title: i18n("Installed from the store")
+        title: i18n("Installed from the KDE Store")
     }
     FormCard.FormCard {
         visible: !root.backupMode
@@ -37,7 +37,7 @@ FormCard.FormCardPage {
     }
     FormCard.FormSectionText {
         visible: !root.backupMode
-        text: i18n("A backup notes these, or includes their files if you choose so when saving.")
+        text: i18n("For these, a backup only contains links to the KDE Store. You can include the files when saving.")
     }
 
     // -- an opened backup ---------------------------------------------------------------
