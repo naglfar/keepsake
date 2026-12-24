@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import org.kde.kirigamiaddons.formcard as FormCard
 
@@ -9,13 +10,32 @@ FormCard.FormCardPage {
     id: page
 
     title: i18n("All restores")
-    actions: [
-        Kirigami.Action {
+    // The way back in front of the title, where Kirigami has it. Its own arrow needs the overview
+    // to stay on the page stack, and that would be seen sliding over the sidebar.
+    titleDelegate: RowLayout {
+        spacing: Kirigami.Units.smallSpacing
+        QQC2.ToolButton {
             text: i18n("Back")
-            icon.name: "go-previous"
-            onTriggered: root.show("general")
+            icon.name: mirrored ? "go-previous-symbolic-rtl" : "go-previous-symbolic"
+            display: QQC2.AbstractButton.IconOnly
+            QQC2.ToolTip.text: text
+            QQC2.ToolTip.visible: hovered
+            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+            onClicked: root.show("general")
         }
-    ]
+        Kirigami.Heading {
+            Layout.fillWidth: true
+            text: page.title
+            maximumLineCount: 1
+            elide: Text.ElideRight
+            textFormat: Text.PlainText
+        }
+    }
+
+    Shortcut {
+        sequences: [StandardKey.Back]
+        onActivated: root.show("general")
+    }
 
     readonly property var restores: backend.restores()
 
