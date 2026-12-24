@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 14:52+0100\n"
+"POT-Creation-Date: 2026-12-24 15:07+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2486,8 +2486,8 @@ msgstr[0] "%2 von %1 weiteren Datei wurde geändert."
 msgstr[1] "%2 von %1 weiteren Dateien wurden geändert."
 
 #: src/keepsake/gui/qml/ResultPage.qml
-msgid "Their earlier versions are kept below."
-msgstr "Die früheren Fassungen finden Sie unten."
+msgid "The automatic backup has their earlier versions."
+msgstr "Die automatische Sicherung enthält ihre früheren Fassungen."
 
 #: src/keepsake/gui/qml/ResultPage.qml
 msgid "The start page offers to finish it."
@@ -2535,12 +2535,12 @@ msgid "%1: install it from the KDE Store"
 msgstr "%1: aus dem KDE Store installieren"
 
 #: src/keepsake/gui/qml/ResultPage.qml
-msgid "Earlier versions"
-msgstr "Frühere Fassungen"
+msgid "Automatic backup"
+msgstr "Automatische Sicherung"
 
 #: src/keepsake/gui/qml/ResultPage.qml
-msgid "Show the files as they were before"
-msgstr "Die Dateien in ihrer früheren Fassung anzeigen"
+msgid "Open automatic backup folder"
+msgstr "Ordner der automatischen Sicherung öffnen"
 
 #: src/keepsake/gui/qml/ResultPage.qml
 msgid "%1 lists each changed setting, %2 what was written."

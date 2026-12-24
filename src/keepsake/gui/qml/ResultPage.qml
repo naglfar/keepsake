@@ -76,7 +76,7 @@ FormCard.FormCardPage {
                                          done.planned_data_files, done.data_files))
                     }
                     if (page.undo) {
-                        lines.push(i18n("Their earlier versions are kept below."), i18n("The start page offers to finish it."))
+                        lines.push(i18n("The automatic backup has their earlier versions."), i18n("The start page offers to finish it."))
                     } else {
                         lines.push(i18n("“Undo” brings back the previous state."))
                     }
@@ -137,14 +137,14 @@ FormCard.FormCardPage {
 
     CardHeader {
         visible: page.changedAny
-        title: i18n("Earlier versions")
+        title: i18n("Automatic backup")
     }
 
     Card {
         visible: page.changedAny
         ExternalRow {
             icon.name: "folder-open"
-            text: i18n("Show the files as they were before")
+            text: i18n("Open automatic backup folder")
             description: page.result.backup
                 + (page.stopped ? "\n" + i18n("%1 lists each changed setting, %2 what was written.", "restore.json", "stopped.json") : "")
             onClicked: Qt.openUrlExternally("file://" + page.result.backup)
