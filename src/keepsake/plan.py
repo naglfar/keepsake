@@ -30,7 +30,7 @@ from keepsake import (
     power,
     search,
     store,
-    wallpapers,
+    system_files,
 )
 from keepsake.archive import (
     MAX_SETTINGS_FILE,
@@ -433,7 +433,7 @@ def compute(
     theirs = _Members(baseline.data) if baseline is not None else None
     known = [c for c in wanted if c in by_id]
     own_files = _plan_files(plan, archive, manifest, target, known)
-    pictures, moved = _plan_wallpapers(plan, archive, manifest, target, known)
+    others, moved = _plan_system_files(plan, archive, manifest, target, known)
     for category_id in wanted:
         # Only what comes with this category, as the others may be left out. Also what the user
         # is still asked about: that is said already.
@@ -460,7 +460,7 @@ def compute(
             moved.get(category_id, {}),
         )
         _plan_data(plan, archive, category, target, ours, theirs, coming)
-    plan.data += own_files + pictures
+    plan.data += own_files + others
     chosen = [c.id for c in manifest.categories if c.favorites and c.id in wanted]
     if archive.favorites is not None and chosen:
         plan.favorites = _plan_favorites(archive, system, data_home, baseline)
@@ -494,7 +494,7 @@ def compute(
     if baseline is None:
         plan.missing_designs = _missing_designs(plan, archive, target)
         _leave_without_design(plan)
-        _name_missing_wallpapers(plan)
+        _name_missing_files(plan, target)
     return plan
 
 
@@ -528,7 +528,12 @@ def _missing_designs(plan: Plan, archive: Archive, target: Target) -> list[desig
     )
     if not saved:
         return []
-    written = {w.member.path: w.member for d in plan.data if not d.kind for w in d.writes}
+    written = {
+        w.member.path: w.member
+        for d in plan.data
+        if d.kind in (None, "sound-theme")  # the others are not below the data folder
+        for w in d.writes
+    }
 
     def read(path: str) -> bytes | None:
         info = written[path].info
@@ -781,7 +786,7 @@ def _plan_config(
             continue
         document = filter_document(member.document, entry, manifest.never_groups)
         rewritten[file] = _rewrite_homes(document, *homes)
-        wallpapers.move(file, document, moved)
+        system_files.move(file, document, moved)
         backed[file] = document
     plan.notes += layout.adjust(backed, archive.meta, system, missing_screens)
     # An application without any settings, neither in the backup nor here: no questions about
@@ -1217,86 +1222,113 @@ def _plan_file(
             plan.notes.append(note)
 
 
-def _plan_wallpapers(
+def _plan_system_files(
     plan: Plan, archive: Archive, manifest: Manifest, system: Target, wanted: list[str]
 ) -> tuple[list[DataPlan], dict[str, dict[str, str]]]:
-    """The wallpapers of the old system (wallpapers.py), and for each category their old path →
-    the new one. Also if this system has one at the same path: it may be another picture, as a
-    distribution changes them. As with other files that settings name, only
-    those are taken that a setting names which is restored too."""
-    uses = wallpapers.named(_settings(archive, manifest), archive.meta.get("home") or "")
+    """The wallpapers and sounds of the old system (system_files.py), and for each category
+    their old path → the new one. As with other files that settings name, only those are taken
+    that a setting names which is restored too."""
+    uses = system_files.named(_settings(archive, manifest), archive.meta.get("home") or "")
     baseline = system.baseline
-    roots = archive.meta.get("wallpapers") or {}
-    others = {m.path: m for m in baseline.wallpapers} if baseline is not None else {}
-    members: dict[str, list[DataMember]] = {}
-    for member in archive.wallpapers:
-        members.setdefault(member.path.split("/")[0], []).append(member)
+    roots = archive.meta.get("system_files") or {}
+    others = {m.path: m for m in baseline.system_files} if baseline is not None else {}
+    members: dict[tuple[str, ...], list[DataMember]] = {}
+    for member in archive.system_files:
+        members.setdefault(tuple(member.path.split("/")[:2]), []).append(member)
     found: list[DataPlan] = []
     moved: dict[str, dict[str, str]] = {}
-    for name, files in members.items():
-        root = roots.get(name, "")
-        for category in uses.get(root, ()):
-            if category not in wanted:
-                continue
+    for place, files in members.items():
+        folder, name = place if len(place) == 2 else ("", place[0])
+        sort = system_files.SORTS.get(folder)
+        # A sound theme or sound may be named without a path.
+        path = roots.get("/".join(place), "")
+        root = path if (folder, path) in uses else name
+        users = [c for c in uses.get((folder, root), ()) if c in wanted]
+        if sort is None or (folder, root) not in uses:
+            if files[0].category in wanted:
+                plan.skipped.append(
+                    Skipped(files[0].category, "/".join(place), i18n("no setting uses it"))
+                )
+            continue
+        by_path = root.startswith("/")
+        for category in users:
             if baseline is not None:
-                data = DataPlan(category, root, system.data_home, kind="wallpaper")
+                kind = sort.kind if by_path else sort.package
+                data = DataPlan(category, path, system.data_home, kind=kind)
                 for member in files:
                     _compare_member(archive, baseline, data, member, others.get(member.path))
-            elif os.path.exists(root) and root in _wallpapers_here(manifest, category, system):
-                continue  # in use here already, such as on the same system
+            elif by_path and os.path.exists(root) and _in_use(manifest, category, system, root):
+                continue  # such as on the same system
+            elif not by_path and system_files.by_name(root, system.data_dirs) is not None:
+                continue
             else:
-                data = _plan_wallpaper(plan, archive, category, name, files, system)
-            if data.writes or data.kept or data.unchanged:
-                found.append(data)
-                target = str(system.data_home / wallpapers.FOLDER / name)
-                moved.setdefault(category, {})[root] = target
-                if baseline is None:
-                    text = i18n(
-                        "Wallpaper “{name}”: came with the old system, and is copied to {folder}",
-                        name=name,
-                        folder=paths.short(system.data_home / wallpapers.FOLDER),
-                    )
-                    plan.notes.append(layout.Note(text, "wallpaper", category=category))
-        if root not in uses and files[0].category in wanted:
-            plan.skipped.append(Skipped(files[0].category, name, i18n("no setting uses it")))
-    return found, moved if baseline is None else {}
+                data = _plan_system_file(plan, archive, category, sort, name, files, system)
+            if not (data.writes or data.kept or data.unchanged):
+                continue
+            found.append(data)
+            if baseline is not None:
+                continue
+            if by_path:
+                moved.setdefault(category, {})[root] = str(system.data_home / folder / name)
+            text = i18n(
+                "{kind} “{name}”: came with the old system, and is copied to {folder}",
+                kind=home_files.about(data.kind or sort.kind),
+                name=name,
+                folder=paths.short(system.data_home / folder),
+            )
+            plan.notes.append(layout.Note(text, "copied", category=category))
+    return found, moved
 
 
-def _wallpapers_here(manifest: Manifest, category: str, system: Target) -> Collection[str]:
-    """The wallpapers that the settings of a category here name."""
-    files = {e.file for c in manifest.categories if c.id == category for e in c.config}
+def _in_use(manifest: Manifest, category: str, system: Target, root: str) -> bool:
+    """Whether a setting of this category names the path here as well."""
+    try:
+        names = os.listdir(system.config_home)
+    except OSError:
+        return False
     here = (
-        (category, file, KConfigFile.read_or_empty(system.config_home / file))
-        for file in files & {home_files.LAYOUT, home_files.LOCKER}
+        (category, e.file, KConfigFile.read_or_empty(system.config_home / e.file))
+        for c in manifest.categories
+        if c.id == category
+        for pattern in c.config
+        for e in with_files(pattern, names)
     )
-    return wallpapers.named(here, str(system.home))
+    return any(root == path for _, path in system_files.named(here, str(system.home)))
 
 
-def _plan_wallpaper(
-    plan: Plan, archive: Archive, category: str, name: str, files: list[DataMember], system: Target
+def _plan_system_file(
+    plan: Plan,
+    archive: Archive,
+    category: str,
+    sort: system_files.Sort,
+    name: str,
+    files: list[DataMember],
+    system: Target,
 ) -> DataPlan:
-    folder = system.data_home / wallpapers.FOLDER
+    folder = system.data_home / sort.folder
     target = folder / name
-    data = DataPlan(category, paths.short(target), folder, kind="wallpaper")
-    package = files[0].path != name
-    if package and wallpapers.is_package(target):
+    whole = f"{sort.folder}/{name}"
+    package = files[0].path != whole
+    kind = sort.package if package else sort.kind
+    data = DataPlan(category, paths.short(target), folder, kind=kind)
+    if package and system_files.is_package(sort, target):
         data.unchanged = len(files)  # one of that name is here
         return data
     skipped = len(plan.skipped)
     for member in files:
-        rest = member.path.removeprefix(name).lstrip("/")
+        rest = member.path.removeprefix(whole).lstrip("/")
         reason = None
-        if not wallpapers.accepts(name, rest):
+        if not system_files.accepts(sort, name, rest):
             reason = i18n("not a file of this kind")
         elif not package:
-            reason = home_files.refusal_at(target, system.home, "wallpaper")
+            reason = home_files.refusal_at(target, system.home, sort.kind)
         if reason is not None:
             plan.skipped.append(Skipped(category, member.path, reason))
             continue
         info = copy.copy(member.info)
         info.mode &= 0o644
         member = replace(member, info=info)
-        _plan_member(plan, archive, data, member, folder / member.path, folder)
+        _plan_member(plan, archive, data, member, system.data_home / member.path, folder)
     if not package and data.writes and data.writes[0].status == "changed":
         data.kept_for, data.kept, data.writes = "differs", data.writes[0], []
     for skip in plan.skipped[skipped:][:1]:
@@ -1305,28 +1337,32 @@ def _plan_wallpaper(
     return data
 
 
-def _name_missing_wallpapers(plan: Plan) -> None:
-    """Name the wallpapers that restored settings lead to and that will not be there."""
+def _name_missing_files(plan: Plan, system: Target) -> None:
+    """Name the wallpapers and sounds that restored settings lead to and that will not be
+    there."""
     coming = [str(w.target) for d in plan.data for w in d.writes]
     users = {
         home_files.LAYOUT: i18nc("what uses a wallpaper", "the desktop"),
         home_files.LOCKER: i18nc("what uses a wallpaper", "the lock screen"),
     }
     for config in plan.config:
-        if config.file not in users:
-            continue
         for change in config.changes:
-            if change.key != "Image" or "Wallpaper" not in change.group or not change.target:
-                continue
-            path = wallpapers.path_in(change.target)
+            path = system_files.path_in(config.file, change.group, change.key, change.target)
+            if path and "/" not in path:
+                if system_files.by_name(path, system.data_dirs) is not None:
+                    continue
+                path = str(system.data_home / system_files.SOUNDS.folder / path)
             if not path or os.path.exists(path) or any(paths.inside(c, path) for c in coming):
                 continue
+            wallpaper = config.file in users
             missing = designs.MissingDesign(
-                kind=home_files.about("wallpaper"),
+                kind=home_files.about("wallpaper" if wallpaper else "sound"),
                 name=Path(path).name,
-                effect=i18n("The default wallpaper of this system is shown instead."),
+                effect=i18n("The default wallpaper of this system is shown instead.")
+                if wallpaper
+                else i18n("The notification makes no sound."),
                 category=config.category,
-                used_by=[users[config.file]],
+                used_by=[users.get(config.file) or i18nc("what uses a sound", "a notification")],
             )
             if missing not in plan.missing_designs:
                 plan.missing_designs.append(missing)

@@ -190,13 +190,20 @@ they are in the home folder. `save --no-files`, or a switch when saving, leaves 
 - A file that settings of several categories name comes along with each of them.
 - The home folder is adjusted in the settings, but not inside a script.
 
-Wallpapers are also saved from elsewhere, as one that came with the old system is hardly on
-another (`wallpapers.py`): a picture up to 32 MiB, or a folder with one for each resolution up to
-64 MiB. Only one you have chosen: a preselected one is a default, and the new system has its own.
-It comes into `~/.local/share/wallpapers`, and the setting leads there, also if the new system has
-one at the same path: that may be another picture. Only if the setting here already names that
-path, all stays as it is, such as on the same system. Plasma's own Next stays out, as every
-system has it. Wallpapers that are missing after a restore are named with the missing designs.
+Wallpapers and sounds are also saved from elsewhere, as those that came with the old system are
+hardly on another (`system_files.py`), but only what you have chosen: anything preselected is a
+default, and the new system has its own. A copy comes into your own folders:
+
+- **Wallpapers** into `~/.local/share/wallpapers`: a picture up to 32 MiB, or a folder with one for
+  each resolution up to 64 MiB. The setting leads there, also if the new system has one at the same
+  path, as that may be another picture. Only if the setting here already names that path, all
+  stays as it is, such as on the same system. Plasma's own Next stays out, as every system has it.
+- **The sound of an event** into `~/.local/share/sounds`, in the same way. If the setting only has
+  a name, as often in Plasma 5, it is copied only if the new system has no such sound.
+- **The sound theme in use** also there, if the new system has none of that name. Ocean stays out.
+  Themes you have installed yourself belong to the appearance, as other designs do.
+
+Wallpapers and sounds that are missing after a restore are named with the missing designs.
 
 This is the only case in which a path comes from the backup, and in a made-up one the settings
 that name it are made up as well. So besides being named by a setting that is restored too, a

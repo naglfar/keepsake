@@ -15,8 +15,9 @@ Layout::
     categories/<id>/data/<path>         assets from $XDG_DATA_HOME, symlinks kept as such
     categories/<id>/files/<path>        files that the settings name, such as scripts, <path>
                                         relative to the home directory (home_files.py)
-    categories/<id>/wallpapers/<name>   wallpapers of the system in use (wallpapers.py), for
-                                        a folder with its files below
+    categories/<id>/system/<folder>/<name>
+                                        wallpapers and sounds of the system in use, <folder> is
+                                        ``wallpapers`` or ``sounds`` (system_files.py)
 
 Paths inside the archive only identify what an item is. Where it is restored to is decided
 by the manifest at restore time, never by the archive. The exception are the files that
@@ -65,7 +66,7 @@ def metadata(
     components: dict[str, str] | None = None,
     migrations: dict[str, Any] | None = None,
     global_themes: dict[str, dict[str, str]] | None = None,
-    wallpapers: dict[str, str] | None = None,
+    system_files: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     categories: dict[str, dict[str, Any]] = {}
     for item in selection.config:
@@ -96,8 +97,9 @@ def metadata(
         # The designs the chosen global themes name (designs.py), as those may be missing on
         # the new system and then cannot be read there.
         "global_themes": global_themes or {},
-        # The path each saved wallpaper of the system had, to know the settings that name it.
-        "wallpapers": wallpapers or {},
+        # The path each saved wallpaper or sound of the system had, to know the settings that
+        # name it.
+        "system_files": system_files or {},
         "categories": categories,
         # What was looked at: a setting missing in the backup was at its default then.
         "scope": scope_to_json(selection),
@@ -144,7 +146,7 @@ def write(
                 tar.add(item.source, arcname=name, filter=_data_filter(item))
             for file in home_files:
                 for rest, source in file.members:
-                    name = f"categories/{file.category}/wallpapers/{file.source.name}"
+                    name = f"categories/{file.category}/system/{file.name}"
                     tar.add(source, arcname=f"{name}/{rest}" if rest else name, filter=_anonymize)
                 if file.members:
                     continue
@@ -283,8 +285,9 @@ class Archive:
             self.data: list[DataMember] = []
             self.files: list[DataMember] = []
             """Files that the settings name, such as scripts."""
-            self.wallpapers: list[DataMember] = []
-            """Files of wallpapers that the old system had; ``path`` begins with the name."""
+            self.system_files: list[DataMember] = []
+            """Wallpapers and sounds of the old system; ``path`` is ``<folder>/<name>``, for a
+            folder with the path below it."""
             self.bundled: dict[tuple[str, str], list[DataMember]] = {}
             """Files of bundled store entries by (knsrc, id); paths relative to home."""
             self.ignored: list[str] = []
@@ -349,7 +352,7 @@ class Archive:
         if self._digests is None:
             self._digests = {}
             files = sorted(
-                (m.info for m in [*self.data, *self.files, *self.wallpapers] if m.info.isfile()),
+                (m.info for m in [*self.data, *self.files, *self.system_files] if m.info.isfile()),
                 key=_offset,
             )
             for member in files:
@@ -398,7 +401,7 @@ class Archive:
             if (
                 len(parts) < 4
                 or parts[0] != "categories"
-                or parts[2] not in ("config", "data", "files", "wallpapers")
+                or parts[2] not in ("config", "data", "files", "system")
                 or ".." in parts
                 or info.name.startswith("/")
             ):
@@ -413,9 +416,9 @@ class Archive:
                     self.config.append(ConfigMember(category, rest, document))
                 else:
                     self.ignored.append(info.name)
-            elif kind in ("files", "wallpapers"):
+            elif kind in ("files", "system"):
                 if info.isfile():
-                    (self.files if kind == "files" else self.wallpapers).append(
+                    (self.files if kind == "files" else self.system_files).append(
                         DataMember(category, rest, info)
                     )
                 else:
@@ -512,7 +515,7 @@ METADATA: Check = lambda meta: all(  # noqa: E731 - reads as the table it is
         "components": _optional(_map_of(_text)),
         "migrations": _migrations,
         "global_themes": _optional(_map_of(_map_of(_text))),
-        "wallpapers": _optional(_map_of(_text)),
+        "system_files": _optional(_map_of(_text)),
         "categories": _optional(lambda v: isinstance(v, dict)),
         "scope": _optional(_map_of(_map_of(_map_of(_list_of(str))))),
     }.items()

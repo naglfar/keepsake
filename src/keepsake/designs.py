@@ -145,6 +145,17 @@ PARTS = (
         prefix=AURORAE,
         goes_with=("library",),
     ),
+    Setting(
+        kind=mark("Sound theme"),
+        file=GLOBALS,
+        group=("Sounds",),
+        key="Theme",
+        folder="sounds",
+        needs=("index.theme",),
+        effect=mark("Notifications have other sounds instead, or none."),
+        builtin=("freedesktop",),
+        with_plasma=("ocean",),
+    ),
 )
 """What a global theme can name, too."""
 STAYS = mark(

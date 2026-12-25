@@ -97,6 +97,7 @@ FOLDERS = {
     "plasma/look-and-feel": mark("Global themes"),
     "plasma/plasmoids": mark("Installed widgets"),
     "wallpapers": mark("Wallpaper images"),
+    "sounds": mark("Sounds and sound themes"),
 }
 """What is in the folders below ``$XDG_DATA_HOME`` that the categories copy as a whole."""
 KXMLGUI = mark("Customized shortcuts, menus and toolbars")

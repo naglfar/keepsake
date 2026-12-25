@@ -60,6 +60,7 @@ data = [
     "aurorae",
     "icons",
     "wallpapers",
+    "sounds",
 ]
 
 [[category]]

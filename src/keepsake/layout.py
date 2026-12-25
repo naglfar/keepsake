@@ -33,7 +33,7 @@ ACTIVITY_POWER = ("powerdevilrc", "powermanagementprofilesrc")
 MissingScreens = Literal["keep", "drop"]
 
 
-About = Literal["activity", "screen", "screens unknown", "migrations", "unreadable", "wallpaper"]
+About = Literal["activity", "screen", "screens unknown", "migrations", "unreadable", "copied"]
 ALWAYS = ("migrations", "unreadable")
 """Notes that are not about the layout, so they matter without it, too."""
 

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 16:57+0100\n"
+"POT-Creation-Date: 2026-12-25 17:20+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1161,6 +1161,14 @@ msgstr "Fensterdekoration"
 msgid "Windows may have no title bar until you choose another decoration in System Settings."
 msgstr "Fenster haben möglicherweise keine Titelleiste, bis Sie in den Systemeinstellungen eine andere Dekoration wählen."
 
+#: src/keepsake/designs.py src/keepsake/home_files.py
+msgid "Sound theme"
+msgstr "Klangdesign"
+
+#: src/keepsake/designs.py
+msgid "Notifications have other sounds instead, or none."
+msgstr "Benachrichtigungen haben stattdessen andere Klänge oder keine."
+
 #: src/keepsake/designs.py
 msgid "The current one stays. Once the missing one is installed, choose it in System Settings."
 msgstr "Das jetzige bleibt. Wählen Sie das fehlende nach dem Installieren in den Systemeinstellungen aus."
@@ -1252,7 +1260,7 @@ msgstr "Hintergrundbild"
 msgid "a folder for keys"
 msgstr "ein Ordner für Schlüssel"
 
-#: src/keepsake/home_files.py src/keepsake/plan.py src/keepsake/wallpapers.py
+#: src/keepsake/home_files.py src/keepsake/plan.py src/keepsake/system_files.py
 msgid "not a file of this kind"
 msgstr "keine Datei dieser Art"
 
@@ -1261,11 +1269,11 @@ msgid "not a place for scripts"
 msgstr "kein Ort für Skripte"
 
 #: src/keepsake/home_files.py src/keepsake/plan.py src/keepsake/selection.py
-#: src/keepsake/wallpapers.py
+#: src/keepsake/system_files.py
 msgid "cannot be read"
 msgstr "nicht lesbar"
 
-#: src/keepsake/home_files.py src/keepsake/wallpapers.py
+#: src/keepsake/home_files.py src/keepsake/system_files.py
 msgid "too large"
 msgstr "zu groß"
 
@@ -1690,8 +1698,8 @@ msgstr "{path} wird nicht wiederhergestellt: {reason}"
 
 #: src/keepsake/plan.py
 #, python-brace-format
-msgid "Wallpaper “{name}”: came with the old system, and is copied to {folder}"
-msgstr "Hintergrundbild „{name}“: stammt vom alten System und wird nach {folder} kopiert"
+msgid "{kind} “{name}”: came with the old system, and is copied to {folder}"
+msgstr "{kind} „{name}“: stammt vom alten System und wird nach {folder} kopiert"
 
 #: src/keepsake/plan.py
 msgctxt "what uses a wallpaper"
@@ -1706,6 +1714,15 @@ msgstr "den Sperrbildschirm"
 #: src/keepsake/plan.py
 msgid "The default wallpaper of this system is shown instead."
 msgstr "Stattdessen erscheint das Standard-Hintergrundbild dieses Systems."
+
+#: src/keepsake/plan.py
+msgid "The notification makes no sound."
+msgstr "Die Benachrichtigung hat keinen Klang."
+
+#: src/keepsake/plan.py
+msgctxt "what uses a sound"
+msgid "a notification"
+msgstr "eine Benachrichtigung"
 
 #: src/keepsake/plan.py
 msgid "takes the place of its folder"
@@ -2009,6 +2026,10 @@ msgstr "Keepsake weiß nicht, wo Einträge dieser Art installiert werden"
 msgid "{file} names an unusual install path"
 msgstr "{file} nennt einen ungewöhnlichen Installationsort"
 
+#: src/keepsake/system_files.py
+msgid "another one has the same name"
+msgstr "ein anderes heißt genauso"
+
 #: src/keepsake/undo.py
 #, python-brace-format
 msgid "{path} is no folder any more. What was in it is in {copy}"
@@ -2072,6 +2093,10 @@ msgstr "Installierte Miniprogramme"
 #: src/keepsake/views.py
 msgid "Wallpaper images"
 msgstr "Hintergrundbilder"
+
+#: src/keepsake/views.py
+msgid "Sounds and sound themes"
+msgstr "Klänge und Klangdesigns"
 
 #: src/keepsake/views.py
 msgid "Customized shortcuts, menus and toolbars"
@@ -2149,10 +2174,6 @@ msgstr "Vor der Wiederherstellung vom {when}"
 #: src/keepsake/gui/qml/Sidebar.qml src/keepsake/gui/qml/StorePage.qml
 msgid "KDE Store"
 msgstr "KDE Store"
-
-#: src/keepsake/wallpapers.py
-msgid "another one has the same name"
-msgstr "ein anderes heißt genauso"
 
 #: src/keepsake/gui/qml/AboutPage.qml src/keepsake/gui/qml/Sidebar.qml
 msgid "About Keepsake"

@@ -10,7 +10,7 @@ release.
 
 ### What is saved
 
-- **Left out on purpose,** to be named in the README: region and language (a language missing
+- **Left out on purpose,** as the README says: region and language (a language missing
   on the new system leaves the session with an invalid one), network, Bluetooth and
   KWallet (credentials, or tied to the device), file indexing, autostart and default
   applications (name folders and programs that may be missing), the arrangement of screens
@@ -21,12 +21,6 @@ different in Plasma 5, whether it works at once or after the next login.
 
 ### Before the release
 
-- **Test in virtual machines** with the finished AppImage, as described in
-  [reviews-and-tests.md](reviews-and-tests.md): the fixes of the last two reviews and everything
-  saved since have only been tested automatically.
-- **README.** Pictures, how to install it (the AppImage, or from a checkout), a status that
-  fits, and what is not saved. Next to "Only restore archives you made yourself", also that
-  backups are private and not meant to be passed on.
 - **AppStream metainfo** under the app id (`org.amilias.keepsake`), for Discover and later
   Flathub, which verifies the id with
   `https://amilias.org/.well-known/org.flathub.VerifiedApps.txt`.

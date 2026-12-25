@@ -25,8 +25,8 @@ from keepsake import (
     plasma,
     running,
     store,
+    system_files,
     undo,
-    wallpapers,
 )
 from keepsake import compare as comparing
 from keepsake import plan as planning
@@ -117,10 +117,15 @@ def prepare_save(
         job.home_files, job.home_files_left_out = home_files.find(
             _with_commands(selection), Path.home(), copied
         )
-        pictures, left_out = wallpapers.find(
-            ((c.category, c.file, c.document) for c in selection.config), Path.home()
+        others, left_out = system_files.find(
+            [(c.category, c.file, c.document) for c in selection.config],
+            Path.home(),
+            paths.data_dirs(),
+            copied,
         )
-        job.home_files += pictures
+        job.home_files += others
+        themes = {f.source for f in others if f.kind == "sound-theme"}
+        job.designs_outside = [d for d in job.designs_outside if Path(d.path) not in themes]
         job.home_files_left_out += left_out
     return job
 
@@ -160,7 +165,7 @@ def write_save(job: SaveJob, target: Path, *, force: bool = False) -> None:
         components=known.installed(),
         migrations=migrations.record(paths.config_home()),
         global_themes=job.global_themes,
-        wallpapers={f.source.name: f.path for f in job.home_files if f.members},
+        system_files={f.name: f.path for f in job.home_files if f.members},
     )
     archive.write(
         target,

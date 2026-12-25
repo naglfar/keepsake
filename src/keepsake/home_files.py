@@ -23,7 +23,7 @@ from keepsake.i18n import i18n, i18nc
 from keepsake.kconfig import KConfigFile
 from keepsake.paths import inside
 
-Kind = Literal["command", "sound", "wallpaper"]
+Kind = Literal["command", "sound", "sound-theme", "wallpaper"]
 
 MAX_SIZE = 32 * 1024 * 1024
 """Larger files are only named: scripts, sounds and pictures are smaller."""
@@ -64,7 +64,7 @@ class Named:
 class HomeFile:
     category: str
     path: str
-    """Relative to the home folder; absolute for a wallpaper of the system (wallpapers.py)."""
+    """Relative to the home folder; absolute for one of the system (system_files.py)."""
     kind: Kind
     source: Path
     """Where it is read from: for a link, where the link leads."""
@@ -72,8 +72,10 @@ class HomeFile:
     categories: tuple[str, ...] = ()
     """All categories with a setting that names it. It is in the backup once, with the first."""
     members: tuple[tuple[str, Path], ...] = ()
-    """For a wallpaper of the system: its files below ``path`` and where they are read from. A
-    single picture is one with an empty name."""
+    """For one of the system: its files below ``path`` and where they are read from. A single
+    picture or sound is one with an empty name."""
+    name: str = ""
+    """What it is called in the backup then, such as ``wallpapers/Hills.png``."""
 
     @property
     def shown(self) -> str:
@@ -101,6 +103,8 @@ def about(kind: Kind) -> str:
         return i18nc("a file that a setting uses", "Script or program")
     if kind == "sound":
         return i18nc("a file that a setting uses", "Sound")
+    if kind == "sound-theme":
+        return i18n("Sound theme")
     return i18nc("a file that a setting uses", "Wallpaper")
 
 
