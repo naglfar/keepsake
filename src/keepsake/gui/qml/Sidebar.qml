@@ -149,6 +149,8 @@ Kirigami.GlobalDrawer {
 
     modal: !root.wideScreen
     drawerOpen: root.wideScreen
+    // Kirigami closes the drawer when the window gets narrow, which ends the binding above.
+    onModalChanged: drawerOpen = !modal
     enabled: !root.blocked
     preferredSize: Kirigami.Units.gridUnit * 15
     padding: 0
