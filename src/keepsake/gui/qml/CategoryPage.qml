@@ -149,6 +149,10 @@ Kirigami.ScrollablePage {
                     enabled: total > 0
                     checked: total > 0 && root.isRestored(page.categoryId)
                     onToggled: root.setRestored(page.categoryId, checked)
+
+                    Tint {
+                        type: root.isLeftOut(page.categoryId) ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
+                    }
                 }
             }
 
@@ -210,6 +214,13 @@ Kirigami.ScrollablePage {
                         QQC2.ToolTip.text: decision.modelData.file + " [" + decision.modelData.group + "] "
                             + decision.modelData.key + ": " + decision.modelData.old_default
                             + " → " + decision.modelData.new_default
+
+                        // Until it is decided.
+                        Tint {
+                            wholeCard: true
+                            type: root.openDecisions.some(d => d.index === decision.modelData.index)
+                                ? Kirigami.MessageType.Error : Kirigami.MessageType.Information
+                        }
                     }
                     FormCard.FormTextDelegate {
                         visible: root.comparing
@@ -307,6 +318,12 @@ Kirigami.ScrollablePage {
                                     : i18n("This system has a program of the same name. Turn on to restore this one anyway. It may then run in its place."))
                             checked: root.takenFiles[dataRow.modelData.path] === true
                             onToggled: root.setFileTaken(dataRow.modelData.path, checked)
+
+                            Tint {
+                                row: dataRow
+                                type: !root.takenFiles[dataRow.modelData.path] && root.isRestored(page.categoryId)
+                                    ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
+                            }
                         }
                     }
                 }

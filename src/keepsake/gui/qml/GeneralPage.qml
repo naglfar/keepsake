@@ -348,6 +348,8 @@ FormCard.FormCardPage {
                     enabled: changes + files > 0
                     checked: changes + files > 0 && root.isRestored(modelData.id)
                     onToggled: root.setRestored(modelData.id, checked)
+
+                    Tint { type: root.markOf(modelData.id) }
                 }
             }
             FormCard.FormButtonDelegate {

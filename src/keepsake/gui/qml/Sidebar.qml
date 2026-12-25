@@ -44,8 +44,6 @@ Kirigami.GlobalDrawer {
             readonly property int total: root.backupMode ? root.entryCount(modelData.id) : 0
             // How many of them a restore brings.
             readonly property int taken: root.isRestored(modelData.id) ? total - root.keptFiles(modelData.id).length : 0
-            // Left out by Keepsake; what users leave out themselves needs no warning.
-            readonly property bool leftOut: root.leftOutText(modelData.id) !== "" && !root.isRestored(modelData.id)
 
             Layout.fillWidth: true
             text: modelData.title
@@ -61,7 +59,7 @@ Kirigami.GlobalDrawer {
                     if (open > 0) {
                         return "?"
                     }
-                    if (total === 0 || !root.isRestored(modelData.id) && !leftOut) {
+                    if (total === 0 || !root.isRestored(modelData.id) && !root.isLeftOut(modelData.id)) {
                         return ""
                     }
                     return taken < total ? i18nc("%1 of %2 changes are restored", "%1/%2", taken, total) : String(total)
@@ -69,8 +67,7 @@ Kirigami.GlobalDrawer {
                 return modelData.changed > 0 ? String(modelData.changed) : ""
             }
             badgeType: root.searchText || !root.backupMode ? Kirigami.MessageType.Information
-                : open > 0 ? Kirigami.MessageType.Error
-                : taken < total ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
+                : root.markOf(modelData.id)
             onClicked: root.show(modelData.id)
         }
     }

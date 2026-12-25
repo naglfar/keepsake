@@ -232,6 +232,31 @@ Kirigami.ApplicationWindow {
         return openDecisions.filter(d => d.category === id).length
     }
 
+    // Left out by Keepsake; what users leave out themselves needs no warning.
+    function isLeftOut(id) {
+        return leftOutText(id) !== "" && !isRestored(id) && entryCount(id) > 0
+    }
+
+    // How a category is marked while a backup is open, as a MessageType: Error if there is
+    // something to decide, Warning if something is not restored unless asked for.
+    function markOf(id) {
+        return decisionsIn(id) > 0 ? Kirigami.MessageType.Error
+            : isLeftOut(id) || isRestored(id) && keptFiles(id).length > 0 ? Kirigami.MessageType.Warning
+            : Kirigami.MessageType.Information
+    }
+
+    // The color of such a mark, from the colors in use where it is shown.
+    function toneOf(type, theme) {
+        switch (type) {
+        case Kirigami.MessageType.Error:
+            return theme.negativeTextColor
+        case Kirigami.MessageType.Warning:
+            return theme.neutralTextColor
+        default:
+            return theme.highlightColor
+        }
+    }
+
     function show(id) {
         current = id
         let page = categoryPage

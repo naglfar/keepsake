@@ -15,16 +15,7 @@ Rectangle {
     implicitWidth: Math.max(implicitHeight, label.implicitWidth + Kirigami.Units.smallSpacing * 2)
     implicitHeight: label.implicitHeight + Kirigami.Units.smallSpacing
     radius: height / 2
-    readonly property color tone: {
-        switch (type) {
-        case Kirigami.MessageType.Error:
-            return Kirigami.Theme.negativeTextColor
-        case Kirigami.MessageType.Warning:
-            return Kirigami.Theme.neutralTextColor
-        default:
-            return Kirigami.Theme.highlightColor
-        }
-    }
+    readonly property color tone: root.toneOf(type, Kirigami.Theme)
     // Not see-through: it has to be readable on a highlighted entry, too.
     color: Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, tone, 0.2)
     border.width: 1
