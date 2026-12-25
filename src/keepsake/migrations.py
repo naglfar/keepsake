@@ -90,8 +90,8 @@ class Missed:
     unknown: bool = False
     """What the backup or this system went through is not known, as a file that says so could
     not be read."""
-    owners: dict[str, set[str]] = field(default_factory=dict)
-    """``.upd`` file name → the categories it migrates, to drop it with them."""
+    owners: dict[tuple[str, str], set[str]] = field(default_factory=dict)
+    """``.upd`` file name and id → the categories it migrates, to drop it with them."""
     kconf_updaterc: Path | None = None
     plasmashellrc: Path | None = None
 
@@ -102,11 +102,15 @@ class Missed:
     def without(self, excluded: Collection[str], *, layout: bool) -> "Missed":
         """A copy without the migrations of the categories the user switched off.
         ``layout`` says whether the panel layout is still restored."""
-        dropped = {n for n, owners in self.owners.items() if owners <= set(excluded)}
+        dropped = {key for key, owners in self.owners.items() if owners <= set(excluded)}
+        kept = {
+            name: [i for i in ids if (name, i) not in dropped]
+            for name, ids in self.kconf_update.items()
+        }
         return replace(
             self,
-            kconf_update={n: ids for n, ids in self.kconf_update.items() if n not in dropped},
-            files={n: path for n, path in self.files.items() if n not in dropped},
+            kconf_update={name: ids for name, ids in kept.items() if ids},
+            files={n: path for n, path in self.files.items() if kept.get(n)},
             shell=list(self.shell) if layout else [],
         )
 
@@ -118,7 +122,8 @@ def missed(
     patterns: dict[str, tuple[str, ...]],
     layout_restored: bool,
 ) -> Missed:
-    """``patterns``: restored category → the ``.upd`` files its manifest names."""
+    """``patterns``: restored category → the ``.upd`` files its manifest names, some with the
+    ids that are meant: ``kwin.upd:*-shortcuts``."""
     now = record(config_home)
     if saved is None or now is None:
         return Missed(unknown=True)
@@ -129,20 +134,30 @@ def missed(
     result = Missed(kconf_updaterc=config_home / KCONF_UPDATERC, plasmashellrc=config_home / SHELL)
     old_done = saved.get("kconf_update") or {}
     for name, ids in now["kconf_update"].items():
-        owners = {c for c, globs in patterns.items() if any(fnmatchcase(name, g) for g in globs)}
-        if name not in installed or not owners:
+        if name not in installed:
             continue
         before = set(old_done.get(name) or [])
         own = _ids(installed[name])
-        missing = [i for i in ids if i not in before and i in own]
+        missing = []
+        for id_ in ids:
+            owners = {
+                c for c, globs in patterns.items() if any(_names(g, name, id_) for g in globs)
+            }
+            if owners and id_ not in before and id_ in own:
+                missing.append(id_)
+                result.owners[name, id_] = owners
         if missing:
             result.kconf_update[name] = missing
             result.files[name] = installed[name]
-            result.owners[name] = owners
     if layout_restored:
         before = set(saved.get("shell") or [])
         result.shell = [s for s in now["shell"] if s not in before]
     return result
+
+
+def _names(pattern: str, file: str, id_: str) -> bool:
+    file_glob, _, id_glob = pattern.partition(":")
+    return fnmatchcase(file, file_glob) and fnmatchcase(id_, id_glob or "*")
 
 
 def _ids(path: Path) -> set[str]:

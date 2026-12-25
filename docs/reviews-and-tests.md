@@ -245,24 +245,27 @@ ones (M).
 - **M12** Two restores or undos could run at the same time, such as in the window and in a
   terminal. A lock prevents it.
 
-Minor and still open:
+Minor, fixed since:
 
-- **M3** A Plasma shell outside systemd is reported as started without checking that it runs.
-- **M4** A settings file that two categories share, such as `kdeglobals`, is counted twice in
+- **M3** A Plasma shell outside systemd was reported as started without checking that it runs.
+- **M4** A settings file that two categories share, such as `kdeglobals`, was counted twice in
   the result.
-- **M7** A made-up layout with a screen number like `--1` gives a traceback, before anything is
+- **M7** A made-up layout with a screen number like `--1` gave a traceback, before anything was
   written.
-- **M8** A backup made with `/` as the home folder gets wrong paths when restored.
-- **M9** If only the note about the last backup cannot be written, saving reports an error
-  although the backup is complete.
-- **M10** Closing the window during a save leaves a hidden temporary file next to the backup.
-- **M11** Restoring only the shortcuts of an older backup also runs KWin's update scripts for
-  other settings. Undo covers what they change.
+- **M8** A backup made with `/` as the home folder got wrong paths when restored.
+- **M9** If only the note about the last backup could not be written, saving reported an error
+  although the backup was complete.
+- **M10** Closing the window during a save left a hidden temporary file next to the backup. The
+  window now stays open until it is written.
+- **M11** Restoring only the shortcuts of an older backup also ran KWin's update scripts for
+  other settings.
+
+Still open, both for the release:
+
 - **M13** The name `keepsake` may be taken on PyPI. Not checked, it matters only for a release
   there.
-- **M14** Some areas are not saved, and nothing says so. Compared with Plasma's sources since:
-  the options of Breeze, the splash screen, the times of night light and accessibility have
-  been added; what is still missing is in [ideas.md](ideas.md).
+- **M14** Some areas are not saved, and nothing says so. Most have been added since, the others
+  are to be named in the README, see [ideas.md](ideas.md).
 
 ### Sixth review: restoring the complete state (T)
 

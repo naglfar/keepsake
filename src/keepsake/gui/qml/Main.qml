@@ -42,6 +42,9 @@ Kirigami.ApplicationWindow {
         if (restoring) {
             close.accepted = false
             showPassiveNotification(i18n("Restore is in progress: stopping now could leave your system in a broken state."), "long")
+        } else if (saving) {
+            close.accepted = false
+            showPassiveNotification(i18n("The backup is still being written."), "long")
         }
     }
     // The open backup against another one instead of this system: only to look at.

@@ -85,8 +85,9 @@ class Category:
     """Desktop file ids of the application, to tell whether it is installed."""
     migrations: tuple[str, ...] = ()
     """kconf_update files (``*.upd``, globs allowed) that migrate this category's
-    settings. When an older backup is restored, the ones it missed are run again on it
-    (migrations.py); only those of restored categories, as many are written for old
+    settings, or after a ``:`` only some of the ids in one (``kwin.upd:*-shortcuts``). When an
+    older backup is restored, the ones it missed are run again on it (migrations.py); only
+    those of restored categories, as many are written for old
     settings and would change fresh ones."""
 
     def name(self) -> str:

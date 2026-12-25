@@ -1,5 +1,6 @@
 import json
 import os
+import signal
 import tarfile
 from pathlib import Path
 
@@ -220,6 +221,25 @@ def test_last_save_is_remembered(tmp_path, monkeypatch):
     assert operations.last_save()["size"] == 10
     target.unlink()
     assert operations.last_save() is None
+
+
+def test_a_backup_counts_although_it_cannot_be_remembered(tmp_path, activate, monkeypatch):
+    home = activate(tmp_path / "home")
+    (home / ".config/kwinrc").write_text("[Windows]\nFocusPolicy=ClickToFocus\n")
+    (home / ".local/state/keepsake").write_text("a file where the folder should be")
+    path = tmp_path / "b.keepsake.tar.gz"
+    assert cli.main(["save", str(path)]) == cli.EXIT_OK
+    assert path.is_file()
+
+
+def test_a_save_that_is_asked_to_quit_leaves_nothing_behind(tmp_path, activate, monkeypatch):
+    home = activate(tmp_path / "home")
+    (home / ".config/kwinrc").write_text("[Windows]\nFocusPolicy=ClickToFocus\n")
+    folder = tmp_path / "backups"
+    folder.mkdir()
+    monkeypatch.setattr(archive, "to_disk", lambda _path: signal.raise_signal(signal.SIGTERM))
+    assert cli.main(["save", str(folder / "b")]) == cli.EXIT_INTERRUPTED
+    assert not list(folder.iterdir())
 
 
 def test_members_have_whole_second_times_and_no_extra_headers(tmp_path, activate):

@@ -21,9 +21,6 @@ different in Plasma 5, whether it works at once or after the next login.
 
 ### Before the release
 
-- **Small faults** from the fifth review, see "Minor and still open" in
-  [reviews-and-tests.md](reviews-and-tests.md). The first to fix is M4, as users see it: a file
-  that two categories share is counted twice.
 - **Test in virtual machines** with the finished AppImage, as described in
   [reviews-and-tests.md](reviews-and-tests.md): the fixes of the last two reviews and everything
   saved since have only been tested automatically.

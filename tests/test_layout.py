@@ -361,3 +361,19 @@ def test_activities_that_are_missing_here_are_warnings():
     assert [(n.warning, n.text.endswith("Log in once before restoring")) for n in none_yet] == [
         (True, True)
     ]
+
+
+@pytest.mark.parametrize(
+    ("text", "number"),
+    [
+        ("2", 2),
+        ("-1", -1),
+        ("--1", None),
+        ("\u00b2", None),
+        ("9" * 5000, None),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_screen_numbers_of_a_damaged_layout(text, number):
+    assert layout.number(text) == number

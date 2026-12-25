@@ -489,3 +489,30 @@ def test_restored_shortcuts_say_they_need_a_new_login(tmp_path):
     assert operations.login_note(others) == (
         "Some changes only take effect after logging out and back in."
     )
+
+
+def test_a_file_that_categories_share_counts_once(tmp_path, activate, capsys):
+    """kdeglobals has settings of the appearance and the shortcuts."""
+    old = activate(tmp_path / "old")
+    (old / ".config/kdeglobals").write_text("[KDE]\ncontrast=3\n\n[Shortcuts]\nCopy=Ctrl+J\n")
+    path = tmp_path / "b.keepsake.tar.gz"
+    assert cli.main(["save", str(path)]) == cli.EXIT_OK
+    new = activate(tmp_path / "new")
+    capsys.readouterr()
+    assert cli.main(["restore", "--yes", "--json", str(path)]) == cli.EXIT_OK
+    assert json.loads(capsys.readouterr().out)["config_files"] == ["kdeglobals"]
+    text = (new / ".config/kdeglobals").read_text()
+    assert "contrast=3" in text and "Copy=Ctrl+J" in text
+
+
+def test_a_backup_from_a_home_that_is_the_root(tmp_path, activate, monkeypatch):
+    """Every path begins with "/": none can be told to be in the home folder."""
+    old = activate(tmp_path / "old")
+    (old / ".config/kdeglobals").write_text("[KDE]\nWallpaper=/usr/share/a.png\n")
+    path = tmp_path / "b.keepsake.tar.gz"
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "home", lambda: Path("/"))
+        assert cli.main(["save", "--no-files", str(path)]) == cli.EXIT_OK
+    new = activate(tmp_path / "new")
+    assert cli.main(["restore", "--yes", str(path)]) == cli.EXIT_OK
+    assert "Wallpaper=/usr/share/a.png" in (new / ".config/kdeglobals").read_text()

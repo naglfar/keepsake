@@ -87,7 +87,9 @@ description = "Global keyboard shortcuts, with your own commands, and standard a
 # The commands are desktop files among those of all applications (see commands.py).
 commands = true
 migrations = [
-    "kwin.upd", "plasma6.0-remove-old-shortcuts.upd", "plasmashell-*-remove-*-shortcut.upd",
+    # KWin's file also has some for its other settings.
+    "kwin.upd:*-shortcuts", "kwin.upd:kwin-6.5-showpaint-changes",
+    "plasma6.0-remove-old-shortcuts.upd", "plasmashell-*-remove-*-shortcut.upd",
     "plasma6.8-remove-action-menu-shortcut.upd",
 ]
 config = [

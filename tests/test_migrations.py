@@ -73,6 +73,23 @@ def test_missed_only_for_restored_categories(tmp_path):
     assert migrations.missed(None, root / ".config", [root / "system"], {}, True).unknown
 
 
+def test_only_some_ids_of_a_file_can_belong_to_a_category(tmp_path):
+    """Restoring shortcuts must not touch KWin's other settings."""
+    ids = ["kwin-6.0-reset-mouse", "kwin-6.1-remove-expose-shortcuts"]
+    root = home(tmp_path / "new", {"kwin.upd": ids}, [])
+    saved = {"kconf_update": {}, "shell": []}
+    patterns = {"shortcuts": ("kwin.upd:*-shortcuts",)}
+    dirs = [root / "system"]
+    found = migrations.missed(saved, root / ".config", dirs, patterns, False)
+    assert found.kconf_update == {"kwin.upd": ids[1:]}
+    patterns["window-management"] = ("kwin.upd",)
+    both = migrations.missed(saved, root / ".config", dirs, patterns, False)
+    assert both.kconf_update == {"kwin.upd": ids}
+    left = both.without({"window-management"}, layout=False)
+    assert left.kconf_update == {"kwin.upd": ids[1:]} and "kwin.upd" in left.files
+    assert not both.without(set(patterns), layout=False).files
+
+
 def test_leave_out_drops_migrations_of_excluded_categories(tmp_path):
     root = home(tmp_path, {"kwin.upd": ["a"], "spectacle.upd": ["s"]}, ["x.js"])
     found = migrations.missed(

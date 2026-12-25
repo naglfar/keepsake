@@ -68,7 +68,10 @@ def execute(
 
     result = running.Result(backup=backup_folder.named_now(state_home))
     result.warnings += warnings
-    result.planned_config_files, result.planned_data_files = len(config), len(data)
+    result.planned_config_files, result.planned_data_files = (
+        len({c.path for c, _ in config}),  # categories may share a file, such as kdeglobals
+        len(data),
+    )
     try:
         progress(running.Step.BACK_UP, 0, 0)
         missed = plan.migrations if plan.migrations and plan.migrations.count else None
@@ -102,7 +105,8 @@ def execute(
                 is_shortcuts = item.file == SHORTCUTS
                 before = shortcuts.read(item.path.parent) if is_shortcuts else None
                 _write_config(item, changes, plan.never_groups)
-                result.config_files.append(item.file)
+                if item.file not in result.config_files:
+                    result.config_files.append(item.file)
                 if before is not None:
                     # Read now: the session may soon overwrite the file (see shortcuts).
                     changed_shortcuts = shortcuts.changes(before, shortcuts.read(item.path.parent))
@@ -182,7 +186,8 @@ def execute(
                 result.kwin_reconfigured = session.reconfigure_kwin()
             session.reread(item.file for item, _ in config)
             for item, changes in config:
-                if session.notify(item.file, _groups(changes)):
+                told = session.notify(item.file, _groups(changes))
+                if told and item.file not in result.notified:
                     result.notified.append(item.file)
 
     except BaseException as error:

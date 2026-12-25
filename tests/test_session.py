@@ -3,6 +3,8 @@ one (no process is signalled or started here)."""
 
 import subprocess
 
+import pytest
+
 from keepsake import session
 
 REAL_PLASMASHELL = session.plasmashell  # conftest replaces it for every test
@@ -48,12 +50,37 @@ def test_a_shell_that_does_not_end_is_reported(monkeypatch):
     assert not session.stop_plasmashell("process")
 
 
+class Started:
+    """A started shell that keeps running, or has ended at once with ``code``."""
+
+    def __init__(self, code: int | None = None) -> None:
+        self.code = code
+
+    def wait(self, timeout: float) -> int:
+        if self.code is None:
+            raise subprocess.TimeoutExpired("plasmashell", timeout)
+        return self.code
+
+
+@pytest.mark.parametrize(
+    ("code", "others", "runs"), [(1, [], False), (0, [], False), (0, [7], True)]
+)
+def test_a_shell_that_ends_at_once_does_not_count_as_started(monkeypatch, code, others, runs):
+    found = [[], others]
+    monkeypatch.setattr(session, "_shell_processes", lambda: found.pop(0))
+    monkeypatch.setattr(session.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(session.subprocess, "Popen", lambda *_args, **_options: Started(code))
+    assert session.start_plasmashell("process") is runs
+
+
 def test_a_shell_outside_systemd_is_started_on_its_own(monkeypatch):
     started = []
     monkeypatch.setattr(session, "_shell_processes", lambda: [])
     monkeypatch.setattr(session.shutil, "which", lambda name: f"/usr/bin/{name}")
     monkeypatch.setattr(
-        session.subprocess, "Popen", lambda command, **options: started.append((command, options))
+        session.subprocess,
+        "Popen",
+        lambda command, **options: started.append((command, options)) or Started(),
     )
     assert session.start_plasmashell("process")
     ((command, options),) = started
@@ -72,7 +99,9 @@ def test_a_shell_still_ending_is_waited_for(monkeypatch):
     monkeypatch.setattr(session, "_shell_processes", lambda: running.pop(0))
     monkeypatch.setattr(session.time, "sleep", lambda _: None)
     monkeypatch.setattr(session.shutil, "which", lambda name: f"/usr/bin/{name}")
-    monkeypatch.setattr(session.subprocess, "Popen", lambda command, **_: started.append(command))
+    monkeypatch.setattr(
+        session.subprocess, "Popen", lambda command, **_: started.append(command) or Started()
+    )
     assert session.start_plasmashell("process")
     assert started == [["plasmashell"]]
 
@@ -82,7 +111,9 @@ def test_a_shell_that_keeps_running_is_not_started_twice(monkeypatch):
     monkeypatch.setattr(session, "_shell_processes", lambda: [100])
     monkeypatch.setattr(session.time, "sleep", lambda _: None)
     monkeypatch.setattr(session, "STOP_TIMEOUT", -1)
-    monkeypatch.setattr(session.subprocess, "Popen", lambda command, **_: started.append(command))
+    monkeypatch.setattr(
+        session.subprocess, "Popen", lambda command, **_: started.append(command) or Started()
+    )
     assert session.start_plasmashell("process")  # one runs
     assert started == []
 

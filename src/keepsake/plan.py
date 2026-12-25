@@ -934,7 +934,8 @@ class _Resets:
 
 
 def _rewrite_homes(document: KConfigFile, old_home: str | None, new_home: str) -> int:
-    if not old_home or old_home == new_home:
+    # With "/" as the home folder, every path would seem to be in it.
+    if not old_home or old_home == new_home or not old_home.strip("/"):
         return 0
     count = 0
     for group in document.groups():

@@ -416,7 +416,8 @@ def _notify_undone(folder: Path, result: running.Result) -> None:
         for change in entry.get("changes", []):
             if change.get("group"):
                 groups.setdefault("\x1d".join(change["group"]), []).append(change["key"])
-        if session.notify(entry["file"], groups):
+        told = session.notify(entry["file"], groups)
+        if told and entry["file"] not in result.notified:
             result.notified.append(entry["file"])
 
 

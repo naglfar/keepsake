@@ -109,8 +109,8 @@ def _follow_colors(app) -> None:
 
 def _quit_on_signals(app, backend) -> None:
     """Ctrl+C in the terminal, a plain kill or the terminal closing quit Keepsake, but
-    not in the middle of a restore: then it quits once the restore is over and the Plasma
-    shell runs again."""
+    not in the middle of a restore or a save: then it quits once the Plasma shell runs again
+    or the backup is written."""
     from PySide6.QtCore import QTimer
 
     from keepsake import running
@@ -118,9 +118,9 @@ def _quit_on_signals(app, backend) -> None:
     asked: list[int] = []
 
     def quit_requested(number: int, _frame: object) -> None:
-        if backend.restoring:
+        if backend.must_finish:
             if not asked:
-                print("keepsake-gui: quitting once the restore is done", file=sys.stderr)
+                print("keepsake-gui: quitting once the files are written", file=sys.stderr)
             asked.append(number)
         else:
             app.quit()

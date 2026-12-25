@@ -14,7 +14,7 @@ from dataclasses import dataclass
 
 from keepsake.i18n import i18n, i18nc
 from keepsake.kconfig import GroupPath, KConfigFile
-from keepsake.layout import Containment, containments
+from keepsake.layout import Containment, containments, number
 
 EDGES = {"top": "3", "bottom": "4", "left": "5", "right": "6"}
 EDGE_NAMES = {value: name for name, value in EDGES.items()}
@@ -168,8 +168,8 @@ class _Numbers:
         used = [0]
         for group in layout.groups():
             for index, part in enumerate(group):
-                if index and group[index - 1] in ("Containments", "Applets") and part.isdigit():
-                    used.append(int(part))
+                if index and group[index - 1] in ("Containments", "Applets"):
+                    used.append(number(part) or 0)
         self._last = max(used)
 
     def next(self) -> str:
@@ -228,7 +228,7 @@ def _copy(
     def rename(group: GroupPath) -> GroupPath:
         rest = list(group[len(prefix) :])
         for index in range(1, len(rest)):
-            if rest[index - 1] == "Applets" and rest[index].isdigit() and numbers:
+            if rest[index - 1] == "Applets" and number(rest[index]) is not None and numbers:
                 if rest[index] not in renamed:
                     renamed[rest[index]] = numbers.next()
                 rest[index] = renamed[rest[index]]

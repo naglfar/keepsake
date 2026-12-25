@@ -106,6 +106,7 @@ class Backend(QObject):
         self._archive: archive.Archive | None = None
         self._plan: planning.Plan | None = None
         self._overall = False
+        self._writes = False
         self._system: operations.SaveJob | None = None
         self._classifier: origin.Classifier | None = None
         self._excluded: set[str] = set()
@@ -129,10 +130,10 @@ class Backend(QObject):
         self._done.connect(self._on_done)
 
     @property
-    def restoring(self) -> bool:
-        """A restore is under way: the Plasma shell may be stopped and files half written,
-        so Keepsake must not quit before it's done."""
-        return self._busy and self._overall
+    def must_finish(self) -> bool:
+        """A restore or a save is under way: the Plasma shell may be stopped and files half
+        written, so Keepsake must not quit before it's done."""
+        return self._busy and self._writes
 
     # -- state shown in the pages -------------------------------------------------------
 
@@ -238,7 +239,7 @@ class Backend(QObject):
             self.lastSaveChanged.emit()
             self.saved.emit(str(path), operations.size_text(size))
 
-        self._run(i18n("Saving"), work, then)
+        self._run(i18n("Saving"), work, then, writes_backup=True)
 
     # -- restore ------------------------------------------------------------------------
 
@@ -458,19 +459,21 @@ class Backend(QObject):
         then: Callable[[T], None],
         *,
         writes_system: bool = False,
+        writes_backup: bool = False,
     ) -> None:
         """``work`` in a worker thread, then ``then`` with its result in the GUI thread:
         only there does the backend's state change, never while QML may read it.
 
         ``writes_system`` marks a restore or an undo: its progress is one bar across all
-        steps, and quitting Python waits for the worker rather than ending it halfway (a
-        daemon thread is simply dropped).
+        steps. For this and for ``writes_backup``, quitting Python waits for the worker rather
+        than ending it halfway (a daemon thread is simply dropped).
 
         Only one thing runs at a time: while busy, this does nothing. The pages check that
         before they show anything as under way (``idle()`` in Main.qml)."""
         if self._busy:
             return
         self._overall = writes_system
+        self._writes = writes_system or writes_backup
         self._set_busy(True)
         self._fraction = 0.0 if self._overall else -1.0
         self._on_progress(step, 0, 0)
@@ -488,7 +491,7 @@ class Backend(QObject):
             finally:
                 self._done.emit()
 
-        threading.Thread(target=guarded, daemon=not writes_system).start()
+        threading.Thread(target=guarded, daemon=not self._writes).start()
 
     def _on_progress(self, step: str, done: int, total: int) -> None:
         self._step = step

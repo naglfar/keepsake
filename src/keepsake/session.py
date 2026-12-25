@@ -25,6 +25,8 @@ STOP_TIMEOUT = 15
 STOP_TIMEOUT_SYSTEMD = 100
 """For systemctl, which waits until the shell has stopped or started; systemd has limits of
 its own for both, and gives up before this."""
+START_CHECK = 1.5
+"""Seconds a shell started here is watched for ending at once, as it does without a display."""
 CALL_TIMEOUT = 5
 """Seconds for a method call on the session bus; its services answer at once or not."""
 
@@ -100,7 +102,7 @@ def start_plasmashell(how: Shell) -> bool:
     if shutil.which("plasmashell") is None:
         return False
     try:
-        subprocess.Popen(
+        started = subprocess.Popen(
             ["plasmashell"],
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
@@ -110,7 +112,12 @@ def start_plasmashell(how: Shell) -> bool:
         )
     except OSError:
         return False
-    return True
+    try:
+        code = started.wait(timeout=START_CHECK)
+    except subprocess.TimeoutExpired:
+        return True
+    # It has ended at once: with an error, or as it has handed over to one that runs.
+    return code == 0 and bool(_shell_processes())
 
 
 def _shell_processes(proc: Path = Path("/proc")) -> list[int]:

@@ -16,6 +16,7 @@ Two things are adjusted here:
   dropped. Moving them to another screen is left to the user on purpose.
 """
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
@@ -71,6 +72,11 @@ class Containment:
         return "panel" if self.location not in (None, "0") else "desktop"
 
 
+def number(text: str | None) -> int | None:
+    """A number as Plasma writes it; None for anything else, which a damaged file may have."""
+    return int(text) if text and re.fullmatch(r"-?[0-9]{1,9}", text) else None
+
+
 def containments(document: KConfigFile) -> list[Containment]:
     """The top-level containments: desktops, panels, and Plasma 5's system trays."""
     found = []
@@ -81,7 +87,7 @@ def containments(document: KConfigFile) -> list[Containment]:
                 Containment(
                     id=group[1],
                     plugin=document.get(group, "plugin"),
-                    screen=int(screen) if screen and screen.lstrip("-").isdigit() else None,
+                    screen=number(screen),
                     location=document.get(group, "location"),
                 )
             )

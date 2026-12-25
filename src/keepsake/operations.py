@@ -1,5 +1,6 @@
 """What the commands do, apart from talking to the user: shared by the CLI and the GUI."""
 
+import contextlib
 import json
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field
@@ -141,6 +142,7 @@ def unasked_target(name: str | Path) -> Path | None:
     return target if target.name != Path(name).name and target.exists() else None
 
 
+@running.finish_on_quit
 def write_save(job: SaveJob, target: Path, *, force: bool = False) -> None:
     meta = archive.metadata(
         job.selection,
@@ -164,7 +166,8 @@ def write_save(job: SaveJob, target: Path, *, force: bool = False) -> None:
         favorites=None if job.favorites is None else [x.to_json() for x in job.favorites],
         force=force,
     )
-    _remember(target, job)
+    with contextlib.suppress(OSError):  # the backup is complete, only the start page lacks it
+        _remember(target, job)
 
 
 LAST_SAVE = "last-save.json"
