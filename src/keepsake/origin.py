@@ -36,7 +36,7 @@ GLOBALS = "kdeglobals"
 RULES = "kwinrulesrc"
 NOTIFICATIONS = "plasmanotifyrc"
 POWER = "powerdevilrc"
-CLIPBOARD = "klipperrc"
+CLIPBOARD_ACTIONS = "plasmashellrc"
 SEARCH = "krunnerrc"
 EXCEPTIONS = ("breezerc", "Windeco Exception ")
 """Breeze's options for single windows: the file, and how the groups begin."""
@@ -117,9 +117,9 @@ class Classifier:
             return Verdict("changed", i18nc("a value in a window rule is", "set by you"))
         if file == POWER:  # only written if it is not the default, which depends on the computer
             return Verdict("changed", i18nc("a value in a window rule is", "set by you"))
-        if file == CLIPBOARD and key in ("Number of Actions", "Number of commands"):
+        if file == CLIPBOARD_ACTIONS and key in ("Number of Actions", "Number of commands"):
             return Verdict("derived", _bookkeeping())
-        if (file == CLIPBOARD and group and group[0].startswith("Action_")) or (
+        if (file == CLIPBOARD_ACTIONS and group and group[0].startswith("Action_")) or (
             file == SEARCH and group and group[0] in ("Plugins", "Runners")
         ):
             return Verdict("changed", i18nc("a value in a window rule is", "set by you"))

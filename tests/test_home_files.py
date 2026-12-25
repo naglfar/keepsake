@@ -38,7 +38,7 @@ def old(tmp_path, activate) -> Path:
     )
     config = home / ".config"
     write(config / "powerdevilrc", "[AC][RunScript]\nIdleTimeoutCommand=keepsake-idle --now\n")
-    write(config / "klipperrc", f"[Action_0/Command_0]\nCommandline={home}/.ssh/id_ed25519\n")
+    write(config / "plasmashellrc", f"[Action_0/Command_0]\nCommandline={home}/.ssh/id_ed25519\n")
     write(config / "x.notifyrc", f"[Event/a]\nSound=file://{home}/Music/ding%20dong.ogg\n")
     wallpaper = "[Greeter][Wallpaper][org.kde.image][General]\nImage={}\n"
     write(config / "kscreenlockerrc", wallpaper.format(f"file://{home}/Pictures/lock.png"))
@@ -236,7 +236,7 @@ def test_percent_signs(old):
 def test_keys_stay_out_also_through_a_link(old, tmp_path, activate, capsys):
     (old / "k").symlink_to(old / ".ssh")
     command = f"[Action_0/Command_0]\nCommandline={old}/k/tool\n"
-    write(old / ".config/klipperrc", command)
+    write(old / ".config/plasmashellrc", command)
     write(old / ".ssh/tool", "secret\n")
     path = tmp_path / f"b{archive.SUFFIX}"
     assert cli.main(["save", str(path)]) == cli.EXIT_OK
@@ -283,7 +283,7 @@ def test_places_that_act_by_themselves_are_refused(old, tmp_path, activate, monk
     monkeypatch.setenv("PATH", str(system.parent))
     paths = (*REFUSED, ".local/bin/keepsake-sudo", "scripts/fine.sh")
     text = "".join(f"[Action_0/Command_{n}]\nCommandline={old}/{p}\n" for n, p in enumerate(paths))
-    evil = made_up(old, tmp_path, "klipperrc", text, "session", paths)
+    evil = made_up(old, tmp_path, "plasmashellrc", text, "session", paths)
     new = activate(tmp_path / "new")
     capsys.readouterr()
     assert cli.main(["restore", "--yes", "-c", "session", str(evil)]) == cli.EXIT_OK
@@ -335,7 +335,7 @@ def shared(tmp_path, activate) -> Path:
     home = activate(tmp_path / "old")
     script = write(home / "scripts/x.sh", mode=0o755)
     write(home / ".config/powerdevilrc", f"[AC][RunScript]\nIdleTimeoutCommand={script}\n")
-    write(home / ".config/klipperrc", f"[Action_0/Command_0]\nCommandline={script}\n")
+    write(home / ".config/plasmashellrc", f"[Action_0/Command_0]\nCommandline={script}\n")
     path = tmp_path / f"shared{archive.SUFFIX}"
     assert cli.main(["save", str(path)]) == cli.EXIT_OK
     return path
@@ -369,7 +369,7 @@ def test_a_blocked_path_does_not_stop_the_rest(shared, tmp_path, activate, capsy
     else:
         write(new / "scripts/x.sh", "mine\n").chmod(0)
     assert cli.main(["restore", "--yes", str(shared)]) == cli.EXIT_OK
-    assert (new / ".config/klipperrc").exists()
+    assert (new / ".config/plasmashellrc").exists()
     assert "~/scripts/x.sh is not restored" in capsys.readouterr().out
 
 
@@ -394,7 +394,7 @@ def test_a_file_made_since_the_plan_stays(shared, tmp_path, activate):
 
 
 def test_a_script_named_with_a_tilde_is_not_missing(old, tmp_path, activate, capsys):
-    write(old / ".config/klipperrc", "[Action_0/Command_0]\nCommandline=~/scripts/light.py\n")
+    write(old / ".config/plasmashellrc", "[Action_0/Command_0]\nCommandline=~/scripts/light.py\n")
     path = tmp_path / f"b{archive.SUFFIX}"
     assert cli.main(["save", str(path)]) == cli.EXIT_OK
     activate(tmp_path / "new")

@@ -193,9 +193,15 @@ config = [
     # What to search with, and settings of single plugins. [PlasmaRunnerManager] is state
     # that has moved to krunnerstaterc, as is the history of searches.
     { file = "krunnerrc", exclude_groups = ["PlasmaRunnerManager"] },
-    # Settings and actions of the clipboard, not its contents. The keys only note which
-    # version wrote the file and whether a hint has been shown.
+    # Settings of the clipboard, not its contents. The keys only note which version wrote the
+    # file and whether a hint has been shown.
     { file = "klipperrc", exclude_keys = ["Version", "ActionListChanged", "ActionsInfoMessageShown"] },
+    # Its actions: it runs in the Plasma shell, and writes them to the file of that. The keys
+    # are all it writes, as [General] is not its own.
+    { file = "plasmashellrc", groups = ["General", "Action_*"], keys = [
+        "Number of Actions", "Description", "Regexp", "Automatic", "Number of commands",
+        "Commandline", "Enabled", "Icon", "Output",
+    ] },
     # The other groups are the applications that were open at the last logout.
     { file = "ksmserverrc", groups = ["General"] },
     # State: which devices are muted at the moment.

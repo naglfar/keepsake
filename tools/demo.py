@@ -191,6 +191,9 @@ calculatorEnabled=true
 [General]
 IgnoreImages=false
 MaxClipItems=50
+""",
+    ".config/plasmashellrc": """
+[General]
 Number of Actions=1
 
 [Action_0]

@@ -816,7 +816,7 @@ def _plan_commands(plan: Plan, config: ConfigPlan, coming: Collection[str]) -> N
     ``coming``: files the restore brings."""
     if config.file == power.NEW:
         keys, place = power.COMMANDS, power.place()
-    elif config.file == search.CLIPBOARD:
+    elif config.file == search.ACTIONS:
         keys, place = search.COMMANDS, search.place()
     else:
         return

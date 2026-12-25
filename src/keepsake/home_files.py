@@ -149,7 +149,7 @@ def _in_document(file: str, document: KConfigFile, home: str) -> Iterator[tuple[
     kind: Kind
     if file in (power.NEW, power.OLD):
         keys, kind = (*power.COMMANDS, "scriptCommand"), "command"
-    elif file == search.CLIPBOARD:
+    elif file == search.ACTIONS:
         keys, kind = search.COMMANDS, "command"
     elif file.endswith(".notifyrc"):
         keys, kind = ("Sound",), "sound"

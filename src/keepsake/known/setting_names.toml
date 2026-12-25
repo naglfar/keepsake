@@ -1045,7 +1045,7 @@ ReplayActionInHistory = "Show actions when choosing from the history"
 [[page]]
 section = "Clipboard history"
 catalog = "klipper"
-file = "klipperrc"
+file = "plasmashellrc"
 groups = ["Action_*"]
 
 [page.own]

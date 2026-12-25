@@ -10,7 +10,9 @@ from keepsake.kconfig import KConfigFile
 from keepsake.manifest import Manifest
 from keepsake.named_files import Shown
 
-SEARCH, CLIPBOARD = "krunnerrc", "klipperrc"
+SEARCH = "krunnerrc"
+ACTIONS = "plasmashellrc"
+"""Where the clipboard, which runs in the Plasma shell, keeps its actions."""
 COMMANDS = ("Commandline",)
 """Keys of the clipboard's actions that hold a command."""
 GENERAL = ("General",)

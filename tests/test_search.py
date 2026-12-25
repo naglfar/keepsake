@@ -32,8 +32,12 @@ useTriggerWord=false
 [General]
 ActionListChanged=3
 MaxClipItems=50
-Number of Actions=1
 Version=6.8.4
+""",
+    "plasmashellrc": """\
+[General]
+Number of Actions=1
+Something=else
 
 [Action_0]
 Description=Links
@@ -92,10 +96,9 @@ def test_only_settings_are_saved_not_state(save, tmp_path, activate, monkeypatch
     assert found["krunnerrc"].get(("Runners", "krunner_kill"), "useTriggerWord") == "false"
     assert ("PlasmaRunnerManager",) not in found["krunnerrc"].groups()
     general = ("General",)
-    assert {key for key, _ in found["klipperrc"].entries(general)} == {
-        "MaxClipItems", "Number of Actions",
-    }  # fmt: skip
-    assert found["klipperrc"].get(("Action_0/Command_0",), "Output") == "1"
+    assert {key for key, _ in found["klipperrc"].entries(general)} == {"MaxClipItems"}
+    assert {key for key, _ in found["plasmashellrc"].entries(general)} == {"Number of Actions"}
+    assert found["plasmashellrc"].get(("Action_0/Command_0",), "Output") == "1"
     assert found["ksmserverrc"].groups() == [general]
     assert {key for key, _ in found["plasmaparc"].entries(general)} == {"VolumeStep"}
     assert "klipperrc" in told[-1]
@@ -173,3 +176,19 @@ def test_search_plugins(tmp_path):
     favorites = shown.get("plugins", "krunnerrc", "Plugins][Favorites")
     assert favorites.value("org.example.act,other") == "Activities, other"
     assert shown.group("krunnerrc", "Runners][org.example.act") == "Activities"
+
+
+def test_actions_of_the_clipboard_leave_the_rest_of_the_shells_file(save, tmp_path, activate):
+    """The panels are in the same file, which another category restores."""
+    backup = save("5.27.12")
+    new = activate(tmp_path / "new") / ".config/plasmashellrc"
+    here = "[General]\nSomething=mine\n\n[PlasmaViews][Panel 2]\nfloating=1\n"
+    new.write_text(here)
+    assert cli.main(["restore", "--yes", "-c", "session", str(backup)]) == cli.EXIT_OK
+    found = KConfigFile.read(new)
+    assert found.get(("PlasmaViews", "Panel 2"), "floating") == "1"
+    assert found.get(("General",), "Something") == "mine"
+    assert found.get(("General",), "Number of Actions") == "1"
+    assert found.get(("Action_0/Command_0",), "Commandline") == "/nowhere/player %s"
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    assert new.read_text() == here

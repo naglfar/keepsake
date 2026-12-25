@@ -142,7 +142,9 @@ Plasma 6 does not look at whether Plasma 5 kept a history of searches, so Keepsa
 that (`search.py`): a history that was switched off stays off. The old names of clipboard
 settings are left as they are, as Plasma takes them over each time it starts. The clipboard is
 told to read its settings again, which works since Plasma 6.3. Before that, they apply at the
-next login. Commands of clipboard actions that are missing are named in the plan.
+next login. Its actions are not in `klipperrc` but in `plasmashellrc`, as it runs in the Plasma
+shell, and apply at once, as the shell is started again anyway. Commands in them that are
+missing here are named in the plan.
 
 ## Notifications
 

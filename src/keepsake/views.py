@@ -143,7 +143,7 @@ def _special_names(data_dirs: list[Path]) -> Callable[..., Shown]:
     def find(file: str, group: tuple[str, ...], key: str, value: str | None) -> Shown:
         if file == power.NEW:
             return power.shown(file, group, key, value)
-        if file == search.CLIPBOARD:
+        if file == search.ACTIONS:
             return search.shown(group, key, value)
         return notifications.find(file, group, key, value)
 
