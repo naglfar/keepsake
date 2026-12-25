@@ -13,7 +13,7 @@
 #   Rows = { text = "Rows:", context = "@text:label Number of rows, …" }
 # [page.own]: config key = a text of Keepsake's own, where KDE has none that can stand alone.
 # [page.values.<config key>]: a value as in the file = a text of Keepsake's own, where KDE's
-# cannot be read. The setting itself is one of those above.
+# cannot be read. The setting itself is one of those above; "*" stands for all of the page.
 # page_itself: config keys that are named like the page, as the theme on a page of themes.
 #
 # tools/check_setting_names.py lists the texts and keys a version of Plasma does not have.
@@ -30,6 +30,18 @@ page_itself = ["LookAndFeelPackage"]
 DefaultLightLookAndFeel = "Light global theme"
 DefaultDarkLookAndFeel = "Dark global theme"
 AutomaticLookAndFeelIdleInterval = "Idle time before the global theme switches"
+
+[[page]]
+module = "kcm_workspace"
+file = "kdeglobals"
+groups = ["KDE"]
+
+[page.own]
+DndBehavior = "Dragging files or folders"
+
+[page.values.DndBehavior]
+AlwaysAsk = "always ask"
+MoveIfSameDevice = "move them if on the same device"
 
 [[page]]
 module = "kcm_style"
@@ -54,6 +66,22 @@ module = "kcm_kwindecoration"
 file = "kwinrc"
 groups = ["org.kde.kdecoration2"]
 page_itself = ["theme"]
+
+[page.own]
+BorderSize = "Window borders"
+BorderSizeAuto = "Window borders as the decoration suggests"
+library = "Plugin of the window decoration"
+
+[page.values.BorderSize]
+None = "none"
+NoSides = "none at the sides"
+Tiny = "tiny"
+Normal = "normal"
+Large = "large"
+VeryLarge = "very large"
+Huge = "huge"
+VeryHuge = "very huge"
+Oversized = "oversized"
 
 [[page]]
 module = "kcm_soundtheme"
@@ -83,6 +111,9 @@ groups = ["General"]
 AccentColor = "Accent color"
 ColorSchemeHash = "Checksum of the color scheme"
 
+[page.values.AccentColor]
+transparent = "none"
+
 [[page]]
 module = "kcm_fonts"
 catalog = "kcm_fonts"
@@ -98,6 +129,19 @@ menuFont = "Menu font"
 XftAntialias = "Anti-Aliasing:"
 XftHintStyle = { text = "Hinting:", context = "Used as a noun, and precedes a combobox full of options" }
 XftSubPixel = { text = "Sub-pixel rendering:", context = "Used as a noun, and precedes a combobox full of options" }
+
+[page.values.XftHintStyle]
+hintnone = "off"
+hintslight = "slight"
+hintmedium = "medium"
+hintfull = "full"
+
+[page.values.XftSubPixel]
+none = "off"
+rgb = "RGB"
+bgr = "BGR"
+vrgb = "vertical RGB"
+vbgr = "vertical BGR"
 
 [[page]]
 module = "kcm_fonts"
@@ -156,6 +200,46 @@ ExceptionPattern = "Regular expression &to match: "
 Enabled = "Exception is active"
 Mask = "Border size is set by the exception"
 
+[page.values.TitleAlignment]
+AlignLeft = "left"
+AlignCenter = "centered"
+AlignCenterFullWidth = "centered in the full width"
+AlignRight = "right"
+
+[page.values.ButtonSize]
+ButtonTiny = "tiny"
+ButtonSmall = "small"
+ButtonDefault = "medium"
+ButtonLarge = "large"
+ButtonVeryLarge = "very large"
+
+# The exceptions for single windows have the numbers, the setting for all the names.
+[page.values.BorderSize]
+BorderNone = "none"
+BorderNoSides = "none at the sides"
+BorderTiny = "tiny"
+BorderNormal = "normal"
+BorderLarge = "large"
+BorderVeryLarge = "very large"
+BorderHuge = "huge"
+BorderVeryHuge = "very huge"
+BorderOversized = "oversized"
+0 = "none"
+1 = "none at the sides"
+2 = "tiny"
+3 = "normal"
+4 = "large"
+5 = "very large"
+6 = "huge"
+7 = "very huge"
+8 = "oversized"
+
+[page.values.ExceptionType]
+ExceptionWindowClassName = "class of the window"
+ExceptionWindowTitle = "title of the window"
+0 = "class of the window"
+1 = "title of the window"
+
 [[page]]
 module = "kcm_kwindecoration"
 catalog = "breeze_kwin_deco"
@@ -171,6 +255,13 @@ ShadowColor = "Shadow color:"
 
 [page.own]
 ShadowStrength = "Shadow strength"
+
+[page.values.ShadowSize]
+ShadowNone = "off"
+ShadowSmall = "small"
+ShadowMedium = "medium"
+ShadowLarge = "large"
+ShadowVeryLarge = "very large"
 
 [[page]]
 module = "kcm_style"
@@ -196,6 +287,26 @@ MenuOpacity = "Opacity of menus"
 AnimationsEnabled = "Animations"
 AnimationsDuration = "Duration of animations"
 
+[page.values.MnemonicsMode]
+MN_NEVER = "never"
+MN_AUTO = "while the Alt key is pressed"
+MN_ALWAYS = "always"
+
+[page.values.WindowDragMode]
+WD_NONE = "from the title bar"
+WD_MINIMAL = "from title bar, menu bar and toolbars"
+WD_FULL = "from all empty areas"
+
+[page.values.ScrollBarAddLineButtons]
+0 = "none"
+1 = "one button"
+2 = "two buttons"
+
+[page.values.ScrollBarSubLineButtons]
+0 = "none"
+1 = "one button"
+2 = "two buttons"
+
 [[page]]
 module = "kcm_splashscreen"
 file = "ksplashrc"
@@ -204,6 +315,9 @@ page_itself = ["Theme"]
 
 [page.own]
 Engine = "Program that shows the splash screen"
+
+[page.values.Engine]
+none = "off"
 
 # The hints that an application is starting, on the page of cursors.
 [[page]]
@@ -282,13 +396,65 @@ DelayTime = "Delay before the window list appears"
 ShowTabBox = "Enable the window list effect"
 ShowScreenMode = "Show on screen:"
 SwitchingMode = "Sort order:"
-DesktopMode = "Virtual desktops"
 ActivitiesMode = "Activities"
 MultiScreenMode = "Screens"
 MinimizedMode = "Minimization"
 ApplicationsMode = "Only one window per application"
 OrderMinimizedMode = "Order minimized windows after unminimized windows"
 ShowDesktopMode = "Include \"Peek at Desktop\" entry"
+
+# KDE's text is part of a sentence, which shows in some languages.
+[page.own]
+DesktopMode = "Virtual desktops in the window list"
+
+[page.values.LayoutName]
+thumbnail_grid = "thumbnail grid"
+big_icons = "large icons"
+compact = "compact"
+coverswitch = "cover switch"
+flipswitch = "flip switch"
+sidebar = "sidebar"
+
+[page.values.ShowScreenMode]
+0 = "active screen"
+1 = "primary screen"
+
+[page.values.SwitchingMode]
+0 = "recently used first"
+1 = "stacking order"
+
+[page.values.DesktopMode]
+0 = "all"
+1 = "only the current one"
+2 = "all but the current one"
+
+[page.values.ActivitiesMode]
+0 = "all"
+1 = "only the current one"
+2 = "all but the current one"
+
+[page.values.MultiScreenMode]
+0 = "all"
+1 = "only the current screen"
+2 = "all but the current screen"
+
+[page.values.MinimizedMode]
+0 = "all windows"
+1 = "visible windows"
+2 = "minimized windows"
+
+[page.values.ApplicationsMode]
+0 = "off"
+1 = "on"
+2 = "only windows of the current application"
+
+[page.values.OrderMinimizedMode]
+0 = "off"
+1 = "on"
+
+[page.values.ShowDesktopMode]
+0 = "off"
+1 = "on"
 
 [[page]]
 module = "kcm_kwintabbox"
@@ -304,13 +470,65 @@ DelayTime = "Delay before the window list appears"
 ShowTabBox = "Enable the window list effect"
 ShowScreenMode = "Show on screen:"
 SwitchingMode = "Sort order:"
-DesktopMode = "Virtual desktops"
 ActivitiesMode = "Activities"
 MultiScreenMode = "Screens"
 MinimizedMode = "Minimization"
 ApplicationsMode = "Only one window per application"
 OrderMinimizedMode = "Order minimized windows after unminimized windows"
 ShowDesktopMode = "Include \"Peek at Desktop\" entry"
+
+# KDE's text is part of a sentence, which shows in some languages.
+[page.own]
+DesktopMode = "Virtual desktops in the window list"
+
+[page.values.LayoutName]
+thumbnail_grid = "thumbnail grid"
+big_icons = "large icons"
+compact = "compact"
+coverswitch = "cover switch"
+flipswitch = "flip switch"
+sidebar = "sidebar"
+
+[page.values.ShowScreenMode]
+0 = "active screen"
+1 = "primary screen"
+
+[page.values.SwitchingMode]
+0 = "recently used first"
+1 = "stacking order"
+
+[page.values.DesktopMode]
+0 = "all"
+1 = "only the current one"
+2 = "all but the current one"
+
+[page.values.ActivitiesMode]
+0 = "all"
+1 = "only the current one"
+2 = "all but the current one"
+
+[page.values.MultiScreenMode]
+0 = "all"
+1 = "only the current screen"
+2 = "all but the current screen"
+
+[page.values.MinimizedMode]
+0 = "all windows"
+1 = "visible windows"
+2 = "minimized windows"
+
+[page.values.ApplicationsMode]
+0 = "off"
+1 = "on"
+2 = "only windows of the current application"
+
+[page.values.OrderMinimizedMode]
+0 = "off"
+1 = "on"
+
+[page.values.ShowDesktopMode]
+0 = "off"
+1 = "on"
 
 [[page]]
 module = "kcm_kwinscreenedges"
@@ -327,6 +545,53 @@ ElectricBorderTiling = "Windows dragged to left or right edge"
 ElectricBorderCornerRatio = "Trigger &quarter tiling in:"
 EdgeBarrier = "&Edge barrier:"
 CornerBarrier = "&Corner barrier:"
+
+[page.values.ElectricBorders]
+0 = "off"
+1 = "only when moving windows"
+2 = "always"
+
+[[page]]
+module = "kcm_kwinscreenedges"
+file = "kwinrc"
+groups = ["ElectricBorders"]
+
+[page.own]
+Top = "Screen edge: top"
+TopRight = "Screen edge: top right"
+Right = "Screen edge: right"
+BottomRight = "Screen edge: bottom right"
+Bottom = "Screen edge: bottom"
+BottomLeft = "Screen edge: bottom left"
+Left = "Screen edge: left"
+TopLeft = "Screen edge: top left"
+
+[page.values."*"]
+None = "nothing"
+ShowDesktop = "peek at the desktop"
+LockScreen = "lock the screen"
+KRunner = "show KRunner"
+ActivityManager = "show the activities"
+ApplicationLauncher = "open the application launcher"
+
+[[page]]
+module = "kcm_kwintouchscreen"
+file = "kwinrc"
+groups = ["TouchEdges"]
+
+[page.own]
+Top = "Swipe from the edge: top"
+Right = "Swipe from the edge: right"
+Bottom = "Swipe from the edge: bottom"
+Left = "Swipe from the edge: left"
+
+[page.values."*"]
+None = "nothing"
+ShowDesktop = "peek at the desktop"
+LockScreen = "lock the screen"
+KRunner = "show KRunner"
+ActivityManager = "show the activities"
+ApplicationLauncher = "open the application launcher"
 
 # Plasma 6 ties these to their keys itself; the texts are those of Plasma 5.27.
 [[page]]
@@ -345,12 +610,12 @@ SeparateScreenFocus = "&Separate screen focus"
 ActiveMouseScreen = "Active screen follows &mouse"
 Placement = "Window &placement:"
 HideUtilityWindowsForInactive = "Hide utility windows for inactive applications"
-ActivationDesktopPolicy = "When activating a window on a different Virtual Desktop:"
 BorderSnapZone = "Screen &edge snap zone:"
 WindowSnapZone = "&Window snap zone:"
 CenterSnapZone = "&Center snap zone:"
 
 [page.own]
+ActivationDesktopPolicy = "Focusing a window on another desktop"
 AutoRaiseInterval = "Delay before raising on hover"
 NextFocusPrefersMouse = "Focus prefers the window under the mouse"
 SnapOnlyWhenOverlapping = "Snap windows only when overlapping"
@@ -360,6 +625,18 @@ TitlebarDoubleClickCommand = "Double-click on the titlebar"
 MaximizeButtonLeftClickCommand = "Left click on the maximize button"
 MaximizeButtonMiddleClickCommand = "Middle click on the maximize button"
 MaximizeButtonRightClickCommand = "Right click on the maximize button"
+
+[page.values.ActivationDesktopPolicy]
+SwitchToOtherDesktop = "switch to its desktop"
+BringToCurrentDesktop = "bring the window here"
+DoNothing = "nothing"
+
+[page.values.FocusStealingPreventionLevel]
+0 = "off"
+1 = "low"
+2 = "medium"
+3 = "high"
+4 = "extreme"
 
 [[page]]
 module = "kcm_kwinoptions"
@@ -402,6 +679,11 @@ groups = ["Wayland"]
 [page.settings]
 VirtualKeyboardMode = { text = "Show Virtual Keyboard:", context = "Selector label" }
 
+[page.values.VirtualKeyboardMode]
+0 = "never"
+1 = "with touch and tablet"
+2 = "with touch, tablet and mouse"
+
 # "Mode" is also a key of the page for color blindness.
 [[page]]
 module = "kcm_nightlight"
@@ -409,6 +691,7 @@ file = "kwinrc"
 groups = ["NightColor"]
 
 [page.own]
+Active = "Night light"
 Mode = "When night light is on"
 
 [page.values.Mode]

@@ -92,6 +92,7 @@ def _names(page: dict) -> dict[str, Name]:
         names[key] = Name(told["text"], told.get("context"), catalog, *place)
     for key, text in page.get("own", {}).items():
         names[key] = Name(text, None, None, *place)
-    for key, values in page.get("values", {}).items():
-        names[key] = replace(names[key], values=values)
+    values = page.get("values", {})
+    for key in names if "*" in values else values:
+        names[key] = replace(names[key], values=values.get(key) or values["*"])
     return names

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 13:09+0100\n"
+"POT-Creation-Date: 2026-12-25 13:19+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -3472,6 +3472,123 @@ msgctxt "the name of a setting"
 msgid "Idle time before the global theme switches"
 msgstr "Leerlaufzeit, bevor das globale Design wechselt"
 
+#. kdeglobals: DndBehavior
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Dragging files or folders"
+msgstr "Ziehen von Dateien oder Ordnern"
+
+#. kdeglobals: DndBehavior = AlwaysAsk
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "always ask"
+msgstr "immer nachfragen"
+
+#. kdeglobals: DndBehavior = MoveIfSameDevice
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "move them if on the same device"
+msgstr "auf demselben Gerät verschieben"
+
+#. kwinrc: BorderSize
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Window borders"
+msgstr "Fensterränder"
+
+#. kwinrc: BorderSize = None
+#. kdeglobals: AccentColor = transparent
+#. breezerc: BorderSize = BorderNone
+#. breezerc: BorderSize = 0
+#. breezerc: ScrollBarAddLineButtons = 0
+#. breezerc: ScrollBarSubLineButtons = 0
+#. ksmserverrc: loginMode = emptySession
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "none"
+msgstr "keine"
+
+#. kwinrc: BorderSize = NoSides
+#. breezerc: BorderSize = BorderNoSides
+#. breezerc: BorderSize = 1
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "none at the sides"
+msgstr "keine an den Seiten"
+
+#. kwinrc: BorderSize = Tiny
+#. breezerc: ButtonSize = ButtonTiny
+#. breezerc: BorderSize = BorderTiny
+#. breezerc: BorderSize = 2
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "tiny"
+msgstr "winzig"
+
+#. kwinrc: BorderSize = Normal
+#. breezerc: BorderSize = BorderNormal
+#. breezerc: BorderSize = 3
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "normal"
+msgstr "normal"
+
+#. kwinrc: BorderSize = Large
+#. breezerc: ButtonSize = ButtonLarge
+#. breezerc: BorderSize = BorderLarge
+#. breezerc: BorderSize = 4
+#. breezerc: ShadowSize = ShadowLarge
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "large"
+msgstr "groß"
+
+#. kwinrc: BorderSize = VeryLarge
+#. breezerc: ButtonSize = ButtonVeryLarge
+#. breezerc: BorderSize = BorderVeryLarge
+#. breezerc: BorderSize = 5
+#. breezerc: ShadowSize = ShadowVeryLarge
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "very large"
+msgstr "sehr groß"
+
+#. kwinrc: BorderSize = Huge
+#. breezerc: BorderSize = BorderHuge
+#. breezerc: BorderSize = 6
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "huge"
+msgstr "riesig"
+
+#. kwinrc: BorderSize = VeryHuge
+#. breezerc: BorderSize = BorderVeryHuge
+#. breezerc: BorderSize = 7
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "very huge"
+msgstr "sehr riesig"
+
+#. kwinrc: BorderSize = Oversized
+#. breezerc: BorderSize = BorderOversized
+#. breezerc: BorderSize = 8
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "oversized"
+msgstr "übergroß"
+
+#. kwinrc: BorderSizeAuto
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Window borders as the decoration suggests"
+msgstr "Fensterränder wie von der Dekoration vorgesehen"
+
+#. kwinrc: library
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Plugin of the window decoration"
+msgstr "Modul der Fensterdekoration"
+
 #. kdeglobals: contrast
 #: src/keepsake/known/setting_names.toml
 msgctxt "the name of a setting"
@@ -3495,6 +3612,66 @@ msgstr "Akzentfarbe"
 msgctxt "the name of a setting"
 msgid "Checksum of the color scheme"
 msgstr "Prüfsumme des Farbschemas"
+
+#. kdeglobals: XftHintStyle = hintnone
+#. kdeglobals: XftSubPixel = none
+#. breezerc: ShadowSize = ShadowNone
+#. ksplashrc: Engine = none
+#. kwinrc: ApplicationsMode = 0
+#. kwinrc: OrderMinimizedMode = 0
+#. kwinrc: ShowDesktopMode = 0
+#. kwinrc: ElectricBorders = 0
+#. kwinrc: FocusStealingPreventionLevel = 0
+#. krunnerrc: historyBehavior = Disabled
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "off"
+msgstr "aus"
+
+#. kdeglobals: XftHintStyle = hintslight
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "slight"
+msgstr "leicht"
+
+#. kdeglobals: XftHintStyle = hintmedium
+#. breezerc: ButtonSize = ButtonDefault
+#. breezerc: ShadowSize = ShadowMedium
+#. kwinrc: FocusStealingPreventionLevel = 2
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "medium"
+msgstr "mittel"
+
+#. kdeglobals: XftHintStyle = hintfull
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "full"
+msgstr "vollständig"
+
+#. kdeglobals: XftSubPixel = rgb
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "RGB"
+msgstr "RGB"
+
+#. kdeglobals: XftSubPixel = bgr
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "BGR"
+msgstr "BGR"
+
+#. kdeglobals: XftSubPixel = vrgb
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "vertical RGB"
+msgstr "RGB senkrecht"
+
+#. kdeglobals: XftSubPixel = vbgr
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "vertical BGR"
+msgstr "BGR senkrecht"
 
 #. kdeglobals: ShowDeleteCommand
 #: src/keepsake/known/setting_names.toml
@@ -3520,6 +3697,51 @@ msgctxt "the name of a setting"
 msgid "System bell"
 msgstr "Signalton"
 
+#. breezerc: TitleAlignment = AlignLeft
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "left"
+msgstr "links"
+
+#. breezerc: TitleAlignment = AlignCenter
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "centered"
+msgstr "mittig"
+
+#. breezerc: TitleAlignment = AlignCenterFullWidth
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "centered in the full width"
+msgstr "mittig über die ganze Breite"
+
+#. breezerc: TitleAlignment = AlignRight
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "right"
+msgstr "rechts"
+
+#. breezerc: ButtonSize = ButtonSmall
+#. breezerc: ShadowSize = ShadowSmall
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "small"
+msgstr "klein"
+
+#. breezerc: ExceptionType = ExceptionWindowClassName
+#. breezerc: ExceptionType = 0
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "class of the window"
+msgstr "Klasse des Fensters"
+
+#. breezerc: ExceptionType = ExceptionWindowTitle
+#. breezerc: ExceptionType = 1
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "title of the window"
+msgstr "Titel des Fensters"
+
 #. breezerc: Enabled
 #: src/keepsake/known/setting_names.toml
 msgctxt "the name of a setting"
@@ -3537,6 +3759,59 @@ msgstr "Rahmenbreite wird von der Ausnahme bestimmt"
 msgctxt "the name of a setting"
 msgid "Shadow strength"
 msgstr "Schattenstärke"
+
+#. breezerc: WindowDragMode = WD_NONE
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "from the title bar"
+msgstr "an der Titelleiste"
+
+#. breezerc: WindowDragMode = WD_MINIMAL
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "from title bar, menu bar and toolbars"
+msgstr "an Titelleiste, Menüleiste und Werkzeugleisten"
+
+#. breezerc: WindowDragMode = WD_FULL
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "from all empty areas"
+msgstr "an allen leeren Bereichen"
+
+#. breezerc: MnemonicsMode = MN_NEVER
+#. kwinrc: VirtualKeyboardMode = 0
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "never"
+msgstr "nie"
+
+#. breezerc: MnemonicsMode = MN_AUTO
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "while the Alt key is pressed"
+msgstr "bei gedrückter Alt-Taste"
+
+#. breezerc: MnemonicsMode = MN_ALWAYS
+#. kwinrc: ElectricBorders = 2
+#. kwinrc: Mode = Constant
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "always"
+msgstr "immer"
+
+#. breezerc: ScrollBarAddLineButtons = 1
+#. breezerc: ScrollBarSubLineButtons = 1
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "one button"
+msgstr "ein Knopf"
+
+#. breezerc: ScrollBarAddLineButtons = 2
+#. breezerc: ScrollBarSubLineButtons = 2
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "two buttons"
+msgstr "zwei Knöpfe"
 
 #. breezerc: MenuOpacity
 #: src/keepsake/known/setting_names.toml
@@ -3615,6 +3890,331 @@ msgstr "Einblendung beim Wechsel der Tastaturbelegung"
 msgctxt "the name of a setting"
 msgid "Number of virtual desktops"
 msgstr "Anzahl der virtuellen Arbeitsflächen"
+
+#. kwinrc: LayoutName = thumbnail_grid
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "thumbnail grid"
+msgstr "Vorschauraster"
+
+#. kwinrc: LayoutName = big_icons
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "large icons"
+msgstr "große Symbole"
+
+#. kwinrc: LayoutName = compact
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "compact"
+msgstr "kompakt"
+
+#. kwinrc: LayoutName = coverswitch
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "cover switch"
+msgstr "3D-Galerie"
+
+#. kwinrc: LayoutName = flipswitch
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "flip switch"
+msgstr "3D-Fensterstapel"
+
+#. kwinrc: LayoutName = sidebar
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "sidebar"
+msgstr "Seitenleiste"
+
+#. kwinrc: ShowScreenMode = 0
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "active screen"
+msgstr "aktiver Bildschirm"
+
+#. kwinrc: ShowScreenMode = 1
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "primary screen"
+msgstr "primärer Bildschirm"
+
+#. kwinrc: SwitchingMode = 0
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "recently used first"
+msgstr "zuletzt verwendete zuerst"
+
+#. kwinrc: SwitchingMode = 1
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "stacking order"
+msgstr "nach Stapelreihenfolge"
+
+#. kwinrc: ActivitiesMode = 0
+#. kwinrc: MultiScreenMode = 0
+#. kwinrc: DesktopMode = 0
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "all"
+msgstr "alle"
+
+#. kwinrc: ActivitiesMode = 1
+#. kwinrc: DesktopMode = 1
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "only the current one"
+msgstr "nur die aktuelle"
+
+#. kwinrc: ActivitiesMode = 2
+#. kwinrc: DesktopMode = 2
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "all but the current one"
+msgstr "alle außer der aktuellen"
+
+#. kwinrc: MultiScreenMode = 1
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "only the current screen"
+msgstr "nur der aktuelle"
+
+#. kwinrc: MultiScreenMode = 2
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "all but the current screen"
+msgstr "alle außer dem aktuellen"
+
+#. kwinrc: MinimizedMode = 0
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "all windows"
+msgstr "alle Fenster"
+
+#. kwinrc: MinimizedMode = 1
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "visible windows"
+msgstr "sichtbare Fenster"
+
+#. kwinrc: MinimizedMode = 2
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "minimized windows"
+msgstr "minimierte Fenster"
+
+#. kwinrc: ApplicationsMode = 1
+#. kwinrc: OrderMinimizedMode = 1
+#. kwinrc: ShowDesktopMode = 1
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "on"
+msgstr "an"
+
+#. kwinrc: ApplicationsMode = 2
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "only windows of the current application"
+msgstr "nur Fenster der aktuellen Anwendung"
+
+#. kwinrc: DesktopMode
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Virtual desktops in the window list"
+msgstr "Arbeitsflächen in der Fensterliste"
+
+#. kwinrc: ElectricBorders = 1
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "only when moving windows"
+msgstr "nur beim Verschieben von Fenstern"
+
+#. kwinrc: Top
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Screen edge: top"
+msgstr "Bildschirmrand: oben"
+
+#. kwinrc: Top = None
+#. kwinrc: TopRight = None
+#. kwinrc: Right = None
+#. kwinrc: BottomRight = None
+#. kwinrc: Bottom = None
+#. kwinrc: BottomLeft = None
+#. kwinrc: Left = None
+#. kwinrc: TopLeft = None
+#. kwinrc: ActivationDesktopPolicy = DoNothing
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "nothing"
+msgstr "nichts"
+
+#. kwinrc: Top = ShowDesktop
+#. kwinrc: TopRight = ShowDesktop
+#. kwinrc: Right = ShowDesktop
+#. kwinrc: BottomRight = ShowDesktop
+#. kwinrc: Bottom = ShowDesktop
+#. kwinrc: BottomLeft = ShowDesktop
+#. kwinrc: Left = ShowDesktop
+#. kwinrc: TopLeft = ShowDesktop
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "peek at the desktop"
+msgstr "Arbeitsfläche kurz anzeigen"
+
+#. kwinrc: Top = LockScreen
+#. kwinrc: TopRight = LockScreen
+#. kwinrc: Right = LockScreen
+#. kwinrc: BottomRight = LockScreen
+#. kwinrc: Bottom = LockScreen
+#. kwinrc: BottomLeft = LockScreen
+#. kwinrc: Left = LockScreen
+#. kwinrc: TopLeft = LockScreen
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "lock the screen"
+msgstr "Bildschirm sperren"
+
+#. kwinrc: Top = KRunner
+#. kwinrc: TopRight = KRunner
+#. kwinrc: Right = KRunner
+#. kwinrc: BottomRight = KRunner
+#. kwinrc: Bottom = KRunner
+#. kwinrc: BottomLeft = KRunner
+#. kwinrc: Left = KRunner
+#. kwinrc: TopLeft = KRunner
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "show KRunner"
+msgstr "KRunner anzeigen"
+
+#. kwinrc: Top = ActivityManager
+#. kwinrc: TopRight = ActivityManager
+#. kwinrc: Right = ActivityManager
+#. kwinrc: BottomRight = ActivityManager
+#. kwinrc: Bottom = ActivityManager
+#. kwinrc: BottomLeft = ActivityManager
+#. kwinrc: Left = ActivityManager
+#. kwinrc: TopLeft = ActivityManager
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "show the activities"
+msgstr "Aktivitäten anzeigen"
+
+#. kwinrc: Top = ApplicationLauncher
+#. kwinrc: TopRight = ApplicationLauncher
+#. kwinrc: Right = ApplicationLauncher
+#. kwinrc: BottomRight = ApplicationLauncher
+#. kwinrc: Bottom = ApplicationLauncher
+#. kwinrc: BottomLeft = ApplicationLauncher
+#. kwinrc: Left = ApplicationLauncher
+#. kwinrc: TopLeft = ApplicationLauncher
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "open the application launcher"
+msgstr "Anwendungsstarter öffnen"
+
+#. kwinrc: TopRight
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Screen edge: top right"
+msgstr "Bildschirmrand: oben rechts"
+
+#. kwinrc: Right
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Screen edge: right"
+msgstr "Bildschirmrand: rechts"
+
+#. kwinrc: BottomRight
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Screen edge: bottom right"
+msgstr "Bildschirmrand: unten rechts"
+
+#. kwinrc: Bottom
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Screen edge: bottom"
+msgstr "Bildschirmrand: unten"
+
+#. kwinrc: BottomLeft
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Screen edge: bottom left"
+msgstr "Bildschirmrand: unten links"
+
+#. kwinrc: Left
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Screen edge: left"
+msgstr "Bildschirmrand: links"
+
+#. kwinrc: TopLeft
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Screen edge: top left"
+msgstr "Bildschirmrand: oben links"
+
+#. kwinrc: Top
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Swipe from the edge: top"
+msgstr "Wischen vom Rand: oben"
+
+#. kwinrc: Right
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Swipe from the edge: right"
+msgstr "Wischen vom Rand: rechts"
+
+#. kwinrc: Bottom
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Swipe from the edge: bottom"
+msgstr "Wischen vom Rand: unten"
+
+#. kwinrc: Left
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Swipe from the edge: left"
+msgstr "Wischen vom Rand: links"
+
+#. kwinrc: FocusStealingPreventionLevel = 1
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "low"
+msgstr "niedrig"
+
+#. kwinrc: FocusStealingPreventionLevel = 3
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "high"
+msgstr "hoch"
+
+#. kwinrc: FocusStealingPreventionLevel = 4
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "extreme"
+msgstr "extrem"
+
+#. kwinrc: ActivationDesktopPolicy
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Focusing a window on another desktop"
+msgstr "Fokus für Fenster anderer Arbeitsflächen"
+
+#. kwinrc: ActivationDesktopPolicy = SwitchToOtherDesktop
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "switch to its desktop"
+msgstr "zu dessen Arbeitsfläche wechseln"
+
+#. kwinrc: ActivationDesktopPolicy = BringToCurrentDesktop
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "bring the window here"
+msgstr "das Fenster herholen"
 
 #. kwinrc: AutoRaiseInterval
 #: src/keepsake/known/setting_names.toml
@@ -3766,17 +4366,29 @@ msgctxt "the name of a setting"
 msgid "Modifier key + mouse wheel on a window"
 msgstr "Sondertaste + Mausrad auf einem Fenster"
 
+#. kwinrc: VirtualKeyboardMode = 1
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "with touch and tablet"
+msgstr "bei Berührung und Stift"
+
+#. kwinrc: VirtualKeyboardMode = 2
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "with touch, tablet and mouse"
+msgstr "bei Berührung, Stift und Maus"
+
+#. kwinrc: Active
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Night light"
+msgstr "Nachtlicht"
+
 #. kwinrc: Mode
 #: src/keepsake/known/setting_names.toml
 msgctxt "the name of a setting"
 msgid "When night light is on"
 msgstr "Wann das Nachtlicht an ist"
-
-#. kwinrc: Mode = Constant
-#: src/keepsake/known/setting_names.toml
-msgctxt "the value of a setting"
-msgid "always"
-msgstr "immer"
 
 #. kwinrc: Mode = DarkLight
 #: src/keepsake/known/setting_names.toml
@@ -4189,12 +4801,6 @@ msgctxt "the name of a setting"
 msgid "Search history"
 msgstr "Suchverlauf"
 
-#. krunnerrc: historyBehavior = Disabled
-#: src/keepsake/known/setting_names.toml
-msgctxt "the value of a setting"
-msgid "off"
-msgstr "aus"
-
 #. krunnerrc: historyBehavior = CompletionSuggestion
 #: src/keepsake/known/setting_names.toml
 msgctxt "the value of a setting"
@@ -4350,12 +4956,6 @@ msgstr "vom letzten Abmelden"
 msgctxt "the value of a setting"
 msgid "from a saved session"
 msgstr "aus einer gespeicherten Sitzung"
-
-#. ksmserverrc: loginMode = emptySession
-#: src/keepsake/known/setting_names.toml
-msgctxt "the value of a setting"
-msgid "none"
-msgstr "keine"
 
 #. ksmserverrc: excludeApps
 #: src/keepsake/known/setting_names.toml

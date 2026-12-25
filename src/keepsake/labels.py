@@ -292,12 +292,15 @@ def _choices(control: _Node, plain: str, text: str) -> dict[str, Text]:
     choices = {}
     for entry in re.finditer(r"\{([^{}]*)\}", model):
         body = entry.group(1)
-        value = re.search(r"\bvalue\s*:\s*\w+\.(\w+)", body)
-        own = re.search(rf"\b{re.escape(role)}\s*:\s*(i18n\w*\s*\((?:[^()]|\([^()]*\))*\))", body)
+        # An enum's name (``S.CommandWindow1_Activate``, ``Private.KCM.TextOnly``) or a text.
+        value = re.search(r"""\bvalue["']?\s*:\s*(?:(?:\w+\.)+(\w+)|"([^"]*)")""", body)
+        own = re.search(
+            rf"""\b{re.escape(role)}["']?\s*:\s*(i18n\w*\s*\((?:[^()]|\([^()]*\))*\))""", body
+        )
         label = _text(own.group(1)) if own else None
         if value and label:
-            name = value.group(1)
-            choices[name.split("_", 1)[1] if "_" in name else name] = label
+            name, quoted = value.groups()
+            choices[name.split("_", 1)[-1] if name else quoted] = label
     return choices
 
 

@@ -243,7 +243,7 @@ def test_the_table_of_names_is_sound():
         assert "catalog" in page or not ("settings" in page or "section" in page)
         assert "module" in page or "page_itself" not in page
         named = {**page.get("settings", {}), **page.get("own", {})}
-        assert set(page.get("values", {})) <= set(named)
+        assert set(page.get("values", {})) <= {*named, *page.get("page_itself", []), "*"}
         for key in [*page.get("settings", {}), *page.get("own", {}), *page.get("page_itself", [])]:
             for group in page["groups"]:
                 place = (page["file"], group, key)
@@ -295,3 +295,40 @@ def test_the_mode_of_the_night_light_is_not_that_of_the_color_blindness():
     mode = labels.Labels(modules, labels.Translator([])).get("Mode", "kwinrc", "NightColor")
     assert (mode.text, mode.module) == ("When night light is on", "Night Light")
     assert mode.value("Constant") == "always"
+
+
+def test_values_with_a_longer_name_or_as_text():
+    style = """Kirigami.Form {
+        QQC2.ComboBox {
+            Kirigami.FormData.label: i18n("Main toolbar label:")
+            model: [ {text: i18n("None"), value: Private.KCM.NoText},
+                     {text: i18n("Beside icons"), value: Private.KCM.TextBesideIcon} ]
+            KCM.SettingStateBinding { settingName: "toolButtonStyle" }
+        }
+    }"""
+    keyboard = """Kirigami.Form {
+        QQC2.ComboBox {
+            Kirigami.FormData.label: i18n("Switching layout affects:")
+            model: [ {"text": i18n("Current window only"), "value": "Window"} ]
+            KCM.SettingStateBinding { settingName: "switchMode" }
+        }
+    }"""
+    modules = {
+        "kcm_style": Module([style], {"": "Style"}),
+        "kcm_keyboard": Module([keyboard], {"": "Keyboard"}),
+    }
+    found = labels.Labels(modules, labels.Translator([]))
+    toolbar = found.get("ToolButtonStyle", "kdeglobals", "Toolbar style")
+    assert toolbar.value("TextBesideIcon") == "Beside icons"
+    assert found.get("SwitchMode", "kxkbrc", "Layout").value("Window") == "Current window only"
+
+
+def test_the_same_values_for_all_settings_of_a_page():
+    found = labels.Labels({}, labels.Translator([]))
+    corner = found.get("TopLeft", "kwinrc", "ElectricBorders")
+    assert corner.text == "Screen edge: top left"
+    assert corner.value("LockScreen") == "lock the screen"
+    # Breeze writes numbers for single windows, names for all.
+    for group, value in (("Windeco", "BorderNoSides"), ("Windeco Exception 0", "1")):
+        border = found.get("BorderSize", "breezerc", group)
+        assert border.value(value) == "none at the sides"
