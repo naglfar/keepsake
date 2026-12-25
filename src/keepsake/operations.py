@@ -26,6 +26,7 @@ from keepsake import (
     running,
     store,
     undo,
+    wallpapers,
 )
 from keepsake import compare as comparing
 from keepsake import plan as planning
@@ -74,7 +75,7 @@ class SaveJob:
     designs_outside: list[designs.OutsideDesign] = field(default_factory=list)
     """Themes, icons and the like in use that the backup does not contain."""
     home_files: list[HomeFile] = field(default_factory=list)
-    """Files in the home folder that the settings name, such as scripts."""
+    """Files that the settings name, such as scripts in the home folder."""
     home_files_left_out: list[LeftOut] = field(default_factory=list)
 
     @property
@@ -93,7 +94,7 @@ def prepare_save(
     include_files: bool = True,
     plasma_major: int | None = None,
 ) -> SaveJob:
-    """``include_files``: also the files in the home folder that the settings name."""
+    """``include_files``: also the files that the settings name, such as scripts."""
     detected = plasma.version()
     version = manifest_version(plasma_major, detected)
     loaded = manifest.load_builtin(version)
@@ -116,6 +117,11 @@ def prepare_save(
         job.home_files, job.home_files_left_out = home_files.find(
             _with_commands(selection), Path.home(), copied
         )
+        pictures, left_out = wallpapers.find(
+            ((c.category, c.file, c.document) for c in selection.config), Path.home()
+        )
+        job.home_files += pictures
+        job.home_files_left_out += left_out
     return job
 
 
@@ -154,6 +160,7 @@ def write_save(job: SaveJob, target: Path, *, force: bool = False) -> None:
         components=known.installed(),
         migrations=migrations.record(paths.config_home()),
         global_themes=job.global_themes,
+        wallpapers={f.source.name: f.path for f in job.home_files if f.members},
     )
     archive.write(
         target,
@@ -401,7 +408,10 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
             for d in plan.data
         ],
         "left_out": plan.left_out,
-        "notes": [{"text": n.text, "warning": n.warning, "about": n.about} for n in plan.notes],
+        "notes": [
+            {"text": n.text, "warning": n.warning, "about": n.about, "category": n.category}
+            for n in plan.notes
+        ],
         "migrations": None
         if plan.migrations is None
         else {

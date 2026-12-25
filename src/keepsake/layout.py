@@ -33,19 +33,21 @@ ACTIVITY_POWER = ("powerdevilrc", "powermanagementprofilesrc")
 MissingScreens = Literal["keep", "drop"]
 
 
-About = Literal["activity", "screen", "screens unknown", "migrations", "unreadable"]
+About = Literal["activity", "screen", "screens unknown", "migrations", "unreadable", "wallpaper"]
 ALWAYS = ("migrations", "unreadable")
 """Notes that are not about the layout, so they matter without it, too."""
 
 
 @dataclass(frozen=True)
 class Note:
-    """Something to know about a restore's layout, said to the user as it is."""
+    """Something to know about a restore, mostly about the layout, said to the user as it is."""
 
     text: str
     about: About
     warning: bool = False
     """Something the user must act on, not only a remark."""
+    category: str = ""
+    """If it is only about one category, and not said without it."""
 
 
 @dataclass

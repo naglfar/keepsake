@@ -475,6 +475,8 @@ On the **new** one, put another `~/scripts/hello.sh` with a text of its own. The
   try), the wallpaper of the lock screen, and from Plasma 6.3 the number of clipboard entries.
 - System Settings shows the restored values on all these pages. After a new login they are
   still there, KRunner has them, and no application of the last session starts.
+- A wallpaper of the old distribution, chosen for the lock screen or the desktop, is shown, and is
+  now in `~/.local/share/wallpapers`. One that was only preselected is that of the new system.
 - An undo takes all of it back, again at once where the restore did.
 - From Plasma 5.27: the profiles of the power management arrive although Plasma 6 names them
   differently, and the search history stays off.

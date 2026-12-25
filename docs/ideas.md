@@ -16,22 +16,6 @@ release.
   applications (name folders and programs that may be missing), the arrangement of screens
   and background services.
 
-- **Wallpapers of the distribution.** Whoever chose one that came with the old system wants to
-  keep it, but only its path comes along (`/usr/share/wallpapers/…`), for the desktop as for
-  the lock screen, and nothing says so. Other than a theme, a picture works on any system, so it
-  should be copied:
-  - Only if the user has chosen it, so that it is in the settings. A preselected one is a
-    default, and the new system has its own.
-  - Saved as other files that settings name, with the same switch. In the backup under its name
-    only, not its path: a restore puts it into `~/.local/share/wallpapers`, never elsewhere.
-  - On restore, first look whether the picture is here at the same path. Only if not, copy it
-    and change the path in the setting (`Image`, `PreviewImage`).
-  - A wallpaper may be a folder with one picture for each resolution, light and dark, of 40 MB
-    in Plasma's own. Those that come with Plasma stay out, as every system has them, at the
-    latest as its own version. For others, take the folder as a whole; it needs a limit of its
-    own, as 32 MiB is for a single file.
-  - If it does stay out, name it with the missing designs.
-
 For each new file: which entries are only state, which update scripts belong to it, what is
 different in Plasma 5, whether it works at once or after the next login.
 

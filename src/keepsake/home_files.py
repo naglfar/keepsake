@@ -64,13 +64,20 @@ class Named:
 class HomeFile:
     category: str
     path: str
-    """Relative to the home folder."""
+    """Relative to the home folder; absolute for a wallpaper of the system (wallpapers.py)."""
     kind: Kind
     source: Path
     """Where it is read from: for a link, where the link leads."""
     size: int
     categories: tuple[str, ...] = ()
     """All categories with a setting that names it. It is in the backup once, with the first."""
+    members: tuple[tuple[str, Path], ...] = ()
+    """For a wallpaper of the system: its files below ``path`` and where they are read from. A
+    single picture is one with an empty name."""
+
+    @property
+    def shown(self) -> str:
+        return shown(self.path)
 
 
 @dataclass(frozen=True)
@@ -78,6 +85,14 @@ class LeftOut:
     category: str
     path: str
     reason: str
+
+    @property
+    def shown(self) -> str:
+        return shown(self.path)
+
+
+def shown(path: str) -> str:
+    return path if path.startswith("/") else "~/" + path
 
 
 def about(kind: Kind) -> str:

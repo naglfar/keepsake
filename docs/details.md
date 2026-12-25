@@ -190,6 +190,14 @@ they are in the home folder. `save --no-files`, or a switch when saving, leaves 
 - A file that settings of several categories name comes along with each of them.
 - The home folder is adjusted in the settings, but not inside a script.
 
+Wallpapers are also saved from elsewhere, as one that came with the old system is hardly on
+another (`wallpapers.py`): a picture up to 32 MiB, or a folder with one for each resolution up to
+64 MiB. Only one you have chosen: a preselected one is a default, and the new system has its own.
+It comes into `~/.local/share/wallpapers`, and the setting leads there, also if the new system has
+one at the same path: that may be another picture. Only if the setting here already names that
+path, all stays as it is, such as on the same system. Plasma's own Next stays out, as every
+system has it. Wallpapers that are missing after a restore are named with the missing designs.
+
 This is the only case in which a path comes from the backup, and in a made-up one the settings
 that name it are made up as well. So besides being named by a setting that is restored too, a
 file has to be in a harmless place: only below the home folder, not through a link that leads out

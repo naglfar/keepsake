@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 16:44+0100\n"
+"POT-Creation-Date: 2026-12-25 16:57+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -234,8 +234,8 @@ msgid "overwrite an existing archive"
 msgstr "ein vorhandenes Archiv überschreiben"
 
 #: src/keepsake/cli.py
-msgid "leave out the scripts, sounds and wallpapers in your home folder that the settings use"
-msgstr "Skripte, Klänge und Hintergrundbilder im persönlichen Ordner weglassen, die von den Einstellungen verwendet werden"
+msgid "leave out the scripts, sounds and wallpapers that the settings use"
+msgstr "Skripte, Klänge und Hintergrundbilder weglassen, die von den Einstellungen verwendet werden"
 
 #: src/keepsake/cli.py
 msgid "also store the files of things installed from the KDE Store, so a restore can install them without the store (by default they are saved as references)"
@@ -413,8 +413,8 @@ msgid "As references only:"
 msgstr "Nur als Verweise:"
 
 #: src/keepsake/cli.py
-msgid "Files from your home folder that the settings use:"
-msgstr "Dateien aus Ihrem persönlichen Ordner, die von den Einstellungen verwendet werden:"
+msgid "Files that the settings use:"
+msgstr "Dateien, die von den Einstellungen verwendet werden:"
 
 #: src/keepsake/cli.py
 msgid "The settings use these files, but they are not in the backup:"
@@ -776,8 +776,8 @@ msgid "Migrations the backup missed, run again: {list}"
 msgstr "Aktualisierungen, die der Sicherung fehlen, werden erneut ausgeführt: {list}"
 
 #: src/keepsake/cli.py
-msgid "Layout:"
-msgstr "Layout:"
+msgid "Good to know:"
+msgstr "Gut zu wissen:"
 
 #: src/keepsake/cli.py
 msgid "Launchers and commands that will not work here:"
@@ -1252,7 +1252,7 @@ msgstr "Hintergrundbild"
 msgid "a folder for keys"
 msgstr "ein Ordner für Schlüssel"
 
-#: src/keepsake/home_files.py
+#: src/keepsake/home_files.py src/keepsake/plan.py src/keepsake/wallpapers.py
 msgid "not a file of this kind"
 msgstr "keine Datei dieser Art"
 
@@ -1261,10 +1261,11 @@ msgid "not a place for scripts"
 msgstr "kein Ort für Skripte"
 
 #: src/keepsake/home_files.py src/keepsake/plan.py src/keepsake/selection.py
+#: src/keepsake/wallpapers.py
 msgid "cannot be read"
 msgstr "nicht lesbar"
 
-#: src/keepsake/home_files.py
+#: src/keepsake/home_files.py src/keepsake/wallpapers.py
 msgid "too large"
 msgstr "zu groß"
 
@@ -1686,6 +1687,25 @@ msgstr "wird von keiner Einstellung verwendet"
 #, python-brace-format
 msgid "{path} is not restored: {reason}"
 msgstr "{path} wird nicht wiederhergestellt: {reason}"
+
+#: src/keepsake/plan.py
+#, python-brace-format
+msgid "Wallpaper “{name}”: came with the old system, and is copied to {folder}"
+msgstr "Hintergrundbild „{name}“: stammt vom alten System und wird nach {folder} kopiert"
+
+#: src/keepsake/plan.py
+msgctxt "what uses a wallpaper"
+msgid "the desktop"
+msgstr "die Arbeitsfläche"
+
+#: src/keepsake/plan.py
+msgctxt "what uses a wallpaper"
+msgid "the lock screen"
+msgstr "den Sperrbildschirm"
+
+#: src/keepsake/plan.py
+msgid "The default wallpaper of this system is shown instead."
+msgstr "Stattdessen erscheint das Standard-Hintergrundbild dieses Systems."
 
 #: src/keepsake/plan.py
 msgid "takes the place of its folder"
@@ -2129,6 +2149,10 @@ msgstr "Vor der Wiederherstellung vom {when}"
 #: src/keepsake/gui/qml/Sidebar.qml src/keepsake/gui/qml/StorePage.qml
 msgid "KDE Store"
 msgstr "KDE Store"
+
+#: src/keepsake/wallpapers.py
+msgid "another one has the same name"
+msgstr "ein anderes heißt genauso"
 
 #: src/keepsake/gui/qml/AboutPage.qml src/keepsake/gui/qml/Sidebar.qml
 msgid "About Keepsake"

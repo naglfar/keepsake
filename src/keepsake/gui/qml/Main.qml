@@ -84,7 +84,8 @@ Kirigami.ApplicationWindow {
     // Notes and launchers of a panel layout that is not restored say nothing.
     readonly property bool layoutRestored: !plan
         || plan.config.filter(c => c.layout).every(c => isRestored(c.category))
-    readonly property var notes: plan ? plan.notes.filter(n => layoutRestored || n.about === "migrations" || n.about === "unreadable") : []
+    readonly property var notes: plan ? plan.notes.filter(n => n.category ? isRestored(n.category) : layoutRestored || n.about === "migrations" || n.about === "unreadable")
+        .filter((n, i, all) => all.findIndex(o => o.text === n.text) === i) : []  // two categories may use a wallpaper
     readonly property var missingApps: plan ? plan.missing_apps.filter(a => a.command ? isRestored(a.command) : layoutRestored || a.favorite) : []
 
     // Whether a restore changes the panels: the backup may have none, or the same ones.

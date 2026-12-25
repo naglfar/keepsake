@@ -225,9 +225,7 @@ def _parser() -> argparse.ArgumentParser:
     cmd.add_argument(
         "--no-files",
         action="store_true",
-        help=i18n(
-            "leave out the scripts, sounds and wallpapers in your home folder that the settings use"
-        ),
+        help=i18n("leave out the scripts, sounds and wallpapers that the settings use"),
     )
     cmd.add_argument(
         "--bundle-store",
@@ -463,13 +461,13 @@ def _save(args: argparse.Namespace) -> int:
         for item, reason in job.unbundled:
             print(f"  {item.name}: {reason}")
     if job.home_files:
-        print(style.headline(i18n("Files from your home folder that the settings use:")))
+        print(style.headline(i18n("Files that the settings use:")))
         for file in job.home_files:
-            print(f"  ~/{file.path} ({operations.size_text(file.size)})")
+            print(f"  {file.shown} ({operations.size_text(file.size)})")
     if job.home_files_left_out:
         print(_warning(i18n("The settings use these files, but they are not in the backup:")))
         for left in job.home_files_left_out:
-            print(f"  ~/{left.path}: {left.reason}")
+            print(f"  {left.shown}: {left.reason}")
     if job.designs_outside:
         print(
             style.headline(
@@ -1085,8 +1083,9 @@ def _print_plan(
             )
         print(i18n("Migrations the backup missed, run again: {list}", list=", ".join(parts)))
     if plan.notes:
-        print(style.headline(i18n("Layout:")))
-        for note in plan.notes:
+        print(style.headline(i18n("Good to know:")))
+        # A wallpaper may be used by two categories.
+        for note in {n.text: n for n in plan.notes}.values():
             print(f"  {_warning(note.text) if note.warning else note.text}")
     if plan.missing_apps:
         print(style.headline(i18n("Launchers and commands that will not work here:")))

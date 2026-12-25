@@ -302,9 +302,7 @@ def system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict[
             )
             for category in {d.category for d in job.designs_outside}
         },
-        "home_files": [
-            {"categories": list(f.categories), "path": "~/" + f.path} for f in job.home_files
-        ],
+        "home_files": [{"categories": list(f.categories), "path": f.shown} for f in job.home_files],
         "unreadable": [paths.short(p) for p in job.selection.unreadable],
         "screens": [s.get("label") or s.get("name") for s in screens],
         "activities": list((activities.get("ids") or {}).values()),
@@ -467,7 +465,7 @@ def _additional_files(job: operations.SaveJob, category: str) -> list[dict[str, 
     ]
     data += [
         {
-            **home_file("~/" + f.path, f.kind),
+            **home_file(f.shown, f.kind),
             "files": 1,
             "size": operations.size_text(f.size),
         }
@@ -475,7 +473,7 @@ def _additional_files(job: operations.SaveJob, category: str) -> list[dict[str, 
         if category in f.categories
     ]
     data += [
-        {"about": "~/" + f.path, "where": i18n("Not saved: {reason}", reason=f.reason), "files": 0}
+        {"about": f.shown, "where": i18n("Not saved: {reason}", reason=f.reason), "files": 0}
         for f in job.home_files_left_out
         if f.category == category
     ]
