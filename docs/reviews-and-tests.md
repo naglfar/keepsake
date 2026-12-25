@@ -259,13 +259,13 @@ Minor, fixed since:
   window now stays open until it is written.
 - **M11** Restoring only the shortcuts of an older backup also ran KWin's update scripts for
   other settings.
+- **M14** Some areas are not saved, and nothing said so. Most have been added since, and the README
+  names the others.
 
-Still open, both for the release:
+Still open, for the release:
 
 - **M13** The name `keepsake` may be taken on PyPI. Not checked, it matters only for a release
   there.
-- **M14** Some areas are not saved, and nothing says so. Most have been added since, the others
-  are to be named in the README, see [ideas.md](ideas.md).
 
 ### Sixth review: restoring the complete state (T)
 
@@ -445,8 +445,9 @@ Tried once, on 25 December 2026, from Kubuntu 24.04 (Plasma 5.27.12) on Fedora K
 the script with a shortcut, also with another version there; the wallpaper from the home folder;
 the clipboard's action; notifications; all of it after a new login, and undone. Found there:
 the clipboard's actions were looked for in the wrong file, buttons were in English in the
-AppImage, and without its icon theme the panels had hardly any icons. Not tried yet: the times
-of the screen lock, and the power button.
+AppImage, and without its icon theme the panels had hardly any icons. Confirmed in a second
+run: the current icons stay if the theme is missing, Kubuntu's wallpaper is on the lock screen,
+the screen locks after the restored time, and the power button does what was set.
 
 On the **old** machine, before saving, all in System Settings unless it says otherwise:
 
