@@ -459,7 +459,7 @@ msgstr "Datei"
 #: src/keepsake/cli.py
 msgctxt "a folder with other files, in the first column"
 msgid "data"
-msgstr "Ordner"
+msgstr "Daten"
 
 #: src/keepsake/cli.py
 msgctxt "something left out, in the first column"

@@ -439,6 +439,46 @@ keepsake layout show ~/old.keepsake.tar.gz
 keepsake layout restore --panel ID --screen 0 --edge right ~/old.keepsake.tar.gz
 ```
 
+### 6. What has been added since
+
+Notifications, power management and screen lock, search, session and sound, commands with a
+shortcut, and files that settings name have never been tried in a real session.
+
+On the **old** machine, before saving, all in System Settings unless it says otherwise:
+
+- a script `~/scripts/hello.sh` with a global shortcut:
+
+```bash
+mkdir -p ~/scripts && printf '#!/bin/sh\nnotify-send "Hello from the old system"\n' > ~/scripts/hello.sh && chmod +x ~/scripts/hello.sh
+```
+
+- notifications: another position of the popups, and none for one application
+- power management: the screen turns off after another time, the power button does something
+  else, on battery as well
+- screen lock: another time, and a picture from the home folder as wallpaper
+- search: one plugin off, the search in the middle of the screen, no history
+- clipboard (its settings are in the menu of its widget): another number of entries, and an
+  action with a command
+- session: start with an empty session; sound: another step for the volume keys
+
+On the **new** one, put another `~/scripts/hello.sh` with a text of its own. Then:
+
+- The page "Shortcuts" marks the script, in the sidebar and on the page. Without its switch, the
+  script here stays; with it, the one from the backup is there, still executable, and undo
+  brings back the other.
+- The script's shortcut works at once, and still after a new login.
+- At once, without a new login: the times for the screen and the lock (short ones are easy to
+  try), the wallpaper of the lock screen, and from Plasma 6.3 the number of clipboard entries.
+- System Settings shows the restored values on all these pages. After a new login they are
+  still there, KRunner has them, and no application of the last session starts.
+- An undo takes all of it back, again at once where the restore did.
+- From Plasma 5.27: the profiles of the power management arrive although Plasma 6 names them
+  differently, and the search history stays off.
+
+In the window: the buttons of the dialogs are in the user's language, settings have readable
+names and values, the sidebar comes back when a narrow window gets wide again, and closing
+the window while a backup is written says that it is not finished.
+
 ### If something is wrong
 
 Before returning to the snapshot, keep the output, `~/.local/state/keepsake`, the comparison

@@ -43,6 +43,7 @@ def main() -> int:
         # an argument, as a variable would reach the programs Keepsake starts.
         arguments += ["-platformtheme", "xdgdesktopportal"]
     app = QApplication(arguments)
+    _translate_qt(app)
     if not os.environ.get("QT_QUICK_CONTROLS_STYLE"):
         QQuickStyle.setStyle("org.kde.desktop")
     app.setApplicationName("keepsake")
@@ -105,6 +106,17 @@ def _follow_colors(app) -> None:
         Listener(app),  # lives as long as the application
         SLOT("changed(int,int)"),
     )
+
+
+def _translate_qt(app) -> None:
+    """Qt's own texts, such as those of the buttons "Save" and "Cancel", in the user's
+    language. In a Plasma session its platform theme does it, which the AppImage lacks."""
+    from PySide6.QtCore import QLibraryInfo, QLocale, QTranslator
+
+    translator = QTranslator(app)
+    folder = QLibraryInfo.path(QLibraryInfo.TranslationsPath)
+    if translator.load(QLocale.system(), "qtbase", "_", folder):
+        app.installTranslator(translator)
 
 
 def _quit_on_signals(app, backend) -> None:
