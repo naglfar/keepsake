@@ -30,6 +30,8 @@ Kirigami.ApplicationWindow {
     // Store entries ticked to install from the backup, by index: kept here, as each page is
     // made anew when it is shown.
     property var installs: ({})
+    // Paths of files that are only restored on request, and have been requested.
+    property var takenFiles: ({})
     property var restored: ({})
 
     readonly property bool backupMode: plan !== null
@@ -184,7 +186,28 @@ Kirigami.ApplicationWindow {
     }
 
     function fileCount(id) {
-        return changesIn(id).files
+        const replaced = plan ? plan.data.filter(d => d.category === id && d.kept && takenFiles[d.path]) : []
+        return changesIn(id).files + replaced.length
+    }
+
+    // Files that are not restored unless the user wants it: there is another version here, or a
+    // program of the same name.
+    function keptFiles(id) {
+        return plan && !comparing ? plan.data.filter(d => d.category === id && d.kept && !takenFiles[d.path]) : []
+    }
+
+    // What the page of a category lists: a folder counts once, not each of its files, as a
+    // theme may have thousands.
+    function entryCount(id) {
+        const files = plan ? plan.data.filter(d => d.category === id && (d.kept || d.new + d.changed + d.removed > 0)) : []
+        return shownCount(id) + files.length
+    }
+
+    function setFileTaken(path, on) {
+        backend.setFileTaken(path, on)
+        const next = Object.assign({}, takenFiles)
+        next[path] = on
+        takenFiles = next
     }
 
     // The rows a restore shows in a category without a search, only counted.
@@ -202,8 +225,8 @@ Kirigami.ApplicationWindow {
     }
 
     function decisionsIn(id) {
-        // Comparing, the differing defaults are only shown: nothing to decide.
-        return plan && !comparing ? plan.decisions.filter(d => d.category === id && !(d.index in choices)).length : 0
+        // None when comparing, or if the category is not restored.
+        return openDecisions.filter(d => d.category === id).length
     }
 
     function show(id) {
@@ -246,13 +269,13 @@ Kirigami.ApplicationWindow {
         backend.openArchive(file)
     }
 
-    function save(file, chosen, bundle) {
+    function save(file, chosen, bundle, includeFiles) {
         if (!idle()) {
             return
         }
         saving = true
         wait()
-        backend.save(file, chosen, bundle)
+        backend.save(file, chosen, bundle, includeFiles)
     }
 
     function compareWith(file) {
@@ -278,6 +301,7 @@ Kirigami.ApplicationWindow {
         plan = null
         choices = {}
         installs = {}
+        takenFiles = {}
         restored = {}
         show(current)
     }
@@ -315,6 +339,7 @@ Kirigami.ApplicationWindow {
         plan = null
         choices = {}
         installs = {}
+        takenFiles = {}
         restored = {}
         system = null
         current = "general"
@@ -398,6 +423,7 @@ Kirigami.ApplicationWindow {
             root.plan = view
             root.choices = {}
             root.installs = {}
+            root.takenFiles = {}
             const off = {}
             for (const id of Object.keys(view.left_out)) {
                 off[id] = false

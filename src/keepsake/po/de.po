@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 09:28+0100\n"
+"POT-Creation-Date: 2026-12-25 11:09+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -20,6 +20,10 @@ msgstr "{path} übersprungen: {reason}"
 #, python-brace-format
 msgid "{name}: the installer failed ({command})"
 msgstr "{name}: Das Installationsprogramm ist fehlgeschlagen ({command})"
+
+#: src/keepsake/apply.py
+msgid "it has been made in the meantime"
+msgstr "sie ist inzwischen neu entstanden"
 
 #: src/keepsake/apply.py
 #, python-brace-format
@@ -230,6 +234,10 @@ msgid "overwrite an existing archive"
 msgstr "ein vorhandenes Archiv überschreiben"
 
 #: src/keepsake/cli.py
+msgid "leave out the scripts, sounds and wallpapers in your home folder that the settings use"
+msgstr "Skripte, Klänge und Hintergrundbilder im persönlichen Ordner weglassen, die von den Einstellungen verwendet werden"
+
+#: src/keepsake/cli.py
 msgid "also store the files of things installed from the KDE Store, so a restore can install them without the store (by default they are saved as references)"
 msgstr "auch die Dateien von Einträgen aus dem KDE Store sichern, damit sie sich beim Wiederherstellen ohne den Store installieren lassen (sonst werden sie nur als Verweise gesichert)"
 
@@ -260,6 +268,14 @@ msgstr "nur anzeigen, was wiederhergestellt würde"
 #: src/keepsake/cli.py
 msgid "where you used a default that differs on this system: keep it as in the backup, adopt this system's default, or ask for each (default)"
 msgstr "wo Sie einen Standardwert verwendet haben, der auf diesem System anders ist: ihn wie in der Sicherung behalten (keep), den Standard dieses Systems übernehmen (adopt) oder jeweils nachfragen (ask, Standard)"
+
+#: src/keepsake/cli.py
+msgid "scripts, sounds and wallpapers of which this system has another version: take the one from the backup (default: leave them as they are)"
+msgstr "Skripte, Klänge und Hintergrundbilder, von denen es hier eine andere Version gibt: die aus der Sicherung nehmen (Standard: unverändert lassen)"
+
+#: src/keepsake/cli.py
+msgid "also restore programs that have the same name as one of this system and may then run in its place (default: leave them out)"
+msgstr "auch Programme wiederherstellen, die denselben Namen wie eines dieses Systems haben und dann an dessen Stelle starten können (Standard: weglassen)"
 
 #: src/keepsake/cli.py
 msgid "things from the KDE Store this system lacks: ask whether to install those bundled in the archive and to open the others in Discover (default in a terminal), install the bundled ones without asking, only list them (default otherwise), or leave them out"
@@ -395,6 +411,14 @@ msgstr[1] "KDE Store: {n} Einträge mit ihren Dateien gesichert."
 #: src/keepsake/cli.py
 msgid "As references only:"
 msgstr "Nur als Verweise:"
+
+#: src/keepsake/cli.py
+msgid "Files from your home folder that the settings use:"
+msgstr "Dateien aus Ihrem persönlichen Ordner, die von den Einstellungen verwendet werden:"
+
+#: src/keepsake/cli.py
+msgid "The settings use these files, but they are not in the backup:"
+msgstr "Die Einstellungen verwenden diese Dateien, sie sind aber nicht in der Sicherung:"
 
 #: src/keepsake/cli.py
 msgid "In use, but not in the backup, as they are not among your own files:"
@@ -795,6 +819,20 @@ msgstr "Weggelassen: {category}. Mit --category {category} lässt sich die Kateg
 
 #: src/keepsake/cli.py
 #, python-brace-format
+msgid "{n} program has the same name as one of this system and is left out. To restore it anyway, use --allow-same-name:"
+msgid_plural "{n} programs have the same names as some of this system and are left out. To restore them anyway, use --allow-same-name:"
+msgstr[0] "{n} Programm hat denselben Namen wie eines dieses Systems und wird ausgelassen. Um es trotzdem wiederherzustellen, --allow-same-name verwenden:"
+msgstr[1] "{n} Programme haben dieselben Namen wie einige dieses Systems und werden ausgelassen. Um sie trotzdem wiederherzustellen, --allow-same-name verwenden:"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{n} file has another version here and stays as it is. To replace it, use --replace-files:"
+msgid_plural "{n} files have another version here and stay as they are. To replace them, use --replace-files:"
+msgstr[0] "Von {n} Datei gibt es hier eine andere Version, sie bleibt unverändert. Zum Ersetzen --replace-files verwenden:"
+msgstr[1] "Von {n} Dateien gibt es hier eine andere Version, sie bleiben unverändert. Zum Ersetzen --replace-files verwenden:"
+
+#: src/keepsake/cli.py
+#, python-brace-format
 msgid "{n} change"
 msgid_plural "{n} changes"
 msgstr[0] "{n} Änderung"
@@ -842,6 +880,16 @@ msgid "{n} only in the base"
 msgid_plural "{n} only in the base"
 msgstr[0] "{n} nur in der Vergleichssicherung"
 msgstr[1] "{n} nur in der Vergleichssicherung"
+
+#: src/keepsake/cli.py
+msgctxt "a file"
+msgid "another version here, stays"
+msgstr "hier andere Version, bleibt"
+
+#: src/keepsake/cli.py
+msgctxt "a file"
+msgid "same name as a program here, left out"
+msgstr "gleicher Name wie ein Programm hier, ausgelassen"
 
 #: src/keepsake/cli.py
 msgid "in both"
@@ -1176,6 +1224,41 @@ msgstr "Hier gibt es nichts mehr rückgängig zu machen."
 msgctxt "under way"
 msgid "Undoing"
 msgstr "Wird rückgängig gemacht"
+
+#: src/keepsake/home_files.py
+msgctxt "a file that a setting uses"
+msgid "Script or program"
+msgstr "Skript oder Programm"
+
+#: src/keepsake/home_files.py
+msgctxt "a file that a setting uses"
+msgid "Sound"
+msgstr "Klang"
+
+#: src/keepsake/home_files.py
+msgctxt "a file that a setting uses"
+msgid "Wallpaper"
+msgstr "Hintergrundbild"
+
+#: src/keepsake/home_files.py
+msgid "a folder for keys"
+msgstr "ein Ordner für Schlüssel"
+
+#: src/keepsake/home_files.py
+msgid "not a file of this kind"
+msgstr "keine Datei dieser Art"
+
+#: src/keepsake/home_files.py src/keepsake/plan.py
+msgid "not a place for scripts"
+msgstr "kein Ort für Skripte"
+
+#: src/keepsake/home_files.py src/keepsake/plan.py src/keepsake/selection.py
+msgid "cannot be read"
+msgstr "nicht lesbar"
+
+#: src/keepsake/home_files.py
+msgid "too large"
+msgstr "zu groß"
 
 #: src/keepsake/labels.py
 msgid "Title bar buttons on the left"
@@ -1588,6 +1671,15 @@ msgid "exists and is not the command of a shortcut"
 msgstr "existiert und ist kein Befehl eines Kurzbefehls"
 
 #: src/keepsake/plan.py
+msgid "no setting uses it"
+msgstr "wird von keiner Einstellung verwendet"
+
+#: src/keepsake/plan.py
+#, python-brace-format
+msgid "{path} is not restored: {reason}"
+msgstr "{path} wird nicht wiederhergestellt: {reason}"
+
+#: src/keepsake/plan.py
 msgid "takes the place of its folder"
 msgstr "steht anstelle seines Ordners"
 
@@ -1829,10 +1921,6 @@ msgid "only KDE Store content, saved as references"
 msgstr "nur Inhalte aus dem KDE Store, als Verweise gesichert"
 
 #: src/keepsake/selection.py
-msgid "cannot be read"
-msgstr "nicht lesbar"
-
-#: src/keepsake/selection.py
 msgctxt "a folder is"
 msgid "empty"
 msgstr "leer"
@@ -2011,6 +2099,11 @@ msgstr "Kurzbefehl in der Anwendung"
 
 #: src/keepsake/views.py
 #, python-brace-format
+msgid "Not saved: {reason}"
+msgstr "Nicht gesichert: {reason}"
+
+#: src/keepsake/views.py
+#, python-brace-format
 msgid "Undo the undo of {when}?"
 msgstr "Die Rücknahme vom {when} rückgängig machen?"
 
@@ -2092,6 +2185,11 @@ msgid "Libraries in use"
 msgstr "Verwendete Bibliotheken"
 
 #: src/keepsake/gui/qml/CategoryPage.qml
+msgctxt "a file is"
+msgid "Unchanged"
+msgstr "Unverändert"
+
+#: src/keepsake/gui/qml/CategoryPage.qml
 msgctxt "%1 to %3 are numbers of files, %4 a file name"
 msgid "Only in this backup: %1, changed: %2, only in %4: %3"
 msgstr "Nur in dieser Sicherung: %1, geändert: %2, nur in %4: %3"
@@ -2122,6 +2220,17 @@ msgstr "Diese Kategorie wiederherstellen"
 #: src/keepsake/gui/qml/CategoryPage.qml src/keepsake/gui/qml/GeneralPage.qml
 msgid "Nothing changes"
 msgstr "Keine Änderungen"
+
+#: src/keepsake/gui/qml/CategoryPage.qml
+msgid "%1 file is only restored if you turn it on."
+msgid_plural "%1 files are only restored if you turn them on."
+msgstr[0] "%1 Datei wird nur wiederhergestellt, wenn Sie sie einschalten."
+msgstr[1] "%1 Dateien werden nur wiederhergestellt, wenn Sie sie einschalten."
+
+#: src/keepsake/gui/qml/CategoryPage.qml
+msgctxt "a button that scrolls to them"
+msgid "Show files"
+msgstr "Dateien anzeigen"
 
 #: src/keepsake/gui/qml/CategoryPage.qml
 msgid "Defaults that differ"
@@ -2200,6 +2309,14 @@ msgstr "Zusätzliche Dateien"
 #: src/keepsake/gui/qml/CategoryPage.qml
 msgid "Not everything is a setting. These files are copied as a whole."
 msgstr "Nicht alles ist eine Einstellung. Diese Dateien werden als Ganzes kopiert."
+
+#: src/keepsake/gui/qml/CategoryPage.qml
+msgid "Another version is on this system. Turn on to replace it with the one from the backup."
+msgstr "Auf diesem System ist eine andere Version. Einschalten, um sie durch die aus der Sicherung zu ersetzen."
+
+#: src/keepsake/gui/qml/CategoryPage.qml
+msgid "This system has a program of the same name. Turn on to restore this one anyway. It may then run in its place."
+msgstr "Dieses System hat ein Programm mit demselben Namen. Einschalten, um das aus der Sicherung trotzdem wiederherzustellen. Es kann dann an dessen Stelle starten."
 
 #: src/keepsake/gui/qml/FaultDialog.qml
 msgid "Unexpected error"
@@ -2434,6 +2551,12 @@ msgid "%1 to decide"
 msgid_plural "%1 to decide"
 msgstr[0] "%1 zu entscheiden"
 msgstr[1] "%1 zu entscheiden"
+
+#: src/keepsake/gui/qml/GeneralPage.qml
+msgid "%1 file left out"
+msgid_plural "%1 files left out"
+msgstr[0] "%1 Datei ausgelassen"
+msgstr[1] "%1 Dateien ausgelassen"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
 msgctxt "things"
@@ -2905,8 +3028,21 @@ msgid "Save backup"
 msgstr "Sicherung erstellen"
 
 #: src/keepsake/gui/qml/SaveDialog.qml
+msgctxt "%1 are file names, %2 a number"
+msgid "%1 and %2 more"
+msgstr "%1 und %2 weitere"
+
+#: src/keepsake/gui/qml/SaveDialog.qml
 msgid "Not included: %1. Install them on the new system before restoring."
 msgstr "Nicht enthalten: %1. Installieren Sie dies auf dem neuen System, bevor Sie wiederherstellen."
+
+#: src/keepsake/gui/qml/SaveDialog.qml
+msgid "Include scripts, sounds and wallpapers"
+msgstr "Skripte, Klänge und Hintergrundbilder mitsichern"
+
+#: src/keepsake/gui/qml/SaveDialog.qml
+msgid "Your settings use these files: %1. If a script needs other files, those are not included."
+msgstr "Ihre Einstellungen verwenden diese Dateien: %1. Braucht ein Skript weitere Dateien, sind diese nicht enthalten."
 
 #: src/keepsake/gui/qml/SaveDialog.qml
 msgid "Include files from the KDE Store"
@@ -2929,6 +3065,11 @@ msgstr "%1 gibt es in diesem Ordner bereits. Ihr Inhalt geht verloren."
 msgctxt "a button"
 msgid "Replace"
 msgstr "Ersetzen"
+
+#: src/keepsake/gui/qml/Sidebar.qml
+msgctxt "%1 of %2 changes are restored"
+msgid "%1/%2"
+msgstr "%1/%2"
 
 #: src/keepsake/gui/qml/Sidebar.qml
 msgid "Search the differences…"

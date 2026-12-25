@@ -39,27 +39,38 @@ Kirigami.GlobalDrawer {
 
         Entry {
             required property var modelData
-            readonly property int changes: root.changeCount(modelData.id)
             readonly property int open: root.decisionsIn(modelData.id)
             readonly property int found: drawer.matches[modelData.id] || 0
+            readonly property int total: root.backupMode ? root.entryCount(modelData.id) : 0
+            // How many of them a restore brings.
+            readonly property int taken: root.isRestored(modelData.id) ? total - root.keptFiles(modelData.id).length : 0
+            // Left out by Keepsake; what users leave out themselves needs no warning.
+            readonly property bool leftOut: root.leftOutText(modelData.id) !== "" && !root.isRestored(modelData.id)
 
             Layout.fillWidth: true
             text: modelData.title
             icon.name: drawer.icons[modelData.id] || "configure"
             highlighted: root.current === modelData.id
             dimmed: root.searchText ? found === 0
-                : root.backupMode && (!root.isRestored(modelData.id) || changes + root.fileCount(modelData.id) === 0)
+                : root.backupMode && (!root.isRestored(modelData.id) || total === 0)
             badge: {
                 if (root.searchText) {
                     return found > 0 ? String(found) : ""
                 }
                 if (root.backupMode) {
-                    const shown = root.shownCount(modelData.id)
-                    return open > 0 ? "?" : (shown > 0 && root.isRestored(modelData.id) ? String(shown) : "")
+                    if (open > 0) {
+                        return "?"
+                    }
+                    if (total === 0 || !root.isRestored(modelData.id) && !leftOut) {
+                        return ""
+                    }
+                    return taken < total ? i18nc("%1 of %2 changes are restored", "%1/%2", taken, total) : String(total)
                 }
                 return modelData.changed > 0 ? String(modelData.changed) : ""
             }
-            badgeWarning: open > 0
+            badgeType: root.searchText || !root.backupMode ? Kirigami.MessageType.Information
+                : open > 0 ? Kirigami.MessageType.Error
+                : taken < total ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
             onClicked: root.show(modelData.id)
         }
     }
@@ -81,7 +92,7 @@ Kirigami.GlobalDrawer {
 
         property string subtitle
         property string badge
-        property bool badgeWarning: false
+        property int badgeType: Kirigami.MessageType.Information
         property bool dimmed: false
 
         Layout.fillWidth: true
@@ -126,7 +137,7 @@ Kirigami.GlobalDrawer {
             CountBadge {
                 visible: entry.badge !== ""
                 text: entry.badge
-                warning: entry.badgeWarning
+                type: entry.badgeType
             }
         }
         onClicked: {
@@ -180,7 +191,7 @@ Kirigami.GlobalDrawer {
             icon.name: root.comparing ? "document-compare" : root.backupMode ? "document-revert" : "computer"
             highlighted: root.current === "general" || root.current === "restores"
             badge: root.backupMode && root.undecided > 0 ? String(root.undecided) : ""
-            badgeWarning: true
+            badgeType: Kirigami.MessageType.Error
             onClicked: root.show("general")
         },
         Entry {

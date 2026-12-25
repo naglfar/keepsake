@@ -10,22 +10,6 @@ release.
 
 ### What is saved
 
-- **Scripts of commands with a shortcut,** on by default, to be left out when saving. The
-  commands are saved, and users expect the scripts to come along. Built as "additional files", not only for shortcuts, as moving to a new
-  system needs single files from the home folder anyway (see "Beyond Plasma").
-  - Saving looks for files in the home folder in the command, also after an interpreter
-    (`python3 ~/scripts/light.py`), and lists them. Very large files and those outside the
-    home folder, where a restore could not write, are only named.
-  - Only the script itself: what else it loads or needs cannot be told reliably, and its
-    folder may be a whole project. The dialog should say so.
-  - Sound files for notifications (`Sound=` in `*.notifyrc`), scripts of the power management
-    (`power.COMMANDS`) and the clipboard
-    (`search.COMMANDS`), and the wallpaper of the lock screen could come along the same way.
-  - They return to the same place in the home folder and stay executable. If another version
-    is there, it stays unless the user chooses the one in the backup. Undo covers them.
-  - So far a backup never decides where something is written, only the manifest does. Here the
-    path comes from the backup, so: only files that a saved command names, only below the
-    home folder, never over something else without asking.
 - **Left out on purpose,** to be named in the README: region and language (a language missing
   on the new system leaves the session with an invalid one), network, Bluetooth and
   KWallet (credentials, or tied to the device), file indexing, autostart and default
@@ -75,8 +59,8 @@ different in Plasma 5, whether it works at once or after the next login.
 
 ## Later: what is saved and restored
 
-- **Wallpapers outside the data directories.** A wallpaper in `~/Pictures` is only a path
-  in the layout; it could be saved along with the layout.
+- **Folders of a slideshow.** A single wallpaper comes along, the folders of a slideshow are
+  only paths.
 - **Input settings for another device.** Mouse and touchpad settings are per device
   (`[Libinput][<vendor>][<product>][<name>]`) and come back for the same device. A backup
   records the devices KWin reported when saving (virtual or not, pointer, keyboard,
@@ -185,6 +169,13 @@ different in Plasma 5, whether it works at once or after the next login.
 
 - **A layout page in the GUI,** to place single panels and widgets, such as those of missing
   screens. The CLI can do it (`layout show`, `layout restore`).
+- **A password for a backup,** optional. Backups hold private data and lie on sticks and in the
+  cloud. With an encryption that notices changes, nobody without the password could read a
+  backup or change it unnoticed, and as the user brings the password along, it works on a new
+  computer. Without the password the backup is lost, so never by default. Until then, `gpg` or
+  `age` can encrypt the file. Not signatures with a key for each computer: whoever can change
+  the files there has the key as well, and on a new computer it is missing, so that a warning
+  about an unknown signer would come with every honest backup.
 - **An export to pass on.** Backups are private: they hold paths, names of devices and
   activities, and the coordinates for night light. If sharing a setup turns out to be a
   real wish, an export of its own could filter such data out, rather than leaving it out of

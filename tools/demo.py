@@ -103,7 +103,7 @@ _launch=Meta+Return
 """,
     ".local/share/applications/net.local.python3.desktop": """
 [Desktop Entry]
-Exec=python3 /home/example/light.py on
+Exec=python3 {home}/scripts/light.py on
 Name=Light on
 Type=Application
 X-KDE-GlobalAccel-CommandShortcut=true
@@ -163,8 +163,23 @@ value=40
 [Battery][HandleButtonEvents]
 lidAction=1
 powerButtonAction=16
+
+[Battery][RunScript]
+idleTime=300000
+scriptCommand={home}/bin/sync --all
+scriptPhase=2
 """,
-    ".config/kscreenlockerrc": "[Daemon]\nTimeout=10\n",
+    # Named like a program that every system has: only restored on request.
+    "bin/sync": "#!/bin/sh\necho 'my own sync'\n",
+    ".config/kscreenlockerrc": """
+[Daemon]
+Timeout=10
+
+[Greeter][Wallpaper][org.kde.image][General]
+Image=file://{home}/Pictures/mountains.jpg
+""",
+    "Pictures/mountains.jpg": "a picture\n",
+    "scripts/light.py": "print('on')\n",
     ".config/krunnerrc": """
 [General]
 HistoryEnabled=false
@@ -294,7 +309,16 @@ PowerButtonAction=8
 [BatteryManagement]
 BatteryLowLevel=15
 """,
-    ".config/kscreenlockerrc": "[Daemon]\nLockGrace=30\nTimeout=5\n",
+    ".config/kscreenlockerrc": """
+[Daemon]
+LockGrace=30
+Timeout=5
+
+[Greeter][Wallpaper][org.kde.image][General]
+Image=file://{home}/Pictures/lake.jpg
+""",
+    "Pictures/lake.jpg": "a picture\n",
+    "scripts/light.py": "print('changed')\n",
     ".config/krunnerrc": """
 [General]
 FreeFloating=true
@@ -378,7 +402,9 @@ def write_home(home: Path, files: dict[str, str], favorites: tuple[str, ...]) ->
     for name, content in {**BOTH, **files}.items():
         path = home / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content.lstrip("\n"))
+        path.write_text(content.lstrip("\n").replace("{home}", str(home)))
+        if content.startswith("#!"):
+            path.chmod(0o755)
     database = home / ".local/share/kactivitymanagerd/resources/database"
     database.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(database) as connection:
@@ -449,13 +475,13 @@ def stand_ins(here: str) -> None:
         "DELETE FROM ResourceLink WHERE " + " AND ".join(f"{c}=?" for c in columns)
     )
 
-    def set_shortcuts(changed: dict, result: running.Result) -> None:
+    def set_shortcuts(changed: dict, result: running.Result, _data_home: Path) -> None:
         """As a session does that knows all applications: they apply right away."""
         result.shortcuts = "set" if changed else ""
 
     shortcuts.hand_over = set_shortcuts
-    shortcuts.put_back = lambda before, after, result: set_shortcuts(
-        shortcuts.changes(before, after), result
+    shortcuts.put_back = lambda before, after, result, data_home: set_shortcuts(
+        shortcuts.changes(before, after), result, data_home
     )
     plasma.version = lambda: here
     plasma.screens = lambda: SCREENS

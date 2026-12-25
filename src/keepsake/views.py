@@ -15,6 +15,7 @@ from keepsake import (
     commands,
     defaults,
     favorites,
+    home_files,
     kxmlgui,
     labels,
     launchers,
@@ -94,6 +95,11 @@ FOLDERS = {
 """What is in the folders below ``$XDG_DATA_HOME`` that the categories copy as a whole."""
 KXMLGUI = mark("Customized shortcuts, menus and toolbars")
 """What is in those below ``kxmlgui5``, one or more for each application."""
+
+
+def home_file(path: str, kind: home_files.Kind) -> dict[str, str]:
+    """The same for a file that a setting names; ``path`` begins with ``~/``."""
+    return {"about": path, "where": home_files.about(kind)}
 
 
 def copied_folder(path: str) -> dict[str, str]:
@@ -249,6 +255,9 @@ def system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict[
         keys = sum(origins.values())
         files = sum(info["files"] for info in content["data"].values())
         size = sum(info["size"] for info in content["data"].values())
+        named = [f for f in job.home_files if category.id in f.categories]
+        files += len(named)
+        size += sum(f.size for f in named)
         count = len(job.favorites or []) if category.favorites else keys + app_shortcuts
         categories.append(
             {
@@ -285,6 +294,9 @@ def system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict[
             )
             for category in {d.category for d in job.designs_outside}
         },
+        "home_files": [
+            {"categories": list(f.categories), "path": "~/" + f.path} for f in job.home_files
+        ],
         "unreadable": [paths.short(p) for p in job.selection.unreadable],
         "screens": [s.get("label") or s.get("name") for s in screens],
         "activities": list((activities.get("ids") or {}).values()),
@@ -312,7 +324,8 @@ def plan_view(
     report["path"] = str(path)
     report["empty"] = plan.is_empty()
     for data in report["data"]:
-        data.update(copied_folder(data["path"]))
+        kind = data.get("kind")
+        data.update(home_file(data["path"], kind) if kind else copied_folder(data["path"]))
     if names is not None:
         label_plan(report, names)
     name_shortcuts(report, paths.data_dirs())
@@ -505,6 +518,20 @@ def system_entries(
     data = [
         {**copied_folder(place), "files": files, "size": operations.size_text(size)}
         for place, (files, size) in copied.items()
+    ]
+    data += [
+        {
+            **home_file("~/" + f.path, f.kind),
+            "files": 1,
+            "size": operations.size_text(f.size),
+        }
+        for f in job.home_files
+        if category in f.categories
+    ]
+    data += [
+        {"about": "~/" + f.path, "where": i18n("Not saved: {reason}", reason=f.reason), "files": 0}
+        for f in job.home_files_left_out
+        if f.category == category
     ]
     return shown({"rows": rows, "data": data})
 

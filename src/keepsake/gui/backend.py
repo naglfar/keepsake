@@ -220,13 +220,13 @@ class Backend(QObject):
         found = operations.unasked_target(_local(target))
         return views.shown(found.name) if found else ""
 
-    @Slot(str, "QVariant", bool)
-    def save(self, target: str, categories: list[str], bundle: bool) -> None:
+    @Slot(str, "QVariant", bool, bool)
+    def save(self, target: str, categories: list[str], bundle: bool, include_files: bool) -> None:
         chosen = _ids(categories)
         path = operations.archive_path(_local(target))
 
         def work() -> int:
-            job = operations.prepare_save(chosen, bundle_store=bundle)
+            job = operations.prepare_save(chosen, bundle_store=bundle, include_files=include_files)
             if job.empty:
                 raise Refused(i18n("Nothing to save in the chosen categories."))
             self._progress.emit(i18n("Writing the backup"), 0, 0)
@@ -305,6 +305,8 @@ class Backend(QObject):
             decision.choice = None
         for entry in plan.store:
             entry.install = False
+        for file in plan.kept_files:
+            file.take_file(False)
         self._plan, self._comparing, self._excluded = plan, False, set(plan.left_out)
         self.planReady.emit(view)
 
@@ -330,6 +332,13 @@ class Backend(QObject):
         entries = self._plan.store if self._plan is not None else []
         if 0 <= index < len(entries) and entries[index].status == "bundled":
             entries[index].install = install
+
+    @Slot(str, bool)
+    def setFileTaken(self, path: str, take: bool) -> None:
+        """``path``: of a file that a setting names, as the plan has it (``~/…``)."""
+        for file in self._plan.kept_files if self._plan is not None else []:
+            if views.shown(file.path) == path:
+                file.take_file(take)
 
     @Slot(int)
     def showInDiscover(self, index: int) -> None:

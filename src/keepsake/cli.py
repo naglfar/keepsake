@@ -223,6 +223,13 @@ def _parser() -> argparse.ArgumentParser:
         "-f", "--force", action="store_true", help=i18n("overwrite an existing archive")
     )
     cmd.add_argument(
+        "--no-files",
+        action="store_true",
+        help=i18n(
+            "leave out the scripts, sounds and wallpapers in your home folder that the settings use"
+        ),
+    )
+    cmd.add_argument(
         "--bundle-store",
         action="store_true",
         help=i18n(
@@ -270,6 +277,22 @@ def _parser() -> argparse.ArgumentParser:
         ),
     )
     _add_missing_screens(cmd)
+    cmd.add_argument(
+        "--replace-files",
+        action="store_true",
+        help=i18n(
+            "scripts, sounds and wallpapers of which this system has another version: take the "
+            "one from the backup (default: leave them as they are)"
+        ),
+    )
+    cmd.add_argument(
+        "--allow-same-name",
+        action="store_true",
+        help=i18n(
+            "also restore programs that have the same name as one of this system and may then run "
+            "in its place (default: leave them out)"
+        ),
+    )
     cmd.add_argument(
         "--store",
         choices=["ask", "install", "list", "skip"],
@@ -390,7 +413,10 @@ def _categories(args: argparse.Namespace) -> int:
 
 def _save(args: argparse.Namespace) -> int:
     job = operations.prepare_save(
-        args.category, bundle_store=args.bundle_store, plasma_major=args.plasma
+        args.category,
+        bundle_store=args.bundle_store,
+        include_files=not args.no_files,
+        plasma_major=args.plasma,
     )
     target = operations.archive_path(args.archive)
     if job.empty:
@@ -436,6 +462,14 @@ def _save(args: argparse.Namespace) -> int:
             print(style.headline(i18n("As references only:")))
         for item, reason in job.unbundled:
             print(f"  {item.name}: {reason}")
+    if job.home_files:
+        print(style.headline(i18n("Files from your home folder that the settings use:")))
+        for file in job.home_files:
+            print(f"  ~/{file.path} ({operations.size_text(file.size)})")
+    if job.home_files_left_out:
+        print(_warning(i18n("The settings use these files, but they are not in the backup:")))
+        for left in job.home_files_left_out:
+            print(f"  ~/{left.path}: {left.reason}")
     if job.designs_outside:
         print(
             style.headline(
@@ -545,6 +579,9 @@ def _restore(args: argparse.Namespace) -> int:
         if args.changed_defaults != "ask":
             for decision in plan.decisions:
                 decision.choice = args.changed_defaults
+        for file in plan.kept_files:
+            differs = file.kept_for == "differs"
+            file.take_file(args.replace_files if differs else args.allow_same_name)
 
         if args.dry_run:
             if args.json:
@@ -557,21 +594,23 @@ def _restore(args: argparse.Namespace) -> int:
         # What the user may still want to do, beside what the restore does.
         args.beside_result = {
             "left_out": plan.left_out,
+            "kept_files": _kept(plan),
             "store_missing": [
                 {"name": i.name, "url": i.url, "web": i.web_url} for i in plan.missing_store
             ],
         }
-        if plan.is_empty():
+        if not (plan.writes_files() or plan.missing_store or plan.bundled_store):
             if args.json:
                 _print_result_json(args, None)
                 return EXIT_OK
             _print_left_out(plan)
+            _print_kept(plan)
             unread = [note.text for note in plan.notes if note.about == "unreadable"]
             for text in unread:
                 print(_warning(text))
             nothing = (
                 i18n("Nothing else to restore.")
-                if plan.left_out or unread
+                if plan.left_out or unread or plan.kept_files
                 else i18n("Nothing to restore: this system already matches the archive.")
             )
             print(style.headline(nothing))
@@ -978,6 +1017,8 @@ def _print_plan(
             newer = plasma.relation(source.meta.get("plasma"), here) == "newer"
             print(_warning(note) if newer else note)
     _print_left_out(plan)
+    if base is None:
+        _print_kept(plan)
     _print_changes(plan, detail=detail, comparing=base is not None)
     if plan.decisions and base is not None:
         print(
@@ -1092,6 +1133,38 @@ def _print_left_out(plan: planning.Plan) -> None:
         )
 
 
+def _kept(plan: planning.Plan, reason: planning.KeptFor | None = None) -> list[str]:
+    """The files in the backup that are only restored if the user wants it, and are not now."""
+    files = [d for d in plan.kept_files if not d.writes and reason in (None, d.kept_for)]
+    return list(dict.fromkeys(d.path for d in files))
+
+
+def _print_kept(plan: planning.Plan) -> None:
+    if same_name := _kept(plan, "same-name"):
+        said = i18np(
+            "{n} program has the same name as one of this system and is left out. To restore it "
+            "anyway, use --allow-same-name:",
+            "{n} programs have the same names as some of this system and are left out. To restore "
+            "them anyway, use --allow-same-name:",
+            len(same_name),
+        )
+        print(said)
+        for path in same_name:
+            print(f"  {path}")
+    kept = _kept(plan, "differs")
+    if kept:
+        said = i18np(
+            "{n} file has another version here and stays as it is. To replace it, use "
+            "--replace-files:",
+            "{n} files have another version here and stay as they are. To replace them, use "
+            "--replace-files:",
+            len(kept),
+        )
+        print(said)
+        for path in kept:
+            print(f"  {path}")
+
+
 def _print_changes(plan: planning.Plan, *, detail: bool, comparing: bool) -> None:
     """The settings and files that change, by category."""
     config_kind = i18nc("a settings file, in the first column", "config")
@@ -1132,6 +1205,12 @@ def _print_changes(plan: planning.Plan, *, detail: bool, comparing: bool) -> Non
                 summary.append(
                     i18ncp("files", "{n} only in the base", "{n} only in the base", removed)
                 )
+            if data.kept is not None and not data.writes:
+                summary = [
+                    i18nc("a file", "another version here, stays")
+                    if data.kept_for == "differs"
+                    else i18nc("a file", "same name as a program here, left out")
+                ]
             line = f"  {data_kind:<{width}}  {data.path}: {', '.join(summary)}"
             print(line if data.writes or data.removed else style.faint(line))
 

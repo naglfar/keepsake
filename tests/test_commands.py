@@ -37,7 +37,8 @@ def backup(tmp_path, activate) -> Path:
     add(old, desktop_file("true", "Taken over"), "{1-2}.desktop", "kglobalaccel")
     add(old, desktop_file("true", "An application", mark=False), "game.desktop")
     path = tmp_path / f"b{archive.SUFFIX}"
-    assert cli.main(["save", str(path)]) == cli.EXIT_OK
+    # The script itself is for test_home_files.py.
+    assert cli.main(["save", "--no-files", str(path)]) == cli.EXIT_OK
     return path
 
 
@@ -142,7 +143,7 @@ def test_an_archive_cannot_bring_an_application(tmp_path, activate, monkeypatch,
     ],
 )
 def test_what_is_missing(command, problem):
-    assert commands.Command("a.desktop", "A", command).problem == problem
+    assert commands.Command("a.desktop", "A", command).problem() == problem
 
 
 def test_the_mark_decides():

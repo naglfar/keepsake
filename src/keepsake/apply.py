@@ -28,7 +28,7 @@ from keepsake.kconfig import KConfigFile, Line, LineKind
 from keepsake.manifest import ConfigEntry
 from keepsake.origin import SHORTCUTS
 from keepsake.paths import inside, through_links
-from keepsake.plan import ConfigPlan, DataFile, KeyChange, Plan, StoreEntry
+from keepsake.plan import ConfigPlan, DataFile, DataPlan, KeyChange, Plan, StoreEntry
 from keepsake.selection import wants_group
 
 
@@ -56,7 +56,8 @@ def execute(
 
     config = [(c, plan.resolved_changes(c)) for c in plan.config]
     config = [(c, changes) for c, changes in config if changes]
-    data = [w for d in plan.data for w in d.writes]
+    planned = _file_writes(plan, warnings := [])
+    data = [w for _, writes in planned for w in writes]
     data += [w for e in install for w in e.writes]
     home = home or Path.home()
     data_home = data_home or home / ".local/share"
@@ -66,6 +67,7 @@ def execute(
     ]
 
     result = running.Result(backup=backup_folder.named_now(state_home))
+    result.warnings += warnings
     result.planned_config_files, result.planned_data_files = len(config), len(data)
     try:
         progress(running.Step.BACK_UP, 0, 0)
@@ -104,8 +106,8 @@ def execute(
                 if before is not None:
                     # Read now: the session may soon overwrite the file (see shortcuts).
                     changed_shortcuts = shortcuts.changes(before, shortcuts.read(item.path.parent))
-            for data_plan in plan.data:
-                if data_plan.writes:
+            for data_plan, writes in planned:
+                if writes:
                     try:
                         folders.make(data_plan.root, data_plan.root)
                     except UnsafeMemberError as error:  # once, not for each file in it
@@ -113,7 +115,7 @@ def execute(
                             i18n("skipped {path}: {reason}", path=data_plan.path, reason=error)
                         )
                         continue
-                for write in data_plan.writes:
+                for write in writes:
                     counter.tick()
                     try:
                         _write_data(archive, write, data_plan.root, folders)
@@ -187,6 +189,24 @@ def execute(
         raise stopped(result, config, error) from error
     _log(result, config)
     return result
+
+
+def _file_writes(plan: Plan, warnings: list[str]) -> list[tuple[DataPlan, list[DataFile]]]:
+    """What to write for each part of the plan. A file that settings of several categories name
+    is written once, and not over one that has appeared since the plan was made."""
+    found = []
+    seen: set[Path] = set()
+    for data in plan.data:
+        writes = data.writes
+        if data.kind is not None:
+            writes = [w for w in writes if w.target not in seen]
+            seen.update(w.target for w in writes)
+            for write in [w for w in writes if w.status == "new" and os.path.lexists(w.target)]:
+                writes.remove(write)
+                reason = i18n("it has been made in the meantime")
+                warnings.append(i18n("skipped {path}: {reason}", path=data.path, reason=reason))
+        found.append((data, writes))
+    return found
 
 
 def _source(

@@ -8,6 +8,7 @@ import os
 import re
 import shlex
 import shutil
+from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -21,6 +22,7 @@ MARK = "X-KDE-GlobalAccel-CommandShortcut"
 MAX_SIZE = 256 * 1024
 """In bytes; real ones have a few hundred."""
 
+VARIABLE = re.compile(r"^(?:~|\$HOME|\$\{HOME\})(?=/)")
 INTERPRETERS = re.compile(r"(ba|da|z|fi|k)?sh|python[\d.]*|perl|ruby|node|php|lua[\d.]*")
 
 
@@ -32,22 +34,34 @@ class Command:
     command: str
     """As the user has typed it."""
 
-    @property
-    def problem(self) -> str | None:
-        """Why it would not work on this system, as far as that can be told."""
+    def problem(self, coming: Collection[str] = ()) -> str | None:
+        """Why it would not work on this system, as far as that can be told. ``coming``: files a
+        restore brings."""
         try:
             words = shlex.split(self.command)
         except ValueError:
             return None
         if not words:
             return None
+        words = [expanded(word, str(Path.home())) for word in words]
         program = words[0]
-        if not (os.access(program, os.X_OK) if "/" in program else shutil.which(program)):
+        if "/" in program:
+            there = program in coming or os.access(program, os.X_OK)
+        else:  # one that is coming is in a folder for programs
+            there = program in map(os.path.basename, coming) or bool(shutil.which(program))
+        if not there:
             return i18n("its program {program} is missing", program=program)
         script = next((w for w in words[1:2] if w.startswith("/")), None)
-        if script and INTERPRETERS.fullmatch(Path(program).name) and not os.path.exists(script):
+        if script and INTERPRETERS.fullmatch(Path(program).name):
+            if script in coming or os.path.exists(script):
+                return None
             return i18n("its script {script} is missing", script=script)
         return None
+
+
+def expanded(word: str, home: str) -> str:
+    """``~/`` and ``$HOME/`` at the beginning, as a shell and KDE's launcher read them."""
+    return VARIABLE.sub(lambda _: home.rstrip("/"), word)
 
 
 def parse(file: str, document: KConfigFile) -> Command | None:

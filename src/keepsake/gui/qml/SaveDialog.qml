@@ -29,6 +29,15 @@ Kirigami.Dialog {
     readonly property var listed: root.categories.filter(c => c.section !== "applications" || c.keys > 0 || c.files > 0)
     readonly property var unlisted: root.categories.filter(c => listed.indexOf(c) < 0).map(c => c.id)
 
+    // Files that settings of the chosen categories name.
+    readonly property var homeFiles: root.system
+        ? root.system.home_files.filter(f => f.categories.some(c => chosen.indexOf(c) >= 0)).map(f => f.path) : []
+
+    function namesOf(files) {
+        const names = files.slice(0, 3).join(", ")
+        return files.length > 3 ? i18nc("%1 are file names, %2 a number", "%1 and %2 more", names, files.length - 3) : names
+    }
+
     // Themes from the distribution's packages are only named in a backup.
     function leftOut(id) {
         const names = root.system && root.system.designs_outside[id]
@@ -70,6 +79,16 @@ Kirigami.Dialog {
         FormCard.FormDelegateSeparator {}
 
         FormCard.FormSwitchDelegate {
+            id: include
+            Layout.fillWidth: true
+            horizontalPadding: Sizes.dialogPadding
+            visible: dialog.homeFiles.length > 0
+            checked: true
+            text: i18n("Include scripts, sounds and wallpapers")
+            description: i18n("Your settings use these files: %1. If a script needs other files, those are not included.", dialog.namesOf(dialog.homeFiles))
+        }
+
+        FormCard.FormSwitchDelegate {
             id: bundle
             Layout.fillWidth: true
             horizontalPadding: Sizes.dialogPadding
@@ -99,7 +118,7 @@ Kirigami.Dialog {
     }
 
     function save(file) {
-        root.save(file, chosen.concat(unlisted), bundle.checked)
+        root.save(file, chosen.concat(unlisted), bundle.checked, include.checked)
     }
 
     // The file dialog asks this by itself, but not if the suffix was left to Keepsake.

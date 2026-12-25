@@ -129,9 +129,8 @@ and the plan shows them as Plasma 6 has them. Where a profile of Plasma 5 has no
 something, it is off, and is restored as off.
 
 Both services are told to read their settings again after a restore or an undo, as System
-Settings does. The wallpaper of the lock screen is saved as a path only, like that of the
-desktop, and so are scripts the power management runs: the plan names those that are missing.
-Settings the computer does not support, such as for a lid, do nothing.
+Settings does. The wallpaper of the lock screen and scripts that the power management runs come
+along, see "Files that settings name". Settings the computer does not support, such as for a lid, do nothing.
 
 ## Search, session and sound
 
@@ -152,7 +151,8 @@ next login. Commands of clipboard actions that are missing are named in the plan
 program can have such a file, the manifest names them with a pattern (`*.notifyrc`): it only
 matches files directly in `~/.config`, whatever an archive has. Not saved is what is only
 state: until when Do Not Disturb is on, whether it has muted the sounds, and which applications
-have ever sent a notification. A sound file of your own is saved as a path only.
+have ever sent a notification. A sound file of your own comes along, see
+"Files that settings name".
 
 ## Commands with a global shortcut
 
@@ -164,10 +164,38 @@ marked with `X-KDE-GlobalAccel-CommandShortcut=true` are saved. A restore takes 
 an archive either, replaces only a command by a command, and writes none that has the name
 of an application of the system, which it would hide.
 
-The home folder in the command is adjusted. The script itself is not saved: if it or its program
-is missing, the plan names the command with the launchers that will not work. The running
+The home folder in the command is adjusted. The script itself comes along if it is in the
+home folder, see "Files that settings name". If it or its program is missing after all, the plan names the command with the launchers that will not work. The running
 shortcut service is told of a new command as System Settings does it, so the key works at once.
 If it does not find the command within a few seconds, it works after the next login.
+
+## Files that settings name
+
+Some settings are only the path of a file: a script with a global shortcut, one that the power
+management or the clipboard runs, the sound of a notification, the wallpaper of the desktop or
+the lock screen. Such files are saved with the category of the setting (`home_files.py`) if
+they are in the home folder. `save --no-files`, or a switch when saving, leaves them out.
+
+- Of a command, it is the program, and after an interpreter such as `python3` the script. What
+  else a command names stays out, as it may be anything. What a script itself needs cannot be
+  told, so it has to be copied by hand.
+- Files over 32 MiB, those that cannot be read, and anything in `~/.ssh`, `~/.gnupg` and
+  `~/.pki` stay out, also when a link leads there. `save` names them.
+- They are restored to the same place in the home folder, and scripts stay executable. If
+  another version is there, it stays, unless you want the one from the backup
+  (`--replace-files`, or a switch on the page of the category). Undo covers them as all other
+  files.
+- A file that settings of several categories name comes along with each of them.
+- The home folder is adjusted in the settings, but not inside a script.
+
+This is the only case in which a path comes from the backup, and in a made-up one the settings
+that name it are made up as well. So besides being named by a setting that is restored too, a
+file has to be in a harmless place: only below the home folder, not through a link that leads out
+of it, and no script where the session or a program would run or read it by itself, such as in
+autostart, directly in `~/.config`, as `~/.bashrc` or among the applications. A program with
+the name of one the system has might run in its place, so it is only restored on request
+(`--allow-same-name`, or a switch on the page of the category). Sounds and pictures need a matching ending and are never
+executable. What a restore leaves out for such a reason is named under "Good to know".
 
 ## Launchers and applications
 
@@ -221,6 +249,11 @@ each, key by key. It starts on this system, which can be searched and saved. Ope
 backup switches the same pages to what a restore would change here: per category, with a
 switch to leave it out, the changed defaults to decide on, and the store items to install.
 "Compare with…" shows the open backup against another one instead, only to look at.
+
+With a backup open, the sidebar counts the entries on each page: blue if all are restored,
+yellow such as 5/6 if some stay behind, and a red question mark if a differing default has to be
+decided on first. A category the user has left out has no count, one that Keepsake has left out
+is yellow, such as 0/11.
 
 Each category page shows where its settings are and how each relates to its default, and below
 them the folders with files that are copied as a whole. An error of Keepsake's own opens a

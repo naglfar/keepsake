@@ -1,6 +1,7 @@
 """What the commands do, apart from talking to the user: shared by the CLI and the GUI."""
 
 import json
+from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -9,9 +10,11 @@ from typing import Any, Literal
 from keepsake import (
     apply,
     archive,
+    commands,
     defaults,
     designs,
     favorites,
+    home_files,
     known,
     layout,
     layout_edit,
@@ -26,6 +29,7 @@ from keepsake import (
 from keepsake import compare as comparing
 from keepsake import plan as planning
 from keepsake.favorites import Link
+from keepsake.home_files import HomeFile, LeftOut
 from keepsake.i18n import i18n
 from keepsake.kconfig import KConfigFile
 from keepsake.selection import Selection, select
@@ -68,6 +72,9 @@ class SaveJob:
     global_themes: dict[str, designs.Parts] = field(default_factory=dict)
     designs_outside: list[designs.OutsideDesign] = field(default_factory=list)
     """Themes, icons and the like in use that the backup does not contain."""
+    home_files: list[HomeFile] = field(default_factory=list)
+    """Files in the home folder that the settings name, such as scripts."""
+    home_files_left_out: list[LeftOut] = field(default_factory=list)
 
     @property
     def default_count(self) -> int:
@@ -82,8 +89,10 @@ def prepare_save(
     categories: list[str] | None = None,
     *,
     bundle_store: bool = False,
+    include_files: bool = True,
     plasma_major: int | None = None,
 ) -> SaveJob:
+    """``include_files``: also the files in the home folder that the settings name."""
     detected = plasma.version()
     version = manifest_version(plasma_major, detected)
     loaded = manifest.load_builtin(version)
@@ -101,7 +110,20 @@ def prepare_save(
     folders = designs.Files(paths.data_dirs(), paths.data_home(), Path.home())
     job.global_themes = designs.global_themes(named, folders)
     job.designs_outside = designs.outside_backup(named, folders)
+    if include_files:
+        copied = [paths.data_home() / d.path for d in selection.data]
+        job.home_files, job.home_files_left_out = home_files.find(
+            _with_commands(selection), Path.home(), copied
+        )
     return job
+
+
+def _with_commands(selection: Selection) -> Iterator[tuple[str, str, KConfigFile]]:
+    """The settings to save by category and file, and the desktop files of commands."""
+    yield from ((c.category, c.file, c.document) for c in selection.config)
+    for data in selection.data:
+        if data.path.split("/")[0] in commands.FOLDERS:
+            yield data.category, Path(data.path).name, KConfigFile.read(data.source)
 
 
 def archive_path(name: str | Path) -> Path:
@@ -138,6 +160,7 @@ def write_save(job: SaveJob, target: Path, *, force: bool = False) -> None:
         job.defaults,
         store=[item.to_json() for item in job.from_store],
         bundles=job.bundles,
+        home_files=job.home_files,
         favorites=None if job.favorites is None else [x.to_json() for x in job.favorites],
         force=force,
     )
@@ -223,6 +246,11 @@ def save_summary(job: SaveJob) -> dict[str, Any]:
         "store_not_bundled": {i.name: reason for i, reason in job.unbundled},
         "store_files_left_out": sum(d.referenced for d in job.selection.data),
         "designs_outside": [asdict(d) for d in job.designs_outside],
+        "home_files": [
+            {"categories": list(f.categories), "path": f.path, "kind": f.kind, "size": f.size}
+            for f in job.home_files
+        ],
+        "home_files_left_out": [asdict(f) for f in job.home_files_left_out],
         "unreadable": [str(p) for p in job.selection.unreadable],
         "categories": save_report(job.selection),
     }
@@ -364,6 +392,7 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
                 "changed": sum(w.status == "changed" for w in d.writes),
                 "unchanged": d.unchanged,
                 "removed": len(d.removed),
+                **({"kind": d.kind, "kept": d.kept_for} if d.kind else {}),
             }
             for d in plan.data
         ],

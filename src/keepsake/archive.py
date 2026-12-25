@@ -13,9 +13,12 @@ Layout::
                                         <path> relative to the home directory
     categories/<id>/config/<file>       the selected groups of a KConfig file
     categories/<id>/data/<path>         assets from $XDG_DATA_HOME, symlinks kept as such
+    categories/<id>/files/<path>        files that the settings name, such as scripts, <path>
+                                        relative to the home directory (home_files.py)
 
 Paths inside the archive only identify what an item is. Where it is restored to is decided
-by the manifest at restore time, never by the archive.
+by the manifest at restore time, never by the archive. The exception are the files that
+settings name: see home_files.py for what is accepted.
 """
 
 import hashlib
@@ -29,7 +32,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import IO, Any
+from typing import IO, TYPE_CHECKING, Any
 
 from keepsake import __version__
 from keepsake.i18n import i18n
@@ -37,6 +40,9 @@ from keepsake.kconfig import KConfigFile
 from keepsake.paths import to_disk
 from keepsake.selection import DataSelection, Selection, excluded, scope_to_json
 from keepsake.store import StoreItem
+
+if TYPE_CHECKING:
+    from keepsake.home_files import HomeFile
 
 FORMAT = 1
 METADATA_NAME = "keepsake.json"
@@ -102,6 +108,7 @@ def write(
     store: list[dict[str, Any]] | None = None,
     bundles: Sequence[tuple[Any, list[Path]]] = (),
     home: Path | None = None,
+    home_files: Sequence["HomeFile"] = (),
     favorites: list[dict[str, str]] | None = None,
     force: bool = False,
 ) -> None:
@@ -130,6 +137,9 @@ def write(
             for item in selection.data:
                 name = f"categories/{item.category}/data/{item.path}"
                 tar.add(item.source, arcname=name, filter=_data_filter(item))
+            for file in home_files:
+                name = f"categories/{file.category}/files/{file.path}"
+                tar.add(file.source, arcname=name, filter=_anonymize)
             base = home or Path.home()
             for entry, sources in bundles:
                 for source in sources:
@@ -220,7 +230,8 @@ class ConfigMember:
 class DataMember:
     category: str
     path: str
-    """Relative to ``$XDG_DATA_HOME``, as it was on the old system."""
+    """Relative to ``$XDG_DATA_HOME``, or for ``Archive.files`` to the home folder, as it was
+    on the old system."""
     info: tarfile.TarInfo
 
 
@@ -260,6 +271,8 @@ class Archive:
             _check(FAVORITES_NAME, self.favorites, _optional(_list_of(dict)))
             self.config: list[ConfigMember] = []
             self.data: list[DataMember] = []
+            self.files: list[DataMember] = []
+            """Files that the settings name, such as scripts."""
             self.bundled: dict[tuple[str, str], list[DataMember]] = {}
             """Files of bundled store entries by (knsrc, id); paths relative to home."""
             self.ignored: list[str] = []
@@ -323,7 +336,9 @@ class Archive:
         read forwards cheaply."""
         if self._digests is None:
             self._digests = {}
-            files = sorted((m.info for m in self.data if m.info.isfile()), key=_offset)
+            files = sorted(
+                (m.info for m in [*self.data, *self.files] if m.info.isfile()), key=_offset
+            )
             for member in files:
                 self._digests[member.name] = _sha256(self._tar, member)
         if info.name not in self._digests:
@@ -370,7 +385,7 @@ class Archive:
             if (
                 len(parts) < 4
                 or parts[0] != "categories"
-                or parts[2] not in ("config", "data")
+                or parts[2] not in ("config", "data", "files")
                 or ".." in parts
                 or info.name.startswith("/")
             ):
@@ -383,6 +398,11 @@ class Archive:
                 if info.isfile():
                     document = KConfigFile.parse(self._settings(info))
                     self.config.append(ConfigMember(category, rest, document))
+                else:
+                    self.ignored.append(info.name)
+            elif kind == "files":
+                if info.isfile():
+                    self.files.append(DataMember(category, rest, info))
                 else:
                     self.ignored.append(info.name)
             elif info.isfile() or info.isdir() or info.issym():

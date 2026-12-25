@@ -8,13 +8,25 @@ Rectangle {
     id: badge
 
     property alias text: label.text
-    property bool warning: false
+    // MessageType: Information for a mere count, Warning if something is left behind, Error if
+    // nothing can go on without an answer.
+    property int type: Kirigami.MessageType.Information
 
     implicitWidth: Math.max(implicitHeight, label.implicitWidth + Kirigami.Units.smallSpacing * 2)
     implicitHeight: label.implicitHeight + Kirigami.Units.smallSpacing
     radius: height / 2
-    readonly property color tone: warning ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.highlightColor
-    color: Qt.rgba(tone.r, tone.g, tone.b, 0.2)
+    readonly property color tone: {
+        switch (type) {
+        case Kirigami.MessageType.Error:
+            return Kirigami.Theme.negativeTextColor
+        case Kirigami.MessageType.Warning:
+            return Kirigami.Theme.neutralTextColor
+        default:
+            return Kirigami.Theme.highlightColor
+        }
+    }
+    // Not see-through: it has to be readable on a highlighted entry, too.
+    color: Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, tone, 0.2)
     border.width: 1
     border.color: tone
 

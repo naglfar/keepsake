@@ -18,13 +18,18 @@ Kirigami.ScrollablePage {
         ? root.plan.data.filter(d => d.category === categoryId).map(d => ({
             about: d.about,
             where: d.where,
-            files: root.comparing
+            path: d.path,
+            kept: root.comparing ? "" : d.kept || "",
+            files: d.kept && !root.comparing ? ""
+                : d.kind && d.new + d.changed + d.removed === 0 ? i18nc("a file is", "Unchanged")
+                : root.comparing
                 ? i18nc("%1 to %3 are numbers of files, %4 a file name",
                         "Only in this backup: %1, changed: %2, only in %4: %3",
                         d.new, d.changed, d.removed, root.plan.base.file)
                 : i18nc("%1 and %2 are numbers of files", "New files: %1, changed: %2", d.new, d.changed)
         }))
-        : systemData.data.map(d => ({ about: d.about, where: d.where, files: root.files(d.files) + ", " + d.size }))
+        : systemData.data.map(d => ({ about: d.about, where: d.where, kept: "",
+            files: d.files > 0 ? root.files(d.files) + ", " + d.size : "" }))
     // Only this system's: with a backup open, the page shows the plan.
     readonly property var systemData: root.backupMode ? ({ rows: [], data: [] })
         : backend.systemEntries(categoryId)
@@ -104,7 +109,19 @@ Kirigami.ScrollablePage {
         // page is laid out: the page would start scrolled down.
         property bool atTop: true
         onContentYChanged: atTop = contentY <= originY + 1
-        onOriginYChanged: if (atTop) Qt.callLater(positionViewAtBeginning)
+        onOriginYChanged: if (atTop) Qt.callLater(stayAtTop)
+        // Asked again, as the page may have been scrolled since, such as by showFiles().
+        function stayAtTop() {
+            if (atTop) {
+                positionViewAtBeginning()
+            }
+        }
+
+        // The heading of the files to the top, or as far as the page goes.
+        function showFiles() {
+            positionViewAtEnd()  // also lays out the rows before it, so that the place is known
+            contentY = Math.min(contentY, footerItem.y)
+        }
 
         header: ColumnLayout {
             width: list.width
@@ -132,6 +149,24 @@ Kirigami.ScrollablePage {
                     enabled: total > 0
                     checked: total > 0 && root.isRestored(page.categoryId)
                     onToggled: root.setRestored(page.categoryId, checked)
+                }
+            }
+
+            // The files are at the end of the page, where they are for this system as well.
+            Kirigami.InlineMessage {
+                readonly property int kept: root.keptFiles(page.categoryId).length
+                Layout.fillWidth: true
+                Layout.maximumWidth: Sizes.cardWidthIn(list.width, Sizes.settingsWidth)
+                Layout.alignment: Qt.AlignHCenter
+                Layout.topMargin: Kirigami.Units.largeSpacing
+                visible: kept > 0 && root.isRestored(page.categoryId)
+                type: Kirigami.MessageType.Warning
+                text: i18np("%1 file is only restored if you turn it on.",
+                            "%1 files are only restored if you turn them on.", kept)
+                actions: Kirigami.Action {
+                    text: i18nc("a button that scrolls to them", "Show files")
+                    icon.name: "go-down"
+                    onTriggered: list.showFiles()
                 }
             }
 
@@ -254,10 +289,25 @@ Kirigami.ScrollablePage {
                 visible: page.dataRows.length > 0
                 Repeater {
                     model: page.dataRows
-                    delegate: FormCard.FormTextDelegate {
+                    delegate: ColumnLayout {
+                        id: dataRow
                         required property var modelData
-                        text: modelData.about
-                        description: modelData.where + "\n" + modelData.files
+                        spacing: 0
+                        FormCard.FormTextDelegate {
+                            visible: dataRow.modelData.kept === ""
+                            text: dataRow.modelData.about
+                            description: [dataRow.modelData.where, dataRow.modelData.files].filter(s => s).join("\n")
+                        }
+                        FormCard.FormSwitchDelegate {
+                            visible: dataRow.modelData.kept !== ""
+                            text: dataRow.modelData.about
+                            description: dataRow.modelData.where + "\n"
+                                + (dataRow.modelData.kept === "differs"
+                                    ? i18n("Another version is on this system. Turn on to replace it with the one from the backup.")
+                                    : i18n("This system has a program of the same name. Turn on to restore this one anyway. It may then run in its place."))
+                            checked: root.takenFiles[dataRow.modelData.path] === true
+                            onToggled: root.setFileTaken(dataRow.modelData.path, checked)
+                        }
                     }
                 }
             }

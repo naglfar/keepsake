@@ -4,11 +4,12 @@ Target locations come from the manifest of the *current* system. An archive item
 the manifest does not know is skipped, never written to a path taken from the archive.
 """
 
+import copy
 import os
 import re
 import stat
 import tarfile
-from collections.abc import Collection
+from collections.abc import Collection, Iterator
 from dataclasses import dataclass, field, replace
 from pathlib import Path, PurePosixPath
 from typing import Literal
@@ -18,6 +19,7 @@ from keepsake import (
     defaults,
     designs,
     favorites,
+    home_files,
     known,
     launchers,
     layout,
@@ -53,6 +55,9 @@ from keepsake.selection import (
 from keepsake.store import StoreItem
 
 Choice = Literal["keep", "adopt"]
+KeptFor = Literal["differs", "same-name"]
+"""Why a file that a setting names is not written unless the user wants it: there is another
+version of it here, or a program of the system has its name and might no longer be found."""
 LeftOut = Literal["newer-plasma", "no-settings-then"]
 """Why a category is left out unless the user chooses it: see ``risky()`` and ``unused()``."""
 
@@ -139,6 +144,17 @@ class DataPlan:
     unchanged: int = 0
     removed: list[str] = field(default_factory=list)
     """Comparing backups only: paths the base backup has here and this one has not."""
+    kind: home_files.Kind | None = None
+    """For a single file that a setting names, such as a script; ``path`` begins with ``~/``
+    then."""
+    kept: DataFile | None = None
+    """Of such a file, the saved version if it is only written when the user wants that, see
+    ``take_file``."""
+    kept_for: KeptFor | None = None
+
+    def take_file(self, take: bool) -> None:
+        if self.kept is not None:
+            self.writes = [self.kept] if take else []
 
 
 @dataclass
@@ -281,6 +297,11 @@ class Plan:
     def changes_favorites(self) -> bool:
         return self.favorites is not None and bool(self.favorites.add or self.favorites.remove)
 
+    @property
+    def kept_files(self) -> list[DataPlan]:
+        """Files that settings name and that are only written if the user wants it."""
+        return [d for d in self.data if d.kept is not None]
+
     def writes_files(self) -> bool:
         return bool(
             self.changes_favorites()
@@ -290,8 +311,11 @@ class Plan:
         )
 
     def is_empty(self) -> bool:
-        """True if the plan neither writes files nor has KDE Store items to offer."""
-        return not (self.writes_files() or self.missing_store or self.bundled_store)
+        """True if the plan neither writes files nor has anything to offer: things from the KDE
+        Store, or another version of a file."""
+        return not (
+            self.writes_files() or self.missing_store or self.bundled_store or self.kept_files
+        )
 
 
 def modernized(archive: Archive, manifest: Manifest) -> list[ConfigMember]:
@@ -331,7 +355,7 @@ def unused(archive: Archive, manifest: Manifest, plan: Plan) -> list[str]:
 
 def archive_categories(archive: Archive, manifest: Manifest) -> list[str]:
     """The categories a backup holds, in the order it holds them."""
-    found = dict.fromkeys(m.category for m in [*archive.config, *archive.data])
+    found = dict.fromkeys(m.category for m in [*archive.config, *archive.data, *archive.files])
     if archive.favorites is not None:  # not a file, so it has no member of its own
         found.update(dict.fromkeys(c.id for c in manifest.categories if c.favorites))
     return list(found)
@@ -401,7 +425,12 @@ def compute(
     settings = modernized(archive, manifest)
     ours = _Members(archive.data)
     theirs = _Members(baseline.data) if baseline is not None else None
+    own_files = _plan_files(plan, archive, manifest, target, [c for c in wanted if c in by_id])
     for category_id in wanted:
+        # Only what comes with this category, as the others may be left out. Also what the user
+        # is still asked about: that is said already.
+        mine = [d for d in own_files if d.category == category_id]
+        coming = {str(f.target) for d in mine for f in (*d.writes, d.kept) if f is not None}
         category = by_id.get(category_id)
         if category is None:
             plan.skipped.append(Skipped(category_id, "", i18n("category unknown on this system")))
@@ -419,8 +448,10 @@ def compute(
             missing_screens,
             resets,
             held,
+            coming,
         )
-        _plan_data(plan, archive, category, target, ours, theirs)
+        _plan_data(plan, archive, category, target, ours, theirs, coming)
+    plan.data += own_files
     chosen = [c.id for c in manifest.categories if c.favorites and c.id in wanted]
     if archive.favorites is not None and chosen:
         plan.favorites = _plan_favorites(archive, system, data_home, baseline)
@@ -464,7 +495,7 @@ def _missing_designs(plan: Plan, archive: Archive, target: Target) -> list[desig
     )
     if not saved:
         return []
-    written = {w.member.path: w.member for d in plan.data for w in d.writes}
+    written = {w.member.path: w.member for d in plan.data if not d.kind for w in d.writes}
 
     def read(path: str) -> bytes | None:
         info = written[path].info
@@ -684,6 +715,7 @@ def _plan_config(
     missing_screens: layout.MissingScreens,
     resets: "_Resets | None",
     held: list[str],
+    coming: Collection[str],
 ) -> None:
     """``settings``: of the backup, as this Plasma keeps them. ``resets``: which settings go back
     to their default as the backup does not have them; None when the current files are another
@@ -773,11 +805,12 @@ def _plan_config(
         config.changes.sort(key=lambda change: order[change.group])
         plan.config.append(config)
         if not comparing:
-            _plan_commands(plan, config)
+            _plan_commands(plan, config, coming)
 
 
-def _plan_commands(plan: Plan, config: ConfigPlan) -> None:
-    """Name the commands of the power management and the clipboard that will not work here."""
+def _plan_commands(plan: Plan, config: ConfigPlan, coming: Collection[str]) -> None:
+    """Name the commands of the power management and the clipboard that will not work here.
+    ``coming``: files the restore brings."""
     if config.file == power.NEW:
         keys, place = power.COMMANDS, power.place()
     elif config.file == search.CLIPBOARD:
@@ -786,7 +819,7 @@ def _plan_commands(plan: Plan, config: ConfigPlan) -> None:
         return
     commanded = {c.target for c in config.changes if c.key in keys and c.target}
     for line in sorted(commanded):
-        if problem := commands.Command("", line, line).problem:
+        if problem := commands.Command("", line, line).problem(coming):
             plan.missing_apps.append(
                 launchers.MissingApp(line, [place], problem, command=config.category)
             )
@@ -992,6 +1025,7 @@ def _plan_data(
     system: Target,
     ours: _Members,
     theirs: _Members | None,
+    coming: Collection[str],
 ) -> None:
     data_home, baseline = system.data_home, system.baseline
     claimed: set[str] = set()
@@ -1008,7 +1042,7 @@ def _plan_data(
             if baseline is not None and theirs is not None:
                 _compare_member(archive, baseline, data, member, theirs.by_path.get(member.path))
             elif path in folders:
-                _plan_command(plan, archive, data, member, system)
+                _plan_command(plan, archive, data, member, system, coming)
             else:
                 _plan_member(plan, archive, data, member, data_home / member.path, root)
         if theirs is not None:
@@ -1024,7 +1058,12 @@ def _plan_data(
 
 
 def _plan_command(
-    plan: Plan, archive: Archive, data: DataPlan, member: DataMember, system: Target
+    plan: Plan,
+    archive: Archive,
+    data: DataPlan,
+    member: DataMember,
+    system: Target,
+    coming: Collection[str],
 ) -> None:
     """A command that has a global shortcut. It lies among the applications, so nothing but
     such a command is written there, and nothing else is replaced."""
@@ -1058,13 +1097,115 @@ def _plan_command(
     else:
         data.writes.append(DataFile(member, path, "new", content))
     plan.shortcut_commands.append(command)
-    if command.problem:
+    if problem := command.problem(coming):
         plan.missing_apps.append(
-            launchers.MissingApp(
-                command.name, [commands.place()], command.problem, command=data.category
-            )
+            launchers.MissingApp(command.name, [commands.place()], problem, command=data.category)
         )
     return None
+
+
+def _plan_files(
+    plan: Plan, archive: Archive, manifest: Manifest, system: Target, wanted: list[str]
+) -> list[DataPlan]:
+    """The files that settings name, such as scripts. Their paths come from the backup, so only
+    those are taken that a setting names which is restored too (see home_files.py). A file is in
+    the backup once, but planned for each category that names it, as any may be left out."""
+    named = home_files.named(_settings(archive, manifest), archive.meta.get("home") or "")
+    uses: dict[str, list[tuple[str, home_files.Named]]] = {}
+    for (category, path), what in named.items():
+        uses.setdefault(path, []).append((category, what))
+    baseline = system.baseline
+    others = {m.path: m for m in baseline.files} if baseline is not None else {}
+    found = []
+    for member in archive.files:
+        place = "~/" + member.path
+        if member.path not in uses:
+            if member.category in wanted:
+                reason = i18n("no setting uses it")
+                plan.skipped.append(Skipped(member.category, place, reason))
+            continue
+        for category, what in uses[member.path]:
+            if category not in wanted:
+                continue
+            data = DataPlan(category, place, system.home, kind=what.kind)
+            if baseline is not None:
+                _compare_member(archive, baseline, data, member, others.get(member.path))
+            else:
+                _plan_file(plan, archive, data, member, what, system)
+            if data.writes or data.kept or data.unchanged:
+                found.append(data)
+    ours = {m.path for m in archive.files}
+    for path, other in others.items():
+        if path not in ours and other.category in wanted:
+            kind = "command"  # nothing is made of it, only that it is one of these files
+            found.append(
+                DataPlan(other.category, "~/" + path, system.home, removed=[path], kind=kind)
+            )
+    return found
+
+
+def _plan_file(
+    plan: Plan,
+    archive: Archive,
+    data: DataPlan,
+    member: DataMember,
+    what: home_files.Named,
+    system: Target,
+) -> None:
+    target = system.home / member.path
+    skipped = len(plan.skipped)
+    reason = home_files.refusal_at(target, system.home, what.kind)
+    if reason is None and what.kind == "command" and _is_looked_after(target, system):
+        reason = i18n("not a place for scripts")
+    if reason is not None:
+        plan.skipped.append(Skipped(data.category, data.path, reason))
+    else:
+        if what.kind != "command":  # sounds and pictures are not run
+            info = copy.copy(member.info)
+            info.mode &= 0o644
+            member = replace(member, info=info)
+        _plan_member(plan, archive, data, member, target, system.home)
+        if data.writes and data.writes[0].status == "changed":
+            data.kept_for = "differs"
+        elif data.writes and what.kind == "command" and home_files.hides_program(target):
+            data.kept_for = "same-name"
+        if data.kept_for is not None:
+            data.kept, data.writes = data.writes[0], []
+    if len(plan.skipped) > skipped:
+        text = i18n(
+            "{path} is not restored: {reason}", path=data.path, reason=plan.skipped[-1].reason
+        )
+        note = layout.Note(text, "unreadable", warning=True)
+        if note not in plan.notes:
+            plan.notes.append(note)
+
+
+def _is_looked_after(target: Path, system: Target) -> bool:
+    """Whether the settings or applications are there, as XDG variables may put them elsewhere
+    than ``home_files.GUARDED`` has them."""
+    folders = [system.data_home / folder for folder in commands.FOLDERS]
+    return target.parent == system.config_home or any(paths.inside(target, f) for f in folders)
+
+
+def _settings(archive: Archive, manifest: Manifest) -> Iterator[tuple[str, str, KConfigFile]]:
+    """The settings in the backup by category and file, and the desktop files of commands; only
+    those that are restored on this system."""
+    by_id = {c.id: c for c in manifest.categories}
+    for saved in archive.config:
+        category = by_id.get(saved.category)
+        if category is not None and (
+            saved.file == power.OLD
+            or any(saved.file == e.file or e.matches(saved.file) for e in category.config)
+        ):
+            yield saved.category, saved.file, saved.document
+    for member in archive.data:
+        info = member.info
+        category = by_id.get(member.category)
+        folder, name = member.path.split("/")[0], PurePosixPath(member.path).name
+        if category is None or not category.commands or folder not in commands.FOLDERS:
+            continue
+        if info.isfile() and info.size <= commands.MAX_SIZE:
+            yield member.category, name, KConfigFile.parse(archive.read(info))
 
 
 def _plan_member(
@@ -1083,6 +1224,8 @@ def _plan_member(
         found = os.lstat(target)
     except FileNotFoundError:
         found = None
+    except OSError as error:  # such as a file where a folder should be
+        return skip(error.strerror or str(error))
     is_link = found is not None and stat.S_ISLNK(found.st_mode)
 
     if info.issym():
@@ -1109,6 +1252,8 @@ def _plan_member(
 
     if found is not None and not stat.S_ISREG(found.st_mode):
         return skip(i18n("exists and is not a regular file"))
+    if found is not None and not os.access(target, os.R_OK):
+        return skip(i18n("cannot be read"))
     if found is None:
         data.writes.append(DataFile(member, target, "new"))
     elif found.st_size == info.size and (

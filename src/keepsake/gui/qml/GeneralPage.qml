@@ -62,7 +62,9 @@ FormCard.FormCardPage {
             Layout.fillWidth: true
             position: Kirigami.InlineMessage.Position.Header
             visible: root.undecided > 0
-            type: Kirigami.MessageType.Information
+            // In the color of the marks in the sidebar, but it is a question and no error.
+            type: Kirigami.MessageType.Error
+            icon.name: "emblem-question"  // from the same set as the other messages have
             text: i18np("%1 setting has a different default here than in the backup. Which one should apply?",
                         "%1 settings have different defaults here than in the backup. Which ones should apply? You can also decide one by one in the marked categories.",
                         root.undecided)
@@ -322,9 +324,10 @@ FormCard.FormCardPage {
                     readonly property int changes: root.changeCount(modelData.id)
                     readonly property int files: root.fileCount(modelData.id)
                     readonly property int open: root.decisionsIn(modelData.id)
+                    readonly property int kept: root.keptFiles(modelData.id).length
                     text: modelData.title
                     description: {
-                        if (changes + files === 0) {
+                        if (changes + files + kept === 0) {
                             return i18n("Nothing changes")
                         }
                         let parts = []
@@ -336,6 +339,9 @@ FormCard.FormCardPage {
                         }
                         if (open > 0) {
                             parts.push(i18ncp("settings", "%1 to decide", "%1 to decide", open))
+                        }
+                        if (kept > 0) {
+                            parts.push(i18np("%1 file left out", "%1 files left out", kept))
                         }
                         return [parts.join(", "), root.leftOutText(modelData.id)].filter(s => s).join("\n")
                     }
