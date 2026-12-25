@@ -36,10 +36,10 @@ class Name:
 
 def texts() -> Iterator[Message]:
     """Keepsake's own names, for ``tools/collect_texts.py``; KDE translates the others."""
-    for table in _table():
-        for name in table.values():
+    for page in _pages():
+        for key, name in _names(page).items():
             if name.text and not name.catalog:
-                yield Message(name.text, OWN)
+                yield Message(name.text, OWN, f"{page['file']}: {key}")
 
 
 def find(file: str, group: str, key: str) -> Name | None:
@@ -56,13 +56,17 @@ def find(file: str, group: str, key: str) -> Name | None:
 Table = dict[tuple[str, str, str], Name]
 
 
+def _pages() -> list[dict]:
+    text = (resources.files("keepsake.known") / "setting_names.toml").read_text()
+    return tomllib.loads(text)["page"]
+
+
 @cache
 def _table() -> tuple[Table, Table]:
     """The names by file, group and key; the second one by how the group begins."""
     exact: Table = {}
     begins: Table = {}
-    text = (resources.files("keepsake.known") / "setting_names.toml").read_text()
-    for page in tomllib.loads(text)["page"]:
+    for page in _pages():
         for key, name in _names(page).items():
             for group in page["groups"]:
                 table = begins if group.endswith("*") else exact

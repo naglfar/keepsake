@@ -121,6 +121,8 @@ class Message:
 
     text: str
     context: str | None = None
+    setting: str = ""
+    """What it is for, as a note to translators: the settings file and the key."""
 
 
 def mark(text: str) -> str:

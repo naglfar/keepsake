@@ -42,13 +42,14 @@ class Setting:
 
 def texts() -> Iterator[Message]:
     """The texts to be translated, for ``tools/collect_texts.py``."""
-    for setting in _table().values():
+    for (file, _group, key), setting in _table().items():
+        place = f"{file}: {key}"
         if setting.title:
-            yield Message(setting.title, TITLE)
+            yield Message(setting.title, TITLE, place)
         if setting.where:
-            yield Message(setting.where, WHERE)
+            yield Message(setting.where, WHERE, place)
         for text in setting.values.values():
-            yield Message(text, VALUE)
+            yield Message(text, VALUE, place)
 
 
 def find(file: str, group: str, key: str) -> Setting | None:

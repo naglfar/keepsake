@@ -50,14 +50,20 @@ def collect(language: str, files: list[Path]) -> None:
 
 
 def add(place: str, messages: Iterable[Message]) -> None:
-    """Add the texts of a table, which xgettext cannot read."""
+    """Add the texts of a table, which xgettext cannot read. Above each are the settings it is
+    for: a short one such as "Active" cannot be translated without."""
     entries = ['msgid ""\nmsgstr "Content-Type: text/plain; charset=UTF-8\\n"\n']
-    for message in dict.fromkeys(messages):
+    settings: dict[tuple[str | None, str], list[str]] = {}
+    for message in messages:
+        found = settings.setdefault((message.context, message.text), [])
+        if message.setting and message.setting not in found:
+            found.append(message.setting)
+    for (context, text), used in settings.items():
         # A PO file writes strings as JSON does.
-        lines = [f"#: {place}"]
-        if message.context:
-            lines.append(f"msgctxt {json.dumps(message.context, ensure_ascii=False)}")
-        lines += [f"msgid {json.dumps(message.text, ensure_ascii=False)}", 'msgstr ""\n']
+        lines = [*(f"#. {setting}" for setting in used), f"#: {place}"]
+        if context:
+            lines.append(f"msgctxt {json.dumps(context, ensure_ascii=False)}")
+        lines += [f"msgid {json.dumps(text, ensure_ascii=False)}", 'msgstr ""\n']
         entries.append("\n".join(lines))
     subprocess.run(
         ["msgcat", "--use-first", "--no-wrap", f"--output-file={TEMPLATE}", TEMPLATE, "-"],
