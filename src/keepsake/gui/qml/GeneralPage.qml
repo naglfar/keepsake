@@ -366,6 +366,7 @@ FormCard.FormCardPage {
                 description: root.missingApps.length === 1
                     ? i18n("Its application or script is not on this system.")
                     : i18n("Their applications or scripts are not on this system.")
+                trailingLogo.direction: launchers.expanded ? Qt.UpArrow : Qt.DownArrow
                 onClicked: launchers.expanded = !launchers.expanded
             }
             Repeater {
@@ -387,6 +388,7 @@ FormCard.FormCardPage {
                 text: i18np("%1 design is missing on this system", "%1 designs are missing on this system",
                             root.missingDesigns.length)
                 description: i18n("Your settings use themes this system does not have. Best install them before restoring, from your distribution's packages or the KDE Store.")
+                trailingLogo.direction: designs.expanded ? Qt.UpArrow : Qt.DownArrow
                 onClicked: designs.expanded = !designs.expanded
             }
             Repeater {
