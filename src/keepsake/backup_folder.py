@@ -40,8 +40,15 @@ def make_all_in(state_home: Path) -> Path:
 
 
 def named_now(state_home: Path) -> Path:
-    """Where a restore keeps the earlier versions of what it changes: named by the time."""
-    return all_in(state_home) / datetime.now().strftime("%Y%m%d-%H%M%S")
+    """Where a restore keeps the earlier versions of what it changes: named by the time, with
+    ``-2`` and so on if one was made in the same second. Never that one: a run that is cut off
+    before it has made its own folder would be noted there as stopped."""
+    base = all_in(state_home) / datetime.now().strftime("%Y%m%d-%H%M%S")
+    folder, number = base, 1
+    while folder.exists():
+        number += 1
+        folder = base.with_name(f"{base.name}-{number}")
+    return folder
 
 
 def make(folder: Path) -> Path:

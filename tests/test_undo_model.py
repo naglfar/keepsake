@@ -15,6 +15,7 @@ import shutil
 import signal
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -453,3 +454,23 @@ def test_the_dry_run_report_is_the_plan(saved, tmp_path, activate, monkeypatch):
     assert str(world.config / "kwinrc") in report["put_back"]
     assert str(world.data / "aurorae") in report["remove"]
     assert report["favorites"] is not None
+
+
+def test_an_undo_cut_off_in_the_second_of_the_run_before(saved, tmp_path, activate, monkeypatch):
+    """It must not count as that one having stopped, which has the name it would have had."""
+    seconds = iter([1, 2, 2, 3, 4])
+
+    class Clock:
+        @staticmethod
+        def now() -> datetime:
+            return datetime(2026, 12, 25, 12, 0, next(seconds))
+
+    monkeypatch.setattr(backup_folder, "datetime", Clock)
+    world = World(tmp_path / "one", monkeypatch, activate)
+    assert world.run("restore", saved) == cli.EXIT_OK
+    restored = world.tree()
+    assert world.run("undo") == cli.EXIT_OK
+    with failing(monkeypatch, ("write", 0, "after", "Ctrl+C")):
+        assert world.run("undo") != cli.EXIT_OK
+    world.run("undo")
+    assert differences(restored, world.tree()) == ""
