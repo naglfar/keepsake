@@ -11,6 +11,7 @@ them when you need to.
 </picture>
 
 <br>
+<br>
 
 Keepsake saves your KDE Plasma settings and those of KDE applications, including scripts, sounds
 and wallpapers they use. You can restore them on the same system or a new one: install the next release
@@ -26,7 +27,7 @@ It supports Plasma 5.27 and Plasma 6, and a backup from Plasma 5 can be restored
 ## How it differs from other tools
 
 Most general backup tools copy `~/.config` and hope for the best.
-Keepsake works one level deeper and tailored to KDE Plasma:
+Keepsake works one level deeper and is tailored to KDE Plasma:
 
 - **Settings, not files.** Config files are read with a KConfig-compatible parser,
   so a restore changes individual keys instead of replacing whole files.
