@@ -114,8 +114,8 @@ GUI are described in [docs/details.md](docs/details.md).
 ## Development
 
 Needs Python 3.11 or newer and [uv](https://docs.astral.sh/uv/); the GUI also needs
-PySide6, Kirigami, Kirigami Addons and `qqc2-desktop-style` from your distribution
-(PySide6 from PyPI brings its own Qt, into which the system's Kirigami cannot be loaded).
+PySide6, Kirigami, Kirigami Addons and `qqc2-desktop-style` from your distribution, best in
+current versions (PySide6 from PyPI brings its own Qt, into which the system's Kirigami cannot be loaded).
 
 ```bash
 uv run keepsake --help

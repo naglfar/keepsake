@@ -24,21 +24,7 @@ different in Plasma 5, whether it works at once or after the next login.
 - **AppStream metainfo** under the app id (`org.amilias.keepsake`), for Discover and later
   Flathub, which verifies the id with
   `https://amilias.org/.well-known/org.flathub.VerifiedApps.txt`.
-- **CI.** The tests and ruff on each push, with Python 3.11 and the current one. Later a job
-  that loads the GUI offscreen in a container of the oldest supported distribution, to
-  notice a missing QML module before a user does.
-- **The lowest versions for the GUI without the AppImage.** Started from a checkout or a
-  distribution package, it uses Kirigami, Kirigami Addons and PySide6 of the system. The
-  AppImage brings its own, so older systems have a way, and native packages are only worth
-  it where KF6 is current. So: set the floor to what it is developed and tried with (around
-  KF 6.30, Kirigami Addons 1.14), write it into the README, and replace the two stand-ins
-  for older versions: `CountBadge.qml` with `Kirigami.Badge` (Kirigami 6.26), the
-  collapsible cards in `GeneralPage.qml` with `FormCard.FormDelegateCollapsible` (Kirigami
-  Addons 1.14).
-  Versions in December 2026 (Repology), Kirigami / Kirigami Addons: Arch, Manjaro,
-  Tumbleweed, Gentoo, KDE neon, Fedora 44 6.33 / 1.16; Debian 14 6.32 / 1.16; Fedora 43
-  6.30 / 1.12; Kubuntu 26.04 LTS 6.24 / 1.11; Debian 13 6.13 / 1.7; Kubuntu 24.04 and
-  Leap 15.6 only KF5. The LTS releases take the AppImage.
+- **CI.** The tests and ruff on each push, with Python 3.11 and the current one.
 
 ## To keep up to date
 
@@ -177,6 +163,11 @@ different in Plasma 5, whether it works at once or after the next login.
   values side by side, and comparing the backups of one machine over time (a history).
 - **Dates and sizes** look the same in every language (`2026-12-23 16:45`, `98.3 MiB`), and
   argparse's errors about wrong arguments are English.
+- **Packages of distributions.** Only then do the lowest versions of Kirigami and Kirigami Addons
+  matter, as the AppImage and a Flatpak bring their own. By the sources, the window may run from
+  Kirigami Addons 1.7 on (Debian 13), which is not tried. A CI job that loads it offscreen in a
+  container of the oldest one would notice a missing QML module. `Kirigami.Badge` (6.26) and
+  `FormCard.FormDelegateCollapsible` (Addons 1.14) could replace our own, but gain little.
 - **Flatpak.** For image-based systems such as KDE Linux, next to the AppImage. `/usr` is the
   runtime there: .kcfg files, .knsrc files, kconf_update scripts, color schemes, .desktop
   files, the modules of System Settings and gettext catalogs have to be read from the host
