@@ -255,7 +255,7 @@ def test_the_table_goes_before_a_key_that_is_in_several_files():
     found = labels.Labels(
         {"kcm_screenlocker": Module([page], {"": "Screen Locking"})}, labels.Translator([])
     )
-    assert found.get("Timeout", "kscreenlockerrc", "Daemon").text == "Lock automatically"
+    assert found.get("Timeout", "otherrc", "Daemon").text == "Lock automatically"
     assert "cursor" in found.get("Timeout", "klaunchrc", "BusyCursorSettings").text
 
 

@@ -35,6 +35,7 @@ the default. Plasma 6 uses the older keys to switch windows."""
 GLOBALS = "kdeglobals"
 RULES = "kwinrulesrc"
 NOTIFICATIONS = "plasmanotifyrc"
+POWER = "powerdevilrc"
 EXCEPTIONS = ("breezerc", "Windeco Exception ")
 """Breeze's options for single windows: the file, and how the groups begin."""
 COLOR_GROUPS = ("Colors:", "ColorEffects:")
@@ -109,6 +110,8 @@ class Classifier:
                 return Verdict("derived", _bookkeeping())
             return Verdict("changed", i18nc("a value in a window rule is", "set by you"))
         if file == NOTIFICATIONS and group and group[0] in ("Applications", "Services"):
+            return Verdict("changed", i18nc("a value in a window rule is", "set by you"))
+        if file == POWER:  # only written if it is not the default, which depends on the computer
             return Verdict("changed", i18nc("a value in a window rule is", "set by you"))
         if file == EXCEPTIONS[0] and group and group[0].startswith(EXCEPTIONS[1]):
             return Verdict("changed", i18nc("a value in a window rule is", "set by you"))

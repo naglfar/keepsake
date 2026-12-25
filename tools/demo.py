@@ -148,6 +148,23 @@ lastScreen=1
 location=3
 plugin=org.kde.panel
 """,
+    ".config/powermanagementprofilesrc": """
+[AC][DPMSControl]
+idleTime=900
+lockBeforeTurnOff=0
+
+[AC][HandleButtonEvents]
+lidAction=1
+powerButtonAction=16
+
+[Battery][BrightnessControl]
+value=40
+
+[Battery][HandleButtonEvents]
+lidAction=1
+powerButtonAction=16
+""",
+    ".config/kscreenlockerrc": "[Daemon]\nTimeout=10\n",
     ".config/plasmanotifyrc": """
 [Applications][org.kde.kate]
 ShowInHistory=false
@@ -242,6 +259,15 @@ ShowPopups=false
 PopupPosition=BottomRight
 PopupTimeout=8000
 """,
+    ".config/powerdevilrc": """
+[AC][SuspendAndShutdown]
+AutoSuspendAction=0
+PowerButtonAction=8
+
+[BatteryManagement]
+BatteryLowLevel=15
+""",
+    ".config/kscreenlockerrc": "[Daemon]\nLockGrace=30\nTimeout=5\n",
     ".config/powerdevil.notifyrc": "[Event/lowbattery]\nAction=Popup|Sound\n",
     ".config/dolphinrc": "[General]\nShowFullPath=false\n",
     ".config/katerc": "[KTextEditor View]\nIcon Bar=true\n",
@@ -396,6 +422,7 @@ def stand_ins(here: str) -> None:
     plasma.input_devices = lambda: None
     session.plasmashell = lambda: None
     session.reconfigure_kwin = lambda: True
+    session.reread = lambda _files: None
     session.notify = lambda *_: True
     session.call = lambda *_: True
     session.query = lambda *_: None

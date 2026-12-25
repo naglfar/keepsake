@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 21:10+0100\n"
+"POT-Creation-Date: 2026-12-24 21:16+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1595,6 +1595,80 @@ msgstr "symbolische Verknüpfung, die aus dem Ordner herausführt"
 msgid "exists and is not a directory"
 msgstr "existiert und ist kein Ordner"
 
+#: src/keepsake/power.py
+msgctxt "a state of the power management"
+msgid "On AC power"
+msgstr "Im Netzbetrieb"
+
+#: src/keepsake/power.py
+msgctxt "a state of the power management"
+msgid "On battery"
+msgstr "Im Akkubetrieb"
+
+#: src/keepsake/power.py
+msgctxt "a state of the power management"
+msgid "On low battery"
+msgstr "Bei niedrigem Ladestand"
+
+#: src/keepsake/power.py
+msgctxt "what the power management does"
+msgid "nothing"
+msgstr "nichts"
+
+#: src/keepsake/power.py
+msgctxt "what the power management does"
+msgid "sleep"
+msgstr "Standby"
+
+#: src/keepsake/power.py
+msgctxt "what the power management does"
+msgid "hibernate"
+msgstr "Ruhezustand"
+
+#: src/keepsake/power.py
+msgctxt "what the power management does"
+msgid "shut down"
+msgstr "herunterfahren"
+
+#: src/keepsake/power.py
+msgctxt "what the power management does"
+msgid "show the logout screen"
+msgstr "Abmeldebildschirm anzeigen"
+
+#: src/keepsake/power.py
+msgctxt "what the power management does"
+msgid "lock the screen"
+msgstr "Bildschirm sperren"
+
+#: src/keepsake/power.py
+msgctxt "what the power management does"
+msgid "turn off the screen"
+msgstr "Bildschirm ausschalten"
+
+#: src/keepsake/power.py
+msgctxt "what the power management does"
+msgid "turn the screen on or off"
+msgstr "Bildschirm ein- oder ausschalten"
+
+#: src/keepsake/power.py
+msgctxt "a way to sleep"
+msgid "standby"
+msgstr "Standby"
+
+#: src/keepsake/power.py
+msgctxt "a way to sleep"
+msgid "hybrid sleep"
+msgstr "Hybrider Standby"
+
+#: src/keepsake/power.py
+msgctxt "a way to sleep"
+msgid "standby, then hibernate"
+msgstr "Standby, dann Ruhezustand"
+
+#: src/keepsake/power.py
+msgid "power management"
+msgstr "Energieverwaltung"
+
 #: src/keepsake/running.py
 msgid "Backing up the files that change"
 msgstr "Zu ändernde Dateien werden gesichert"
@@ -2932,6 +3006,16 @@ msgid "Popups, history and Do Not Disturb, also for single applications and even
 msgstr "Aufklappfenster, Verlauf und „Nicht stören“, auch für einzelne Anwendungen und Ereignisse"
 
 #: src/keepsake/manifests
+msgctxt "a category of settings"
+msgid "Power and screen lock"
+msgstr "Energie und Bildschirmsperre"
+
+#: src/keepsake/manifests
+msgctxt "what a category of settings contains"
+msgid "Sleep, screen brightness, power button and lid, and when the screen locks"
+msgstr "Standby, Bildschirmhelligkeit, Einschaltknopf und Laptopdeckel, automatische Bildschirmsperre"
+
+#: src/keepsake/manifests
 msgctxt "what a category of settings contains"
 msgid "File manager: views, context menu, previews, shortcuts and toolbar"
 msgstr "Dateiverwaltung: Ansichten, Kontextmenü, Vorschauen, Kurzbefehle und Werkzeugleiste"
@@ -3513,6 +3597,136 @@ msgstr "Benachrichtigungssymbole in der Fensterleiste"
 
 #: src/keepsake/known/setting_names.toml
 msgctxt "the name of a setting"
+msgid "Change the screen brightness"
+msgstr "Bildschirmhelligkeit ändern"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Screen brightness in percent"
+msgstr "Bildschirmhelligkeit in Prozent"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Dim the screen when inactive"
+msgstr "Bildschirm bei Inaktivität abdunkeln"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Seconds until the screen dims"
+msgstr "Sekunden bis zum Abdunkeln"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Turn off the screen when inactive"
+msgstr "Bildschirm bei Inaktivität ausschalten"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Seconds until the screen turns off"
+msgstr "Sekunden bis zum Ausschalten des Bildschirms"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Seconds until the locked screen turns off"
+msgstr "Sekunden bis zum Ausschalten, wenn gesperrt"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Lock the screen before it turns off"
+msgstr "Bildschirm vor dem Ausschalten sperren"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Change the keyboard brightness"
+msgstr "Tastaturhelligkeit ändern"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Keyboard brightness in percent"
+msgstr "Tastaturhelligkeit in Prozent"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "When inactive"
+msgstr "Bei Inaktivität"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Seconds until inactive"
+msgstr "Sekunden bis zur Inaktivität"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "When the power down key is pressed"
+msgstr "Beim Drücken der Ausschalttaste"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Ignore the lid with an external screen"
+msgstr "Laptopdeckel bei externem Bildschirm ignorieren"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Command when this state begins"
+msgstr "Befehl bei Beginn dieses Zustands"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Command when this state ends"
+msgstr "Befehl am Ende dieses Zustands"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Command when inactive"
+msgstr "Befehl bei Inaktivität"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Seconds until the command for inactivity"
+msgstr "Sekunden bis zum Befehl bei Inaktivität"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Pause media players when going to sleep"
+msgstr "Medienwiedergabe beim Wechsel in den Standby anhalten"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Applications that may not prevent sleep"
+msgstr "Anwendungen, die den Standby nicht verhindern dürfen"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Lock the screen automatically"
+msgstr "Bildschirm automatisch sperren"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Minutes until the screen locks"
+msgstr "Minuten bis zur Sperre"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Seconds until a password is needed"
+msgstr "Sekunden, bis das Passwort nötig ist"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Password to unlock"
+msgstr "Passwort zum Entsperren"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Lock the screen after logging in"
+msgstr "Bildschirm nach dem Anmelden sperren"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Type of wallpaper"
+msgstr "Art des Hintergrundbildes"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
 msgid "Exception is active"
 msgstr "Ausnahme ist aktiv"
 
@@ -3525,3 +3739,18 @@ msgstr "Rahmenbreite wird von der Ausnahme bestimmt"
 msgctxt "the name of a setting"
 msgid "Pointer acceleration"
 msgstr "Zeigerbeschleunigung"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Never dim or turn off the screen"
+msgstr "Bildschirm nie abdunkeln oder ausschalten"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Never go to sleep when inactive"
+msgstr "Bei Inaktivität nie in den Standby wechseln"
+
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Wallpaper"
+msgstr "Hintergrundbild"

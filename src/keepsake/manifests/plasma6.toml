@@ -161,3 +161,13 @@ config = [
     # Popup and sound of single events, one file for each application or service.
     { file = "*.notifyrc", groups = ["Event/*"] },
 ]
+
+[[category]]
+id = "power"
+title = "Power and screen lock"
+description = "Sleep, screen brightness, power button and lid, and when the screen locks"
+config = [
+    { file = "powerdevilrc" },
+    # Also the wallpaper of the lock screen, by its path.
+    { file = "kscreenlockerrc" },
+]

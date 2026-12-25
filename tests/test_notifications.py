@@ -8,7 +8,8 @@ import pytest
 from keepsake import archive, cli, views
 from keepsake.kconfig import KConfigFile
 from keepsake.manifest import ConfigEntry
-from keepsake.notification_names import NotificationNames, Shown
+from keepsake.named_files import Shown
+from keepsake.notification_names import NotificationNames
 
 PLASMA = """\
 [Applications][firefox]
@@ -146,5 +147,5 @@ def test_the_plan_shows_the_names(backup, tmp_path, activate):
     (applications / "firefox.desktop").write_text("[Desktop Entry]\nName=Firefox\n")
     change = {"group": ["Applications", "firefox"], "key": "ShowPopups", "to": "false"}
     view = {"config": [{"file": "plasmanotifyrc", "changes": [{**change, "from": None}]}]}
-    views.name_notifications(view, [new / ".local/share"])
+    views.name_special(view, [new / ".local/share"])
     assert view["config"][0]["changes"][0]["group_name"] == "Firefox"

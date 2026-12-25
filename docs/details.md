@@ -119,6 +119,20 @@ root, does not stop the rest: `save` and the start page name it, and a restore t
 not looked at. The other way round, a restore leaves out a settings file here that it cannot
 read, and says so.
 
+## Power management and screen lock
+
+Plasma 5 keeps the profiles of the power management in `powermanagementprofilesrc`, Plasma 6
+under other names in `powerdevilrc`. PowerDevil takes the old file over once, at the first login
+to Plasma 6. On a new system that has already happened when a backup is restored, so Keepsake
+translates the settings itself (`power.py`, after PowerDevil's `powerdevilmigrateconfig.cpp`),
+and the plan shows them as Plasma 6 has them. Where a profile of Plasma 5 has no group for
+something, it is off, and is restored as off.
+
+Both services are told to read their settings again after a restore or an undo, as System
+Settings does. The wallpaper of the lock screen is saved as a path only, like that of the
+desktop, and so are scripts the power management runs: the plan names those that are missing.
+Settings the computer does not support, such as for a lid, do nothing.
+
 ## Notifications
 
 `plasmanotifyrc` has the settings of Plasma and those for single applications, and

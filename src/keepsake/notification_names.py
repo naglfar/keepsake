@@ -4,26 +4,16 @@
 service, and ``<program>.notifyrc`` one for each event. The names to show are in the desktop
 file and in the ``.notifyrc`` file the program has installed under ``knotifications6``."""
 
-from dataclasses import dataclass
 from pathlib import Path
 
 from keepsake.i18n import i18nc
 from keepsake.kconfig import GroupPath
 from keepsake.launchers import desktop_ids
-from keepsake.named_files import NamedFiles, files_in
+from keepsake.named_files import NamedFiles, Shown, files_in
 from keepsake.origin import NOTIFICATIONS
 
 SUFFIX = ".notifyrc"
 EVENT = "Event/"
-
-
-@dataclass(frozen=True)
-class Shown:
-    """What to show for a setting; None where nothing better is known."""
-
-    group: str | None = None
-    key: str | None = None
-    value: str | None = None
 
 
 class NotificationNames:

@@ -34,6 +34,7 @@ def no_real_session(monkeypatch):
     """Never touch the desktop session running the tests: no shell restart, no DBus."""
     monkeypatch.setattr(session, "plasmashell", lambda: None)
     monkeypatch.setattr(session, "reconfigure_kwin", lambda: False)
+    monkeypatch.setattr(session, "reread", lambda _files: None)
     monkeypatch.setattr(session, "notify", lambda *_args: False)
     monkeypatch.setattr(session, "call", lambda *_args: False)
     monkeypatch.setattr(session, "query", lambda *_args: None)

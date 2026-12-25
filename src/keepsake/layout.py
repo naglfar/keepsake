@@ -16,15 +16,18 @@ Two things are adjusted here:
   dropped. Moving them to another screen is left to the user on purpose.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from keepsake.i18n import i18n, i18np
-from keepsake.kconfig import KConfigFile
+from keepsake.kconfig import GroupPath, KConfigFile
 
 LAYOUT = "plasma-org.kde.plasma.desktop-appletsrc"
 SHELL = "plasmashellrc"
 STATS = "kactivitymanagerd-statsrc"
+ACTIVITY_POWER = ("powerdevilrc", "powermanagementprofilesrc")
+"""Files with settings of the power management for each activity."""
 
 MissingScreens = Literal["keep", "drop"]
 
@@ -96,6 +99,10 @@ def adjust(
     if stats is not None:
         mapping = activity_map(meta.get("activities") or {}, system.activities)
         documents[STATS] = _rename_activity_groups(stats, mapping)
+    for file in ACTIVITY_POWER:
+        if file in documents:
+            mapping = activity_map(meta.get("activities") or {}, system.activities)
+            documents[file] = _rename_power_groups(documents[file], mapping)
     layout = documents.get(LAYOUT)
     if layout is None:
         return []
@@ -164,13 +171,32 @@ def _rename_activity_groups(document: KConfigFile, mapping: dict[str, str]) -> K
     """``[Favorites-<client>-<old activity id>]`` → ``[…-<new activity id>]``."""
     if not mapping:
         return document
-    renamed = KConfigFile()
-    for group in document.groups():
+
+    def renamed(group: GroupPath) -> GroupPath:
         name = group[0] if group else ""
         for old, new in mapping.items():
             if name.endswith("-" + old):
                 name = name.removesuffix(old) + new
-        target = (name, *group[1:]) if group else group
+        return (name, *group[1:]) if group else group
+
+    return _with_groups(document, renamed)
+
+
+def _rename_power_groups(document: KConfigFile, mapping: dict[str, str]) -> KConfigFile:
+    """``[Activities][<old activity id>]`` → ``[Activities][<new activity id>]``."""
+
+    def renamed(group: GroupPath) -> GroupPath:
+        if len(group) > 1 and group[0] == "Activities":
+            return (group[0], mapping.get(group[1], group[1]), *group[2:])
+        return group
+
+    return _with_groups(document, renamed) if mapping else document
+
+
+def _with_groups(document: KConfigFile, rename: Callable[[GroupPath], GroupPath]) -> KConfigFile:
+    renamed = KConfigFile()
+    for group in document.groups():
+        target = rename(group)
         for (key, locale), entry in document.entries(group).items():
             if not entry.deleted:
                 renamed.set(target, key, entry.value, locale, expand=entry.expand)

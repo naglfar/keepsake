@@ -4,12 +4,12 @@ A keepsake box for your Plasma desktop. Back up your settings, compare them, and
 them when you need to.
 
 Keepsake saves your KDE Plasma settings (appearance, panels and widgets, shortcuts,
-notifications, KWin behavior, launcher favorites, themes from the KDE Store) and those
-of KDE applications (Dolphin, Konsole, Kate, KWrite, Okular, Gwenview, Spectacle, Ark).
-Backups can be compared with each other or with the running system, and restored on the
-same system or a new one: install the next release from scratch and get your desktop
-back, without carrying over stale or hardware-specific state. It supports Plasma 5.27
-and Plasma 6, and a backup from Plasma 5 restores on Plasma 6.
+notifications, power management, KWin behavior, launcher favorites, themes from the KDE
+Store) and those of KDE applications (Dolphin, Konsole, Kate, KWrite, Okular, Gwenview,
+Spectacle, Ark). Backups can be compared with each other or with the running system, and
+restored on the same system or a new one: install the next release from scratch and get
+your desktop back, without carrying over stale or hardware-specific state. It supports
+Plasma 5.27 and Plasma 6, and a backup from Plasma 5 restores on Plasma 6.
 
 > **Status:** early development. Saving and restoring work and have been tried on live
 > Plasma sessions.

@@ -166,3 +166,18 @@ config = [
     # Popup and sound of single events, one file for each application or service.
     { file = "*.notifyrc", groups = ["Event/*"] },
 ]
+
+[[category]]
+id = "power"
+title = "Power and screen lock"
+description = "Sleep, screen brightness, power button and lid, and when the screen locks"
+config = [
+    # A profile's missing group means "never", so they are restored as a whole. Plasma 6 has
+    # them in powerdevilrc (see power.py).
+    { file = "powermanagementprofilesrc", replace = true, groups = [
+        "AC", "Battery", "LowBattery", "Activities",
+    ] },
+    { file = "powerdevilrc" },
+    # Also the wallpaper of the lock screen, by its path.
+    { file = "kscreenlockerrc" },
+]

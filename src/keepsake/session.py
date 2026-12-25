@@ -9,6 +9,7 @@ import shutil
 import signal
 import subprocess
 import time
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, Literal
 
@@ -146,6 +147,26 @@ def reconfigure_kwin() -> bool:
         "/KWin",
         "org.kde.KWin.reconfigure",
     )
+
+
+REREAD = {
+    "powerdevilrc": ("org.kde.Solid.PowerManagement", "refreshStatus"),
+    "powermanagementprofilesrc": ("org.kde.Solid.PowerManagement", "refreshStatus"),
+    "kscreenlockerrc": ("org.kde.screensaver", "configure"),
+}
+"""Settings files that a service reads again only when told to, as System Settings does: its
+name, also that of the interface, and the method."""
+REREAD_PATHS = {
+    "org.kde.Solid.PowerManagement": "/org/kde/Solid/PowerManagement",
+    "org.kde.screensaver": "/ScreenSaver",
+}
+
+
+def reread(files: Iterable[str]) -> None:
+    """Tell those services about the files that have changed; none is started for it."""
+    for service, method in dict.fromkeys(REREAD[f] for f in files if f in REREAD):
+        path = REREAD_PATHS[service]
+        _run("busctl", "--user", "--auto-start=no", "call", service, path, service, method)
 
 
 def notify(file: str, changes: dict[str, list[str]]) -> bool:

@@ -572,3 +572,104 @@ groups = ["Badges"]
 
 [page.own]
 InTaskManager = "Badges for notifications in the task manager"
+
+# -- Power and screen lock --------------------------------------------------------------
+
+[[page]]
+module = "kcm_powerdevilprofilesconfig"
+file = "powerdevilrc"
+groups = ["AC][Display", "Battery][Display", "LowBattery][Display"]
+
+[page.own]
+UseProfileSpecificDisplayBrightness = "Change the screen brightness"
+DisplayBrightness = "Screen brightness in percent"
+DimDisplayWhenIdle = "Dim the screen when inactive"
+DimDisplayIdleTimeoutSec = "Seconds until the screen dims"
+TurnOffDisplayWhenIdle = "Turn off the screen when inactive"
+TurnOffDisplayIdleTimeoutSec = "Seconds until the screen turns off"
+TurnOffDisplayIdleTimeoutWhenLockedSec = "Seconds until the locked screen turns off"
+LockBeforeTurnOffDisplay = "Lock the screen before it turns off"
+
+[[page]]
+module = "kcm_powerdevilprofilesconfig"
+file = "powerdevilrc"
+groups = ["AC][Keyboard", "Battery][Keyboard", "LowBattery][Keyboard"]
+
+[page.own]
+UseProfileSpecificKeyboardBrightness = "Change the keyboard brightness"
+KeyboardBrightness = "Keyboard brightness in percent"
+
+[[page]]
+module = "kcm_powerdevilprofilesconfig"
+file = "powerdevilrc"
+groups = ["AC][SuspendAndShutdown", "Battery][SuspendAndShutdown", "LowBattery][SuspendAndShutdown"]
+
+[page.own]
+AutoSuspendAction = "When inactive"
+AutoSuspendIdleTimeoutSec = "Seconds until inactive"
+PowerDownAction = "When the power down key is pressed"
+InhibitLidActionWhenExternalMonitorPresent = "Ignore the lid with an external screen"
+
+[[page]]
+module = "kcm_powerdevilprofilesconfig"
+file = "powerdevilrc"
+groups = ["AC][RunScript", "Battery][RunScript", "LowBattery][RunScript"]
+
+[page.own]
+ProfileLoadCommand = "Command when this state begins"
+ProfileUnloadCommand = "Command when this state ends"
+IdleTimeoutCommand = "Command when inactive"
+RunScriptIdleTimeoutSec = "Seconds until the command for inactivity"
+
+[[page]]
+module = "kcm_powerdevilprofilesconfig"
+file = "powerdevilrc"
+groups = ["General"]
+
+[page.own]
+pausePlayersOnSuspend = "Pause media players when going to sleep"
+
+[[page]]
+module = "kcm_powerdevilprofilesconfig"
+file = "powerdevilrc"
+groups = ["Inhibitions"]
+
+[page.own]
+BlockedInhibitions = "Applications that may not prevent sleep"
+
+[[page]]
+module = "kcm_powerdevilprofilesconfig"
+file = "powerdevilrc"
+groups = ["Activities*"]
+
+[page.own]
+InhibitScreenManagement = "Never dim or turn off the screen"
+InhibitSuspend = "Never go to sleep when inactive"
+
+[[page]]
+module = "kcm_screenlocker"
+file = "kscreenlockerrc"
+groups = ["Daemon"]
+
+[page.own]
+Autolock = "Lock the screen automatically"
+Timeout = "Minutes until the screen locks"
+LockGrace = "Seconds until a password is needed"
+RequirePassword = "Password to unlock"
+LockOnStart = "Lock the screen after logging in"
+
+[[page]]
+module = "kcm_screenlocker"
+file = "kscreenlockerrc"
+groups = ["Greeter"]
+
+[page.own]
+WallpaperPlugin = "Type of wallpaper"
+
+[[page]]
+module = "kcm_screenlocker"
+file = "kscreenlockerrc"
+groups = ["Greeter][Wallpaper*"]
+
+[page.own]
+Image = "Wallpaper"

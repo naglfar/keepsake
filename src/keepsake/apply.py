@@ -178,6 +178,7 @@ def execute(
             progress(running.Step.NOTIFY, 0, 0)
             if any(item.file == "kwinrc" for item, _ in config):
                 result.kwin_reconfigured = session.reconfigure_kwin()
+            session.reread(item.file for item, _ in config)
             for item, changes in config:
                 if session.notify(item.file, _groups(changes)):
                     result.notified.append(item.file)

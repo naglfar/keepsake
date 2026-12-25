@@ -15,7 +15,7 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from keepsake import defaults, layout, manifest, paths, store
+from keepsake import defaults, layout, manifest, paths, power, store
 from keepsake import plan as planning
 from keepsake.archive import Archive
 
@@ -33,7 +33,7 @@ def compare(newer: Archive, base: Archive, categories: list[str] | None = None) 
     with tempfile.TemporaryDirectory(prefix="keepsake-compare-") as folder:
         root = Path(folder)
         config_home, data_home = root / "config", root / "data"
-        _write_config(base, config_home)
+        _write_config(base, loaded, config_home)
         data_home.mkdir()
         there = planning.Target(
             config_home=config_home,
@@ -62,11 +62,11 @@ def compare(newer: Archive, base: Archive, categories: list[str] | None = None) 
     )
 
 
-def _write_config(archive: Archive, folder: Path) -> None:
+def _write_config(archive: Archive, loaded: manifest.Manifest, folder: Path) -> None:
     """The backup's settings as files. Categories that share a file (kdeglobals) hold
     different groups of it; KConfig reads their contents one after the other as one."""
     merged: dict[str, bytes] = {}
-    for member in archive.config:
+    for member in power.modernized(archive.config, loaded):
         merged[member.file] = merged.get(member.file, b"") + member.document.dump() + b"\n"
     for file, content in merged.items():
         path = folder / file

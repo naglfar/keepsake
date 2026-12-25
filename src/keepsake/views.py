@@ -6,6 +6,7 @@ reads these by key, and a renamed or missing key shows up there only as "undefin
 
 import platform
 import re
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,7 @@ from keepsake import (
     origin,
     paths,
     plasma,
+    power,
     shortcuts,
     undo,
 )
@@ -29,6 +31,7 @@ from keepsake import plan as planning
 from keepsake.i18n import i18n, i18nc, mark
 from keepsake.kconfig import KConfigFile
 from keepsake.kconfig.escape import printable
+from keepsake.named_files import Shown
 from keepsake.notification_names import NotificationNames
 from keepsake.paths import is_real_folder
 from keepsake.shortcut_names import ShortcutNames
@@ -118,13 +121,26 @@ def name_shortcuts(view: dict[str, Any], data_dirs: list[Path]) -> None:
                 change["label"] = action or change.get("label")
 
 
-def name_notifications(view: dict[str, Any], data_dirs: list[Path]) -> None:
-    """Name the applications and events in the plan's settings for notifications."""
-    names = NotificationNames(data_dirs)
+def _special_names(data_dirs: list[Path]) -> Callable[..., Shown]:
+    """Names that System Settings makes up itself: of the applications and events with
+    notifications, and of the states and actions of the power management."""
+    notifications = NotificationNames(data_dirs)
+
+    def find(file: str, group: tuple[str, ...], key: str, value: str | None) -> Shown:
+        if file == power.NEW:
+            return power.shown(file, group, key, value)
+        return notifications.find(file, group, key, value)
+
+    return find
+
+
+def name_special(view: dict[str, Any], data_dirs: list[Path]) -> None:
+    """Add those names to the plan's changes."""
+    find = _special_names(data_dirs)
     for config in view["config"]:
         for change in config["changes"]:
             place = (config["file"], tuple(change["group"]), change["key"])
-            shown, before = names.find(*place, change["to"]), names.find(*place, change["from"])
+            shown, before = find(*place, change["to"]), find(*place, change["from"])
             change["group_name"] = shown.group or change.get("group_name")
             change["label"] = shown.key or change.get("label")
             change["to_text"] = shown.value or change.get("to_text")
@@ -296,7 +312,7 @@ def plan_view(
     if names is not None:
         label_plan(report, names)
     name_shortcuts(report, paths.data_dirs())
-    name_notifications(report, paths.data_dirs())
+    name_special(report, paths.data_dirs())
     report["by_category"] = _by_category(report)
     return report
 
@@ -420,7 +436,7 @@ def system_entries(
         commands.here(paths.data_home()).values(),
         shortcuts.read(paths.config_home()),
     )
-    notification_names = NotificationNames(paths.data_dirs())
+    special_names = _special_names(paths.data_dirs())
     for item in job.selection.config:
         if item.category != category:
             continue
@@ -444,7 +460,7 @@ def system_entries(
                 if item.file == origin.SHORTCUTS:
                     group_name, label = shortcut_names.find(group, key, entry.value)
                 value_text = found.value(entry.value) if found is not None else None
-                shown_as = notification_names.find(item.file, group, key, entry.value)
+                shown_as = special_names(item.file, group, key, entry.value)
                 group_name = shown_as.group or group_name
                 label, value_text = shown_as.key or label, shown_as.value or value_text
                 row = _row(

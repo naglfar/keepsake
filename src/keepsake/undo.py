@@ -410,6 +410,7 @@ def _notify_undone(folder: Path, result: running.Result) -> None:
     files = {Path(p).name for p in result.config_files} | {entry["file"] for entry in entries}
     if "kwinrc" in files:
         result.kwin_reconfigured = session.reconfigure_kwin()
+    session.reread(sorted(files))
     for entry in entries:
         groups: dict[str, list[str]] = {}
         for change in entry.get("changes", []):

@@ -2,10 +2,20 @@
 files in which programs describe their notifications."""
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 
 from keepsake.i18n import languages
 from keepsake.kconfig import KConfigFile
+
+
+@dataclass(frozen=True)
+class Shown:
+    """What to show for a setting; None where nothing better is known."""
+
+    group: str | None = None
+    key: str | None = None
+    value: str | None = None
 
 
 def files_in(folder: str, pattern: str, data_dirs: list[Path]) -> dict[str, Path]:

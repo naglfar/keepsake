@@ -25,9 +25,16 @@ from keepsake import (
     origin,
     paths,
     plasma,
+    power,
     store,
 )
-from keepsake.archive import MAX_SETTINGS_FILE, MAX_SETTINGS_TOTAL, Archive, DataMember
+from keepsake.archive import (
+    MAX_SETTINGS_FILE,
+    MAX_SETTINGS_TOTAL,
+    Archive,
+    ConfigMember,
+    DataMember,
+)
 from keepsake.i18n import i18n
 from keepsake.kconfig import GroupPath, KConfigFile
 from keepsake.known import changed_defaults
@@ -383,6 +390,7 @@ def compute(
     wanted = categories or list(in_archive)
 
     by_id = {c.id: c for c in manifest.categories}
+    settings = power.modernized(archive.config, manifest)
     ours = _Members(archive.data)
     theirs = _Members(baseline.data) if baseline is not None else None
     for category_id in wanted:
@@ -393,6 +401,7 @@ def compute(
         _plan_config(
             plan,
             archive,
+            settings,
             manifest,
             category,
             config_home,
@@ -528,6 +537,7 @@ def _classify(plan: Plan, archive: Archive, data_dirs: list[Path]) -> None:
         origin.scheme_finder(data_dirs, _saved_schemes(archive)),
         known.defaults(archive.meta.get("components") or {}),
     )
+    from_plasma_5 = any(member.file == power.OLD for member in archive.config)
     for config in plan.config:
         for change in config.changes:
             if change.reason == "reset":
@@ -542,6 +552,8 @@ def _classify(plan: Plan, archive: Archive, data_dirs: list[Path]) -> None:
             verdict = classifier.classify(
                 config.file, change.group, change.key, change.locale, change.target
             )
+            if config.file == power.NEW and from_plasma_5 and change.group[0] in power.PROFILES:
+                verdict = origin.Verdict("unknown")  # Plasma 5 wrote the defaults as well
             change.origin, change.note = verdict.origin, verdict.note
 
 
@@ -654,6 +666,7 @@ def _plan_bundle(
 def _plan_config(
     plan: Plan,
     archive: Archive,
+    settings: list[ConfigMember],
     manifest: Manifest,
     category: Category,
     config_home: Path,
@@ -664,10 +677,11 @@ def _plan_config(
     resets: "_Resets | None",
     held: list[str],
 ) -> None:
-    """``resets``: which settings go back to their default as the backup does not have them;
-    None when the current files are another backup's. Then all of those are differences."""
+    """``settings``: of the backup, as this Plasma keeps them. ``resets``: which settings go back
+    to their default as the backup does not have them; None when the current files are another
+    backup's. Then all of those are differences."""
     comparing = resets is None
-    members = {m.file: m for m in archive.config if m.category == category.id}
+    members = {m.file: m for m in settings if m.category == category.id}
     try:
         names = [*members, *os.listdir(config_home)]
     except OSError:
@@ -750,6 +764,18 @@ def _plan_config(
         order = {group: n for n, group in enumerate(dict.fromkeys(c.group for c in config.changes))}
         config.changes.sort(key=lambda change: order[change.group])
         plan.config.append(config)
+        if file == power.NEW and not comparing:
+            _plan_power_commands(plan, config)
+
+
+def _plan_power_commands(plan: Plan, config: ConfigPlan) -> None:
+    """Name the commands of the power management that will not work here."""
+    commanded = {c.target for c in config.changes if c.key in power.COMMANDS and c.target}
+    for line in sorted(commanded):
+        if problem := commands.Command("", line, line).problem:
+            plan.missing_apps.append(
+                launchers.MissingApp(line, [power.place()], problem, command=config.category)
+            )
 
 
 def _removed(
