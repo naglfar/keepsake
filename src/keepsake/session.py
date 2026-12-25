@@ -149,24 +149,32 @@ def reconfigure_kwin() -> bool:
     )
 
 
+_POWER = (
+    "org.kde.Solid.PowerManagement",
+    "/org/kde/Solid/PowerManagement",
+    "org.kde.Solid.PowerManagement",
+    "refreshStatus",
+)
 REREAD = {
-    "powerdevilrc": ("org.kde.Solid.PowerManagement", "refreshStatus"),
-    "powermanagementprofilesrc": ("org.kde.Solid.PowerManagement", "refreshStatus"),
-    "kscreenlockerrc": ("org.kde.screensaver", "configure"),
+    "powerdevilrc": _POWER,
+    "powermanagementprofilesrc": _POWER,
+    "kscreenlockerrc": (
+        "org.kde.screensaver",
+        "/ScreenSaver",
+        "org.kde.screensaver",
+        "configure",
+    ),
+    # Since Plasma 6.3; before, the clipboard has the settings at the next login.
+    "klipperrc": ("org.kde.klipper", "/klipper", "org.kde.klipper.klipper", "reloadConfig"),
 }
-"""Settings files that a service reads again only when told to, as System Settings does: its
-name, also that of the interface, and the method."""
-REREAD_PATHS = {
-    "org.kde.Solid.PowerManagement": "/org/kde/Solid/PowerManagement",
-    "org.kde.screensaver": "/ScreenSaver",
-}
+"""Settings files that a service reads again only when told to: its name, path, interface and
+method."""
 
 
 def reread(files: Iterable[str]) -> None:
     """Tell those services about the files that have changed; none is started for it."""
-    for service, method in dict.fromkeys(REREAD[f] for f in files if f in REREAD):
-        path = REREAD_PATHS[service]
-        _run("busctl", "--user", "--auto-start=no", "call", service, path, service, method)
+    for target in dict.fromkeys(REREAD[f] for f in files if f in REREAD):
+        _run("busctl", "--user", "--auto-start=no", "call", *target)
 
 
 def notify(file: str, changes: dict[str, list[str]]) -> bool:

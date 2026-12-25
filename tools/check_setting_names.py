@@ -17,7 +17,10 @@ import tomllib
 from pathlib import Path
 
 TABLE = Path(__file__).parent.parent / "src/keepsake/known/setting_names.toml"
-CHECKOUTS = ("kwin", "plasma-workspace", "plasma-desktop", "breeze", "powerdevil", "kscreenlocker")
+CHECKOUTS = (
+    "kwin", "plasma-workspace", "plasma-desktop", "plasma-pa", "breeze", "powerdevil",
+    "kscreenlocker",
+)  # fmt: skip
 STRING = r'((?:"(?:[^"\\]|\\.)*"\s*)+)'
 MESSAGE = re.compile(rf"^(?:msgctxt {STRING})?msgid {STRING}", re.MULTILINE)
 

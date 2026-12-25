@@ -171,3 +171,24 @@ config = [
     # Also the wallpaper of the lock screen, by its path.
     { file = "kscreenlockerrc" },
 ]
+
+[[category]]
+id = "session"
+title = "Search, session and sound"
+description = "KRunner and search plugins, clipboard history, login and logout, volume keys"
+migrations = ["50-krunner-activate-typing.upd"]
+config = [
+    # What to search with, and settings of single plugins. [PlasmaRunnerManager] is state
+    # that has moved to krunnerstaterc, as is the history of searches.
+    { file = "krunnerrc", exclude_groups = ["PlasmaRunnerManager"] },
+    # Settings and actions of the clipboard, not its contents. The keys only note which
+    # version wrote the file and whether a hint has been shown.
+    { file = "klipperrc", exclude_keys = ["Version", "ActionListChanged", "ActionsInfoMessageShown"] },
+    # The other groups are the applications that were open at the last logout.
+    { file = "ksmserverrc", groups = ["General"] },
+    # State: which devices are muted at the moment.
+    { file = "plasmaparc", exclude_keys = [
+        "GlobalMute", "GlobalMuteDevices", "GlobalMuteSinks", "GlobalMuteSinksMutedDevices",
+        "GlobalMuteSources", "GlobalMuteSourcesMutedDevices",
+    ] },
+]

@@ -2,7 +2,16 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import i18n, kcm_sources, kwin_addons, migrations, plasma, session, store
+from keepsake import (
+    i18n,
+    kcm_sources,
+    kwin_addons,
+    migrations,
+    plasma,
+    search_plugins,
+    session,
+    store,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -42,6 +51,7 @@ def no_real_session(monkeypatch):
     # The names of settings must not depend on what this system has installed.
     monkeypatch.setattr(kcm_sources, "read", lambda: {})
     monkeypatch.setattr(kwin_addons, "read", lambda: {})
+    monkeypatch.setattr(search_plugins, "read", lambda: {})
 
 
 @pytest.fixture(autouse=True)

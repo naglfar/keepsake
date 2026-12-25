@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 21:16+0100\n"
+"POT-Creation-Date: 2026-12-25 09:28+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1190,6 +1190,10 @@ msgctxt "no title bar buttons"
 msgid "none"
 msgstr "keine"
 
+#: src/keepsake/labels.py
+msgid "Results shown first"
+msgstr "Zuerst gezeigte Ergebnisse"
+
 #: src/keepsake/launchers.py
 msgctxt "a launcher is in the"
 msgid "favorites"
@@ -1722,6 +1726,65 @@ msgstr "Die Plasma-Shell ließ sich nicht beenden, daher ist für die Kontrollle
 #, python-brace-format
 msgid "could not start the Plasma shell again. Panels and desktop come back with “{command}” or at the next login"
 msgstr "Die Plasma-Shell ließ sich nicht wieder starten. Kontrollleisten und Arbeitsfläche kommen mit „{command}“ oder bei der nächsten Anmeldung zurück"
+
+#: src/keepsake/search.py
+#, python-brace-format
+msgid "Clipboard action {number}"
+msgstr "Zwischenablage, Aktion {number}"
+
+#: src/keepsake/search.py
+#, python-brace-format
+msgid "Clipboard action {number}, command {command}"
+msgstr "Zwischenablage, Aktion {number}, Befehl {command}"
+
+#: src/keepsake/search.py
+msgctxt "the output of a clipboard action"
+msgid "is ignored"
+msgstr "wird ignoriert"
+
+#: src/keepsake/search.py
+msgctxt "the output of a clipboard action"
+msgid "replaces the text"
+msgstr "ersetzt den Text"
+
+#: src/keepsake/search.py
+msgctxt "the output of a clipboard action"
+msgid "is added to the history"
+msgstr "kommt in den Verlauf"
+
+#: src/keepsake/search.py
+msgctxt "the search history is"
+msgid "off"
+msgstr "aus"
+
+#: src/keepsake/search.py
+msgctxt "the search history"
+msgid "suggests searches"
+msgstr "schlägt Suchen vor"
+
+#: src/keepsake/search.py
+msgctxt "the search history"
+msgid "completes searches"
+msgstr "vervollständigt Suchen"
+
+#: src/keepsake/search.py
+msgctxt "applications opened at login"
+msgid "from the last logout"
+msgstr "vom letzten Abmelden"
+
+#: src/keepsake/search.py
+msgctxt "applications opened at login"
+msgid "from a saved session"
+msgstr "aus einer gespeicherten Sitzung"
+
+#: src/keepsake/search.py
+msgctxt "applications opened at login"
+msgid "none"
+msgstr "keine"
+
+#: src/keepsake/search.py
+msgid "clipboard"
+msgstr "Zwischenablage"
 
 #: src/keepsake/selection.py
 #, python-brace-format
@@ -3016,6 +3079,16 @@ msgid "Sleep, screen brightness, power button and lid, and when the screen locks
 msgstr "Standby, Bildschirmhelligkeit, Einschaltknopf und Laptopdeckel, automatische Bildschirmsperre"
 
 #: src/keepsake/manifests
+msgctxt "a category of settings"
+msgid "Search, session and sound"
+msgstr "Suche, Sitzung und Ton"
+
+#: src/keepsake/manifests
+msgctxt "what a category of settings contains"
+msgid "KRunner and search plugins, clipboard history, login and logout, volume keys"
+msgstr "KRunner und Suchmodule, Verlauf der Zwischenablage, An- und Abmelden, Lautstärketasten"
+
+#: src/keepsake/manifests
 msgctxt "what a category of settings contains"
 msgid "File manager: views, context menu, previews, shortcuts and toolbar"
 msgstr "Dateiverwaltung: Ansichten, Kontextmenü, Vorschauen, Kurzbefehle und Werkzeugleiste"
@@ -3055,702 +3128,1062 @@ msgctxt "what a category of settings contains"
 msgid "Archive manager: extraction settings, shortcuts and toolbar"
 msgstr "Archivverwaltung: Einstellungen zum Entpacken, Kurzbefehle und Werkzeugleiste"
 
+#. kdeglobals: SingleClick
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "a setting whose default has changed"
 msgid "Clicking files or folders"
 msgstr "Klicken auf Dateien oder Ordner"
 
+#. kdeglobals: SingleClick
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "a page of System Settings and the heading on it, as KDE's translation has them"
 msgid "General Behavior › Clicking"
 msgstr "Allgemeines Verhalten › Klicken"
 
+#. kdeglobals: SingleClick
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "a single click opens them"
 msgstr "ein einfacher Klick öffnet sie"
 
+#. kdeglobals: SingleClick
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "a single click selects them, a double click opens them"
 msgstr "ein einfacher Klick wählt sie aus, ein Doppelklick öffnet sie"
 
+#. kdeglobals: ScrollbarLeftClickNavigatesByPage
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "a setting whose default has changed"
 msgid "Clicking in scrollbar track"
 msgstr "Klicken in die Bildlaufleiste"
 
+#. kdeglobals: ScrollbarLeftClickNavigatesByPage
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "a page of System Settings and the heading on it, as KDE's translation has them"
 msgid "General Behavior › Scrolling"
 msgstr "Allgemeines Verhalten › Bildlauf"
 
+#. kdeglobals: ScrollbarLeftClickNavigatesByPage
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "scrolls one page up or down"
 msgstr "blättert eine Seite nach oben oder unten"
 
+#. kdeglobals: ScrollbarLeftClickNavigatesByPage
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "scrolls to the clicked location"
 msgstr "springt zur angeklickten Stelle"
 
+#. kwinrc: ButtonsOnLeft
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "a setting whose default has changed"
 msgid "Titlebar button \"Hide from screenshots and screen recordings\""
 msgstr "Titelleistenknopf „Vor Bildschirmfotos und -aufzeichnungen verbergen“"
 
+#. kwinrc: ButtonsOnLeft
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "a page of System Settings and the heading on it, as KDE's translation has them"
 msgid "Window Decorations › Titlebar"
 msgstr "Fensterdekoration › Titelleiste"
 
+#. kwinrc: ButtonsOnLeft
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "not in the titlebar"
 msgstr "nicht in der Titelleiste"
 
+#. kwinrc: ButtonsOnLeft
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "appears on the left while a window is hidden from them"
 msgstr "erscheint links, solange ein Fenster davor verborgen ist"
 
+#. kcminputrc: cursorTheme
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "a setting whose default has changed"
 msgid "Cursor theme"
 msgstr "Mauszeigerdesign"
 
+#. kcminputrc: cursorTheme
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "a page of System Settings and the heading on it, as KDE's translation has them"
 msgid "Pointers"
 msgstr "Mauszeiger"
 
+#. kcminputrc: cursorTheme
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "Breeze"
 msgstr "Breeze"
 
+#. kcminputrc: cursorTheme
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "the one your distribution has chosen, probably Breeze"
 msgstr "das von Ihrer Distribution gewählte, wahrscheinlich Breeze"
 
+#. kwinrc: CommandWindow1
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "a setting whose default has changed"
 msgid "Left click on an inactive window"
 msgstr "Linksklick auf ein inaktives Fenster"
 
+#. kwinrc: CommandWindow1
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "a page of System Settings and the heading on it, as KDE's translation has them"
 msgid "Window Behavior › Unfocused Inner Window Actions"
 msgstr "Fensterverhalten › Aktionen für nicht fokussiertes, inneres Fenster"
 
+#. kwinrc: CommandWindow1
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "focus, raise, and click through"
 msgstr "fokussieren, nach vorn holen und mit Klick ansprechen"
 
+#. kwinrc: CommandWindow1
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "focus, click through, and raise on release, so you can drag something out of a window behind others"
 msgstr "fokussieren, mit Klick ansprechen und erst beim Loslassen nach vorn holen, so lässt sich etwas aus einem verdeckten Fenster ziehen"
 
+#. kwinrc: CommandAll1
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "a setting whose default has changed"
 msgid "Meta + left click on a window"
 msgstr "Meta + Linksklick auf ein Fenster"
 
+#. kwinrc: CommandAll1
+#. kwinrc: CommandAll3
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "a page of System Settings and the heading on it, as KDE's translation has them"
 msgid "Window Behavior › Inner Window, Titlebar, and Frame Actions"
 msgstr "Fensterverhalten › Aktionen für inneres Fenster, Titelleiste und Rahmen"
 
+#. kwinrc: CommandAll1
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "move it, without raising it above other windows"
 msgstr "verschieben, ohne es vor andere Fenster zu holen"
 
+#. kwinrc: CommandAll1
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "focus, raise, and move it"
 msgstr "fokussieren, nach vorn holen und verschieben"
 
+#. kwinrc: CommandAll3
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "a setting whose default has changed"
 msgid "Meta + right click on a window"
 msgstr "Meta + Rechtsklick auf ein Fenster"
 
+#. kwinrc: CommandAll3
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "resize it, without raising it above other windows"
 msgstr "Größe ändern, ohne es vor andere Fenster zu holen"
 
+#. kwinrc: CommandAll3
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "focus, raise, and resize it"
 msgstr "fokussieren, nach vorn holen und Größe ändern"
 
+#. kwinrc: SeparateScreenFocus
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "a setting whose default has changed"
 msgid "Separate screen focus, with several screens"
 msgstr "Eigener Fokus je Bildschirm, bei mehreren Bildschirmen"
 
+#. kwinrc: SeparateScreenFocus
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "a page of System Settings and the heading on it, as KDE's translation has them"
 msgid "Window Behavior"
 msgstr "Fensterverhalten"
 
+#. kwinrc: SeparateScreenFocus
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "off: after closing a window, the last one used on any screen gets the focus"
 msgstr "aus: Wird ein Fenster geschlossen, erhält das zuletzt benutzte auf einem beliebigen Bildschirm den Fokus"
 
+#. kwinrc: SeparateScreenFocus
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "on: after closing a window, the last one used on the same screen gets the focus"
 msgstr "an: Wird ein Fenster geschlossen, erhält das zuletzt benutzte auf demselben Bildschirm den Fokus"
 
+#. kwinrc: ElectricBorderDelay
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "a setting whose default has changed"
 msgid "Activation delay of screen edges and corners"
 msgstr "Verzögerung, bis Bildschirmränder und -ecken auslösen"
 
+#. kwinrc: ElectricBorderDelay
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "a page of System Settings and the heading on it, as KDE's translation has them"
 msgid "Screen Edges"
 msgstr "Bildschirmränder"
 
+#. kwinrc: ElectricBorderDelay
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "150 ms"
 msgstr "150 ms"
 
+#. kwinrc: ElectricBorderDelay
 #: src/keepsake/known/changed_defaults.toml
 msgctxt "what a default does, shown after “As in the backup:” or “This system's default:”"
 msgid "75 ms, so they react sooner"
 msgstr "75 ms, sie reagieren also schneller"
 
+#. kdeglobals: DefaultLightLookAndFeel
 #: src/keepsake/known/setting_names.toml
 msgctxt "the name of a setting"
 msgid "Light global theme"
 msgstr "Helles globales Design"
 
+#. kdeglobals: DefaultDarkLookAndFeel
 #: src/keepsake/known/setting_names.toml
 msgctxt "the name of a setting"
 msgid "Dark global theme"
 msgstr "Dunkles globales Design"
 
+#. kdeglobals: AutomaticLookAndFeelIdleInterval
 #: src/keepsake/known/setting_names.toml
 msgctxt "the name of a setting"
 msgid "Idle time before the global theme switches"
 msgstr "Leerlaufzeit, bevor das globale Design wechselt"
 
+#. kdeglobals: contrast
 #: src/keepsake/known/setting_names.toml
 msgctxt "the name of a setting"
 msgid "Contrast"
 msgstr "Kontrast"
 
+#. kdeglobals: frameContrast
 #: src/keepsake/known/setting_names.toml
 msgctxt "the name of a setting"
 msgid "Contrast of frames"
 msgstr "Kontrast der Rahmen"
 
+#. kdeglobals: AccentColor
 #: src/keepsake/known/setting_names.toml
 msgctxt "the name of a setting"
 msgid "Accent color"
 msgstr "Akzentfarbe"
 
+#. kdeglobals: ColorSchemeHash
 #: src/keepsake/known/setting_names.toml
 msgctxt "the name of a setting"
 msgid "Checksum of the color scheme"
 msgstr "Prüfsumme des Farbschemas"
 
+#. kdeglobals: ShowDeleteCommand
 #: src/keepsake/known/setting_names.toml
 msgctxt "the name of a setting"
 msgid "\"Delete\" in context menus"
 msgstr "„Löschen“ in Kontextmenüs"
 
+#. kdeglobals: StartDragDist
 #: src/keepsake/known/setting_names.toml
 msgctxt "the name of a setting"
 msgid "Distance before a drag starts"
 msgstr "Abstand, ab dem das Ziehen beginnt"
 
+#. kdeglobals: StartDragTime
 #: src/keepsake/known/setting_names.toml
 msgctxt "the name of a setting"
 msgid "Time before a drag starts"
 msgstr "Zeit, bis das Ziehen beginnt"
 
+#. kdeglobals: UseSystemBell
 #: src/keepsake/known/setting_names.toml
 msgctxt "the name of a setting"
 msgid "System bell"
 msgstr "Signalton"
 
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Shadow strength"
-msgstr "Schattenstärke"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Opacity of menus"
-msgstr "Deckkraft der Menüs"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Animations"
-msgstr "Animationen"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Duration of animations"
-msgstr "Dauer der Animationen"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Program that shows the splash screen"
-msgstr "Programm, das den Startbildschirm anzeigt"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Show at the cursor that an application starts"
-msgstr "Am Mauszeiger anzeigen, dass eine Anwendung startet"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Show in the task manager that an application starts"
-msgstr "In der Fensterleiste anzeigen, dass eine Anwendung startet"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Blinking icon at the cursor"
-msgstr "Blinkendes Symbol am Mauszeiger"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Bouncing icon at the cursor"
-msgstr "Hüpfendes Symbol am Mauszeiger"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Seconds until the hint at the cursor ends"
-msgstr "Sekunden, bis der Hinweis am Mauszeiger endet"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Seconds until the hint in the task manager ends"
-msgstr "Sekunden, bis der Hinweis in der Fensterleiste endet"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Tooltips of panels and widgets"
-msgstr "Kurzinfos von Kontrollleisten und Miniprogrammen"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Popup when the keyboard layout changes"
-msgstr "Einblendung beim Wechsel der Tastaturbelegung"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Number of virtual desktops"
-msgstr "Anzahl der virtuellen Arbeitsflächen"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Delay before raising on hover"
-msgstr "Verzögerung vor dem Nach-vorn-Holen beim Überfahren"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Focus prefers the window under the mouse"
-msgstr "Fokus bevorzugt das Fenster unter der Maus"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Snap windows only when overlapping"
-msgstr "Fenster nur bei Überlappung andocken"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Unshade windows on titlebar hover"
-msgstr "Fenster beim Überfahren der Titelleiste ausrollen"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Delay before unshading on titlebar hover"
-msgstr "Verzögerung vor dem Ausrollen beim Überfahren der Titelleiste"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Double-click on the titlebar"
-msgstr "Doppelklick auf die Titelleiste"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Left click on the maximize button"
-msgstr "Linksklick auf den Maximieren-Knopf"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Middle click on the maximize button"
-msgstr "Mittelklick auf den Maximieren-Knopf"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Right click on the maximize button"
-msgstr "Rechtsklick auf den Maximieren-Knopf"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Left click on the titlebar of the active window"
-msgstr "Linksklick auf die Titelleiste des aktiven Fensters"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Middle click on the titlebar of the active window"
-msgstr "Mittelklick auf die Titelleiste des aktiven Fensters"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Right click on the titlebar of the active window"
-msgstr "Rechtsklick auf die Titelleiste des aktiven Fensters"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Left click on the titlebar of an inactive window"
-msgstr "Linksklick auf die Titelleiste eines inaktiven Fensters"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Middle click on the titlebar of an inactive window"
-msgstr "Mittelklick auf die Titelleiste eines inaktiven Fensters"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Right click on the titlebar of an inactive window"
-msgstr "Rechtsklick auf die Titelleiste eines inaktiven Fensters"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Mouse wheel on the titlebar"
-msgstr "Mausrad auf der Titelleiste"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Left click on an inactive window"
-msgstr "Linksklick auf ein inaktives Fenster"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Middle click on an inactive window"
-msgstr "Mittelklick auf ein inaktives Fenster"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Right click on an inactive window"
-msgstr "Rechtsklick auf ein inaktives Fenster"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Mouse wheel on an inactive window"
-msgstr "Mausrad auf einem inaktiven Fenster"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Modifier key for actions on windows"
-msgstr "Sondertaste für Fensteraktionen"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Modifier key + left click on a window"
-msgstr "Sondertaste + Linksklick auf ein Fenster"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Modifier key + middle click on a window"
-msgstr "Sondertaste + Mittelklick auf ein Fenster"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Modifier key + right click on a window"
-msgstr "Sondertaste + Rechtsklick auf ein Fenster"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Modifier key + mouse wheel on a window"
-msgstr "Sondertaste + Mausrad auf einem Fenster"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Layout variants"
-msgstr "Varianten der Belegungen"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Short names of the layouts"
-msgstr "Kurznamen der Belegungen"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Keyboard options"
-msgstr "Tastaturoptionen"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Key repeat delay"
-msgstr "Verzögerung der Tastenwiederholung"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Key repeat rate"
-msgstr "Geschwindigkeit der Tastenwiederholung"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Same pointer speed however fast the mouse moves"
-msgstr "Gleiche Zeigergeschwindigkeit, egal wie schnell sich die Maus bewegt"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Swap left and right buttons"
-msgstr "Linke und rechte Taste vertauschen"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Press left and right buttons for middle-click"
-msgstr "Linke und rechte Taste zusammen für Mittelklick"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Sound file of the system bell"
-msgstr "Klangdatei des Signaltons"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Visual bell: invert screen colors"
-msgstr "Sichtbares Signal: Bildschirmfarben umkehren"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Visual bell: color"
-msgstr "Sichtbares Signal: Farbe"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Visual bell: duration"
-msgstr "Sichtbares Signal: Dauer"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Do Not Disturb when screens are mirrored"
-msgstr "„Nicht stören“ bei gespiegelten Bildschirmen"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Do Not Disturb while sharing the screen"
-msgstr "„Nicht stören“ bei Bildschirmübertragung"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Do Not Disturb while an application is full screen"
-msgstr "„Nicht stören“ bei Vollbildanwendungen"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Critical notifications in Do Not Disturb mode"
-msgstr "Kritische Benachrichtigungen trotz „Nicht stören“"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Popups for low priority notifications"
-msgstr "Aufklappfenster bei niedriger Priorität"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Low priority notifications in the history"
-msgstr "Benachrichtigungen niedriger Priorität im Verlauf"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Popups over full screen windows"
-msgstr "Aufklappfenster über Vollbildfenstern"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Position of popups"
-msgstr "Position der Aufklappfenster"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Milliseconds until popups hide"
-msgstr "Millisekunden bis zum Ausblenden"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Progress of applications as notifications"
-msgstr "Fortschritt von Anwendungen als Benachrichtigung"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Badges for notifications in the task manager"
-msgstr "Benachrichtigungssymbole in der Fensterleiste"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Change the screen brightness"
-msgstr "Bildschirmhelligkeit ändern"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Screen brightness in percent"
-msgstr "Bildschirmhelligkeit in Prozent"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Dim the screen when inactive"
-msgstr "Bildschirm bei Inaktivität abdunkeln"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Seconds until the screen dims"
-msgstr "Sekunden bis zum Abdunkeln"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Turn off the screen when inactive"
-msgstr "Bildschirm bei Inaktivität ausschalten"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Seconds until the screen turns off"
-msgstr "Sekunden bis zum Ausschalten des Bildschirms"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Seconds until the locked screen turns off"
-msgstr "Sekunden bis zum Ausschalten, wenn gesperrt"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Lock the screen before it turns off"
-msgstr "Bildschirm vor dem Ausschalten sperren"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Change the keyboard brightness"
-msgstr "Tastaturhelligkeit ändern"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Keyboard brightness in percent"
-msgstr "Tastaturhelligkeit in Prozent"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "When inactive"
-msgstr "Bei Inaktivität"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Seconds until inactive"
-msgstr "Sekunden bis zur Inaktivität"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "When the power down key is pressed"
-msgstr "Beim Drücken der Ausschalttaste"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Ignore the lid with an external screen"
-msgstr "Laptopdeckel bei externem Bildschirm ignorieren"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Command when this state begins"
-msgstr "Befehl bei Beginn dieses Zustands"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Command when this state ends"
-msgstr "Befehl am Ende dieses Zustands"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Command when inactive"
-msgstr "Befehl bei Inaktivität"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Seconds until the command for inactivity"
-msgstr "Sekunden bis zum Befehl bei Inaktivität"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Pause media players when going to sleep"
-msgstr "Medienwiedergabe beim Wechsel in den Standby anhalten"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Applications that may not prevent sleep"
-msgstr "Anwendungen, die den Standby nicht verhindern dürfen"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Lock the screen automatically"
-msgstr "Bildschirm automatisch sperren"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Minutes until the screen locks"
-msgstr "Minuten bis zur Sperre"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Seconds until a password is needed"
-msgstr "Sekunden, bis das Passwort nötig ist"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Password to unlock"
-msgstr "Passwort zum Entsperren"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Lock the screen after logging in"
-msgstr "Bildschirm nach dem Anmelden sperren"
-
-#: src/keepsake/known/setting_names.toml
-msgctxt "the name of a setting"
-msgid "Type of wallpaper"
-msgstr "Art des Hintergrundbildes"
-
+#. breezerc: Enabled
 #: src/keepsake/known/setting_names.toml
 msgctxt "the name of a setting"
 msgid "Exception is active"
 msgstr "Ausnahme ist aktiv"
 
+#. breezerc: Mask
 #: src/keepsake/known/setting_names.toml
 msgctxt "the name of a setting"
 msgid "Border size is set by the exception"
 msgstr "Rahmenbreite wird von der Ausnahme bestimmt"
 
+#. breezerc: ShadowStrength
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Shadow strength"
+msgstr "Schattenstärke"
+
+#. breezerc: MenuOpacity
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Opacity of menus"
+msgstr "Deckkraft der Menüs"
+
+#. breezerc: AnimationsEnabled
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Animations"
+msgstr "Animationen"
+
+#. breezerc: AnimationsDuration
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Duration of animations"
+msgstr "Dauer der Animationen"
+
+#. ksplashrc: Engine
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Program that shows the splash screen"
+msgstr "Programm, das den Startbildschirm anzeigt"
+
+#. klaunchrc: BusyCursor
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Show at the cursor that an application starts"
+msgstr "Am Mauszeiger anzeigen, dass eine Anwendung startet"
+
+#. klaunchrc: TaskbarButton
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Show in the task manager that an application starts"
+msgstr "In der Fensterleiste anzeigen, dass eine Anwendung startet"
+
+#. klaunchrc: Blinking
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Blinking icon at the cursor"
+msgstr "Blinkendes Symbol am Mauszeiger"
+
+#. klaunchrc: Bouncing
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Bouncing icon at the cursor"
+msgstr "Hüpfendes Symbol am Mauszeiger"
+
+#. klaunchrc: Timeout
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Seconds until the hint at the cursor ends"
+msgstr "Sekunden, bis der Hinweis am Mauszeiger endet"
+
+#. klaunchrc: Timeout
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Seconds until the hint in the task manager ends"
+msgstr "Sekunden, bis der Hinweis in der Fensterleiste endet"
+
+#. plasmarc: Delay
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Tooltips of panels and widgets"
+msgstr "Kurzinfos von Kontrollleisten und Miniprogrammen"
+
+#. plasmarc: kbdLayoutChangedEnabled
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Popup when the keyboard layout changes"
+msgstr "Einblendung beim Wechsel der Tastaturbelegung"
+
+#. kwinrc: Number
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Number of virtual desktops"
+msgstr "Anzahl der virtuellen Arbeitsflächen"
+
+#. kwinrc: AutoRaiseInterval
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Delay before raising on hover"
+msgstr "Verzögerung vor dem Nach-vorn-Holen beim Überfahren"
+
+#. kwinrc: NextFocusPrefersMouse
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Focus prefers the window under the mouse"
+msgstr "Fokus bevorzugt das Fenster unter der Maus"
+
+#. kwinrc: SnapOnlyWhenOverlapping
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Snap windows only when overlapping"
+msgstr "Fenster nur bei Überlappung andocken"
+
+#. kwinrc: ShadeHover
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Unshade windows on titlebar hover"
+msgstr "Fenster beim Überfahren der Titelleiste ausrollen"
+
+#. kwinrc: ShadeHoverInterval
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Delay before unshading on titlebar hover"
+msgstr "Verzögerung vor dem Ausrollen beim Überfahren der Titelleiste"
+
+#. kwinrc: TitlebarDoubleClickCommand
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Double-click on the titlebar"
+msgstr "Doppelklick auf die Titelleiste"
+
+#. kwinrc: MaximizeButtonLeftClickCommand
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Left click on the maximize button"
+msgstr "Linksklick auf den Maximieren-Knopf"
+
+#. kwinrc: MaximizeButtonMiddleClickCommand
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Middle click on the maximize button"
+msgstr "Mittelklick auf den Maximieren-Knopf"
+
+#. kwinrc: MaximizeButtonRightClickCommand
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Right click on the maximize button"
+msgstr "Rechtsklick auf den Maximieren-Knopf"
+
+#. kwinrc: CommandActiveTitlebar1
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Left click on the titlebar of the active window"
+msgstr "Linksklick auf die Titelleiste des aktiven Fensters"
+
+#. kwinrc: CommandActiveTitlebar2
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Middle click on the titlebar of the active window"
+msgstr "Mittelklick auf die Titelleiste des aktiven Fensters"
+
+#. kwinrc: CommandActiveTitlebar3
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Right click on the titlebar of the active window"
+msgstr "Rechtsklick auf die Titelleiste des aktiven Fensters"
+
+#. kwinrc: CommandInactiveTitlebar1
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Left click on the titlebar of an inactive window"
+msgstr "Linksklick auf die Titelleiste eines inaktiven Fensters"
+
+#. kwinrc: CommandInactiveTitlebar2
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Middle click on the titlebar of an inactive window"
+msgstr "Mittelklick auf die Titelleiste eines inaktiven Fensters"
+
+#. kwinrc: CommandInactiveTitlebar3
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Right click on the titlebar of an inactive window"
+msgstr "Rechtsklick auf die Titelleiste eines inaktiven Fensters"
+
+#. kwinrc: CommandTitlebarWheel
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Mouse wheel on the titlebar"
+msgstr "Mausrad auf der Titelleiste"
+
+#. kwinrc: CommandWindow1
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Left click on an inactive window"
+msgstr "Linksklick auf ein inaktives Fenster"
+
+#. kwinrc: CommandWindow2
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Middle click on an inactive window"
+msgstr "Mittelklick auf ein inaktives Fenster"
+
+#. kwinrc: CommandWindow3
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Right click on an inactive window"
+msgstr "Rechtsklick auf ein inaktives Fenster"
+
+#. kwinrc: CommandWindowWheel
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Mouse wheel on an inactive window"
+msgstr "Mausrad auf einem inaktiven Fenster"
+
+#. kwinrc: CommandAllKey
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Modifier key for actions on windows"
+msgstr "Sondertaste für Fensteraktionen"
+
+#. kwinrc: CommandAll1
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Modifier key + left click on a window"
+msgstr "Sondertaste + Linksklick auf ein Fenster"
+
+#. kwinrc: CommandAll2
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Modifier key + middle click on a window"
+msgstr "Sondertaste + Mittelklick auf ein Fenster"
+
+#. kwinrc: CommandAll3
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Modifier key + right click on a window"
+msgstr "Sondertaste + Rechtsklick auf ein Fenster"
+
+#. kwinrc: CommandAllWheel
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Modifier key + mouse wheel on a window"
+msgstr "Sondertaste + Mausrad auf einem Fenster"
+
+#. kxkbrc: VariantList
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Layout variants"
+msgstr "Varianten der Belegungen"
+
+#. kxkbrc: DisplayNames
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Short names of the layouts"
+msgstr "Kurznamen der Belegungen"
+
+#. kxkbrc: Options
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Keyboard options"
+msgstr "Tastaturoptionen"
+
+#. kcminputrc: RepeatDelay
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Key repeat delay"
+msgstr "Verzögerung der Tastenwiederholung"
+
+#. kcminputrc: RepeatRate
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Key repeat rate"
+msgstr "Geschwindigkeit der Tastenwiederholung"
+
+#. kcminputrc: XLbInptAccelProfileFlat
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Same pointer speed however fast the mouse moves"
+msgstr "Gleiche Zeigergeschwindigkeit, egal wie schnell sich die Maus bewegt"
+
+#. kcminputrc: XLbInptLeftHanded
+#. kcminputrc: LeftHanded
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Swap left and right buttons"
+msgstr "Linke und rechte Taste vertauschen"
+
+#. kcminputrc: XLbInptMiddleEmulation
+#. kcminputrc: MiddleButtonEmulation
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Press left and right buttons for middle-click"
+msgstr "Linke und rechte Taste zusammen für Mittelklick"
+
+#. kcminputrc: PointerAccelerationProfile
 #: src/keepsake/known/setting_names.toml
 msgctxt "the name of a setting"
 msgid "Pointer acceleration"
 msgstr "Zeigerbeschleunigung"
 
+#. kaccessrc: ArtsBellFile
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Sound file of the system bell"
+msgstr "Klangdatei des Signaltons"
+
+#. kaccessrc: VisibleBellInvert
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Visual bell: invert screen colors"
+msgstr "Sichtbares Signal: Bildschirmfarben umkehren"
+
+#. kaccessrc: VisibleBellColor
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Visual bell: color"
+msgstr "Sichtbares Signal: Farbe"
+
+#. kaccessrc: VisibleBellPause
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Visual bell: duration"
+msgstr "Sichtbares Signal: Dauer"
+
+#. plasmanotifyrc: WhenScreensMirrored
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Do Not Disturb when screens are mirrored"
+msgstr "„Nicht stören“ bei gespiegelten Bildschirmen"
+
+#. plasmanotifyrc: WhenScreenSharing
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Do Not Disturb while sharing the screen"
+msgstr "„Nicht stören“ bei Bildschirmübertragung"
+
+#. plasmanotifyrc: WhenFullscreen
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Do Not Disturb while an application is full screen"
+msgstr "„Nicht stören“ bei Vollbildanwendungen"
+
+#. plasmanotifyrc: CriticalInDndMode
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Critical notifications in Do Not Disturb mode"
+msgstr "Kritische Benachrichtigungen trotz „Nicht stören“"
+
+#. plasmanotifyrc: LowPriorityPopups
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Popups for low priority notifications"
+msgstr "Aufklappfenster bei niedriger Priorität"
+
+#. plasmanotifyrc: LowPriorityHistory
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Low priority notifications in the history"
+msgstr "Benachrichtigungen niedriger Priorität im Verlauf"
+
+#. plasmanotifyrc: NormalAlwaysOnTop
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Popups over full screen windows"
+msgstr "Aufklappfenster über Vollbildfenstern"
+
+#. plasmanotifyrc: PopupPosition
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Position of popups"
+msgstr "Position der Aufklappfenster"
+
+#. plasmanotifyrc: PopupTimeout
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Milliseconds until popups hide"
+msgstr "Millisekunden bis zum Ausblenden"
+
+#. plasmanotifyrc: InNotifications
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Progress of applications as notifications"
+msgstr "Fortschritt von Anwendungen als Benachrichtigung"
+
+#. plasmanotifyrc: InTaskManager
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Badges for notifications in the task manager"
+msgstr "Benachrichtigungssymbole in der Fensterleiste"
+
+#. powerdevilrc: UseProfileSpecificDisplayBrightness
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Change the screen brightness"
+msgstr "Bildschirmhelligkeit ändern"
+
+#. powerdevilrc: DisplayBrightness
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Screen brightness in percent"
+msgstr "Bildschirmhelligkeit in Prozent"
+
+#. powerdevilrc: DimDisplayWhenIdle
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Dim the screen when inactive"
+msgstr "Bildschirm bei Inaktivität abdunkeln"
+
+#. powerdevilrc: DimDisplayIdleTimeoutSec
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Seconds until the screen dims"
+msgstr "Sekunden bis zum Abdunkeln"
+
+#. powerdevilrc: TurnOffDisplayWhenIdle
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Turn off the screen when inactive"
+msgstr "Bildschirm bei Inaktivität ausschalten"
+
+#. powerdevilrc: TurnOffDisplayIdleTimeoutSec
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Seconds until the screen turns off"
+msgstr "Sekunden bis zum Ausschalten des Bildschirms"
+
+#. powerdevilrc: TurnOffDisplayIdleTimeoutWhenLockedSec
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Seconds until the locked screen turns off"
+msgstr "Sekunden bis zum Ausschalten, wenn gesperrt"
+
+#. powerdevilrc: LockBeforeTurnOffDisplay
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Lock the screen before it turns off"
+msgstr "Bildschirm vor dem Ausschalten sperren"
+
+#. powerdevilrc: UseProfileSpecificKeyboardBrightness
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Change the keyboard brightness"
+msgstr "Tastaturhelligkeit ändern"
+
+#. powerdevilrc: KeyboardBrightness
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Keyboard brightness in percent"
+msgstr "Tastaturhelligkeit in Prozent"
+
+#. powerdevilrc: AutoSuspendAction
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "When inactive"
+msgstr "Bei Inaktivität"
+
+#. powerdevilrc: AutoSuspendIdleTimeoutSec
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Seconds until inactive"
+msgstr "Sekunden bis zur Inaktivität"
+
+#. powerdevilrc: PowerDownAction
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "When the power down key is pressed"
+msgstr "Beim Drücken der Ausschalttaste"
+
+#. powerdevilrc: InhibitLidActionWhenExternalMonitorPresent
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Ignore the lid with an external screen"
+msgstr "Laptopdeckel bei externem Bildschirm ignorieren"
+
+#. powerdevilrc: ProfileLoadCommand
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Command when this state begins"
+msgstr "Befehl bei Beginn dieses Zustands"
+
+#. powerdevilrc: ProfileUnloadCommand
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Command when this state ends"
+msgstr "Befehl am Ende dieses Zustands"
+
+#. powerdevilrc: IdleTimeoutCommand
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Command when inactive"
+msgstr "Befehl bei Inaktivität"
+
+#. powerdevilrc: RunScriptIdleTimeoutSec
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Seconds until the command for inactivity"
+msgstr "Sekunden bis zum Befehl bei Inaktivität"
+
+#. powerdevilrc: pausePlayersOnSuspend
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Pause media players when going to sleep"
+msgstr "Medienwiedergabe beim Wechsel in den Standby anhalten"
+
+#. powerdevilrc: BlockedInhibitions
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Applications that may not prevent sleep"
+msgstr "Anwendungen, die den Standby nicht verhindern dürfen"
+
+#. powerdevilrc: InhibitScreenManagement
 #: src/keepsake/known/setting_names.toml
 msgctxt "the name of a setting"
 msgid "Never dim or turn off the screen"
 msgstr "Bildschirm nie abdunkeln oder ausschalten"
 
+#. powerdevilrc: InhibitSuspend
 #: src/keepsake/known/setting_names.toml
 msgctxt "the name of a setting"
 msgid "Never go to sleep when inactive"
 msgstr "Bei Inaktivität nie in den Standby wechseln"
 
+#. kscreenlockerrc: Autolock
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Lock the screen automatically"
+msgstr "Bildschirm automatisch sperren"
+
+#. kscreenlockerrc: Timeout
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Minutes until the screen locks"
+msgstr "Minuten bis zur Sperre"
+
+#. kscreenlockerrc: LockGrace
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Seconds until a password is needed"
+msgstr "Sekunden, bis das Passwort nötig ist"
+
+#. kscreenlockerrc: RequirePassword
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Password to unlock"
+msgstr "Passwort zum Entsperren"
+
+#. kscreenlockerrc: LockOnStart
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Lock the screen after logging in"
+msgstr "Bildschirm nach dem Anmelden sperren"
+
+#. kscreenlockerrc: WallpaperPlugin
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Type of wallpaper"
+msgstr "Art des Hintergrundbildes"
+
+#. kscreenlockerrc: Image
 #: src/keepsake/known/setting_names.toml
 msgctxt "the name of a setting"
 msgid "Wallpaper"
 msgstr "Hintergrundbild"
+
+#. krunnerrc: FreeFloating
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Show the search in the middle of the screen"
+msgstr "Suche in der Mitte des Bildschirms anzeigen"
+
+#. krunnerrc: RetainPriorSearch
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Keep the last search"
+msgstr "Letzte Suche beibehalten"
+
+#. krunnerrc: historyBehavior
+#. krunnerrc: HistoryEnabled
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Search history"
+msgstr "Suchverlauf"
+
+#. krunnerrc: ActivityAware
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Search history for each activity"
+msgstr "Eigener Suchverlauf für jede Aktivität"
+
+#. krunnerrc: ActivateWhenTypingOnDesktop
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Search by typing on the desktop"
+msgstr "Suche durch Tippen auf der Arbeitsfläche"
+
+#. klipperrc: MaxClipItems
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Entries in the clipboard history"
+msgstr "Einträge im Verlauf der Zwischenablage"
+
+#. klipperrc: IgnoreSelection
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Leave selected text out of the clipboard history"
+msgstr "Ausgewählten Text nicht im Verlauf speichern"
+
+#. klipperrc: IgnoreImages
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Leave images out of the clipboard history"
+msgstr "Bilder nicht im Verlauf speichern"
+
+#. klipperrc: SaveSelection
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Save selected text in the clipboard history"
+msgstr "Ausgewählten Text im Verlauf speichern"
+
+#. klipperrc: SaveImages
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Save images in the clipboard history"
+msgstr "Bilder im Verlauf speichern"
+
+#. klipperrc: SelectionTextOnly
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Only save a selection if it is text"
+msgstr "Auswahl nur speichern, wenn sie Text ist"
+
+#. klipperrc: URLGrabberEnabled
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Show actions when something is copied"
+msgstr "Aktionen beim Kopieren anzeigen"
+
+#. klipperrc: ActionOnSelection
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Show actions when text is selected"
+msgstr "Aktionen beim Auswählen von Text anzeigen"
+
+#. klipperrc: TimeoutForActionPopups
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Seconds the actions are shown"
+msgstr "Anzeigedauer der Aktionen in Sekunden"
+
+#. klipperrc: StripWhiteSpace
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Remove spaces around the text for actions"
+msgstr "Leerräume um den Text für Aktionen entfernen"
+
+#. klipperrc: ReplayActionInHistory
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Show actions when choosing from the history"
+msgstr "Aktionen beim Auswählen aus dem Verlauf anzeigen"
+
+#. klipperrc: Description
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Name"
+msgstr "Name"
+
+#. klipperrc: Regexp
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "For text that matches"
+msgstr "Für Text, der passt auf"
+
+#. klipperrc: Automatic
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Show automatically"
+msgstr "Automatisch anzeigen"
+
+#. klipperrc: Commandline
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Command"
+msgstr "Befehl"
+
+#. klipperrc: Enabled
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Active"
+msgstr "Aktiv"
+
+#. klipperrc: Icon
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Icon"
+msgstr "Symbol"
+
+#. klipperrc: Output
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Output of the command"
+msgstr "Ausgabe des Befehls"
+
+#. ksmserverrc: confirmLogout
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Ask before logging out"
+msgstr "Vor dem Abmelden nachfragen"
+
+#. ksmserverrc: loginMode
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Applications opened at login"
+msgstr "Beim Anmelden geöffnete Anwendungen"
+
+#. ksmserverrc: excludeApps
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Applications not opened at login"
+msgstr "Beim Anmelden nicht geöffnete Anwendungen"
+
+#. ksmserverrc: shutdownType
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Preselected action when leaving"
+msgstr "Vorausgewählte Aktion beim Beenden"
+
+#. plasmaparc: VolumeStep
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Volume change in percent"
+msgstr "Schrittweite der Lautstärke in Prozent"
+
+#. plasmaparc: RaiseMaximumVolume
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Volume above 100 percent"
+msgstr "Lautstärke über 100 Prozent"
+
+#. plasmaparc: AudioFeedback
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Play a sound when the volume changes"
+msgstr "Ton beim Ändern der Lautstärke abspielen"
+
+#. plasmaparc: VolumeOsd
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Show changes of the volume"
+msgstr "Änderungen der Lautstärke anzeigen"
+
+#. plasmaparc: MicrophoneSensitivityOsd
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Show changes of the microphone sensitivity"
+msgstr "Änderungen der Mikrofonempfindlichkeit anzeigen"
+
+#. plasmaparc: MuteOsd
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Show when sound is muted"
+msgstr "Stummschalten anzeigen"
+
+#. plasmaparc: PushToTalkOsd
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Show push to talk"
+msgstr "Push-to-Talk anzeigen"
+
+#. plasmaparc: MutedMicrophoneReminderOsd
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Warn when an application uses a muted microphone"
+msgstr "Warnen, wenn eine Anwendung ein stummes Mikrofon verwendet"
+
+#. plasmaparc: DefaultOutputDeviceOsd
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Show when the output device changes"
+msgstr "Wechsel des Ausgabegeräts anzeigen"

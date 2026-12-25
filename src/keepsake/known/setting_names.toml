@@ -673,3 +673,95 @@ groups = ["Greeter][Wallpaper*"]
 
 [page.own]
 Image = "Wallpaper"
+
+# -- Search, session and sound ----------------------------------------------------------
+
+[[page]]
+module = "kcm_krunnersettings"
+file = "krunnerrc"
+groups = ["General"]
+
+[page.own]
+FreeFloating = "Show the search in the middle of the screen"
+RetainPriorSearch = "Keep the last search"
+historyBehavior = "Search history"
+HistoryEnabled = "Search history"
+ActivityAware = "Search history for each activity"
+ActivateWhenTypingOnDesktop = "Search by typing on the desktop"
+
+[[page]]
+section = "Clipboard history"
+catalog = "klipper"
+file = "klipperrc"
+groups = ["General"]
+
+[page.settings]
+KeepClipboardContents = "Save history across desktop sessions"
+NoEmptyClipboard = "Prevent the clipboard from being cleared"
+SyncClipboards = "Keep the selection and clipboard the same"
+
+[page.own]
+MaxClipItems = "Entries in the clipboard history"
+IgnoreSelection = "Leave selected text out of the clipboard history"
+IgnoreImages = "Leave images out of the clipboard history"
+SaveSelection = "Save selected text in the clipboard history"
+SaveImages = "Save images in the clipboard history"
+SelectionTextOnly = "Only save a selection if it is text"
+URLGrabberEnabled = "Show actions when something is copied"
+ActionOnSelection = "Show actions when text is selected"
+TimeoutForActionPopups = "Seconds the actions are shown"
+
+[[page]]
+section = "Clipboard history"
+catalog = "klipper"
+file = "klipperrc"
+groups = ["Actions"]
+
+[page.settings]
+EnableMagicMimeActions = "Offer applications for copied links and files"
+
+[page.own]
+StripWhiteSpace = "Remove spaces around the text for actions"
+ReplayActionInHistory = "Show actions when choosing from the history"
+
+[[page]]
+section = "Clipboard history"
+catalog = "klipper"
+file = "klipperrc"
+groups = ["Action_*"]
+
+[page.own]
+Description = "Name"
+Regexp = "For text that matches"
+Automatic = "Show automatically"
+Commandline = "Command"
+Enabled = "Active"
+Icon = "Icon"
+Output = "Output of the command"
+
+[[page]]
+module = "kcm_smserver"
+file = "ksmserverrc"
+groups = ["General"]
+
+[page.own]
+confirmLogout = "Ask before logging out"
+loginMode = "Applications opened at login"
+excludeApps = "Applications not opened at login"
+shutdownType = "Preselected action when leaving"
+
+[[page]]
+module = "kcm_pulseaudio"
+file = "plasmaparc"
+groups = ["General"]
+
+[page.own]
+VolumeStep = "Volume change in percent"
+RaiseMaximumVolume = "Volume above 100 percent"
+AudioFeedback = "Play a sound when the volume changes"
+VolumeOsd = "Show changes of the volume"
+MicrophoneSensitivityOsd = "Show changes of the microphone sensitivity"
+MuteOsd = "Show when sound is muted"
+PushToTalkOsd = "Show push to talk"
+MutedMicrophoneReminderOsd = "Warn when an application uses a muted microphone"
+DefaultOutputDeviceOsd = "Show when the output device changes"

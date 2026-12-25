@@ -26,6 +26,7 @@ from keepsake import (
     paths,
     plasma,
     power,
+    search,
     store,
 )
 from keepsake.archive import (
@@ -293,6 +294,13 @@ class Plan:
         return not (self.writes_files() or self.missing_store or self.bundled_store)
 
 
+def modernized(archive: Archive, manifest: Manifest) -> list[ConfigMember]:
+    """The backup's settings under the names that the Plasma of ``manifest`` has for them, where
+    Plasma itself would not take the old ones over from a restored backup."""
+    saved = plasma.major(archive.meta.get("plasma"))
+    return search.modernized(power.modernized(archive.config, manifest), saved, manifest)
+
+
 def risky(archive: Archive, manifest: Manifest, here: str | None) -> list[str]:
     """The categories of the backup better left alone on this Plasma: the panel layout, if
     it comes from a newer major version. Tried with a backup of 6.8 on 5.27: the panel was
@@ -390,7 +398,7 @@ def compute(
     wanted = categories or list(in_archive)
 
     by_id = {c.id: c for c in manifest.categories}
-    settings = power.modernized(archive.config, manifest)
+    settings = modernized(archive, manifest)
     ours = _Members(archive.data)
     theirs = _Members(baseline.data) if baseline is not None else None
     for category_id in wanted:
@@ -764,17 +772,23 @@ def _plan_config(
         order = {group: n for n, group in enumerate(dict.fromkeys(c.group for c in config.changes))}
         config.changes.sort(key=lambda change: order[change.group])
         plan.config.append(config)
-        if file == power.NEW and not comparing:
-            _plan_power_commands(plan, config)
+        if not comparing:
+            _plan_commands(plan, config)
 
 
-def _plan_power_commands(plan: Plan, config: ConfigPlan) -> None:
-    """Name the commands of the power management that will not work here."""
-    commanded = {c.target for c in config.changes if c.key in power.COMMANDS and c.target}
+def _plan_commands(plan: Plan, config: ConfigPlan) -> None:
+    """Name the commands of the power management and the clipboard that will not work here."""
+    if config.file == power.NEW:
+        keys, place = power.COMMANDS, power.place()
+    elif config.file == search.CLIPBOARD:
+        keys, place = search.COMMANDS, search.place()
+    else:
+        return
+    commanded = {c.target for c in config.changes if c.key in keys and c.target}
     for line in sorted(commanded):
         if problem := commands.Command("", line, line).problem:
             plan.missing_apps.append(
-                launchers.MissingApp(line, [power.place()], problem, command=config.category)
+                launchers.MissingApp(line, [place], problem, command=config.category)
             )
 
 

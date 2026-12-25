@@ -33,6 +33,7 @@ from keepsake import (
     paths,
     plasma,
     running,
+    search_plugins,
     store,
     undo,
     views,
@@ -519,7 +520,9 @@ class Backend(QObject):
 
     @staticmethod
     def _read_labels() -> labels.Labels:
-        return labels.Labels(kcm_sources.read(), addons=kwin_addons.read())
+        return labels.Labels(
+            kcm_sources.read(), addons=kwin_addons.read(), search_plugins=search_plugins.read()
+        )
 
     def _close(self) -> None:
         if self._archive is not None:

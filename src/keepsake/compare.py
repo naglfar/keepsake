@@ -15,7 +15,7 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from keepsake import defaults, layout, manifest, paths, power, store
+from keepsake import defaults, layout, manifest, paths, store
 from keepsake import plan as planning
 from keepsake.archive import Archive
 
@@ -66,7 +66,7 @@ def _write_config(archive: Archive, loaded: manifest.Manifest, folder: Path) -> 
     """The backup's settings as files. Categories that share a file (kdeglobals) hold
     different groups of it; KConfig reads their contents one after the other as one."""
     merged: dict[str, bytes] = {}
-    for member in power.modernized(archive.config, loaded):
+    for member in planning.modernized(archive, loaded):
         merged[member.file] = merged.get(member.file, b"") + member.document.dump() + b"\n"
     for file, content in merged.items():
         path = folder / file

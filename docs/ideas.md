@@ -19,13 +19,13 @@ release.
   - Only the script itself: what else it loads or needs cannot be told reliably, and its
     folder may be a whole project. The dialog should say so.
   - Sound files for notifications (`Sound=` in `*.notifyrc`), scripts of the power management
-    (`power.COMMANDS`) and the wallpaper of the lock screen could come along the same way.
+    (`power.COMMANDS`) and the clipboard
+    (`search.COMMANDS`), and the wallpaper of the lock screen could come along the same way.
   - They return to the same place in the home folder and stay executable. If another version
     is there, it stays unless the user chooses the one in the backup. Undo covers them.
   - So far a backup never decides where something is written, only the manifest does. Here the
     path comes from the backup, so: only files that a saved command names, only below the
     home folder, never over something else without asking.
-- **Search, session and sound** (`krunnerrc`, `ksmserverrc`, `klipperrc`, `plasmaparc`).
 - **Left out on purpose,** to be named in the README: region and language (a language missing
   on the new system leaves the session with an invalid one), network, Bluetooth and
   KWallet (credentials, or tied to the device), file indexing, autostart and default

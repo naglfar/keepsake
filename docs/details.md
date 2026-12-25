@@ -133,6 +133,18 @@ Settings does. The wallpaper of the lock screen is saved as a path only, like th
 desktop, and so are scripts the power management runs: the plan names those that are missing.
 Settings the computer does not support, such as for a lid, do nothing.
 
+## Search, session and sound
+
+Saved are the settings of KRunner and its search plugins, the clipboard, login and logout, and
+the volume keys. Not saved is what is only state: the history of the search and the clipboard,
+the applications open at the last logout, and which devices are muted.
+
+Plasma 6 does not look at whether Plasma 5 kept a history of searches, so Keepsake translates
+that (`search.py`): a history that was switched off stays off. The old names of clipboard
+settings are left as they are, as Plasma takes them over each time it starts. The clipboard is
+told to read its settings again, which works since Plasma 6.3. Before that, they apply at the
+next login. Commands of clipboard actions that are missing are named in the plan.
+
 ## Notifications
 
 `plasmanotifyrc` has the settings of Plasma and those for single applications, and

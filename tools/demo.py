@@ -165,6 +165,33 @@ lidAction=1
 powerButtonAction=16
 """,
     ".config/kscreenlockerrc": "[Daemon]\nTimeout=10\n",
+    ".config/krunnerrc": """
+[General]
+HistoryEnabled=false
+
+[Plugins]
+calculatorEnabled=true
+""",
+    ".config/klipperrc": """
+[General]
+IgnoreImages=false
+MaxClipItems=50
+Number of Actions=1
+
+[Action_0]
+Automatic=true
+Description=Links
+Number of commands=1
+Regexp=^https?://
+
+[Action_0/Command_0]
+Commandline=mpv %s
+Description=Play
+Enabled=true
+Output=0
+""",
+    ".config/ksmserverrc": "[General]\nloginMode=emptySession\n",
+    ".config/plasmaparc": "[General]\nRaiseMaximumVolume=true\nVolumeStep=2\n",
     ".config/plasmanotifyrc": """
 [Applications][org.kde.kate]
 ShowInHistory=false
@@ -268,6 +295,19 @@ PowerButtonAction=8
 BatteryLowLevel=15
 """,
     ".config/kscreenlockerrc": "[Daemon]\nLockGrace=30\nTimeout=5\n",
+    ".config/krunnerrc": """
+[General]
+FreeFloating=true
+
+[Plugins]
+krunner_dictionaryEnabled=false
+
+[Plugins][Favorites]
+plugins=krunner_services,calculator
+""",
+    ".config/klipperrc": "[General]\nMaxClipItems=30\n",
+    ".config/ksmserverrc": "[General]\nconfirmLogout=false\n",
+    ".config/plasmaparc": "[General]\nVolumeStep=10\n",
     ".config/powerdevil.notifyrc": "[Event/lowbattery]\nAction=Popup|Sound\n",
     ".config/dolphinrc": "[General]\nShowFullPath=false\n",
     ".config/katerc": "[KTextEditor View]\nIcon Bar=true\n",

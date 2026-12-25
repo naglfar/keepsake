@@ -35,6 +35,8 @@ REPEATING = {"kcm_landingpage"}
 # Title bar buttons, as KWin stores them (kwinrc [org.kde.kdecoration2] ButtonsOnLeft),
 # with their names in the decoration module (kwin/src/kcms/decoration, buttonsmodel.cpp).
 DECORATION = "kcm_kwindecoration"
+SEARCH = "kcm_plasmasearch"
+FAVORITES = "Plugins][Favorites"
 TITLE_BAR_BUTTONS = {
     "M": "Window menu",
     "N": "Application menu",
@@ -453,9 +455,11 @@ class Labels:
         modules: dict[str, Module],
         translate: Translator | None = None,
         addons: dict[str, Addon] | None = None,
+        search_plugins: dict[str, dict[str, str]] | None = None,
     ) -> None:
         """``modules``: as ``kcm_sources.read()`` finds them; ``addons``: KWin's effects and
-        scripts, as ``kwin_addons.read()`` does."""
+        scripts, as ``kwin_addons.read()`` does; ``search_plugins``: KRunner's, as
+        ``search_plugins.read()`` does."""
         translate = translate or Translator()
         names = {name: module.name(translate.languages) for name, module in modules.items()}
         found: dict[str, Label | None] = {}
@@ -499,6 +503,11 @@ class Labels:
             for id_, addon in (addons or {}).items()
         }
 
+        self._search = {
+            id_: Module(names=plugin).name(translate.languages)
+            for id_, plugin in (search_plugins or {}).items()
+        }
+
     def _title_bar(self, module: str, translate: "Translator") -> None:
         names = {c: translate(Text(n, None, DECORATION), []) for c, n in TITLE_BAR_BUTTONS.items()}
 
@@ -530,10 +539,26 @@ class Labels:
             found = replace(listed, values=found.values, decode=found.decode)
         if found is None and (file, group) == ("kwinrc", "Plugins") and key.endswith("Enabled"):
             return self._addons.get(key.removesuffix("Enabled"))
+        if file == "krunnerrc" and group.startswith("Plugins"):
+            return self._search_label(group, key)
         return found
 
+    def _search_label(self, group: str, key: str) -> Label | None:
+        """Of a search plugin's switch, or the list of those whose results come first."""
+        page = self._pages.get(SEARCH, "")
+        if (group, key) == (FAVORITES, "plugins"):
+            return Label(i18n("Results shown first"), page, "", decode=self._search_names)
+        name = self._search.get(key.removesuffix("Enabled"))
+        return Label(name, page, "") if name and key.endswith("Enabled") else None
+
+    def _search_names(self, value: str) -> str:
+        ids = [part.strip() for part in value.split(",") if part.strip()]
+        return ", ".join(self._search.get(id_, id_) for id_ in ids)
+
     def group(self, file: str, group: str) -> str | None:
-        """The name of the effect or script whose settings are in this group."""
+        """The name of the effect, script or search plugin whose settings are in this group."""
+        if file == "krunnerrc" and group.startswith("Runners]["):
+            return self._search.get(group.split("][")[1])
         kind, _, rest = group.partition("-")
         if file != "kwinrc" or kind not in ("Effect", "Script"):
             return None

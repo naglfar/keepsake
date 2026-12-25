@@ -23,6 +23,7 @@ from keepsake import (
     paths,
     plasma,
     power,
+    search,
     shortcuts,
     undo,
 )
@@ -123,12 +124,15 @@ def name_shortcuts(view: dict[str, Any], data_dirs: list[Path]) -> None:
 
 def _special_names(data_dirs: list[Path]) -> Callable[..., Shown]:
     """Names that System Settings makes up itself: of the applications and events with
-    notifications, and of the states and actions of the power management."""
+    notifications, of the states and actions of the power management, and of the clipboard's
+    actions."""
     notifications = NotificationNames(data_dirs)
 
     def find(file: str, group: tuple[str, ...], key: str, value: str | None) -> Shown:
         if file == power.NEW:
             return power.shown(file, group, key, value)
+        if file in (search.SEARCH, search.CLIPBOARD, search.SESSION):
+            return search.shown(file, group, key, value)
         return notifications.find(file, group, key, value)
 
     return find
