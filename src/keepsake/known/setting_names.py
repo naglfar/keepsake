@@ -6,7 +6,7 @@ translations apply, and otherwise in Keepsake's."""
 
 import tomllib
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from functools import cache
 from importlib import resources
 
@@ -14,6 +14,8 @@ from keepsake.i18n import Message, i18nc
 
 OWN = "the name of a setting"
 """The context of Keepsake's own names, for translators."""
+VALUE = "the value of a setting"
+"""The same for the values."""
 
 
 @dataclass(frozen=True)
@@ -28,18 +30,25 @@ class Name:
     section: str | None = None
     page_catalog: str | None = None
     """The translations that have the section."""
+    values: dict[str, str] = field(default_factory=dict)
+    """A value as in the file → Keepsake's text for it, in English."""
 
     def own(self) -> str:
         """A text of Keepsake's own, translated."""
         return i18nc(OWN, self.text or "")
 
+    def own_values(self) -> dict[str, str]:
+        return {value: i18nc(VALUE, text) for value, text in self.values.items()}
+
 
 def texts() -> Iterator[Message]:
-    """Keepsake's own names, for ``tools/collect_texts.py``; KDE translates the others."""
+    """Keepsake's own texts, for ``tools/collect_texts.py``; KDE translates the others."""
     for page in _pages():
         for key, name in _names(page).items():
             if name.text and not name.catalog:
                 yield Message(name.text, OWN, f"{page['file']}: {key}")
+            for value, text in name.values.items():
+                yield Message(text, VALUE, f"{page['file']}: {key} = {value}")
 
 
 def find(file: str, group: str, key: str) -> Name | None:
@@ -83,4 +92,6 @@ def _names(page: dict) -> dict[str, Name]:
         names[key] = Name(told["text"], told.get("context"), catalog, *place)
     for key, text in page.get("own", {}).items():
         names[key] = Name(text, None, None, *place)
+    for key, values in page.get("values", {}).items():
+        names[key] = replace(names[key], values=values)
     return names

@@ -12,6 +12,8 @@
 # as only then KDE's translation is found. If KDE gives the text a context, add it:
 #   Rows = { text = "Rows:", context = "@text:label Number of rows, …" }
 # [page.own]: config key = a text of Keepsake's own, where KDE has none that can stand alone.
+# [page.values.<config key>]: a value as in the file = a text of Keepsake's own, where KDE's
+# cannot be read. The setting itself is one of those above.
 # page_itself: config keys that are named like the page, as the theme on a page of themes.
 #
 # tools/check_setting_names.py lists the texts and keys a version of Plasma does not have.
@@ -400,6 +402,19 @@ groups = ["Wayland"]
 [page.settings]
 VirtualKeyboardMode = { text = "Show Virtual Keyboard:", context = "Selector label" }
 
+# "Mode" is also a key of the page for color blindness.
+[[page]]
+module = "kcm_nightlight"
+file = "kwinrc"
+groups = ["NightColor"]
+
+[page.own]
+Mode = "When night light is on"
+
+[page.values.Mode]
+Constant = "always"
+DarkLight = "from sunset to sunrise"
+
 [[page]]
 module = "kcm_nighttime"
 catalog = "kcm_nighttime"
@@ -557,6 +572,15 @@ NormalAlwaysOnTop = "Popups over full screen windows"
 PopupPosition = "Position of popups"
 PopupTimeout = "Milliseconds until popups hide"
 
+[page.values.PopupPosition]
+CloseToWidget = "near the notification icon"
+TopLeft = "top left"
+TopCenter = "top center"
+TopRight = "top right"
+BottomLeft = "bottom left"
+BottomCenter = "bottom center"
+BottomRight = "bottom right"
+
 [[page]]
 module = "kcm_notifications"
 file = "plasmanotifyrc"
@@ -666,6 +690,12 @@ groups = ["Greeter"]
 [page.own]
 WallpaperPlugin = "Type of wallpaper"
 
+[page.values.WallpaperPlugin]
+"org.kde.image" = "image"
+"org.kde.slideshow" = "slideshow"
+"org.kde.color" = "plain color"
+"org.kde.potd" = "picture of the day"
+
 [[page]]
 module = "kcm_screenlocker"
 file = "kscreenlockerrc"
@@ -688,6 +718,11 @@ historyBehavior = "Search history"
 HistoryEnabled = "Search history"
 ActivityAware = "Search history for each activity"
 ActivateWhenTypingOnDesktop = "Search by typing on the desktop"
+
+[page.values.historyBehavior]
+Disabled = "off"
+CompletionSuggestion = "suggests searches"
+ImmediateCompletion = "completes searches"
 
 [[page]]
 section = "Clipboard history"
@@ -749,6 +784,17 @@ confirmLogout = "Ask before logging out"
 loginMode = "Applications opened at login"
 excludeApps = "Applications not opened at login"
 shutdownType = "Preselected action when leaving"
+
+[page.values.loginMode]
+restorePreviousLogout = "from the last logout"
+restoreSavedSession = "from a saved session"
+emptySession = "none"
+
+[page.values.shutdownType]
+0 = "log out"
+1 = "restart"
+2 = "shut down"
+3 = "log out"
 
 [[page]]
 module = "kcm_pulseaudio"

@@ -365,6 +365,7 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
                         "reason": k.reason,
                         "origin": k.origin,
                         "note": k.note,
+                        "default": k.default,
                     }
                     for k in c.changes
                 ],

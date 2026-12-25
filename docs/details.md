@@ -271,8 +271,10 @@ the QML is packed with Zstandard: Python unpacks it since 3.14, before that the 
 Many settings are on a page of System Settings that does not say which config key they have,
 such as the fonts. `src/keepsake/known/setting_names.toml` names the common ones, for Plasma 5
 and 6: where possible with KDE's own text and the catalog it is in, so that KDE's translation
-applies, otherwise with an English one of Keepsake's. `tools/check_setting_names.py` compares it
-with a version of Plasma.
+applies, otherwise with an English one of Keepsake's. It also names values, such as
+`BottomRight`, where KDE's text for them cannot be read. The default below a setting is shown
+the same way as its value. `tools/check_setting_names.py` compares the table with a version of
+Plasma.
 
 KWin's effects and scripts are named by their own metadata, both where they are switched on
 (`[Plugins] scaleEnabled`) and above their settings (`[Effect-scale]`). All other settings

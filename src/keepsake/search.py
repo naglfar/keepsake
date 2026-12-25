@@ -10,7 +10,7 @@ from keepsake.kconfig import KConfigFile
 from keepsake.manifest import Manifest
 from keepsake.named_files import Shown
 
-SEARCH, CLIPBOARD, SESSION = "krunnerrc", "klipperrc", "ksmserverrc"
+SEARCH, CLIPBOARD = "krunnerrc", "klipperrc"
 COMMANDS = ("Commandline",)
 """Keys of the clipboard's actions that hold a command."""
 GENERAL = ("General",)
@@ -40,9 +40,9 @@ def _with_history(old: KConfigFile) -> KConfigFile:
     return document
 
 
-def shown(file: str, group: tuple[str, ...], key: str, value: str | None = None) -> Shown:
-    """Which action of the clipboard a setting is for, and what a value means."""
-    if file == CLIPBOARD and group and (match := ACTION.fullmatch(group[0])):
+def shown(group: tuple[str, ...], key: str, value: str | None = None) -> Shown:
+    """Which action of the clipboard a setting is for, and what its values mean."""
+    if group and (match := ACTION.fullmatch(group[0])):
         action, command = int(match[1]) + 1, match[2]
         if command is None:
             return Shown(i18n("Clipboard action {number}", number=action))
@@ -61,20 +61,7 @@ def shown(file: str, group: tuple[str, ...], key: str, value: str | None = None)
             if key == "Output"
             else None,
         )
-    text = None
-    if (file, key) == (SEARCH, HISTORY):
-        text = {
-            "Disabled": i18nc("the search history is", "off"),
-            "CompletionSuggestion": i18nc("the search history", "suggests searches"),
-            "ImmediateCompletion": i18nc("the search history", "completes searches"),
-        }.get(value or "")
-    elif (file, key) == (SESSION, "loginMode"):
-        text = {
-            "restorePreviousLogout": i18nc("applications opened at login", "from the last logout"),
-            "restoreSavedSession": i18nc("applications opened at login", "from a saved session"),
-            "emptySession": i18nc("applications opened at login", "none"),
-        }.get(value or "")
-    return Shown(None, None, text)
+    return Shown()
 
 
 def place() -> str:

@@ -146,14 +146,12 @@ def test_the_clipboard_reads_its_file_again(monkeypatch):
 
 
 def test_names():
-    command = search.shown("klipperrc", ("Action_1/Command_0",), "Output", "1")
+    command = search.shown(("Action_1/Command_0",), "Output", "1")
     assert (command.group, command.value) == (
         "Clipboard action 2, command 1", "replaces the text",
     )  # fmt: skip
-    assert search.shown("klipperrc", ("Action_1",), "Regexp", "1").value is None
-    assert search.shown("klipperrc", ("General",), "MaxClipItems", "1").group is None
-    assert search.shown("ksmserverrc", ("General",), "loginMode", "emptySession").value == "none"
-    assert search.shown("krunnerrc", ("General",), "historyBehavior", "Disabled").value == "off"
+    assert search.shown(("Action_1",), "Regexp", "1").value is None
+    assert search.shown(("General",), "MaxClipItems", "1").group is None
 
 
 def test_search_plugins(tmp_path):

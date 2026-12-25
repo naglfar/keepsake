@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from keepsake import archive, cli, compare, labels, manifest, operations, views
+from keepsake import archive, cli, compare, labels, manifest, operations, origin, views
 from keepsake.kcm_sources import Module
 
 QML = """
@@ -221,3 +221,19 @@ def test_switches_are_on_or_off():
     assert views.display("kwinrc", "false") == "off"
     assert views.display("kwinrc", "TrueColor") == "TrueColor"
     assert views.display("kglobalshortcutsrc", "Meta+W,none,false") == "Meta+W"
+
+
+def test_the_note_names_the_default_like_the_value():
+    table = labels.Labels({}, labels.Translator([]))
+    known = {"krunnerrc": {"General": {"historyBehavior": {"value": "CompletionSuggestion"}}}}
+    classifier = origin.Classifier(known, None, lambda *_: None)
+    verdict = classifier.classify("krunnerrc", ("General",), "historyBehavior", None, "Disabled")
+    change = {
+        "group": ["General"], "key": "historyBehavior", "from": None, "to": "Disabled",
+        "note": verdict.note, "default": verdict.default,
+    }  # fmt: skip
+    other = {**change, "key": "FreeFloating", "note": "default: off", "default": "false"}
+    config = {"category": "session", "file": "krunnerrc", "changes": [change, other]}
+    views.label_plan({"config": [config], "decisions": []}, table)
+    assert (change["to_text"], change["note"]) == ("off", "default: suggests searches")
+    assert other["note"] == "default: off"

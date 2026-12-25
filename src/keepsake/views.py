@@ -73,6 +73,11 @@ def setting_label(
     return found.get(key, file, group)
 
 
+def _note(note: str, default: str | None) -> str:
+    """The note of a setting, with the name of the default if it has one."""
+    return origin.other_default(default) if default else note
+
+
 def _heading(file: str, group: str, name: str | None) -> str:
     """Above the settings of a group; ``name``: of the effect or script they belong to."""
     place = f"{paths.short(paths.config_home() / file)}  [{group}]"
@@ -137,8 +142,8 @@ def _special_names(data_dirs: list[Path]) -> Callable[..., Shown]:
     def find(file: str, group: tuple[str, ...], key: str, value: str | None) -> Shown:
         if file == power.NEW:
             return power.shown(file, group, key, value)
-        if file in (search.SEARCH, search.CLIPBOARD, search.SESSION):
-            return search.shown(file, group, key, value)
+        if file == search.CLIPBOARD:
+            return search.shown(group, key, value)
         return notifications.find(file, group, key, value)
 
     return find
@@ -177,6 +182,7 @@ def label_plan(view: dict[str, Any], found: labels.Labels) -> None:
                     label.value(change["to"]),
                     label.value(change["from"]),
                 )
+                change["note"] = _note(change["note"], label.value(change["default"]))
     for decision in view["decisions"]:
         # Explained by Keepsake itself, which is clearer.
         if "old_text" in decision and "new_text" in decision:
@@ -485,7 +491,7 @@ def system_entries(
                     label or name,
                     value_text or value,
                     verdict.origin,
-                    verdict.note or "",
+                    _note(verdict.note, found.value(verdict.default) if found else None),
                     raw=name,
                     where=found.where if found is not None else "",
                     search=(name, label, value, entry.value, value_text, group_text, group_name),

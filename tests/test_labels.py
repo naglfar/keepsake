@@ -237,10 +237,13 @@ def test_the_table_of_names_is_sound():
             "page_itself",
             "settings",
             "own",
+            "values",
         }
         assert set(page) <= parts
         assert "catalog" in page or not ("settings" in page or "section" in page)
         assert "module" in page or "page_itself" not in page
+        named = {**page.get("settings", {}), **page.get("own", {})}
+        assert set(page.get("values", {})) <= set(named)
         for key in [*page.get("settings", {}), *page.get("own", {}), *page.get("page_itself", [])]:
             for group in page["groups"]:
                 place = (page["file"], group, key)
@@ -267,3 +270,28 @@ def test_the_table_keeps_the_names_of_the_values():
     window = found.get("CommandWindow1", "kwinrc", "MouseBindings")
     assert window.text == "Left click on an inactive window"
     assert window.value("Activate and raise") == "Focus and raise"
+
+
+def test_values_of_the_table():
+    found = labels.Labels({}, labels.Translator([]))
+    login = found.get("loginMode", "ksmserverrc", "General")
+    assert login.value("emptySession") == "none"
+    assert login.value("somethingNew") is None
+    history = found.get("historyBehavior", "krunnerrc", "General")
+    assert history.value("Disabled") == "off"
+    corner = found.get("PopupPosition", "plasmanotifyrc", "Notifications")
+    assert corner.value("BottomRight") == "bottom right"
+    wallpaper = found.get("WallpaperPlugin", "kscreenlockerrc", "Greeter")
+    assert wallpaper.value("org.kde.image") == "image"
+
+
+def test_the_mode_of_the_night_light_is_not_that_of_the_color_blindness():
+    page = """Kirigami.Form { QQC2.ComboBox { Kirigami.FormData.label: i18n("Problematic colors:")
+        KCM.SettingStateBinding { settingName: "Mode" } } }"""
+    modules = {
+        "kcm_kwin_effects": Module([page], {"": "Color Blindness"}),
+        "kcm_nightlight": Module([], {"": "Night Light"}),
+    }
+    mode = labels.Labels(modules, labels.Translator([])).get("Mode", "kwinrc", "NightColor")
+    assert (mode.text, mode.module) == ("When night light is on", "Night Light")
+    assert mode.value("Constant") == "always"

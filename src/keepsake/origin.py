@@ -57,6 +57,8 @@ WM_COLORS = {
 class Verdict:
     origin: Origin
     note: str = ""
+    default: str | None = None
+    """The default that ``note`` names, as it is in the file."""
 
 
 def is_color(file: str, group: GroupPath, key: str) -> bool:
@@ -142,7 +144,8 @@ class Classifier:
                 return Verdict(
                     "default", i18n("the default before version {version}", version=until)
                 )
-        return Verdict("changed", _other_default(str(known["value"])))
+        default = str(known["value"])
+        return Verdict("changed", other_default(default), default)
 
     def _color(self, group: GroupPath, key: str, value: str) -> Verdict:
         if self.scheme is None:
@@ -182,7 +185,7 @@ def _shortcut(group: GroupPath, key: str, value: str | None) -> Verdict:
     if at_default(group, key, value):
         return Verdict("default")
     default = parts[1].strip().replace("\t", " / ")
-    return Verdict("changed", _other_default(default or i18nc("no shortcut", "none")))
+    return Verdict("changed", other_default(default or i18nc("no shortcut", "none")))
 
 
 def on_or_off(value: str) -> str:
@@ -192,7 +195,8 @@ def on_or_off(value: str) -> str:
     return i18nc("a setting is", "off") if value == "false" else value
 
 
-def _other_default(value: str) -> str:
+def other_default(value: str) -> str:
+    """The note of a setting that is not at this default."""
     return i18nc("beside a changed setting", "default: {value}", value=on_or_off(value))
 
 

@@ -541,6 +541,9 @@ class Labels:
             return self._addons.get(key.removesuffix("Enabled"))
         if file == "krunnerrc" and group.startswith("Plugins"):
             return self._search_label(group, key)
+        if found and name and name.values:
+            own = {_words(value): text for value, text in name.own_values().items()}
+            found = replace(found, values={**found.values, **own})
         return found
 
     def _search_label(self, group: str, key: str) -> Label | None:

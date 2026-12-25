@@ -77,6 +77,8 @@ class KeyChange:
     origin: Origin = "unknown"
     """Where the value in the backup came from on the old system (see origin.py)."""
     note: str = ""
+    default: str | None = None
+    """The default that ``note`` names, as it is in the file."""
 
 
 @dataclass
@@ -594,6 +596,7 @@ def _classify(plan: Plan, archive: Archive, data_dirs: list[Path]) -> None:
             if config.file == power.NEW and from_plasma_5 and change.group[0] in power.PROFILES:
                 verdict = origin.Verdict("unknown")  # Plasma 5 wrote the defaults as well
             change.origin, change.note = verdict.origin, verdict.note
+            change.default = verdict.default
 
 
 def _saved_favorites(archive: Archive) -> list[favorites.Link]:
