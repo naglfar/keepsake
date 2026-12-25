@@ -1,0 +1,41 @@
+name: Problem
+description: Something does not work, or a restore did not do what you expected
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Please do not attach a backup: it holds personal data. Look through any output for names
+        and paths you do not want to be public.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Keepsake
+      description: On the page "About Keepsake", or from `keepsake --version`
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Distribution and Plasma version
+      placeholder: Fedora 44, Plasma 6.8.4
+    validations:
+      required: true
+  - type: input
+    id: old-system
+    attributes:
+      label: If the issue is about a restore, where was the backup made?
+      placeholder: Kubuntu 24.04, Plasma 5.27.12
+  - type: textarea
+    id: output
+    attributes:
+      label: Output or error details
+      description: >
+        For a restore, the plan helps most: `keepsake restore -n backup.keepsake.tar.gz`. For an
+        internal error, use "Copy details" in the window.
+      render: text

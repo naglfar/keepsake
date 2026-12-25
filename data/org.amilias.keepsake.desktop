@@ -2,9 +2,12 @@
 Type=Application
 Name=Keepsake
 GenericName=Settings Backup
+GenericName[de]=Sicherung der Einstellungen
 Comment=Back up your Plasma settings and restore them on a fresh install
+Comment[de]=Plasma-Einstellungen sichern und auf einem neuen System wiederherstellen
 Exec=keepsake-gui
 Icon=org.amilias.keepsake
 Terminal=false
 Categories=Qt;KDE;Utility;Archiving;
 Keywords=backup;restore;settings;plasma;migrate;reinstall;
+Keywords[de]=Sicherung;Backup;Wiederherstellen;Einstellungen;Plasma;Umzug;Neuinstallation;

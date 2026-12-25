@@ -262,10 +262,8 @@ Minor, fixed since:
 - **M14** Some areas are not saved, and nothing said so. Most have been added since, and the README
   names the others.
 
-Still open, for the release:
-
-- **M13** The name `keepsake` may be taken on PyPI. Not checked, it matters only for a release
-  there.
+- **M13** The name `keepsake` may be taken on PyPI. That does not matter, as there is no release
+  there: Keepsake comes as an AppImage.
 
 ### Sixth review: restoring the complete state (T)
 

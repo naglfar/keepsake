@@ -21,10 +21,9 @@ different in Plasma 5, whether it works at once or after the next login.
 
 ### Before the release
 
-- **AppStream metainfo** under the app id (`org.amilias.keepsake`), for Discover and later
-  Flathub, which verifies the id with
-  `https://amilias.org/.well-known/org.flathub.VerifiedApps.txt`.
-- **CI.** The tests and ruff on each push, with Python 3.11 and the current one.
+- **A beta first,** 1.0.0b1, for others to try. For it as for 1.0.0: the version in
+  `pyproject.toml`, the version and date in `data/org.amilias.keepsake.metainfo.xml`, release notes,
+  and the AppImage.
 
 ## To keep up to date
 
@@ -168,6 +167,12 @@ different in Plasma 5, whether it works at once or after the next login.
   Kirigami Addons 1.7 on (Debian 13), which is not tried. A CI job that loads it offscreen in a
   container of the oldest one would notice a missing QML module. `Kirigami.Badge` (6.26) and
   `FormCard.FormDelegateCollapsible` (Addons 1.14) could replace our own, but gain little.
+- **CI.** A workflow for GitHub is ready on the local branch `ci/github-actions`: the tests with
+  Python 3.11 and the current one, ruff, translations and metadata. Worth it once others
+  contribute.
+- **Flathub** verifies the application id with
+  `https://amilias.org/.well-known/org.flathub.VerifiedApps.txt`, and wants the screenshots in the
+  metainfo from a tag or commit rather than from `main`.
 - **Flatpak.** For image-based systems such as KDE Linux, next to the AppImage. `/usr` is the
   runtime there: .kcfg files, .knsrc files, kconf_update scripts, color schemes, .desktop
   files, the modules of System Settings and gettext catalogs have to be read from the host

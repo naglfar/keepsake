@@ -9,7 +9,7 @@ packaging/appimage/build-in-docker.sh   # → dist/Keepsake-<version>-x86_64.App
 
 The first build takes about 30 minutes, after that about a minute (`build/appimage/` keeps the
 stages). Result: 75 MB, runs on glibc ≥ 2.34 (Ubuntu 22.04, Debian 12 and newer).
-Tried with 0.1.0a1 on Kubuntu 24.04 (Plasma 5.27, live system) and Fedora (Plasma 6.8).
+Tried on Kubuntu 24.04 (Plasma 5.27, live system) and Fedora (Plasma 6.8).
 
 ## Usage
 

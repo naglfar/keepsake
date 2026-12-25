@@ -210,6 +210,10 @@ fi
 
 log "AppDir"
 cp /src/data/org.amilias.keepsake.desktop "$APPDIR/"
+# Under the name that AppImage catalogs look for.
+mkdir -p "$APPDIR/usr/share/metainfo"
+cp /src/data/org.amilias.keepsake.metainfo.xml \
+    "$APPDIR/usr/share/metainfo/org.amilias.keepsake.appdata.xml"
 cp /src/src/keepsake/gui/icons/keepsake.svg "$APPDIR/org.amilias.keepsake.svg"
 ln -sf org.amilias.keepsake.svg "$APPDIR/.DirIcon"
 cat > "$APPDIR/AppRun" <<'EOF'

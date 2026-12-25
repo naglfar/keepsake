@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs Keepsake's desktop file and icons, so it shows in the launcher, the taskbar
+# Installs Keepsake's desktop file, icons and AppStream metadata, so it shows in the launcher, the taskbar
 # knows it, and icon themes can replace its icon.
 #
 #   tools/install_desktop.sh                  # into ~/.local/share
@@ -27,6 +27,7 @@ icons=$root/src/keepsake/gui/icons
 
 # target path, source file
 files="applications/$id.desktop $desktop
+metainfo/$id.metainfo.xml $root/data/$id.metainfo.xml
 icons/hicolor/scalable/apps/$id.svg $icons/keepsake.svg
 icons/hicolor/22x22/apps/$id.svg $icons/keepsake-22.svg
 icons/hicolor/16x16/apps/$id.svg $icons/keepsake-16.svg"

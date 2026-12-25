@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.amilias.keepsake</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <name>Keepsake</name>
+  <summary>Back up and restore Plasma settings</summary>
+  <summary xml:lang="de">Plasma-Einstellungen sichern und wiederherstellen</summary>
+  <developer id="org.amilias">
+    <name>amilias</name>
+  </developer>
+
+  <description>
+    <p>
+      Keepsake saves your KDE Plasma settings and those of KDE applications, including the scripts,
+      sounds and wallpapers they use. Restore them on the same system or a new one: install the
+      next release from scratch and get your desktop back, without carrying over stale or
+      hardware-specific state.
+    </p>
+    <p xml:lang="de">
+      Keepsake sichert Ihre Einstellungen von KDE Plasma und KDE-Anwendungen, mit den Skripten,
+      Klängen und Hintergrundbildern die sie verwenden. Stellen Sie sie auf demselben oder einem
+      neuen System wieder her: Installieren Sie die nächste Version von Grund auf neu und
+      bekommen Sie Ihre Arbeitsfläche zurück, ohne Altlasten und ohne das, was zum alten Gerät
+      gehört.
+    </p>
+    <ul>
+      <li>See every change before it is made, and undo a restore</li>
+      <li xml:lang="de">Jede Änderung vorher ansehen und eine Wiederherstellung rückgängig machen</li>
+      <li>Decide about defaults that differ on the new system</li>
+      <li xml:lang="de">Über Standardwerte entscheiden, die auf dem neuen System anders sind</li>
+      <li>Restore a backup from Plasma 5 on Plasma 6</li>
+      <li xml:lang="de">Eine Sicherung von Plasma 5 auf Plasma 6 wiederherstellen</li>
+      <li>Compare backups with each other or with the running system</li>
+      <li xml:lang="de">Sicherungen miteinander oder mit dem laufenden System vergleichen</li>
+      <li>Do all of it on the command line as well</li>
+      <li xml:lang="de">All das auch auf der Befehlszeile</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">org.amilias.keepsake.desktop</launchable>
+  <provides>
+    <binary>keepsake-gui</binary>
+    <binary>keepsake</binary>
+  </provides>
+
+  <url type="homepage">https://github.com/naglfar/keepsake</url>
+  <url type="bugtracker">https://github.com/naglfar/keepsake/issues</url>
+  <url type="vcs-browser">https://github.com/naglfar/keepsake</url>
+
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/naglfar/keepsake/main/docs/images/restore-light.png</image>
+      <caption>What a backup from another computer would restore</caption>
+      <caption xml:lang="de">Was eine Sicherung von einem anderen Computer wiederherstellen würde</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/naglfar/keepsake/main/docs/images/category-light.png</image>
+      <caption>The changes to window management, with defaults to decide about</caption>
+      <caption xml:lang="de">Die Änderungen an der Fensterverwaltung, mit Standardwerten zum Entscheiden</caption>
+    </screenshot>
+  </screenshots>
+
+  <requires>
+    <display_length compare="ge">400</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+
+  <content_rating type="oars-1.1"/>
+
+  <!-- The newest first, with the date it is released. In
+       pyproject.toml, 1.0.0~beta1 is 1.0.0b1. -->
+  <releases>
+    <release version="1.0.0~beta1" type="development" date="2026-12-25">
+      <url type="details">https://github.com/naglfar/keepsake/releases/tag/v1.0.0b1</url>
+    </release>
+  </releases>
+</component>
