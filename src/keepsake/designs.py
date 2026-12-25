@@ -18,7 +18,7 @@ What happens without a design is taken from the source of Plasma 6.8: ``startpla
 
 import os
 import re
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -55,6 +55,9 @@ class Setting:
     """Names that always work."""
     with_plasma: tuple[str, ...] = ()
     """Names of designs that come with Plasma itself."""
+    goes_with: tuple[str, ...] | None = None
+    """If nothing usable takes the place of a missing design, a restore leaves the setting as it
+    is. These keys of the group then stay as well; None if the setting is restored anyway."""
 
 
 def _global_theme(key: str) -> Setting:
@@ -113,9 +116,10 @@ PARTS = (
         key="Theme",
         folder="icons",
         needs=("index.theme", "index.desktop"),
-        effect=mark("Applications use other icons instead, usually Breeze."),
+        effect=mark("Many icons are missing then, such as in panels."),
         builtin=("hicolor",),
         with_plasma=("breeze", "breeze-dark"),
+        goes_with=(),
     ),
     Setting(
         kind=mark("Cursor theme"),
@@ -139,9 +143,16 @@ PARTS = (
             "Windows may have no title bar until you choose another decoration in System Settings."
         ),
         prefix=AURORAE,
+        goes_with=("library",),
     ),
 )
 """What a global theme can name, too."""
+STAYS = mark(
+    "The current one stays. Once the missing one is installed, choose it in System Settings."
+)
+STAYS_UNLESS_INSTALLED = mark(
+    "The current one stays, unless you install the missing one from this backup."
+)
 
 
 @dataclass
@@ -178,6 +189,15 @@ class OutsideDesign:
     path: str
     category: str
     used_by: list[str]
+
+
+@dataclass
+class Staying:
+    design: MissingDesign
+    setting: Setting
+
+    def named_by(self, key: str, value: str | None) -> bool:
+        return key == self.setting.key and value == self.setting.prefix + self.design.name
 
 
 Settings = Mapping[str, tuple[str, KConfigFile]]
@@ -350,6 +370,16 @@ def missing(
         for design in used(saved, current, files)
         if not files.has(design.setting, design.name)
     ]
+
+
+def staying(found: list[MissingDesign], file: str, group: GroupPath) -> Iterator[Staying]:
+    """The missing designs without which a setting in this group is better left as it is."""
+    for setting in PARTS:
+        if setting.goes_with is None or (setting.file, setting.group) != (file, group):
+            continue
+        for design in found:
+            if design.kind == i18n(setting.kind):
+                yield Staying(design, setting)
 
 
 def outside_backup(saved: Settings, files: Files) -> list[OutsideDesign]:

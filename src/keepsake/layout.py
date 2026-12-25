@@ -173,6 +173,8 @@ def _map_activities(layout: KConfigFile, old: dict[str, Any], new: dict[str, Any
             unknown.add(value)
     for old_id, new_id in mapping.items():
         name = (old.get("ids") or {}).get(old_id, old_id)
+        if name == new_ids[new_id]:
+            continue  # every system has other ids, which say nothing to the user
         text = i18n(
             "activity “{name}”: desktops moved to this system's “{new}”",
             name=name,

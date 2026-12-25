@@ -441,8 +441,12 @@ keepsake layout restore --panel ID --screen 0 --edge right ~/old.keepsake.tar.gz
 
 ### 6. What has been added since
 
-Notifications, power management and screen lock, search, session and sound, commands with a
-shortcut, and files that settings name have never been tried in a real session.
+Tried once, on 25 December 2026, from Kubuntu 24.04 (Plasma 5.27.12) on Fedora KDE. Confirmed:
+the script with a shortcut, also with another version there; the wallpaper from the home folder;
+the clipboard's action; notifications; all of it after a new login, and undone. Found there:
+the clipboard's actions were looked for in the wrong file, buttons were in English in the
+AppImage, and without its icon theme the panels had hardly any icons. Not tried yet: the times
+of the screen lock, and the power button.
 
 On the **old** machine, before saving, all in System Settings unless it says otherwise:
 

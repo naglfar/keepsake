@@ -79,6 +79,8 @@ class KeyChange:
     note: str = ""
     default: str | None = None
     """The default that ``note`` names, as it is in the file."""
+    needs: "StoreEntry | None" = None
+    """The store entry with the design it names: only written if that is installed, too."""
 
 
 @dataclass
@@ -265,7 +267,7 @@ class Plan:
 
     def resolved_changes(self, config: ConfigPlan) -> list[KeyChange]:
         """The changes of a file including those that follow from the decisions."""
-        changes = list(config.changes)
+        changes = [c for c in config.changes if c.needs is None or c.needs.install]
         for decision in self.decisions:
             if (decision.category, decision.file) != (config.category, config.file):
                 continue
@@ -486,7 +488,30 @@ def compute(
     )
     if baseline is None:
         plan.missing_designs = _missing_designs(plan, archive, target)
+        _leave_without_design(plan)
     return plan
+
+
+def _leave_without_design(plan: Plan) -> None:
+    """Leave the icon theme and the window decoration as they are if those of the backup are
+    not here: the panels would have no icons, or the windows no title bar."""
+    entries = {e.item.name: e for e in plan.bundled_store}
+    for config in plan.config:
+        for group in dict.fromkeys(c.group for c in config.changes):
+            for found in designs.staying(plan.missing_designs, config.file, group):
+                changes = [c for c in config.changes if c.group == group]
+                if not any(found.named_by(c.key, c.target) for c in changes):
+                    continue
+                keys = (found.setting.key, *(found.setting.goes_with or ()))
+                waiting = [c for c in changes if c.key in keys]
+                entry = entries.get(found.design.store)
+                if entry is not None:
+                    for change in waiting:
+                        change.needs = entry
+                    found.design.effect = i18n(designs.STAYS_UNLESS_INSTALLED)
+                else:
+                    config.changes = [c for c in config.changes if c not in waiting]
+                    found.design.effect = i18n(designs.STAYS)
 
 
 def _missing_designs(plan: Plan, archive: Archive, target: Target) -> list[designs.MissingDesign]:

@@ -4,6 +4,10 @@ from pathlib import Path
 import pytest
 
 from keepsake import cli, designs, operations, views
+from keepsake import plan as planning
+from keepsake.kconfig import KConfigFile
+from keepsake.manifest import ConfigEntry
+from keepsake.store import StoreItem
 
 GLOBALS = """\
 [Colors:View]
@@ -85,6 +89,7 @@ def test_names_in_the_settings_and_in_the_global_theme(old, found):
     assert missing["Plasma style"]["used_by"] == ["the global theme “Mine”"]
     assert missing["Color scheme"]["effect"] == designs.COLORS_KEPT
     assert "no title bar" in missing["Window decoration"]["effect"]
+    assert missing["Icon theme"]["effect"] == designs.STAYS
 
 
 def test_what_this_system_has_is_not_missing(old, found):
@@ -256,3 +261,50 @@ def test_the_save_dialog_names_them_with_their_category(old):
     view = views.system_view(operations.prepare_save(None), views.classifier())
     assert set(view["designs_outside"]) == {"appearance"}
     assert set(view["designs_outside"]["appearance"]) == {"BreathDark", "papirus"}
+
+
+AURORAE = "[org.kde.kdecoration2]\nBorderSize=Large\nlibrary=org.kde.kwin.aurorae\n"
+
+
+def test_without_the_design_icons_and_decoration_stay(old, tmp_path, activate, capsys):
+    """The panels would have no icons, and the windows no title bar."""
+    write(old / ".config/kwinrc", AURORAE + "theme=__aurorae__svg__Edges\n")
+    file = str(tmp_path / "backup.tar.gz")
+    assert cli.main(["save", file]) == 0
+    new = activate(tmp_path / "new")
+    write(new / ".config/kdeglobals", "[Icons]\nTheme=breeze-dark\n")
+    write(new / ".config/kwinrc", "[org.kde.kdecoration2]\nlibrary=org.kde.breeze\ntheme=Breeze\n")
+    capsys.readouterr()
+    assert cli.main(["restore", "--yes", file]) == 0
+    assert "The current one stays" in capsys.readouterr().out
+    icons = KConfigFile.read(new / ".config/kdeglobals")
+    assert icons.get(("Icons",), "Theme") == "breeze-dark"
+    assert icons.get(("General",), "ColorScheme") == "BreathDark"
+    window = KConfigFile.read(new / ".config/kwinrc")
+    group = ("org.kde.kdecoration2",)
+    assert window.get(group, "theme") == "Breeze"
+    assert window.get(group, "library") == "org.kde.breeze"
+    assert window.get(group, "BorderSize") == "Large"
+
+    # Once they are installed, a restore brings them.
+    write(new / "system/icons/papirus/index.theme")
+    write(new / "system/aurorae/themes/Edges/decoration.svg")
+    assert cli.main(["restore", "--yes", file]) == 0
+    assert KConfigFile.read(new / ".config/kdeglobals").get(("Icons",), "Theme") == "papirus"
+    window = KConfigFile.read(new / ".config/kwinrc")
+    assert window.get(group, "theme") == "__aurorae__svg__Edges"
+    assert window.get(group, "library") == "org.kde.kwin.aurorae"
+
+
+@pytest.mark.parametrize("install", [True, False])
+def test_icons_from_a_store_entry_in_the_backup(install):
+    item = StoreItem("icons.knsrc", "api.kde-look.org", "1", "Papirus icons")
+    entry = planning.StoreEntry(item, "bundled", install=install)
+    change = planning.KeyChange(("Icons",), "Theme", None, "breeze", "papirus", "backup")
+    config = planning.ConfigPlan("appearance", "kdeglobals", Path("x"), ConfigEntry("kdeglobals"))
+    config.changes = [change]
+    design = designs.MissingDesign("Icon theme", "papirus", "", "appearance", [], item.name)
+    plan = planning.Plan(config=[config], store=[entry], missing_designs=[design])
+    planning._leave_without_design(plan)
+    assert design.effect == designs.STAYS_UNLESS_INSTALLED
+    assert plan.resolved_changes(config) == ([change] if install else [])

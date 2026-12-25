@@ -348,11 +348,14 @@ def test_activities_that_are_missing_here_are_warnings():
         b"[Containments][1]\nactivityId=old-work\n[Containments][2]\nactivityId=old-home\n"
     )
     old = {"ids": {"old-work": "Work", "old-home": "Home"}, "current": "old-home"}
-    new = {"ids": {"new-home": "Home", "new-play": "Play"}, "current": "new-home"}
+    same = {"ids": {"new-home": "Home", "new-play": "Play"}, "current": "new-home"}
+    assert [n.warning for n in layout._map_activities(document, old, same)] == [True]
+    new = {"ids": {"new-home": "Default", "new-play": "Play"}, "current": "new-home"}
+    document.set(("Containments", "2"), "activityId", "old-home")
     notes = layout._map_activities(document, old, new)
     moved = [n for n in notes if not n.warning]
     missing = [n for n in notes if n.warning]
-    assert [n.text for n in moved] == ["activity “Home”: desktops moved to this system's “Home”"]
+    assert [n.text for n in moved] == ["activity “Home”: desktops moved to this system's “Default”"]
     assert [n.text for n in missing] == [
         "activity “Work” does not exist here, so its desktops stay hidden"
     ]

@@ -224,8 +224,11 @@ that, as the global theme itself may be missing on the new system. The plan also
 store entry of the backup contains the design.
 
 Most fall back to Breeze, and the colors in use are kept, as Plasma copies them into the
-settings. Only a missing Aurorae decoration can be a nuisance: KWin may then draw no title
-bars at all. It is best to install what is missing before the restore: Plasma reads a
+settings. Two have no usable substitute: without the icon theme, the Plasma shell shows only the
+icons that applications bring themselves, and without an Aurorae decoration, KWin may draw no title
+bars at all. If one of these is missing, a restore leaves the current one, and it can be chosen
+in System Settings once it is installed; from a store entry in the backup, it is taken over if
+that is installed along with the restore. It is best to install what is missing before the restore: Plasma reads a
 global theme at login only when its name has changed. Application styles and other window
 decorations are compiled plugins and are not checked.
 
