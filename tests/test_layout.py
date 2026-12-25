@@ -377,3 +377,25 @@ def test_activities_that_are_missing_here_are_warnings():
 )
 def test_screen_numbers_of_a_damaged_layout(text, number):
     assert layout.number(text) == number
+
+
+def test_size_counts_a_system_tray_once():
+    document = KConfigFile.parse(b"""[Containments][1]
+plugin=org.kde.plasma.folder
+location=0
+[Containments][1][Applets][2]
+plugin=org.kde.plasma.weather
+[Containments][3]
+plugin=org.kde.panel
+location=4
+[Containments][3][Applets][4]
+plugin=org.kde.plasma.systemtray
+[Containments][3][Applets][4][Applets][9]
+plugin=org.kde.plasma.volume
+[Containments][5]
+plugin=org.kde.plasma.private.systemtray
+location=4
+[Containments][5][Applets][6]
+plugin=org.kde.plasma.clipboard
+""")
+    assert layout.size(document) == {"panels": 1, "widgets": 2}

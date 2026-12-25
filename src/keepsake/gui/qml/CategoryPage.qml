@@ -34,6 +34,8 @@ Kirigami.ScrollablePage {
     readonly property var systemData: root.backupMode ? ({ rows: [], data: [] })
         : backend.systemEntries(categoryId)
 
+    readonly property var layout: root.layoutOf(categoryId)
+
     // Whether there is anything that only "Show all settings" shows.
     readonly property bool anyQuiet: root.backupMode ? root.changesIn(categoryId).quiet > 0
         : systemData.rows.some(r => r.quiet)
@@ -156,6 +158,27 @@ Kirigami.ScrollablePage {
                 }
             }
 
+            // The list below has nothing but numbers and internal names, which does not look as if
+            // the panels were saved. Until there is a page that shows the layout.
+            Kirigami.InlineMessage {
+                Layout.fillWidth: true
+                Layout.maximumWidth: Sizes.cardWidthIn(list.width, Sizes.settingsWidth)
+                Layout.alignment: Qt.AlignHCenter
+                Layout.topMargin: Kirigami.Units.largeSpacing
+                readonly property var parts: page.layout ? root.layoutParts(page.layout) : []
+                readonly property string contents: parts.length === 2
+                    ? i18nc("%1 is a number of panels, %2 of widgets", "%1 and %2", parts[0], parts[1]) : parts.join("")
+                visible: contents !== ""
+                type: Kirigami.MessageType.Information
+                text: [
+                    root.backupMode
+                        ? i18nc("%1 is such as 2 panels and 13 widgets", "This backup contains the whole layout: %1 with their settings and positions.", contents)
+                        : i18nc("%1 is such as 2 panels and 13 widgets", "A backup contains your whole layout: %1 with their settings and positions.", contents),
+                    root.backupMode && !root.comparing ? i18n("Restoring them replaces the current ones.") : "",
+                    i18n("For now, this page only shows the entries of the layout file.")
+                ].filter(s => s).join(" ")
+            }
+
             // The files are at the end of the page, where they are for this system as well.
             Kirigami.InlineMessage {
                 readonly property int kept: root.keptFiles(page.categoryId).length
@@ -252,14 +275,24 @@ Kirigami.ScrollablePage {
                 limit: Sizes.settingsWidth
                 visible: page.anyQuiet || (list.count > 0 && !page.category.favorites)
                 topPadding: Sizes.sectionTop
-                title: i18n("Settings")
+                title: {
+                    // Without a number if it is not what the sidebar counts.
+                    const n = root.searchText ? page.rows.filter(r => !r.header).length : root.shownCount(page.categoryId)
+                    if (page.layout) {
+                        return root.backupMode ? i18nc("%1 is how many there are", "Entries of the layout (%1)", n)
+                            : i18n("Entries of the layout")
+                    }
+                    return i18nc("%1 is how many there are", "Settings (%1)", n)
+                }
             }
             Card {
                 limit: Sizes.settingsWidth
                 visible: page.anyQuiet
                 FormCard.FormSwitchDelegate {
                     text: i18n("Show all settings")
-                    description: i18n("Also those at their default, and colors that come with the color scheme")
+                    description: i18np("%1 additional setting at default value.",
+                                       "%1 additional settings at default value.",
+                                       root.quietCount(page.categoryId))
                     checked: root.showAll
                     onToggled: root.showAll = checked
                 }
@@ -288,7 +321,8 @@ Kirigami.ScrollablePage {
                 limit: Sizes.settingsWidth
                 visible: page.dataRows.length > 0
                 topPadding: Sizes.sectionTop
-                title: i18n("Additional files")
+                title: files > 0 ? i18nc("%1 is how many there are", "Additional files (%1)", files) : i18n("Additional files")
+                readonly property int files: root.fileEntries(page.categoryId)
             }
             CardText {
                 limit: Sizes.settingsWidth

@@ -188,14 +188,7 @@ FormCard.FormCardPage {
                     delegate: FormCard.FormButtonDelegate {
                         required property var modelData
                         text: modelData.title
-                        description: {
-                            let parts = [modelData.favorites ? root.favorites(modelData.keys)
-                                : root.settingsSummary(modelData)]
-                            if (modelData.files > 0) {
-                                parts.push(root.files(modelData.files) + ", " + modelData.size)
-                            }
-                            return parts.join(" · ")
-                        }
+                        description: root.summary(modelData.id)
                         icon.name: root.globalDrawer.icons[modelData.id] || "configure"
                         onClicked: root.show(modelData.id)
                     }
@@ -229,9 +222,9 @@ FormCard.FormCardPage {
                     delegate: FormCard.FormButtonDelegate {
                         required property var modelData
                         text: modelData.title
-                        description: modelData.installed ? root.settingsSummary(modelData)
+                        description: modelData.installed ? root.summary(modelData.id)
                             : [i18nc("an application is", "Not installed"),
-                               modelData.keys > 0 ? root.settingsSummary(modelData) : ""].filter(s => s).join(" · ")
+                               modelData.keys > 0 ? root.summary(modelData.id) : ""].filter(s => s).join(" · ")
                         icon.name: root.globalDrawer.icons[modelData.id] || "configure"
                         onClicked: root.show(modelData.id)
                     }
@@ -308,12 +301,8 @@ FormCard.FormCardPage {
                     ? root.categories.filter(c => root.changeCount(c.id) + root.fileCount(c.id) > 0) : []
                 delegate: FormCard.FormButtonDelegate {
                     required property var modelData
-                    readonly property int changes: root.changeCount(modelData.id)
-                    readonly property int files: root.fileCount(modelData.id)
                     text: modelData.title
-                    description: [changes > 0 ? root.settings(changes) : "",
-                                  files > 0 ? root.files(files) : ""]
-                        .filter(s => s).join(", ")
+                    description: root.summary(modelData.id)
                     onClicked: root.show(modelData.id)
                 }
             }
@@ -323,28 +312,8 @@ FormCard.FormCardPage {
                     required property var modelData
                     readonly property int changes: root.changeCount(modelData.id)
                     readonly property int files: root.fileCount(modelData.id)
-                    readonly property int open: root.decisionsIn(modelData.id)
-                    readonly property int kept: root.keptFiles(modelData.id).length
                     text: modelData.title
-                    description: {
-                        if (changes + files + kept === 0) {
-                            return i18n("Nothing changes")
-                        }
-                        let parts = []
-                        if (changes > 0) {
-                            parts.push(root.settings(changes))
-                        }
-                        if (files > 0) {
-                            parts.push(root.files(files))
-                        }
-                        if (open > 0) {
-                            parts.push(i18ncp("settings", "%1 to decide", "%1 to decide", open))
-                        }
-                        if (kept > 0) {
-                            parts.push(i18np("%1 file left out", "%1 files left out", kept))
-                        }
-                        return [parts.join(", "), root.leftOutText(modelData.id)].filter(s => s).join("\n")
-                    }
+                    description: [root.summary(modelData.id), root.leftOutText(modelData.id)].filter(s => s).join("\n")
                     enabled: changes + files > 0
                     checked: changes + files > 0 && root.isRestored(modelData.id)
                     onToggled: root.setRestored(modelData.id, checked)

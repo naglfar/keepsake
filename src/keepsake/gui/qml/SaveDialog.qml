@@ -13,8 +13,8 @@ Kirigami.Dialog {
 
     title: i18n("Save backup")
     padding: 0
-    preferredWidth: Sizes.dialogWidth
-    maximumWidth: Sizes.dialogWidth
+    preferredWidth: Sizes.wideDialogWidth
+    maximumWidth: Sizes.wideDialogWidth
     standardButtons: Kirigami.Dialog.Save | Kirigami.Dialog.Cancel
 
     // The title and the rows in line with each other, as in a Question.
@@ -60,10 +60,7 @@ Kirigami.Dialog {
                 Layout.fillWidth: true
                 horizontalPadding: Sizes.dialogPadding
                 text: modelData.title
-                description: (modelData.favorites
-                    ? root.favorites(modelData.keys)
-                    : [root.settings(modelData.keys)]
-                        .concat(modelData.files > 0 ? [root.files(modelData.files), modelData.size] : []).join(", "))
+                description: [root.summary(modelData.id, true), modelData.files > 0 ? modelData.size.replace(" ", "\u00a0") : ""].filter(s => s).join(", ")
                     + dialog.leftOut(modelData.id)
                 checked: dialog.chosen.indexOf(modelData.id) >= 0
                 onToggled: {

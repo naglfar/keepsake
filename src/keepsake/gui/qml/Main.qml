@@ -126,15 +126,39 @@ Kirigami.ApplicationWindow {
     readonly property string shellStops: i18n("Panels and the desktop will disappear for a moment.")
     readonly property string backupFirst: i18n("An automatic backup will be created beforehand.")
 
-    // A category's or an application's settings, for the overview: how many, and how many
-    // of them you changed.
-    function settingsSummary(category) {
-        if (category.keys === 0) {
-            return backupMode ? i18n("No settings in this backup") : i18n("No settings yet")
+    // The panels and widgets of this system or the backup; null for other categories.
+    function layoutOf(id) {
+        return id === "panels" ? (plan ? plan.layout : system ? system.layout : null) : null
+    }
+
+    function layoutParts(layout) {
+        return [layout.panels > 0 ? i18np("%1 panel", "%1 panels", layout.panels) : "",
+                layout.widgets > 0 ? i18np("%1 widget", "%1 widgets", layout.widgets) : ""].filter(s => s)
+    }
+
+    // What the number of a category in the sidebar is made of, in the same words everywhere.
+    // ``all``: also the settings it leaves out, for a backup, which contains them as well.
+    function summary(id, all) {
+        if (!plan && !system) {
+            return ""  // still being read
         }
-        const changed = category.changed > 0
-            ? i18ncp("settings", "%1 changed by you", "%1 changed by you", category.changed) : ""
-        return [settings(category.keys), changed].filter(s => s).join(", ")
+        const category = categories.find(c => c.id === id)
+        const kept = keptFiles(id).length
+        const added = fileEntries(id) - kept
+        const layout = plan ? null : layoutOf(id)
+        const n = shownCount(id) || (plan ? changeCount(id) : 0)
+        const open = decisionsIn(id)
+        const quiet = all ? quietCount(id) : 0
+        const parts = [
+            ...(layout ? layoutParts(layout) : n === 0 ? [] : [!plan && category.favorites ? favorites(n) : settings(n)]),
+            quiet > 0 ? i18ncp("settings", "%1 at default value", "%1 at default value", quiet) : "",
+            added > 0 ? i18np("%1 additional file or folder", "%1 additional files or folders", added) : "",
+            open > 0 ? i18ncp("settings", "%1 to decide", "%1 to decide", open) : "",
+            kept > 0 ? i18np("%1 file left out", "%1 files left out", kept) : ""
+        ].filter(s => s)
+        return parts.length > 0 ? parts.join(", ")
+            : plan ? i18n("Nothing changes")
+            : category.keys > 0 ? i18n("Nothing changed by you here") : i18n("No settings yet")
     }
 
     function isRestored(id) {
@@ -199,11 +223,17 @@ Kirigami.ApplicationWindow {
         return plan && !comparing ? plan.data.filter(d => d.category === id && d.kept && !takenFiles[d.path]) : []
     }
 
-    // What the page of a category lists: a folder counts once, not each of its files, as a
-    // theme may have thousands.
+    // A folder counts once, not each of its files, as a theme may have thousands.
+    function fileEntries(id) {
+        return plan ? plan.data.filter(d => d.category === id && (d.kept || d.new + d.changed + d.removed > 0)).length
+            : categories.find(c => c.id === id).files || 0
+    }
+
+    // What the page of a category lists. This system's layout counts by its panels and widgets,
+    // as its entries are mostly numbers that Plasma writes for itself.
     function entryCount(id) {
-        const files = plan ? plan.data.filter(d => d.category === id && (d.kept || d.new + d.changed + d.removed > 0)) : []
-        return shownCount(id) + files.length
+        const layout = plan ? null : layoutOf(id)
+        return (layout ? layout.panels + layout.widgets : shownCount(id)) + fileEntries(id)
     }
 
     function setFileTaken(path, on) {
@@ -213,10 +243,15 @@ Kirigami.ApplicationWindow {
         takenFiles = next
     }
 
-    // The rows a restore shows in a category without a search, only counted.
+    // How many settings of a category count, and how many only "Show all settings" lists. The
+    // switch changes no number: it is about what is shown, not about what is saved or restored.
     function shownCount(id) {
         const found = changesIn(id)
-        return showAll ? found.rows.length : found.rows.length - found.quiet
+        return plan ? found.rows.length - found.quiet : categories.find(c => c.id === id).listed || 0
+    }
+
+    function quietCount(id) {
+        return plan ? changesIn(id).quiet : categories.find(c => c.id === id).quiet || 0
     }
 
     // The rows of a category, as on this system or as a restore would change them, as

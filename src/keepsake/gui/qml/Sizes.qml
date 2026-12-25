@@ -31,6 +31,8 @@ QtObject {
 
     // Kirigami makes a dialog as wide as its text in one line, up to the whole window.
     readonly property real dialogWidth: Kirigami.Units.gridUnit * 26
+    // One with a list, whose rows should fit in one line.
+    readonly property real wideDialogWidth: Kirigami.Units.gridUnit * 34
     // Around the content and the buttons of a dialog; twice what Kirigami has.
     readonly property real dialogPadding: Kirigami.Units.largeSpacing * 2
 }

@@ -19,6 +19,7 @@ from keepsake import (
     kxmlgui,
     labels,
     launchers,
+    layout,
     operations,
     origin,
     paths,
@@ -259,27 +260,24 @@ def system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict[
                         kind = classifier.classify(c.file, group, key, locale, entry.value).origin
                         origins[kind] = origins.get(kind, 0) + 1
         keys = sum(origins.values())
-        files = sum(info["files"] for info in content["data"].values())
+        quiet = sum(origins.get(kind, 0) for kind in QUIET)
         size = sum(info["size"] for info in content["data"].values())
-        named = [f for f in job.home_files if category.id in f.categories]
-        files += len(named)
-        size += sum(f.size for f in named)
-        count = len(job.favorites or []) if category.favorites else keys + app_shortcuts
+        size += sum(f.size for f in job.home_files if category.id in f.categories)
+        own = len(job.favorites or [])
         categories.append(
             {
                 "id": category.id,
                 "title": category.name(),
                 "description": category.about(),
-                "keys": count,
-                "changed": len(job.favorites or [])
-                if category.favorites
-                else origins.get("changed", 0) + app_shortcuts,
-                "unknown": 0 if category.favorites else origins.get("unknown", 0),
+                "keys": own if category.favorites else keys + app_shortcuts,
+                # What its page lists, and what only "Show all settings" adds.
+                "listed": own if category.favorites else keys + app_shortcuts - quiet,
+                "quiet": 0 if category.favorites else quiet,
                 "section": category.section,
                 "favorites": category.favorites,
                 "installed": not category.apps or any(a in installed for a in category.apps),
                 "config_files": list(content["config"]),
-                "files": files,
+                "files": sum(row["files"] > 0 for row in _additional_files(job, category.id)),
                 "size": operations.size_text(size),
             }
         )
@@ -288,6 +286,10 @@ def system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict[
     return {
         "plasma": job.detected,
         "categories": categories,
+        "layout": next(
+            (layout.size(c.document) for c in job.selection.config if c.file == layout.LAYOUT),
+            None,
+        ),
         "favorites": favorites.apps(job.favorites or []),
         "store": [
             {"name": i.name, "kind": i.kind, "version": i.version, "url": i.url, "web": i.web_url}
@@ -329,6 +331,11 @@ def plan_view(
     report["file"] = path.name
     report["path"] = str(path)
     report["empty"] = plan.is_empty()
+    report["layout"] = next(
+        (layout.size(c.replacement) for c in plan.config
+         if c.file == layout.LAYOUT and c.replacement),
+        None,
+    )  # fmt: skip
     for data in report["data"]:
         kind = data.get("kind")
         data.update(home_file(data["path"], kind) if kind else copied_folder(data["path"]))
@@ -444,6 +451,37 @@ def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return found
 
 
+def _additional_files(job: operations.SaveJob, category: str) -> list[dict[str, Any]]:
+    """What a backup copies as a whole: a row for each folder or single file, and for each
+    file that is left out (with no ``files``)."""
+    copied: dict[str, tuple[int, int]] = {}
+    for d in job.selection.data:
+        if d.category == category:
+            folder = d.path.split("/")[0]  # commands are selected one by one
+            place = folder if folder in commands.FOLDERS else d.path
+            files, size = copied.get(place, (0, 0))
+            copied[place] = (files + d.files, size + d.size)
+    data = [
+        {**copied_folder(place), "files": files, "size": operations.size_text(size)}
+        for place, (files, size) in copied.items()
+    ]
+    data += [
+        {
+            **home_file("~/" + f.path, f.kind),
+            "files": 1,
+            "size": operations.size_text(f.size),
+        }
+        for f in job.home_files
+        if category in f.categories
+    ]
+    data += [
+        {"about": "~/" + f.path, "where": i18n("Not saved: {reason}", reason=f.reason), "files": 0}
+        for f in job.home_files_left_out
+        if f.category == category
+    ]
+    return data
+
+
 def system_entries(
     job: operations.SaveJob,
     classifier: origin.Classifier | None,
@@ -514,32 +552,7 @@ def system_entries(
     if any(c.favorites and c.id == category for c in loaded.categories):
         for app in favorites.apps(job.favorites or []):
             rows.append(_row(i18n("Favorites"), app, "", "changed", search=(app,)))
-    copied: dict[str, tuple[int, int]] = {}
-    for d in job.selection.data:
-        if d.category == category:
-            folder = d.path.split("/")[0]  # commands are selected one by one
-            place = folder if folder in commands.FOLDERS else d.path
-            files, size = copied.get(place, (0, 0))
-            copied[place] = (files + d.files, size + d.size)
-    data = [
-        {**copied_folder(place), "files": files, "size": operations.size_text(size)}
-        for place, (files, size) in copied.items()
-    ]
-    data += [
-        {
-            **home_file("~/" + f.path, f.kind),
-            "files": 1,
-            "size": operations.size_text(f.size),
-        }
-        for f in job.home_files
-        if category in f.categories
-    ]
-    data += [
-        {"about": "~/" + f.path, "where": i18n("Not saved: {reason}", reason=f.reason), "files": 0}
-        for f in job.home_files_left_out
-        if f.category == category
-    ]
-    return shown({"rows": rows, "data": data})
+    return shown({"rows": rows, "data": _additional_files(job, category)})
 
 
 def undo_view(folder: Path) -> dict[str, Any]:

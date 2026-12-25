@@ -94,6 +94,22 @@ def containments(document: KConfigFile) -> list[Containment]:
     return found
 
 
+def size(document: KConfigFile) -> dict[str, int]:
+    """How many ``panels`` and ``widgets`` a layout has; the inside of a system tray is one
+    widget with it."""
+    found = containments(document)
+    outer = {c.id for c in found if c.kind != "system tray"}
+    return {
+        "panels": sum(c.kind == "panel" for c in found),
+        "widgets": sum(
+            len(group) == 4
+            and (group[0], group[2]) == ("Containments", "Applets")
+            and group[1] in outer
+            for group in document.groups()
+        ),
+    }
+
+
 def adjust(
     documents: dict[str, KConfigFile],
     meta: dict[str, Any],

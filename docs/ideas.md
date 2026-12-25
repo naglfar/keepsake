@@ -166,6 +166,8 @@ different in Plasma 5, whether it works at once or after the next login.
 
 - **A layout page in the GUI,** to place single panels and widgets, such as those of missing
   screens. The CLI can do it (`layout show`, `layout restore`).
+  It also replaces the hint on the category's page that everything is saved although the
+  list there only has the entries of the layout file.
 - **A password for a backup,** optional. Backups hold private data and lie on sticks and in the
   cloud. With an encryption that notices changes, nobody without the password could read a
   backup or change it unnoticed, and as the user brings the password along, it works on a new

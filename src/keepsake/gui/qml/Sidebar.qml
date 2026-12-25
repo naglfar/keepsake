@@ -41,7 +41,7 @@ Kirigami.GlobalDrawer {
             required property var modelData
             readonly property int open: root.decisionsIn(modelData.id)
             readonly property int found: drawer.matches[modelData.id] || 0
-            readonly property int total: root.backupMode ? root.entryCount(modelData.id) : 0
+            readonly property int total: root.entryCount(modelData.id)
             // How many of them a restore brings.
             readonly property int taken: root.isRestored(modelData.id) ? total - root.keptFiles(modelData.id).length : 0
 
@@ -64,10 +64,11 @@ Kirigami.GlobalDrawer {
                     }
                     return taken < total ? i18nc("%1 of %2 changes are restored", "%1/%2", taken, total) : String(total)
                 }
-                return modelData.changed > 0 ? String(modelData.changed) : ""
+                return total > 0 ? String(total) : ""
             }
             badgeType: root.searchText || !root.backupMode ? Kirigami.MessageType.Information
                 : root.markOf(modelData.id)
+            about: badge !== "" && !root.searchText ? root.summary(modelData.id) : ""
             onClicked: root.show(modelData.id)
         }
     }
@@ -91,14 +92,16 @@ Kirigami.GlobalDrawer {
         property string badge
         property int badgeType: Kirigami.MessageType.Information
         property bool dimmed: false
+        // What the badge counts, for the tooltip.
+        property string about
 
         Layout.fillWidth: true
         opacity: dimmed ? 0.55 : 1
 
         // Some languages and large fonts need more room than there is.
-        QQC2.ToolTip.visible: hovered && (titleLabel.truncated || subtitleLabel.truncated)
+        QQC2.ToolTip.visible: hovered && QQC2.ToolTip.text !== ""
         QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
-        QQC2.ToolTip.text: [titleLabel.truncated ? text : "", subtitleLabel.truncated ? subtitle : ""]
+        QQC2.ToolTip.text: [titleLabel.truncated ? text : "", subtitleLabel.truncated ? subtitle : "", about]
             .filter(s => s).join("\n")
 
         contentItem: RowLayout {

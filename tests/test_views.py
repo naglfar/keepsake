@@ -43,7 +43,7 @@ def test_this_system(homes):
     view = views.system_view(job, views.classifier())
     assert {"plasma", "categories", "favorites", "store", "screens", "activities"} <= set(view)
     by_id = {c["id"]: c for c in view["categories"]}
-    for key in ("id", "title", "description", "keys", "changed", "unknown", "section"):
+    for key in ("id", "title", "description", "keys", "listed", "quiet", "section"):
         assert key in by_id["window-management"]
     assert {"installed", "config_files", "files", "size"} <= set(by_id["appearance"])
     assert by_id["appearance"]["files"] == 1
@@ -237,3 +237,14 @@ def test_the_note_names_the_default_like_the_value():
     views.label_plan({"config": [config], "decisions": []}, table)
     assert (change["to_text"], change["note"]) == ("off", "default: suggests searches")
     assert other["note"] == "default: off"
+
+
+def test_the_number_of_a_category_is_what_its_page_lists(homes):
+    job, classifier = operations.prepare_save(None), views.classifier()
+    for category in views.system_view(job, classifier)["categories"]:
+        if category["favorites"]:
+            continue
+        page = views.system_entries(job, classifier, None, category["id"])
+        assert category["listed"] == sum(not r["quiet"] for r in page["rows"]), category["id"]
+        assert category["quiet"] == sum(r["quiet"] for r in page["rows"]), category["id"]
+        assert category["files"] == sum(d["files"] > 0 for d in page["data"]), category["id"]
