@@ -31,6 +31,7 @@ from keepsake import (
 )
 from keepsake import known as components
 from keepsake import plan as planning
+from keepsake.favorite_names import FavoriteNames
 from keepsake.i18n import i18n, i18nc, mark
 from keepsake.kconfig import KConfigFile
 from keepsake.kconfig.escape import printable
@@ -138,14 +139,17 @@ def name_shortcuts(view: dict[str, Any], data_dirs: list[Path]) -> None:
 def _special_names(data_dirs: list[Path]) -> Callable[..., Shown]:
     """Names that System Settings makes up itself: of the applications and events with
     notifications, of the states and actions of the power management, and of the clipboard's
-    actions."""
+    actions. And those of the launchers' favorites."""
     notifications = NotificationNames(data_dirs)
+    launcher = FavoriteNames(data_dirs, paths.config_home())
 
     def find(file: str, group: tuple[str, ...], key: str, value: str | None) -> Shown:
         if file == power.NEW:
             return power.shown(file, group, key, value)
         if file == search.ACTIONS:
             return search.shown(group, key, value)
+        if file == favorites.STATS:
+            return launcher.order(group, key, value)
         return notifications.find(file, group, key, value)
 
     return find
@@ -162,6 +166,10 @@ def name_special(view: dict[str, Any], data_dirs: list[Path]) -> None:
             change["label"] = shown.key or change.get("label")
             change["to_text"] = shown.value or change.get("to_text")
             change["from_text"] = before.value or change.get("from_text")
+    if view.get("favorites") is not None:
+        names = FavoriteNames(data_dirs, paths.config_home())
+        for link in (*view["favorites"]["add"], *view["favorites"]["remove"]):
+            link["name"], link["file"] = names.app(link["resource"])
 
 
 def label_plan(view: dict[str, Any], found: labels.Labels) -> None:
@@ -379,6 +387,12 @@ def _row(
     }
 
 
+def _favorite_row(name: str, file: str, resource: str, value: str | None = None) -> dict[str, Any]:
+    """``value``: what a restore does with it; a favorite itself has none."""
+    row = _row(i18n("Favorites"), name, value, "changed", raw=resource, search=(name, resource))
+    return {**row, "file": file}
+
+
 def _brief(file: str, value: str | None) -> str | None:
     return display(file, value) if value else value
 
@@ -430,16 +444,18 @@ def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
     if view["favorites"] is not None:
         favorites_ids = [c.id for c in operations.load_manifest().categories if c.favorites]
         for category in favorites_ids:
-            rows = entry(category)["rows"]
+            rows = []
             for change, links in (
                 (i18nc("a favorite is", "added"), "add"),
                 (i18nc("a favorite is", "removed"), "remove"),
             ):
-                for link in view["favorites"][links]:
-                    resource = link["resource"]
-                    rows.append(
-                        _row(i18n("Favorites"), resource, change, "changed", search=(resource,))
-                    )
+                found_here = [
+                    _favorite_row(link["name"], link["file"], link["resource"], change)
+                    for link in view["favorites"][links]
+                ]
+                rows += sorted(found_here, key=lambda row: row["key"].casefold())
+            # Before the order of each launcher, which means less.
+            entry(category)["rows"][:0] = rows
     for data in view["data"]:
         entry(data["category"])["files"] += (
             data["new"] + data["changed"] + (data.get("removed") or 0)
@@ -549,8 +565,12 @@ def system_entries(
             )
         )
     if any(c.favorites and c.id == category for c in loaded.categories):
-        for app in favorites.apps(job.favorites or []):
-            rows.append(_row(i18n("Favorites"), app, "", "changed", search=(app,)))
+        app_names = FavoriteNames(paths.data_dirs(), paths.config_home())
+        found_here = [
+            _favorite_row(*app_names.app(app), app) for app in favorites.apps(job.favorites or [])
+        ]
+        # Before the order of each launcher, which means less.
+        rows[:0] = sorted(found_here, key=lambda row: row["key"].casefold())
     return shown({"rows": rows, "data": _additional_files(job, category)})
 
 

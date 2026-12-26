@@ -61,6 +61,7 @@ Kirigami.ScrollablePage {
     // What is known of a setting's default. Every row says something, so that nobody has to
     // guess what an empty one means; only favorites have no default.
     function originText(row) {
+        if (row.file) return row.file  // of a favorite
         const text = originNote(row)
         return text.charAt(0).toLocaleUpperCase() + text.slice(1)
     }
@@ -461,7 +462,8 @@ Kirigami.ScrollablePage {
                             QQC2.ToolTip.text: text
                             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                             Layout.fillWidth: true
-                            text: page.shown(modelData.value)
+                            // A favorite has no value, except what a restore does with it.
+                            text: modelData.diff || (modelData.value ?? null) !== null ? page.shown(modelData.value) : ""
                             wrapMode: Text.Wrap
                             maximumLineCount: page.maximumLines
                             elide: Text.ElideRight
