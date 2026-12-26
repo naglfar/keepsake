@@ -28,7 +28,7 @@ Kirigami.ScrollablePage {
                         d.new, d.changed, d.removed, root.plan.base.file)
                 : i18nc("%1 and %2 are numbers of files", "New files: %1, changed: %2", d.new, d.changed)
         }))
-        : systemData.data.map(d => ({ about: d.about, where: d.where, kept: "",
+        : systemData.data.map(d => ({ about: d.about, where: d.where, kept: "", url: d.url,
             files: d.files > 0 ? root.files(d.files) + ", " + d.size : "" }))
     // Only this system's: with a backup open, the page shows the plan.
     readonly property var systemData: root.backupMode ? ({ rows: [], data: [] })
@@ -49,7 +49,8 @@ Kirigami.ScrollablePage {
         items.forEach((item, i) => {
             const first = item.section !== last
             if (first) {
-                result.push({ header: true, text: item.section })
+                result.push({ header: true, text: item.section, url: item.url || "",
+                    place: item.place || "", folder: item.folder === true })
                 last = item.section
             }
             const next = items[i + 1]
@@ -360,9 +361,15 @@ Kirigami.ScrollablePage {
                         required property var modelData
                         spacing: 0
                         FormCard.FormTextDelegate {
-                            visible: dataRow.modelData.kept === ""
+                            visible: dataRow.modelData.kept === "" && !dataRow.modelData.url
                             text: dataRow.modelData.about
                             description: [dataRow.modelData.where, dataRow.modelData.files].filter(s => s).join("\n")
+                        }
+                        ExternalRow {
+                            visible: !!dataRow.modelData.url
+                            text: dataRow.modelData.about
+                            description: [dataRow.modelData.where, dataRow.modelData.files].filter(s => s).join("\n")
+                            onClicked: Qt.openUrlExternally(dataRow.modelData.url)
                         }
                         FormCard.FormSwitchDelegate {
                             visible: dataRow.modelData.kept !== ""
@@ -394,9 +401,12 @@ Kirigami.ScrollablePage {
             // The file and group, lighter than the headings of the page.
             Component {
                 id: headerRow
-                CardHeader {
+                FileHeader {
                     limit: Sizes.settingsWidth
-                    title: modelData.text
+                    text: modelData.text
+                    url: modelData.url
+                    place: modelData.place
+                    folder: modelData.folder
                     opacity: 0.7
                 }
             }

@@ -79,3 +79,10 @@ def test_the_page_lists_the_favorites_first_and_by_name(tmp_path, monkeypatch):
     # Found by either name.
     assert "kate" in rows[0]["search"]
     assert "org.kde.kate.desktop" in rows[0]["search"]
+    # The heading of a setting opens its file; a favorite is in no file to open.
+    assert [(r["url"], r["place"]) for r in rows] == [
+        ("", ""),
+        ("", ""),
+        ((config / favorites.STATS).as_uri(), f"~/.config/{favorites.STATS}"),
+    ]
+    assert rows[2]["place"] in rows[2]["section"]

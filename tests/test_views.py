@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from keepsake import archive, cli, compare, labels, manifest, operations, origin, views
+from keepsake import archive, cli, compare, labels, manifest, operations, origin, paths, views
 from keepsake.kcm_sources import Module
 
 QML = """
@@ -70,8 +70,19 @@ def test_rows_of_a_category(homes):
             "where": "~/.local/share/color-schemes",
             "files": 1,
             "size": "20 B",
+            "url": (paths.data_home() / "color-schemes").as_uri(),
         }
     ]
+
+
+def test_what_looks_like_a_desktop_file_opens_its_folder(tmp_path, activate):
+    """konsolerc has a group of that name. KDE would only complain that it has no type."""
+    home = activate(tmp_path / "home")
+    (home / ".config/konsolerc").write_text("[Desktop Entry]\nDefaultProfile=Mine.profile\n")
+    job = operations.prepare_save(["konsole"])
+    (row,) = views.system_entries(job, None, None, "konsole")["rows"]
+    assert (row["raw"], row["place"]) == ("DefaultProfile", "~/.config/konsolerc")
+    assert (row["url"], row["folder"]) == ((home / ".config").as_uri(), True)
 
 
 def test_every_copied_folder_says_what_is_in_it():

@@ -369,9 +369,13 @@ def _row(
     where: str = "",
     old: str | None = None,
     diff: bool = False,
+    path: Path | None = None,
+    folder: bool = False,
     search: tuple[str | None, ...] = (),
 ) -> dict[str, Any]:
-    """One row of a category page. ``search`` is the text the search box finds it by."""
+    """One row of a category page. ``search`` is the text the search box finds it by, ``path``
+    the file to open from the heading, which has it in its short form (``place``), or whose
+    ``folder`` to open instead."""
     return {
         "section": section,
         "key": key,
@@ -382,6 +386,9 @@ def _row(
         "diff": diff,
         "origin": origin_,
         "note": note,
+        "url": (path.parent if folder else path).as_uri() if path else "",
+        "folder": folder,
+        "place": paths.short(path) if path else "",
         "quiet": origin_ in QUIET,
         "search": " ".join(t for t in search if t).lower(),
     }
@@ -468,7 +475,7 @@ def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 def _additional_files(job: operations.SaveJob, category: str) -> list[dict[str, Any]]:
     """What a backup copies as a whole: a row for each folder or single file, and for each
-    file that is left out (with no ``files``)."""
+    file that is left out (with no ``files``). ``url``: to open it, if there is something."""
     copied: dict[str, tuple[int, int]] = {}
     for d in job.selection.data:
         if d.category == category:
@@ -477,7 +484,12 @@ def _additional_files(job: operations.SaveJob, category: str) -> list[dict[str, 
             files, size = copied.get(place, (0, 0))
             copied[place] = (files + d.files, size + d.size)
     data = [
-        {**copied_folder(place), "files": files, "size": operations.size_text(size)}
+        {
+            **copied_folder(place),
+            "files": files,
+            "size": operations.size_text(size),
+            "url": (paths.data_home() / place).as_uri() if files else "",
+        }
         for place, (files, size) in copied.items()
     ]
     data += [
@@ -485,12 +497,18 @@ def _additional_files(job: operations.SaveJob, category: str) -> list[dict[str, 
             **home_file(f.shown, f.kind),
             "files": 1,
             "size": operations.size_text(f.size),
+            "url": Path(f.shown).expanduser().as_uri(),
         }
         for f in job.home_files
         if category in f.categories
     ]
     data += [
-        {"about": f.shown, "where": i18n("Not saved: {reason}", reason=f.reason), "files": 0}
+        {
+            "about": f.shown,
+            "where": i18n("Not saved: {reason}", reason=f.reason),
+            "files": 0,
+            "url": "",
+        }
         for f in job.home_files_left_out
         if f.category == category
     ]
@@ -516,6 +534,9 @@ def system_entries(
     for item in job.selection.config:
         if item.category != category:
             continue
+        path = paths.config_home() / item.file
+        # KDE takes one with this group for a broken desktop file, and does not open it.
+        folder = ("Desktop Entry",) in item.document.groups()
         for group in item.document.groups():
             group_name = names.group(item.file, "][".join(group)) if names else None
             for (key, locale), entry in item.document.entries(group).items():
@@ -547,6 +568,8 @@ def system_entries(
                     _note(verdict.note, found.value(verdict.default) if found else None),
                     raw=name,
                     where=found.where if found is not None else "",
+                    path=path,
+                    folder=folder,
                     search=(name, label, value, entry.value, value_text, group_text, group_name),
                 )
                 marked.append((origin.is_color(item.file, group, key), row))
@@ -554,13 +577,15 @@ def system_entries(
     folders = [d.path for d in job.selection.data if d.category == category]
     for shortcut in kxmlgui.in_folders(paths.data_home(), folders):
         keys = shortcut.shortcut.replace(";", " /").strip(" /") or i18nc("no shortcut", "none")
+        path = paths.data_home() / "kxmlgui5" / shortcut.file
         rows.append(
             _row(
-                f"{paths.short(paths.data_home() / 'kxmlgui5' / shortcut.file)}  [Shortcuts]",
+                f"{paths.short(path)}  [Shortcuts]",
                 shortcut.action,
                 keys,
                 "changed",
                 i18n("shortcut in the application"),
+                path=path,
                 search=(shortcut.action, keys, "Shortcuts"),
             )
         )
