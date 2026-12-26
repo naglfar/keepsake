@@ -148,6 +148,16 @@ Kirigami.ScrollablePage {
         return !row.diff && (row.value ?? null) === null && originText(row) === ""
     }
 
+    // The row at the top once scrolled down, 0 before that.
+    function firstRow() {
+        return list.atTop ? 0 : Math.max(0, list.indexAt(list.width / 2, list.contentY))
+    }
+
+    function showRow(index) {
+        list.atTop = false
+        list.positionViewAtIndex(Math.min(index, list.count - 1), ListView.Beginning)
+    }
+
     // Long names and values wrap; what needs more lines than this is cut off, with a tooltip.
     readonly property int maximumLines: 3
 

@@ -95,6 +95,8 @@ Kirigami.GlobalDrawer {
         property bool dimmed: false
         // What the badge counts, for the tooltip.
         property string about
+        // Shown at the right end.
+        property alias extra: content.data
 
         Layout.fillWidth: true
         opacity: dimmed ? 0.55 : 1
@@ -106,6 +108,7 @@ Kirigami.GlobalDrawer {
             .filter(s => s).join("\n")
 
         contentItem: RowLayout {
+            id: content
             spacing: Kirigami.Units.largeSpacing
 
             Kirigami.Icon {
@@ -247,6 +250,23 @@ Kirigami.GlobalDrawer {
             badge: root.backupMode && root.undecided > 0 ? String(root.undecided) : ""
             badgeType: Kirigami.MessageType.Error
             onClicked: root.show("general")
+
+            extra: QQC2.ToolButton {
+                Layout.rightMargin: -Kirigami.Units.smallSpacing  // its icon above the badges
+                visible: !root.backupMode
+                icon.name: "view-refresh"
+                display: QQC2.AbstractButton.IconOnly
+                text: i18n("Read the settings again")
+                onClicked: {
+                    if (drawer.modal) {
+                        drawer.close()
+                    }
+                    root.refresh()
+                }
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.text: text
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+            }
         },
         Entry {
             visible: !root.backupMode

@@ -405,10 +405,26 @@ Kirigami.ApplicationWindow {
         installs = {}
         takenFiles = {}
         restored = {}
-        system = null
         current = "general"
+        readSystem()
+    }
+
+    function readSystem() {
+        system = null
         wait()
         backend.loadSystem()
+    }
+
+    // The first row a category's page showed before a refresh, to show it from there again.
+    property int firstRow: 0
+
+    // Settings may have been changed elsewhere since they were read.
+    function refresh() {
+        if (idle()) {
+            const page = pageStack.currentItem
+            firstRow = page.firstRow ? page.firstRow() : 0
+            readSystem()
+        }
     }
 
     readonly property list<Kirigami.Action> pageActions: [
@@ -469,6 +485,12 @@ Kirigami.ApplicationWindow {
         onActivated: root.show("general")
     }
 
+    Shortcut {
+        sequences: [StandardKey.Refresh]
+        enabled: !root.backupMode && !root.blocked
+        onActivated: root.refresh()
+    }
+
     pageStack.columnView.columnResizeMode: Kirigami.ColumnView.SingleColumn
     pageStack.globalToolBar.style: Kirigami.ApplicationHeaderStyle.ToolBar
     pageStack.globalToolBar.showNavigationButtons: Kirigami.ApplicationHeaderStyle.NoNavigationButtons
@@ -481,6 +503,10 @@ Kirigami.ApplicationWindow {
         function onSystemReady(view) {
             root.system = view
             root.show(root.current)
+            if (root.firstRow > 0) {
+                root.pageStack.currentItem.showRow(root.firstRow)
+                root.firstRow = 0
+            }
         }
         function onPlanReady(view) {
             root.opening = false
@@ -626,8 +652,7 @@ Kirigami.ApplicationWindow {
                     text: i18n("Try again")
                     onTriggered: {
                         if (root.idle()) {
-                            root.wait()
-                            backend.loadSystem()
+                            root.readSystem()
                         }
                     }
                 }
