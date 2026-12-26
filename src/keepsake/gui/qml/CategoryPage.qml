@@ -61,7 +61,6 @@ Kirigami.ScrollablePage {
     // What is known of a setting's default. Every row says something, so that nobody has to
     // guess what an empty one means; only favorites have no default.
     function originText(row) {
-        if (row.file) return row.file  // of a favorite
         const text = originNote(row)
         return text.charAt(0).toLocaleUpperCase() + text.slice(1)
     }
@@ -79,6 +78,11 @@ Kirigami.ScrollablePage {
         }
     }
 
+    // Below the name: the config key, unless that is the name; of a favorite its desktop file.
+    function keyText(row) {
+        return row.file ?? (row.raw !== row.key ? row.raw : "")
+    }
+
     // Long names and values wrap; what needs more lines than this is cut off, with a tooltip.
     readonly property int maximumLines: 3
 
@@ -88,6 +92,19 @@ Kirigami.ScrollablePage {
             return i18n("(not set)")
         }
         return value === "" ? i18n("(empty)") : String(value).replace(/\t/g, " / ")
+    }
+
+    // The gray line below a name or a value.
+    component SmallText: QQC2.Label {
+        Layout.fillWidth: true
+        visible: text !== ""
+        elide: Text.ElideRight
+        font: backend.smallFont || Kirigami.Theme.smallFont
+        opacity: 0.6
+        HoverHandler { id: smallHover }
+        QQC2.ToolTip.visible: smallHover.hovered && truncated
+        QQC2.ToolTip.text: text
+        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
     }
 
     title: category.title
@@ -405,6 +422,7 @@ Kirigami.ScrollablePage {
                             // The same for every row, so that the values are below each other.
                             Layout.minimumWidth: Math.round(parts.width * 0.4)
                             Layout.maximumWidth: Layout.minimumWidth
+                            Layout.alignment: Qt.AlignTop
                             spacing: 0
 
                             QQC2.Label {
@@ -414,60 +432,64 @@ Kirigami.ScrollablePage {
                                 maximumLineCount: page.maximumLines
                                 elide: Text.ElideRight
 
-                                // The name in full, and for a named setting where System
-                                // Settings shows it and the config key.
-                                readonly property bool named: modelData.raw !== undefined && modelData.raw !== modelData.key
+                                // The name in full, and where System Settings shows it.
                                 HoverHandler { id: keyHover }
-                                QQC2.ToolTip.visible: keyHover.hovered && (named || truncated)
-                                QQC2.ToolTip.text: [truncated ? modelData.key : "", named ? modelData.where : "", named ? modelData.raw : ""]
+                                QQC2.ToolTip.visible: keyHover.hovered && QQC2.ToolTip.text !== ""
+                                QQC2.ToolTip.text: [truncated ? modelData.key : "", modelData.where || ""]
                                     .filter(s => s).join("\n")
                                 QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                             }
-                            QQC2.Label {
-                                Layout.fillWidth: true
-                                visible: text !== ""
-                                text: page.originText(modelData)
-                                elide: Text.ElideRight
-                                font: backend.smallFont || Kirigami.Theme.smallFont
-                                opacity: 0.6
-                                HoverHandler { id: originHover }
-                                QQC2.ToolTip.visible: originHover.hovered && truncated
-                                QQC2.ToolTip.text: text
-                                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                            SmallText {
+                                text: page.keyText(modelData)
                             }
                         }
-                        QQC2.Label {
-                            visible: modelData.diff === true
-                            Layout.maximumWidth: Math.round(parent.width * 0.25)
-                            text: page.shown(modelData.old)
-                            wrapMode: Text.Wrap
-                            maximumLineCount: page.maximumLines
-                            elide: Text.ElideRight
-                            HoverHandler { id: oldHover }
-                            QQC2.ToolTip.visible: oldHover.hovered && truncated
-                            QQC2.ToolTip.text: text
-                            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
-                            font.strikeout: true
-                            opacity: 0.6
-                        }
-                        Kirigami.Icon {
-                            visible: modelData.diff === true
-                            source: "arrow-right"
-                            Layout.preferredWidth: Kirigami.Units.iconSizes.small
-                            Layout.preferredHeight: Kirigami.Units.iconSizes.small
-                        }
-                        QQC2.Label {
-                            HoverHandler { id: valueHover }
-                            QQC2.ToolTip.visible: valueHover.hovered && truncated
-                            QQC2.ToolTip.text: text
-                            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
-                            Layout.fillWidth: true
-                            // A favorite has no value, except what a restore does with it.
-                            text: modelData.diff || (modelData.value ?? null) !== null ? page.shown(modelData.value) : ""
-                            wrapMode: Text.Wrap
-                            maximumLineCount: page.maximumLines
-                            elide: Text.ElideRight
-                            opacity: modelData.origin === "default" || modelData.origin === "derived" ? 0.5 : 1
+                        ColumnLayout {
+                            Layout.alignment: Qt.AlignTop
+                            spacing: 0
+
+                            RowLayout {
+                                spacing: Kirigami.Units.largeSpacing
+
+                                QQC2.Label {
+                                    visible: modelData.diff === true
+                                    Layout.maximumWidth: Math.round(parts.width * 0.25)
+                                    Layout.alignment: Qt.AlignTop
+                                    text: page.shown(modelData.old)
+                                    wrapMode: Text.Wrap
+                                    maximumLineCount: page.maximumLines
+                                    elide: Text.ElideRight
+                                    HoverHandler { id: oldHover }
+                                    QQC2.ToolTip.visible: oldHover.hovered && truncated
+                                    QQC2.ToolTip.text: text
+                                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                                    font.strikeout: true
+                                    opacity: 0.6
+                                }
+                                Kirigami.Icon {
+                                    visible: modelData.diff === true
+                                    source: "arrow-right"
+                                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                                    Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                                    Layout.alignment: Qt.AlignTop
+                                }
+                                QQC2.Label {
+                                    HoverHandler { id: valueHover }
+                                    QQC2.ToolTip.visible: valueHover.hovered && truncated
+                                    QQC2.ToolTip.text: text
+                                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                                    Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignTop
+                                    // A favorite has no value, except what a restore does with it.
+                                    text: modelData.diff || (modelData.value ?? null) !== null ? page.shown(modelData.value) : ""
+                                    wrapMode: Text.Wrap
+                                    maximumLineCount: page.maximumLines
+                                    elide: Text.ElideRight
+                                    opacity: modelData.origin === "default" || modelData.origin === "derived" ? 0.5 : 1
+                                }
+                            }
+                            SmallText {
+                                text: page.originText(modelData)
+                            }
                         }
                     }
                 }
