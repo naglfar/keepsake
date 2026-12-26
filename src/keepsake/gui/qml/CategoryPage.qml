@@ -78,6 +78,9 @@ Kirigami.ScrollablePage {
         }
     }
 
+    // Long names and values wrap; what needs more lines than this is cut off, with a tooltip.
+    readonly property int maximumLines: 3
+
     function shown(value) {
         // Shortcuts keep several keys apart with tabs.
         if (value === null || value === undefined) {
@@ -406,6 +409,8 @@ Kirigami.ScrollablePage {
                             QQC2.Label {
                                 Layout.fillWidth: true
                                 text: modelData.key
+                                wrapMode: Text.Wrap
+                                maximumLineCount: page.maximumLines
                                 elide: Text.ElideRight
 
                                 // The name in full, and for a named setting where System
@@ -434,6 +439,8 @@ Kirigami.ScrollablePage {
                             visible: modelData.diff === true
                             Layout.maximumWidth: Math.round(parent.width * 0.25)
                             text: page.shown(modelData.old)
+                            wrapMode: Text.Wrap
+                            maximumLineCount: page.maximumLines
                             elide: Text.ElideRight
                             HoverHandler { id: oldHover }
                             QQC2.ToolTip.visible: oldHover.hovered && truncated
@@ -455,6 +462,8 @@ Kirigami.ScrollablePage {
                             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                             Layout.fillWidth: true
                             text: page.shown(modelData.value)
+                            wrapMode: Text.Wrap
+                            maximumLineCount: page.maximumLines
                             elide: Text.ElideRight
                             opacity: modelData.origin === "default" || modelData.origin === "derived" ? 0.5 : 1
                         }
