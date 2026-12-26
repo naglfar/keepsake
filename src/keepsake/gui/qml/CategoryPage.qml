@@ -84,6 +84,70 @@ Kirigami.ScrollablePage {
         return row.file ?? (row.raw !== row.key ? row.raw : "")
     }
 
+    // How much of a row the names get, the rest is for the values: half, unless one side wraps
+    // in more rows than the other can spare the room for. Each row counts once, however long it
+    // is. One for the whole page, so that all values are below each other, from the rows that
+    // always show: neither the search nor "Show all settings" moves the columns.
+    readonly property real nameShare: shareFor(Sizes.cardWidthIn(list.width, Sizes.settingsWidth)
+        - (Sizes.cardPadding + 1) * 2 - Kirigami.Units.largeSpacing)
+    // How much of the space for the values the old one gets at most, in a comparison.
+    readonly property real oldShare: 0.42
+
+    function shareFor(width) {
+        if (width <= 0) {
+            return 0.5
+        }
+        let less = 0  // how many more rows gain from a narrower name than lose
+        let more = 0
+        for (const row of textWidths) {
+            const name = nameLines(row, width * 0.5)
+            const value = valueLines(row, width * 0.5)
+            less += nameLines(row, width * 0.4) > name ? -1 : value > 1 ? 1 : 0
+            more += valueLines(row, width * 0.4) > value ? -1 : name > 1 ? 1 : 0
+        }
+        return less > 0 && less >= more ? 0.4 : more > 0 ? 0.6 : 0.5
+    }
+
+    // About how many lines a name or a value needs, also those that are cut off.
+    function nameLines(row, width) {
+        return Math.ceil(row.name / width)
+    }
+
+    function valueLines(row, width) {
+        const forOld = Math.min(row.old, width * oldShare)
+        return Math.max(Math.ceil(row.value / (width - forOld - row.between)),
+            forOld > 0 ? Math.ceil(row.old / forOld) : 0, Math.ceil(row.note / width))
+    }
+
+    // How wide the texts of each row are in one line. ``name`` includes the config
+    // key below it, ``between`` is what a comparison has between the old value and the new one.
+    readonly property var textWidths: {
+        // Read here to measure again with another font; advanceWidth() alone does not do that.
+        const fonts = [normal.font, small.font]
+        const all = (root.backupMode ? root.changesIn(categoryId).rows : systemData.rows)
+            .filter(r => !onlyName(r))
+        const usual = all.filter(r => !r.quiet)
+        const square = Kirigami.Units.iconSizes.small
+        return (usual.length > 0 ? usual : all).map(row => ({
+            name: Math.max(normal.advanceWidth(row.key), small.advanceWidth(keyText(row))),
+            value: (row.diff || (row.value ?? null) !== null ? normal.advanceWidth(shown(row.value)) : 0)
+                + (row.color ? square : 0),
+            note: small.advanceWidth(originText(row)),
+            old: row.diff ? normal.advanceWidth(shown(row.old)) + (row.old_color ? square : 0) : 0,
+            between: row.diff ? square + Kirigami.Units.largeSpacing * 2 : 0
+        }))
+    }
+    FontMetrics { id: normal; font: Kirigami.Theme.defaultFont }
+    // By way of a label: given the font itself, FontMetrics takes another size.
+    FontMetrics { id: small; font: smallLabel.font }
+    SmallText { id: smallLabel }
+
+    // Whether a row has nothing beside its name, as the favorites of this system. The name then
+    // gets all of it, and the row has no say in how the others are divided.
+    function onlyName(row) {
+        return !row.diff && (row.value ?? null) === null && originText(row) === ""
+    }
+
     // Long names and values wrap; what needs more lines than this is cut off, with a tooltip.
     readonly property int maximumLines: 3
 
@@ -430,7 +494,8 @@ Kirigami.ScrollablePage {
 
                         ColumnLayout {
                             // The same for every row, so that the values are below each other.
-                            Layout.minimumWidth: Math.round(parts.width * 0.4)
+                            Layout.minimumWidth: page.onlyName(modelData) ? parts.width
+                                : Math.round(parts.width * page.nameShare)
                             Layout.maximumWidth: Layout.minimumWidth
                             Layout.alignment: Qt.AlignTop
                             spacing: 0
@@ -454,6 +519,7 @@ Kirigami.ScrollablePage {
                             }
                         }
                         ColumnLayout {
+                            visible: !page.onlyName(modelData)
                             Layout.alignment: Qt.AlignTop
                             spacing: 0
 
@@ -471,7 +537,7 @@ Kirigami.ScrollablePage {
                                 }
                                 QQC2.Label {
                                     visible: modelData.diff === true
-                                    Layout.maximumWidth: Math.round(parts.width * 0.25)
+                                    Layout.maximumWidth: Math.round(parts.width * (1 - page.nameShare) * page.oldShare)
                                     Layout.alignment: Qt.AlignTop
                                     text: page.shown(modelData.old)
                                     wrapMode: Text.Wrap
