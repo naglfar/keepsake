@@ -92,6 +92,29 @@ def test_every_copied_folder_says_what_is_in_it():
                 assert views.copied_folder(path)["about"] != path, path
 
 
+@pytest.mark.parametrize(
+    ("group", "key", "value", "color"),
+    [
+        ("Colors:View", "ForegroundNormal", "61,174,233", "#ff3daee9"),
+        ("WM", "activeBlend", "1, 2, 3", "#ff010203"),
+        ("General", "AccentColor", "255,0,0,51", "#33ff0000"),
+        ("General", "someColor", "#3DAEE9", "#ff3daee9"),
+        ("General", "someColor", "#803daee9", "#803daee9"),
+        ("General", "someColor", "256,0,0", ""),
+        ("General", "someColor", "", ""),
+        ("General", "ColorScheme", "BreezeDark", ""),
+        ("General", "columnWidths", "61,174,233", ""),
+        ("ColorEffects:Disabled", "ColorAmount", "0.5", ""),
+    ],
+)
+def test_a_color_is_known_by_its_setting(tmp_path, activate, group, key, value, color):
+    home = activate(tmp_path / "home")
+    (home / ".config/kdeglobals").write_text(f"[{group}]\n{key}={value}\n")
+    job = operations.prepare_save(["appearance"])
+    rows = views.system_entries(job, None, None, "appearance")["rows"]
+    assert [(r["raw"], r["color"], r["old_color"]) for r in rows] == [(key, color, "")]
+
+
 def test_colors_come_last(tmp_path, activate):
     """In kdeglobals they come first, and there are over a hundred."""
     old = activate(tmp_path / "old")
@@ -111,7 +134,9 @@ def test_colors_come_last(tmp_path, activate):
     with archive.Archive(path) as source:
         plan, detected = operations.compute_plan(source)
         view = views.plan_view(operations.plan_report(plan, source, detected), plan, path, names())
-    assert [r["raw"] for r in view["by_category"]["appearance"]["rows"]] == expected
+    rows = view["by_category"]["appearance"]["rows"]
+    assert [r["raw"] for r in rows] == expected
+    assert [(r["color"], r["old_color"]) for r in rows[-1:]] == [("#ff030303", "")]
 
 
 def test_a_plan(homes, tmp_path, activate):

@@ -460,6 +460,15 @@ Kirigami.ScrollablePage {
                             RowLayout {
                                 spacing: Kirigami.Units.largeSpacing
 
+                                // The squares are in the middle of the first line of their value.
+                                FontMetrics { id: valueLine; font: valueLabel.font }
+
+                                Swatch {
+                                    value: modelData.old_color || ""
+                                    Layout.alignment: Qt.AlignTop
+                                    Layout.topMargin: Math.round((valueLine.height - height) / 2)
+                                    Layout.rightMargin: Kirigami.Units.largeSpacing - parent.spacing  // closer to it
+                                }
                                 QQC2.Label {
                                     visible: modelData.diff === true
                                     Layout.maximumWidth: Math.round(parts.width * 0.25)
@@ -482,7 +491,14 @@ Kirigami.ScrollablePage {
                                     Layout.preferredHeight: Kirigami.Units.iconSizes.small
                                     Layout.alignment: Qt.AlignTop
                                 }
+                                Swatch {
+                                    value: modelData.color || ""
+                                    Layout.alignment: Qt.AlignTop
+                                    Layout.topMargin: Math.round((valueLine.height - height) / 2)
+                                    Layout.rightMargin: Kirigami.Units.largeSpacing - parent.spacing  // closer to it
+                                }
                                 QQC2.Label {
+                                    id: valueLabel
                                     HoverHandler { id: valueHover }
                                     QQC2.ToolTip.visible: valueHover.hovered && truncated
                                     QQC2.ToolTip.text: text

@@ -371,11 +371,12 @@ def _row(
     diff: bool = False,
     path: Path | None = None,
     folder: bool = False,
+    colors: tuple[str, str] = ("", ""),
     search: tuple[str | None, ...] = (),
 ) -> dict[str, Any]:
     """One row of a category page. ``search`` is the text the search box finds it by, ``path``
     the file to open from the heading, which has it in its short form (``place``), or whose
-    ``folder`` to open instead."""
+    ``folder`` to open instead. ``colors``: those that ``value`` and ``old`` stand for."""
     return {
         "section": section,
         "key": key,
@@ -383,6 +384,8 @@ def _row(
         "where": where,
         "value": value,
         "old": old,
+        "color": colors[0],
+        "old_color": colors[1],
         "diff": diff,
         "origin": origin_,
         "note": note,
@@ -404,6 +407,24 @@ def _brief(file: str, value: str | None) -> str | None:
     return display(file, value) if value else value
 
 
+def _color(file: str, group: tuple[str, ...], key: str, value: str | None) -> str:
+    """The color a value stands for as QML reads it (``#aarrggbb``), "" for anything else.
+    Three numbers alone could be anything, so the setting has to be known for a color: by
+    its name, which says so in every program, or as one of a color scheme."""
+    if not value or not (re.search("colou?r", key, re.I) or origin.is_color(file, group, key)):
+        return ""
+    value = value.strip()
+    if re.fullmatch(r"#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})", value):
+        return f"#{value[1:].lower().rjust(8, 'f')}"
+    if not re.fullmatch(r"[0-9]{1,3}(\s*,\s*[0-9]{1,3}){2,3}", value):
+        return ""
+    red, green, blue, *rest = map(int, value.split(","))
+    alpha = rest[0] if rest else 255
+    if max(red, green, blue, alpha) > 255:
+        return ""
+    return f"#{alpha:02x}{red:02x}{green:02x}{blue:02x}"
+
+
 def _colors_last(rows: list[tuple[bool, dict[str, Any]]]) -> list[dict[str, Any]]:
     """The rows without their mark for a color, those marked at the end. kdeglobals begins
     with over a hundred colors, which would hide the settings that mean something."""
@@ -423,6 +444,7 @@ def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
         rows = marked.setdefault(config["category"], [])
         for k in config["changes"]:
             group = "][".join(k["group"])
+            place = (config["file"], tuple(k["group"]), k["key"])
             key = k["key"] + (f"[{k['locale']}]" if k["locale"] else "")
             row = _row(
                 _heading(config["file"], group, k.get("group_name")),
@@ -434,6 +456,7 @@ def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
                 where=k.get("where") or "",
                 old=k.get("from_text") or _brief(config["file"], k["from"]),
                 diff=True,
+                colors=(_color(*place, k["to"]), _color(*place, k["from"])),
                 search=(
                     key,
                     k.get("label"),
@@ -445,7 +468,7 @@ def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
                     k.get("group_name"),
                 ),
             )
-            rows.append((origin.is_color(config["file"], tuple(k["group"]), k["key"]), row))
+            rows.append((origin.is_color(*place), row))
     for category, rows in marked.items():
         entry(category)["rows"] += _colors_last(rows)
     if view["favorites"] is not None:
@@ -570,6 +593,7 @@ def system_entries(
                     where=found.where if found is not None else "",
                     path=path,
                     folder=folder,
+                    colors=(_color(item.file, group, key, entry.value), ""),
                     search=(name, label, value, entry.value, value_text, group_text, group_name),
                 )
                 marked.append((origin.is_color(item.file, group, key), row))
