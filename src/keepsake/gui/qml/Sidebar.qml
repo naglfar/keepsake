@@ -4,7 +4,8 @@ import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 
 // Built like Discover's drawer: a search field on top, then entries with badges. Fixed
-// open on wide windows, a drawer on narrow ones.
+// open on wide windows, a drawer on narrow ones and once its edge has been dragged far enough
+// to the left.
 Kirigami.GlobalDrawer {
     id: drawer
 
@@ -141,13 +142,49 @@ Kirigami.GlobalDrawer {
             }
         }
         onClicked: {
-            if (!root.wideScreen) {
+            if (drawer.modal) {
                 drawer.close()
             }
         }
     }
 
-    modal: !root.wideScreen
+    // Dragged away in a wide window. It then opens over the page, as in a narrow one.
+    property bool folded: false
+
+    minimumSize: Kirigami.Units.gridUnit * 11
+    maximumSize: Math.max(minimumSize, Math.min(Kirigami.Units.gridUnit * 25, modal ? root.width * 0.8 :
+        root.width - Kirigami.Units.gridUnit * 28))  // leaves room for the page
+
+    // The edge to drag. Kirigami has one (interactiveResizeEnabled), but it is part of the
+    // sidebar and lets go of the mouse when that goes away, so it could not be dragged back.
+    readonly property MouseArea edgeHandle: MouseArea {
+        property real startX
+        property real startWidth
+
+        parent: root.QQC2.Overlay.overlay.parent
+        z: 999
+        x: drawer.width - width / 2
+        width: Kirigami.Units.smallSpacing * 2
+        height: parent.height
+        visible: drawer.enabled && (!drawer.modal || pressed)
+        cursorShape: Qt.SplitHCursor
+        preventStealing: true
+
+        onPressed: mouse => {
+            startX = mapToItem(null, mouse.x, 0).x
+            startWidth = drawer.width
+        }
+        onPositionChanged: mouse => {
+            const size = startWidth + mapToItem(null, mouse.x, 0).x - startX
+            // Well below the smallest size, and a little more to come back, so that it does not
+            // flicker in between.
+            drawer.folded = size < Kirigami.Units.gridUnit * (drawer.folded ? 8 : 7)
+            drawer.preferredSize = drawer.folded ? startWidth
+                : Math.max(drawer.minimumSize, Math.min(size, drawer.maximumSize))
+        }
+    }
+
+    modal: !root.wideScreen || folded
     drawerOpen: root.wideScreen
     // Kirigami closes the drawer when the window gets narrow, which ends the binding above.
     onModalChanged: drawerOpen = !modal
@@ -162,20 +199,35 @@ Kirigami.GlobalDrawer {
     horizontalPadding: undefined
 
     header: Kirigami.AbstractApplicationHeader {
-        contentItem: Kirigami.SearchField {
+        contentItem: RowLayout {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.margins: Kirigami.Units.smallSpacing
-            enabled: !root.blocked
-            placeholderText: root.comparing ? i18n("Search the differences…")
-                : root.backupMode ? i18n("Search the changes…") : i18n("Search settings…")
-            // Searched once typing pauses: each search goes through every category.
-            onTextChanged: searchDelay.restart()
+            spacing: Kirigami.Units.smallSpacing
 
-            Timer {
-                id: searchDelay
-                interval: 200
-                onTriggered: root.searchText = parent.text
+            Kirigami.SearchField {
+                Layout.fillWidth: true
+                enabled: !root.blocked
+                placeholderText: root.comparing ? i18n("Search the differences…")
+                    : root.backupMode ? i18n("Search the changes…") : i18n("Search settings…")
+                // Searched once typing pauses: each search goes through every category.
+                onTextChanged: searchDelay.restart()
+
+                Timer {
+                    id: searchDelay
+                    interval: 200
+                    onTriggered: root.searchText = parent.text
+                }
+            }
+            QQC2.ToolButton {
+                visible: drawer.folded && root.wideScreen
+                icon.name: "window-pin"
+                display: QQC2.AbstractButton.IconOnly
+                text: i18n("Keep the sidebar open")
+                onClicked: drawer.folded = false
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.text: text
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             }
         }
     }
