@@ -137,12 +137,11 @@ def name_shortcuts(view: dict[str, Any], data_dirs: list[Path]) -> None:
                 change["label"] = action or change.get("label")
 
 
-def _special_names(data_dirs: list[Path]) -> Callable[..., Shown]:
+def _special_names(data_dirs: list[Path], launchers: FavoriteNames) -> Callable[..., Shown]:
     """Names that System Settings makes up itself: of the applications and events with
     notifications, of the states and actions of the power management, and of the clipboard's
     actions. And those of the launchers' favorites and of the designs."""
     notifications = NotificationNames(data_dirs)
-    launcher = FavoriteNames(data_dirs, paths.config_home())
     design = designs.Names(designs.Files(data_dirs, paths.data_home(), Path.home()))
 
     def find(file: str, group: tuple[str, ...], key: str, value: str | None) -> Shown:
@@ -151,7 +150,7 @@ def _special_names(data_dirs: list[Path]) -> Callable[..., Shown]:
         if file == search.ACTIONS:
             return search.shown(group, key, value)
         if file == favorites.STATS:
-            return launcher.order(group, key, value)
+            return launchers.order(group, key, value)
         if name := design.find(file, group, key, value):
             return Shown(value=name)
         return notifications.find(file, group, key, value)
@@ -159,15 +158,24 @@ def _special_names(data_dirs: list[Path]) -> Callable[..., Shown]:
     return find
 
 
-def name_special(view: dict[str, Any], data_dirs: list[Path]) -> None:
-    """Add those names to the plan's changes."""
-    find = _special_names(data_dirs)
+def name_special(
+    view: dict[str, Any], data_dirs: list[Path], new_layout: KConfigFile | None = None
+) -> None:
+    """Add those names to the plan's changes. ``new_layout``: the one it restores, if any."""
+    names = FavoriteNames(data_dirs, paths.config_home())
+    find_here = find_new = _special_names(data_dirs, names)
+    if new_layout is not None:
+        launchers = FavoriteNames(data_dirs, paths.config_home(), new_layout)
+        find_new = _special_names(data_dirs, launchers)
     for config in view["config"]:
         for change in config["changes"]:
             place = (config["file"], tuple(change["group"]), change["key"])
+            # What is not in the backup is of a launcher here; its number may be another's there.
+            find = find_here if change["to"] is None else find_new
             shown, before = find(*place, change["to"]), find(*place, change["from"])
             change["group_name"] = shown.group or change.get("group_name")
             change["label"] = shown.key or change.get("label")
+            change["last"] = shown.last
             if default := find(*place, change.get("default")).value:
                 change["note"] = _note(change["note"], default)
             if shown.value and shown.value == before.value:
@@ -175,9 +183,9 @@ def name_special(view: dict[str, Any], data_dirs: list[Path]) -> None:
             change["to_text"] = shown.value or change.get("to_text")
             change["from_text"] = before.value or change.get("from_text")
     if view.get("favorites") is not None:
-        names = FavoriteNames(data_dirs, paths.config_home())
         for link in (*view["favorites"]["add"], *view["favorites"]["remove"]):
             link["name"], link["file"] = names.app(link["resource"])
+            link["installed"] = names.installed(link["resource"])
 
 
 def label_plan(view: dict[str, Any], found: labels.Labels) -> None:
@@ -346,18 +354,17 @@ def plan_view(
     report["file"] = path.name
     report["path"] = str(path)
     report["empty"] = plan.is_empty()
-    report["layout"] = next(
-        (layout.size(c.replacement) for c in plan.config
-         if c.file == layout.LAYOUT and c.replacement),
-        None,
-    )  # fmt: skip
+    new_layout = next(
+        (c.replacement for c in plan.config if c.file == layout.LAYOUT and c.replacement), None
+    )
+    report["layout"] = layout.size(new_layout) if new_layout else None
     for data in report["data"]:
         kind = data.get("kind")
         data.update(home_file(data["path"], kind) if kind else copied_folder(data["path"]))
     if names is not None:
         label_plan(report, names)
     name_shortcuts(report, paths.data_dirs())
-    name_special(report, paths.data_dirs())
+    name_special(report, paths.data_dirs(), new_layout)
     report["by_category"] = _by_category(report)
     return report
 
@@ -405,10 +412,18 @@ def _row(
     }
 
 
-def _favorite_row(name: str, file: str, resource: str, value: str | None = None) -> dict[str, Any]:
+def _favorite_row(
+    name: str, file: str, resource: str, installed: bool, value: str | None = None
+) -> dict[str, Any]:
     """``value``: what a restore does with it; a favorite itself has none."""
-    row = _row(i18n("Favorites"), name, value, "changed", raw=resource, search=(name, resource))
+    section = i18n("Favorites") if installed else i18n("Favorites whose application is missing")
+    row = _row(section, name, value, "changed", raw=resource, search=(name, resource))
     return {**row, "file": file}
+
+
+def _favorites_first(favorites_: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Those that launchers show before those whose application is missing."""
+    return sorted(favorites_, key=lambda row: row["section"] != i18n("Favorites"))
 
 
 def _brief(file: str, value: str | None) -> str | None:
@@ -433,10 +448,10 @@ def _color(file: str, group: tuple[str, ...], key: str, value: str | None) -> st
     return f"#{alpha:02x}{red:02x}{green:02x}{blue:02x}"
 
 
-def _colors_last(rows: list[tuple[bool, dict[str, Any]]]) -> list[dict[str, Any]]:
-    """The rows without their mark for a color, those marked at the end. kdeglobals begins
-    with over a hundred colors, which would hide the settings that mean something."""
-    return [row for _color, row in sorted(rows, key=lambda marked: marked[0])]
+def _marked_last(rows: list[tuple[bool, dict[str, Any]]]) -> list[dict[str, Any]]:
+    """The rows without their mark, those marked at the end. kdeglobals begins with over a
+    hundred colors, which would hide the settings that mean something."""
+    return [row for _marked, row in sorted(rows, key=lambda marked: marked[0])]
 
 
 def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -476,9 +491,9 @@ def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
                     k.get("group_name"),
                 ),
             )
-            rows.append((origin.is_color(*place), row))
+            rows.append((origin.is_color(*place) or k.get("last", False), row))
     for category, rows in marked.items():
-        entry(category)["rows"] += _colors_last(rows)
+        entry(category)["rows"] += _marked_last(rows)
     if view["favorites"] is not None:
         favorites_ids = [c.id for c in operations.load_manifest().categories if c.favorites]
         for category in favorites_ids:
@@ -488,12 +503,14 @@ def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
                 (i18nc("a favorite is", "removed"), "remove"),
             ):
                 found_here = [
-                    _favorite_row(link["name"], link["file"], link["resource"], change)
+                    _favorite_row(
+                        link["name"], link["file"], link["resource"], link["installed"], change
+                    )
                     for link in view["favorites"][links]
                 ]
                 rows += sorted(found_here, key=lambda row: row["key"].casefold())
             # Before the order of each launcher, which means less.
-            entry(category)["rows"][:0] = rows
+            entry(category)["rows"][:0] = _favorites_first(rows)
     for data in view["data"]:
         entry(data["category"])["files"] += (
             data["new"] + data["changed"] + (data.get("removed") or 0)
@@ -561,7 +578,8 @@ def system_entries(
         commands.here(paths.data_home()).values(),
         shortcuts.read(paths.config_home()),
     )
-    special_names = _special_names(paths.data_dirs())
+    app_names = FavoriteNames(paths.data_dirs(), paths.config_home())
+    special_names = _special_names(paths.data_dirs(), app_names)
     for item in job.selection.config:
         if item.category != category:
             continue
@@ -607,8 +625,8 @@ def system_entries(
                     colors=(_color(item.file, group, key, entry.value), ""),
                     search=(name, label, value, entry.value, value_text, group_text, group_name),
                 )
-                marked.append((origin.is_color(item.file, group, key), row))
-    rows = _colors_last(marked)
+                marked.append((origin.is_color(item.file, group, key) or shown_as.last, row))
+    rows = _marked_last(marked)
     folders = [d.path for d in job.selection.data if d.category == category]
     for shortcut in kxmlgui.in_folders(paths.data_home(), folders):
         keys = shortcut.shortcut.replace(";", " /").strip(" /") or i18nc("no shortcut", "none")
@@ -625,12 +643,12 @@ def system_entries(
             )
         )
     if any(c.favorites and c.id == category for c in loaded.categories):
-        app_names = FavoriteNames(paths.data_dirs(), paths.config_home())
         found_here = [
-            _favorite_row(*app_names.app(app), app) for app in favorites.apps(job.favorites or [])
+            _favorite_row(*app_names.app(app), app, app_names.installed(app))
+            for app in favorites.apps(job.favorites or [])
         ]
         # Before the order of each launcher, which means less.
-        rows[:0] = sorted(found_here, key=lambda row: row["key"].casefold())
+        rows[:0] = _favorites_first(sorted(found_here, key=lambda row: row["key"].casefold()))
     return shown({"rows": rows, "data": _additional_files(job, category)})
 
 

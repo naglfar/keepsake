@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 08:25+0100\n"
+"POT-Creation-Date: 2026-12-27 08:51+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1187,24 +1187,37 @@ msgid "the global theme “{name}”"
 msgstr "das globale Design „{name}“"
 
 #: src/keepsake/favorite_names.py
-#, python-brace-format
-msgid "Application launcher #{number}, all activities"
-msgstr "Anwendungsstarter #{number}, alle Aktivitäten"
+msgid "Application Launcher"
+msgstr "Anwendungsstarter"
+
+#: src/keepsake/favorite_names.py
+msgid "Application Menu"
+msgstr "Anwendungsmenü"
 
 #: src/keepsake/favorite_names.py
 #, python-brace-format
-msgid "Application launcher #{number}, activity {activity}"
-msgstr "Anwendungsstarter #{number}, Aktivität {activity}"
+msgid "{launcher}, all activities"
+msgstr "{launcher}, alle Aktivitäten"
 
 #: src/keepsake/favorite_names.py
 #, python-brace-format
-msgid "Application launcher #{number}, another activity"
-msgstr "Anwendungsstarter #{number}, andere Aktivität"
+msgid "{launcher}, activity {activity}"
+msgstr "{launcher}, Aktivität {activity}"
+
+#: src/keepsake/favorite_names.py
+#, python-brace-format
+msgid "{launcher}, another activity"
+msgstr "{launcher}, andere Aktivität"
 
 #: src/keepsake/favorite_names.py
 msgctxt "a setting of a launcher: of its favorites"
 msgid "Order"
 msgstr "Reihenfolge"
+
+#: src/keepsake/favorite_names.py
+#, python-brace-format
+msgid "Application launcher #{number} (not in use)"
+msgstr "Anwendungsstarter #{number} (nicht in Benutzung)"
 
 #: src/keepsake/gui/backend.py src/keepsake/gui/qml/Main.qml
 msgid "Reading your settings"
@@ -2125,6 +2138,10 @@ msgstr "Angepasste Kurzbefehle, Menüs und Werkzeugleisten"
 #: src/keepsake/views.py
 msgid "Favorites"
 msgstr "Favoriten"
+
+#: src/keepsake/views.py
+msgid "Favorites whose application is missing"
+msgstr "Favoriten, deren Anwendung fehlt"
 
 #: src/keepsake/views.py
 msgctxt "a favorite is"

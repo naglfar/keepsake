@@ -220,6 +220,11 @@ Launcher favorites (Kickoff, Kicker) are a category of their own: Plasma stores 
 kactivitymanagerd's database, which Keepsake only reads; the restore changes them through
 kactivitymanagerd's DBus interface.
 
+All launchers share the favorites; each has only its own order of them, under the number of
+its widget. Plasma forgets neither favorites whose application was removed nor the order of
+launchers that were, but does not show them. Keepsake saves them as well, and shows them
+below the others under a heading that says so.
+
 The plan lists launchers that will not work on the new system: task manager entries,
 Quicklaunch, icon widgets and favorites whose application is missing (naming an
 installed app of the same name, such as a Flatpak), or whose `.desktop` file points to a

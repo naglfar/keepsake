@@ -96,6 +96,15 @@ def containments(document: KConfigFile) -> list[Containment]:
     return found
 
 
+def widgets(document: KConfigFile) -> dict[str, str]:
+    """The plugin of each widget by its number, also of those in a system tray."""
+    return {
+        group[3]: document.get(group, "plugin") or ""
+        for group in document.groups()
+        if len(group) == 4 and (group[0], group[2]) == ("Containments", "Applets")
+    }
+
+
 def size(document: KConfigFile) -> dict[str, int]:
     """How many ``panels`` and ``widgets`` a layout has; the inside of a system tray is one
     widget with it."""

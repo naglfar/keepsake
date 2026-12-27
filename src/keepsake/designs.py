@@ -327,12 +327,12 @@ class Names:
             return None
         if (setting.kind, name) not in self._found:
             path = self._files.find(setting, name)
-            self._found[setting.kind, name] = _name_in(path) if path else None
+            self._found[setting.kind, name] = name_in(path) if path else None
         return self._found[setting.kind, name]
 
 
-def _name_in(path: Path) -> str | None:
-    """The name in the folder of a design, or in the file of a color scheme."""
+def name_in(path: Path) -> str | None:
+    """The name in the folder of a design or widget, or in the file of a color scheme."""
     if path.suffix == ".colors":
         return NamedFiles({"": path}).name("", "General")
     try:

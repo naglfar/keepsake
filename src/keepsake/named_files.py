@@ -16,6 +16,8 @@ class Shown:
     group: str | None = None
     key: str | None = None
     value: str | None = None
+    last: bool = False
+    """Means less than the other settings, and goes below them."""
 
 
 def files_in(folder: str, pattern: str, data_dirs: list[Path]) -> dict[str, Path]:
