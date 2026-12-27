@@ -308,3 +308,45 @@ def test_icons_from_a_store_entry_in_the_backup(install):
     planning._leave_without_design(plan)
     assert design.effect == designs.STAYS_UNLESS_INSTALLED
     assert plan.resolved_changes(config) == ([change] if install else [])
+
+
+def test_names_of_designs(tmp_path, monkeypatch):
+    data = tmp_path / "share"
+    for path, text in {
+        "icons/snow/index.theme": "[Icon Theme]\nName=Snow White\nName[de]=Schneeweiß\n",
+        "sounds/sea/index.theme": "[Sound Theme]\nName=The Sea\n",
+        "color-schemes/Night.colors": "[General]\nName=Deep Night\n",
+        "plasma/desktoptheme/glass/metadata.json": '{"KPlugin": {"Name": "Clear Glass"}}',
+        "aurorae/themes/edges/metadata.desktop": "[Desktop Entry]\nName=Sharp Edges\n",
+        "aurorae/themes/edges/decoration.svg": "",
+    }.items():
+        (data / path).parent.mkdir(parents=True, exist_ok=True)
+        (data / path).write_text(text)
+    names = designs.Names(designs.Files([data], data, tmp_path))
+    cursor = ("kcminputrc", ("Mouse",), "cursorTheme")
+    decoration = ("kwinrc", ("org.kde.kdecoration2",), "theme")
+    assert names.find(*cursor, "snow") == "Snow White"
+    assert names.find("kdeglobals", ("Sounds",), "Theme", "sea") == "The Sea"
+    assert names.find("kdeglobals", ("General",), "ColorScheme", "Night") == "Deep Night"
+    assert names.find("plasmarc", ("Theme",), "name", "glass") == "Clear Glass"
+    assert names.find(*decoration, "__aurorae__svg__edges") == "Sharp Edges"
+    for value in ("gone", "../snow", "", None):
+        assert names.find(*cursor, value) is None
+    assert names.find(*decoration, "Breeze") is None
+    assert names.find("kcminputrc", ("Mouse",), "cursorSize", "snow") is None
+    monkeypatch.setenv("LANGUAGE", "de")
+    german = designs.Names(designs.Files([data], data, tmp_path))
+    assert german.find(*cursor, "snow") == "Schneeweiß"
+
+
+def test_two_designs_of_the_same_name_keep_their_ids(tmp_path):
+    for name in ("one", "two"):
+        (tmp_path / "icons" / name).mkdir(parents=True)
+        (tmp_path / "icons" / name / "index.theme").write_text("[Icon Theme]\nName=Same\n")
+    change = {
+        "group": ["Mouse"], "key": "cursorTheme", "from": "one", "to": "two",
+        "note": "default: one", "default": "one",
+    }  # fmt: skip
+    views.name_special({"config": [{"file": "kcminputrc", "changes": [change]}]}, [tmp_path])
+    assert (change.get("from_text"), change.get("to_text")) == (None, None)
+    assert change["note"] == "default: Same"

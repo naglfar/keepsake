@@ -14,6 +14,7 @@ from keepsake import (
     backup_folder,
     commands,
     defaults,
+    designs,
     favorites,
     home_files,
     kxmlgui,
@@ -139,9 +140,10 @@ def name_shortcuts(view: dict[str, Any], data_dirs: list[Path]) -> None:
 def _special_names(data_dirs: list[Path]) -> Callable[..., Shown]:
     """Names that System Settings makes up itself: of the applications and events with
     notifications, of the states and actions of the power management, and of the clipboard's
-    actions. And those of the launchers' favorites."""
+    actions. And those of the launchers' favorites and of the designs."""
     notifications = NotificationNames(data_dirs)
     launcher = FavoriteNames(data_dirs, paths.config_home())
+    design = designs.Names(designs.Files(data_dirs, paths.data_home(), Path.home()))
 
     def find(file: str, group: tuple[str, ...], key: str, value: str | None) -> Shown:
         if file == power.NEW:
@@ -150,6 +152,8 @@ def _special_names(data_dirs: list[Path]) -> Callable[..., Shown]:
             return search.shown(group, key, value)
         if file == favorites.STATS:
             return launcher.order(group, key, value)
+        if name := design.find(file, group, key, value):
+            return Shown(value=name)
         return notifications.find(file, group, key, value)
 
     return find
@@ -164,6 +168,10 @@ def name_special(view: dict[str, Any], data_dirs: list[Path]) -> None:
             shown, before = find(*place, change["to"]), find(*place, change["from"])
             change["group_name"] = shown.group or change.get("group_name")
             change["label"] = shown.key or change.get("label")
+            if default := find(*place, change.get("default")).value:
+                change["note"] = _note(change["note"], default)
+            if shown.value and shown.value == before.value:
+                continue  # two designs of the same name: what they are called tells them apart
             change["to_text"] = shown.value or change.get("to_text")
             change["from_text"] = before.value or change.get("from_text")
     if view.get("favorites") is not None:
@@ -583,12 +591,15 @@ def system_entries(
                 shown_as = special_names(item.file, group, key, entry.value)
                 group_name = shown_as.group or group_name
                 label, value_text = shown_as.key or label, shown_as.value or value_text
+                default_text = special_names(item.file, group, key, verdict.default).value or (
+                    found.value(verdict.default) if found else None
+                )
                 row = _row(
                     _heading(item.file, group_text, group_name),
                     label or name,
                     value_text or value,
                     verdict.origin,
-                    _note(verdict.note, found.value(verdict.default) if found else None),
+                    _note(verdict.note, default_text),
                     raw=name,
                     where=found.where if found is not None else "",
                     path=path,

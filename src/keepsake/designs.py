@@ -16,15 +16,17 @@ What happens without a design is taken from the source of Plasma 6.8: ``startpla
 (cursors) and Aurorae (window decorations).
 """
 
+import json
 import os
 import re
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from keepsake import paths
-from keepsake.i18n import i18n, mark
+from keepsake import kcm_sources, paths
+from keepsake.i18n import i18n, languages, mark
 from keepsake.kconfig import GroupPath, KConfigFile
+from keepsake.named_files import NamedFiles
 from keepsake.store import StoreItem
 
 GLOBALS = "kdeglobals"
@@ -304,6 +306,47 @@ class Files:
             except OSError:
                 continue
         return None
+
+
+class Names:
+    """What System Settings calls the designs, from their own files: ``breeze_cursors`` is
+    "Breeze Dark"."""
+
+    def __init__(self, files: Files) -> None:
+        self._files = files
+        self._settings = {(s.file, s.group, s.key): s for s in (THEME, *DAY_AND_NIGHT, *PARTS)}
+        self._found: dict[tuple[str, str], str | None] = {}
+
+    def find(self, file: str, group: GroupPath, key: str, value: str | None) -> str | None:
+        """The name for the value of a setting; None if it is no design, or not here."""
+        setting = self._settings.get((file, group, key))
+        if setting is None or not value or not value.startswith(setting.prefix):
+            return None
+        name = value.removeprefix(setting.prefix)
+        if not _is_name(name):
+            return None
+        if (setting.kind, name) not in self._found:
+            path = self._files.find(setting, name)
+            self._found[setting.kind, name] = _name_in(path) if path else None
+        return self._found[setting.kind, name]
+
+
+def _name_in(path: Path) -> str | None:
+    """The name in the folder of a design, or in the file of a color scheme."""
+    if path.suffix == ".colors":
+        return NamedFiles({"": path}).name("", "General")
+    try:
+        names = kcm_sources.names(json.loads((path / "metadata.json").read_bytes()))
+    except (OSError, ValueError):
+        names = {}
+    if names:
+        return kcm_sources.Module(names=names).name(languages()) or None
+    described = NamedFiles({n: path / n for n in ("metadata.desktop", "index.theme")})
+    return (
+        described.name("metadata.desktop", "Desktop Entry")
+        or described.name("index.theme", "Icon Theme")
+        or described.name("index.theme", "Sound Theme")
+    )
 
 
 def settings(files: Iterable[tuple[str, str, KConfigFile]]) -> Settings:
