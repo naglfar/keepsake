@@ -5,6 +5,9 @@ definitions. The archive records them for every key in the saved scope, set or n
 restore on another Plasma version can see where a default changed: for a key the user
 never set (or set to the old default), it can ask whether to keep the old behavior or
 take the new default.
+
+KWin's scripts, and those effects that are one, bring such a definition along as well
+(``contents/config/main.xml``).
 """
 
 import xml.etree.ElementTree as ET
@@ -14,7 +17,9 @@ from typing import Any
 
 from keepsake.selection import Selection, wants_group, wants_key
 
-_NAMESPACE = "{http://www.kde.org/standards/kcfg/1.0}"
+_NAMESPACE = "{*}"  # some of the definitions of KWin's scripts have none
+_TYPES = {t.lower(): t for t in ("Bool", "Int", "UInt", "Int64", "UInt64", "Double", "Enum")}
+"""Compared by value; KConfig does not mind the case."""
 
 # Definitions whose config file is passed in at runtime (<kcfgfile arg="true"/>), for the
 # files Keepsake handles.
@@ -22,6 +27,9 @@ RUNTIME_FILES = {
     "kwin.kcfg": "kwinrc",
     "nightlightsettings.kcfg": "kwinrc",
 }
+
+KWIN_ADDONS = {"effects": "Effect-", "scripts": "Script-"}
+"""The folders in ``kwin/`` → how the groups of their settings begin."""
 
 Index = dict[str, dict[str, dict[str, "Default | None"]]]
 """file → group → key → default; None where definitions disagree."""
@@ -36,10 +44,17 @@ class Default:
 
 
 def load(data_dirs: list[Path]) -> Index:
-    """Read all ``config.kcfg/*.kcfg`` files; earlier directories take precedence."""
+    """Read all ``config.kcfg/*.kcfg`` files and the definitions of KWin's effects and
+    scripts; earlier directories take precedence."""
     index: Index = {}
     seen: set[str] = set()
     for directory in data_dirs:
+        for kind, prefix in KWIN_ADDONS.items():
+            for path in sorted((directory / "kwin" / kind).glob("*/contents/config/main.xml")):
+                group = prefix + path.parents[2].name
+                if group not in seen:
+                    seen.add(group)
+                    _read(path, index, ("kwinrc", group))
         folder = directory / "config.kcfg"
         if not folder.is_dir():
             continue
@@ -90,21 +105,23 @@ def from_json(data: dict[str, Any]) -> Index:
     return index
 
 
-def _read(path: Path, index: Index) -> None:
+def _read(path: Path, index: Index, place: tuple[str, str] | None = None) -> None:
+    """``place``: the file and group that the settings are in, if the definition does not say."""
     try:
         root = ET.parse(path).getroot()
-    except ET.ParseError:
+    except (ET.ParseError, OSError, ValueError, LookupError):
         return
     config_file = root.find(f"{_NAMESPACE}kcfgfile")
     name = config_file.get("name") if config_file is not None else None
-    name = name or RUNTIME_FILES.get(path.name)
+    name = place[0] if place else name or RUNTIME_FILES.get(path.name)
     if not name:  # the file is chosen at runtime
         return
-    for group in root.iter(f"{_NAMESPACE}group"):
-        group_name = group.get("name")
+    for group in root.findall(f".//{_NAMESPACE}group"):
+        parts = (place[1] if place else "", group.get("name"))
+        group_name = "][".join(part for part in parts if part)
         if not group_name or group.get("parentGroupName"):
             continue
-        for entry in group.iter(f"{_NAMESPACE}entry"):
+        for entry in group.findall(f".//{_NAMESPACE}entry"):
             key = entry.get("key") or entry.get("name")
             if not key or "$(" in key:  # parameterised entries
                 continue
@@ -112,6 +129,7 @@ def _read(path: Path, index: Index) -> None:
             if default is None:
                 continue
             kind = entry.get("type", "String")
+            kind = _TYPES.get(kind.lower(), kind)
             if kind == "Enum":
                 default = _enum_value(entry, default)
             defaults = index.setdefault(name, {}).setdefault(group_name, {})
@@ -143,7 +161,7 @@ def _enum_value(entry: ET.Element, default: str) -> str:
     Defaults are often written as C++ names such as ``Options::ClickToFocus``.
     """
     name = default.rsplit("::", 1)[-1]
-    for choice in entry.iter(f"{_NAMESPACE}choice"):
+    for choice in entry.findall(f".//{_NAMESPACE}choice"):
         if choice.get("name") == name:
             return choice.get("value") or name
     return name

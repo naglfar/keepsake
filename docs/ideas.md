@@ -21,16 +21,19 @@ different in Plasma 5, whether it works at once or after the next login.
 
 ### Before the release
 
-- **A beta first,** 1.0.0b1, for others to try. For it as for 1.0.0: the version in
+- **1.0.0b1 is out** since 2026-12-25, for others to try. For 1.0.0: the version in
   `pyproject.toml`, the version and date in `data/org.amilias.keepsake.metainfo.xml`, release notes,
   and the AppImage.
+- **New pictures in the README.** `docs/images/category-{light,dark}.png` show the rows as they
+  were in the beta. First, `tools/demo.py` should not write the translated names of the color
+  scheme (`Name[…]`) into `kdeglobals`: Plasma does not, and they are listed as settings.
 
 ## To keep up to date
 
 - **Migrations.** Which `.upd` files belong to a category is listed in the manifests;
   Plasma and applications add new ones.
-- **Changed defaults, names of settings, KTextEditor's defaults.** With a new Plasma, run
-  `tools/changed_defaults.py`, `tools/check_setting_names.py` and
+- **Changed defaults, names of settings, defaults of KTextEditor and KWin's effects.** With a new Plasma, run
+  `tools/changed_defaults.py`, `tools/check_setting_names.py`, `tools/kwin_effects.py` and
   `tools/ktexteditor_defaults.py`.
 
 ## Later: what is saved and restored
@@ -109,16 +112,6 @@ different in Plasma 5, whether it works at once or after the next login.
     Flatpak they are the host's.
   - A key an administrator has locked there (`[$i]`) ignores the user's value; a restore
     could say that such a setting will have no effect.
-- **Settings of KWin scripts and effects.** They are saved and restored, and the GUI has the
-  name of each script and effect. But the defaults of their single values are unknown, so
-  every value counts as "no default known", and one left at its default looks like a
-  change, also when comparing backups. The values show by their raw keys. Open:
-  - Defaults: read `contents/config/main.xml` (the kcfg format `defaults.py` already
-    reads) of every installed script and effect, in `~/.local/share/kwin/{scripts,effects}`
-    and `/usr/share/kwin/...`, for the group `[Script-<id>]` / `[Effect-<id>]`. Saving
-    then records them in `defaults.json` too.
-  - Names: from the script's settings dialog (`contents/ui/config.ui`, widgets named
-    `kcfg_<Key>`), with the script's name from `metadata.json` as the section.
 - **More defaults for "changed by you".** A value's origin is known from KConfigXT
   defaults, from how its writer writes (KConfigXT and KMainWindow only store what
   differs), and for KTextEditor from a table generated from its sources per version.
@@ -133,13 +126,14 @@ different in Plasma 5, whether it works at once or after the next login.
 - **Names of settings.** The GUI names Plasma settings as System Settings does, from the
   QML of the installed modules (`labels.py`, `kcm_sources.py`). Gaps:
   - Settings whose key no module tells are only named if they are in
-    `known/setting_names.toml`. Not in it: single window rules and the settings of effects.
+    `known/setting_names.toml`. Not in it: single window rules, and the settings of effects
+    whose dialog is not made with Qt Designer or that have none (cube, overview, zoom).
   - A setting is found by its key name alone (the binding does not say which file), so a
     generic name like `delay` could name an unrelated key of another Plasma file. Names
     with two different labels are left out already.
   - Values are named for combo boxes, radio buttons and title bar buttons; a checkbox's
-    true and false show as "on" and "off", and theme ids (cursor theme `breeze_cursors`)
-    are not yet looked up by their theme's name.
+    true and false show as "on" and "off". A design that is not on this system shows by its id,
+    also if the backup has it.
 
 ## Later: interface and packaging
 

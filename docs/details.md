@@ -297,8 +297,12 @@ the same way as its value. `tools/check_setting_names.py` compares the table wit
 Plasma.
 
 KWin's effects and scripts are named by their own metadata, both where they are switched on
-(`[Plugins] scaleEnabled`) and above their settings (`[Effect-scale]`). All other settings
-keep their config key.
+(`[Plugins] scaleEnabled`) and above their settings (`[Effect-scale]`). What the settings are
+called is read from their dialog (`contents/ui/config.ui`), and their defaults from
+`contents/config/main.xml`. The effects built into KWin install neither: for those there is a
+table, `src/keepsake/known/kwin_effects.json`. Global themes, icons, cursors and other designs show
+by the name in their own files, if they are on this system. All other settings keep their config
+key.
 
 `tools/install_desktop.sh` adds the GUI to the application launcher: it installs the
 desktop file from `data/` and the icon into `~/.local/share` (`tools/install_desktop.sh
@@ -391,7 +395,8 @@ random sequences, in about three minutes.
 KTextEditor (Kate, KWrite, Ark) writes all its settings and keeps their defaults in C++.
 Keepsake ships a table of them per version, generated from a KTextEditor checkout:
 `python3 tools/ktexteditor_defaults.py <path to ktexteditor>`. Run it again for a new KF
-release.
+release. `python3 tools/kwin_effects.py <path to kwin>` makes the one with the defaults and names
+of KWin's built-in effects, for a new Plasma.
 
 After a new Plasma version, `python3 tools/changed_defaults.py <folder of KDE checkouts>
 v5.27.0 <new version> v23.08.0 <new Dolphin version>` lists the changed defaults that have no

@@ -2,14 +2,14 @@ import importlib.util
 import json
 from pathlib import Path
 
-from keepsake import known, origin
+from keepsake import defaults, known, origin
 from keepsake.kconfig import KConfigFile
 
-TOOLS = Path(__file__).parent.parent / "tools/ktexteditor_defaults.py"
+TOOLS = Path(__file__).parent.parent / "tools"
 
 
-def generator():
-    spec = importlib.util.spec_from_file_location("ktexteditor_defaults", TOOLS)
+def generator(name="ktexteditor_defaults"):
+    spec = importlib.util.spec_from_file_location(name, TOOLS / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -82,3 +82,61 @@ def test_main_window_keys_at_their_default_are_defaults():
     assert movable.origin == "default"
     unlocked = c.classify("konsolerc", group, "ToolBarsMovable", None, "Enabled")
     assert (unlocked.origin, unlocked.note) == ("changed", "toolbars unlocked by you")
+
+
+KCFG = """<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"><kcfgfile arg="true"/>
+<group name="{group}">
+ <entry name="Speed" type="Int"><default>3</default></entry>
+ <entry name="Edges" type="IntList"><default>ElectricTopLeft</default></entry>
+</group></kcfg>"""
+
+
+def test_generator_reads_the_effects_of_kwin():
+    tool = generator("kwin_effects")
+    found = tool.effects({
+        "src/plugins/slide/slide.kcfg": KCFG.format(group="Effect-slide"),
+        "src/plugins/nightlight/night.kcfg": KCFG.format(group="NightColor"),
+    })  # fmt: skip
+    # Not what is a name in C++, nor what is not an effect.
+    assert {g: {k: d.value for k, d in keys.items()} for g, keys in found.items()} == {
+        "Effect-slide": {"Speed": "3"}
+    }
+
+
+def test_the_shipped_table_of_effects():
+    table = json.loads((Path(known.__file__).parent / "kwin_effects.json").read_text())
+    assert len(table["groups"]) > 20
+    assert set(table["names"]) <= set(table["groups"])
+    assert known.names()["Effect-blur"]["BlurStrength"].label == (("Blur strength:", None),)
+
+
+def test_an_effect_writes_only_what_is_not_the_default():
+    """So a value that was the default once is one the user has chosen."""
+    c = origin.Classifier({}, KConfigFile(), lambda *_: None, known.defaults({"KWin": "6.8.0"}))
+    group = ("Effect-shakecursor",)
+    once = c.classify("kwinrc", group, "Magnification", None, "2")
+    assert (once.origin, once.default) == ("changed", "3")
+    assert c.classify("kwinrc", group, "Magnification", None, "3").origin == "default"
+
+
+def test_defaults_of_scripts_and_effects(tmp_path):
+    own, system = tmp_path / "own", tmp_path / "system"
+
+    def define(path: Path, default: str, group: str = "") -> None:
+        file = path / "contents/config/main.xml"
+        file.parent.mkdir(parents=True)
+        file.write_text(
+            f'<kcfg><kcfgfile name=""/><group name="{group}"><entry name="Wait" type="int">'
+            f"<default>{default}</default></entry></group></kcfg>"
+        )
+
+    define(own / "kwin/scripts/tidy", "5")
+    define(system / "kwin/scripts/tidy", "9")
+    define(system / "kwin/effects/scale", "7", "More")
+    (own / "kwin/scripts/broken/contents/config").mkdir(parents=True)
+    (own / "kwin/scripts/broken/contents/config/main.xml").write_text("<kcfg>")
+    index = defaults.load([own, system])
+    assert index == {"kwinrc": {
+        "Script-tidy": {"Wait": defaults.Default("5", "Int")},
+        "Effect-scale][More": {"Wait": defaults.Default("7", "Int")},
+    }}  # fmt: skip

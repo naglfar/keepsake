@@ -153,7 +153,50 @@ def test_effects_and_scripts(tmp_path):
     assert shown.group("kwinrc", "Effect-gone") is None
     assert shown.group("kwinrc", "Windows") is None
 
-    change = {"group": ["Effect-glide"], "key": "Duration", "from": None, "to": "300"}
+    change = {"group": ["Effect-glide"], "key": "Unnamed", "from": None, "to": "300"}
     config = {"category": "window-management", "file": "kwinrc", "changes": [change]}
     views.label_plan({"config": [config], "decisions": []}, shown)
     assert change["group_name"] == "Glide"
+
+
+DIALOG = """<ui version="4.0"><widget class="QWidget" name="Form"><layout class="QFormLayout">
+ <item row="0" column="0"><widget class="QLabel" name="a">
+  <property name="text"><string>&amp;Side:</string></property></widget></item>
+ <item row="0" column="1"><widget class="QComboBox" name="kcfg_Side">
+  <item><property name="text"><string>Left</string></property></item>
+  <item><property name="text"><string>Right</string></property></item></widget></item>
+</layout></widget></ui>"""
+
+
+def test_settings_of_effects_and_scripts(tmp_path):
+    """From the dialog a script brings along, or from the table for a built-in effect."""
+    script = tmp_path / "kwin/scripts/tidy"
+    (script / "contents/ui").mkdir(parents=True)
+    (script / "contents/ui/config.ui").write_text(DIALOG)
+    (script / "metadata.json").write_text(json.dumps({"KPlugin": {"Name": "Tidy"}}))
+    (tmp_path / "kwin/builtin-effects").mkdir()
+    glide = tmp_path / "kwin/builtin-effects/glide.json"
+    glide.write_text(json.dumps({"KPlugin": {"Name": "Glide"}}))
+    found = READ_ADDONS(tmp_path, [tmp_path])
+    assert found["tidy"].catalog == ""
+
+    shown = labels.Labels({}, labels.Translator([]), found)
+    side = shown.get("Side", "kwinrc", "Script-tidy")
+    assert (side.text, side.value("1"), side.value("7")) == ("Side", "Right", None)
+    assert shown.get("Side", "kwinrc", "Script-other") is None
+    assert shown.get("Side", "kwinrc", "Windows") is None
+    # The dialog has the same label for opening and closing: the title of the box tells them apart.
+    edge = shown.get("OutRotationEdge", "kwinrc", "Effect-glide")
+    assert (edge.text, edge.value("2")) == ("Window Close Animation: Rotation edge", "Bottom")
+    assert shown.get("Duration", "kwinrc", "Effect-glide").text == "Duration"
+
+
+def test_a_script_with_its_own_translations(tmp_path, monkeypatch):
+    script = tmp_path / "kwin/scripts/tidy"
+    (script / "contents/ui").mkdir(parents=True)
+    (script / "contents/ui/config.ui").write_text(DIALOG)
+    metadata = {"KPlugin": {"Name": "Tidy"}, "X-KWin-Config-TranslationDomain": "tidy"}
+    (script / "metadata.json").write_text(json.dumps(metadata))
+    (script / "contents/locale").mkdir()
+    addon = READ_ADDONS(tmp_path, [tmp_path])["tidy"]
+    assert (addon.catalog, addon.locale) == ("tidy", script / "contents/locale")

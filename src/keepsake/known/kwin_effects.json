@@ -1,0 +1,1482 @@
+{
+ "component": "KWin",
+ "library": "kwin",
+ "source": "src/plugins, Plasma 5.27.0 to 6.8.80",
+ "only_changes": true,
+ "groups": {
+  "Effect-blur": {
+   "BlurStrength": [
+    [
+     "5.27.0",
+     "15",
+     "Int"
+    ]
+   ],
+   "NoiseStrength": [
+    [
+     "5.27.0",
+     "5",
+     "Int"
+    ]
+   ],
+   "Saturation": [
+    [
+     "6.6.0",
+     "150",
+     "Int"
+    ]
+   ]
+  },
+  "Effect-colorblindnesscorrection": {
+   "Mode": [
+    [
+     "6.0.0",
+     "0",
+     "UInt"
+    ]
+   ],
+   "Intensity": [
+    [
+     "6.2.0",
+     "1.0",
+     "Double"
+    ]
+   ]
+  },
+  "Effect-desktopgrid": {
+   "CustomLayoutRows": [
+    [
+     "5.27.0",
+     "2",
+     "Int"
+    ]
+   ],
+   "DesktopNameAlignment": [
+    [
+     "5.27.0",
+     "0",
+     "Int"
+    ]
+   ],
+   "LayoutMode": [
+    [
+     "5.27.0",
+     "1",
+     "Int"
+    ]
+   ],
+   "ShowAddRemove": [
+    [
+     "5.27.0",
+     "true",
+     "Bool"
+    ]
+   ]
+  },
+  "Effect-diminactive": {
+   "DimByGroup": [
+    [
+     "5.27.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "DimDesktop": [
+    [
+     "5.27.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "DimFullScreen": [
+    [
+     "5.27.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "DimKeepAbove": [
+    [
+     "5.27.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "DimPanels": [
+    [
+     "5.27.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Strength": [
+    [
+     "5.27.0",
+     "25",
+     "Int"
+    ]
+   ]
+  },
+  "Effect-dwellclicker": {
+   "ButtonLocked": [
+    [
+     "6.8.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "DefaultButton": [
+    [
+     "6.8.0",
+     "10",
+     "Enum"
+    ]
+   ],
+   "DelayTime": [
+    [
+     "6.8.0",
+     "150",
+     "UInt"
+    ]
+   ],
+   "DwellColor": [
+    [
+     "6.8.0",
+     "#a0ff0000",
+     "Color"
+    ]
+   ],
+   "DwellTime": [
+    [
+     "6.8.0",
+     "500",
+     "UInt"
+    ]
+   ],
+   "MotionThreshold": [
+    [
+     "6.8.0",
+     "5",
+     "UInt"
+    ]
+   ]
+  },
+  "Effect-fallapart": {
+   "BlockSize": [
+    [
+     "5.27.0",
+     "40",
+     "Int"
+    ]
+   ]
+  },
+  "Effect-glide": {
+   "Duration": [
+    [
+     "5.27.0",
+     "0",
+     "UInt"
+    ]
+   ],
+   "InDistance": [
+    [
+     "5.27.0",
+     "30.0",
+     "Double"
+    ]
+   ],
+   "InOpacity": [
+    [
+     "5.27.0",
+     "0.4",
+     "Double"
+    ]
+   ],
+   "InRotationAngle": [
+    [
+     "5.27.0",
+     "3.0",
+     "Double"
+    ]
+   ],
+   "InRotationEdge": [
+    [
+     "5.27.0",
+     "0",
+     "Int"
+    ]
+   ],
+   "OutDistance": [
+    [
+     "5.27.0",
+     "30.0",
+     "Double"
+    ]
+   ],
+   "OutOpacity": [
+    [
+     "5.27.0",
+     "0.0",
+     "Double"
+    ]
+   ],
+   "OutRotationAngle": [
+    [
+     "5.27.0",
+     "3.0",
+     "Double"
+    ]
+   ],
+   "OutRotationEdge": [
+    [
+     "5.27.0",
+     "2",
+     "Int"
+    ]
+   ]
+  },
+  "Effect-hidecursor": {
+   "HideOnTyping": [
+    [
+     "6.1.0",
+     "false",
+     "Bool"
+    ],
+    [
+     "6.2.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "InactivityDuration": [
+    [
+     "6.1.0",
+     "5",
+     "UInt"
+    ],
+    [
+     "6.2.0",
+     "0",
+     "UInt"
+    ]
+   ]
+  },
+  "Effect-kscreen": {
+   "Duration": [
+    [
+     "5.27.0",
+     "0",
+     "Int"
+    ]
+   ]
+  },
+  "Effect-magiclamp": {
+   "AnimationDuration": [
+    [
+     "5.27.0",
+     "0",
+     "Int"
+    ]
+   ]
+  },
+  "Effect-magnifier": {
+   "Height": [
+    [
+     "5.27.0",
+     "200",
+     "UInt"
+    ]
+   ],
+   "InitialZoom": [
+    [
+     "5.27.0",
+     "1.0",
+     "Double"
+    ]
+   ],
+   "Width": [
+    [
+     "5.27.0",
+     "200",
+     "UInt"
+    ]
+   ]
+  },
+  "Effect-mouseclick": {
+   "LineWidth": [
+    [
+     "5.27.0",
+     "1.0",
+     "Double"
+    ]
+   ],
+   "RingCount": [
+    [
+     "5.27.0",
+     "2",
+     "UInt"
+    ]
+   ],
+   "RingLife": [
+    [
+     "5.27.0",
+     "300",
+     "UInt"
+    ]
+   ],
+   "RingSize": [
+    [
+     "5.27.0",
+     "20",
+     "UInt"
+    ]
+   ],
+   "ShowText": [
+    [
+     "5.27.0",
+     "true",
+     "Bool"
+    ]
+   ]
+  },
+  "Effect-mousemark": {
+   "Color": [
+    [
+     "5.27.0",
+     "255,0,0",
+     "Color"
+    ]
+   ],
+   "LineWidth": [
+    [
+     "5.27.0",
+     "3",
+     "UInt"
+    ]
+   ],
+   "Arrowdrawalt": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Arrowdrawcontrol": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Arrowdrawmeta": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Arrowdrawshift": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Freedrawalt": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Freedrawcontrol": [
+    [
+     "6.0.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Freedrawmeta": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Freedrawshift": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ]
+  },
+  "Effect-overview": {
+   "BlurBackground": [
+    [
+     "5.27.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "IgnoreMinimized": [
+    [
+     "5.27.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "LayoutMode": [
+    [
+     "5.27.0",
+     "1",
+     "Int"
+    ]
+   ],
+   "FilterWindows": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "OrganizedGrid": [
+    [
+     "6.0.0",
+     "true",
+     "Bool"
+    ]
+   ]
+  },
+  "Effect-shakecursor": {
+   "Magnification": [
+    [
+     "6.0.0",
+     "2",
+     "Double"
+    ],
+    [
+     "6.1.0",
+     "3",
+     "Double"
+    ]
+   ],
+   "Sensitivity": [
+    [
+     "6.0.0",
+     "4",
+     "Double"
+    ]
+   ],
+   "TimeInterval": [
+    [
+     "6.0.0",
+     "1000",
+     "UInt"
+    ]
+   ],
+   "OverMagnification": [
+    [
+     "6.1.0",
+     "1",
+     "Double"
+    ]
+   ]
+  },
+  "Effect-sheet": {
+   "AnimationTime": [
+    [
+     "5.27.0",
+     "0",
+     "Int"
+    ]
+   ]
+  },
+  "Effect-slide": {
+   "HorizontalGap": [
+    [
+     "5.27.0",
+     "45",
+     "UInt"
+    ]
+   ],
+   "SlideBackground": [
+    [
+     "5.27.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "VerticalGap": [
+    [
+     "5.27.0",
+     "20",
+     "UInt"
+    ]
+   ]
+  },
+  "Effect-slidingpopups": {
+   "SlideInTime": [
+    [
+     "5.27.0",
+     "0",
+     "Int"
+    ]
+   ],
+   "SlideOutTime": [
+    [
+     "5.27.0",
+     "0",
+     "Int"
+    ]
+   ]
+  },
+  "Effect-thumbnailaside": {
+   "MaxWidth": [
+    [
+     "5.27.0",
+     "200",
+     "Int"
+    ]
+   ],
+   "Opacity": [
+    [
+     "5.27.0",
+     "50",
+     "Double"
+    ]
+   ],
+   "Screen": [
+    [
+     "5.27.0",
+     "-1",
+     "Int"
+    ]
+   ],
+   "Spacing": [
+    [
+     "5.27.0",
+     "10",
+     "Int"
+    ]
+   ]
+  },
+  "Effect-trackmouse": {
+   "Alt": [
+    [
+     "5.27.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Control": [
+    [
+     "5.27.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Meta": [
+    [
+     "5.27.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Shift": [
+    [
+     "5.27.0",
+     "false",
+     "Bool"
+    ]
+   ]
+  },
+  "Effect-windowview": {
+   "IgnoreMinimized": [
+    [
+     "5.27.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "LayoutMode": [
+    [
+     "5.27.0",
+     "1",
+     "Int"
+    ]
+   ]
+  },
+  "Effect-wobblywindows": {
+   "AdvancedMode": [
+    [
+     "5.27.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Drag": [
+    [
+     "5.27.0",
+     "80",
+     "Double"
+    ]
+   ],
+   "MaxAcceleration": [
+    [
+     "5.27.0",
+     "1000.0",
+     "Double"
+    ]
+   ],
+   "MaxVelocity": [
+    [
+     "5.27.0",
+     "1000.0",
+     "Double"
+    ]
+   ],
+   "MinAcceleration": [
+    [
+     "5.27.0",
+     "0.0",
+     "Double"
+    ]
+   ],
+   "MinVelocity": [
+    [
+     "5.27.0",
+     "0.0",
+     "Double"
+    ]
+   ],
+   "MoveWobble": [
+    [
+     "5.27.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "ResizeWobble": [
+    [
+     "5.27.0",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Settings": [
+    [
+     "5.27.0",
+     "Auto",
+     "String"
+    ]
+   ],
+   "Stiffness": [
+    [
+     "5.27.0",
+     "15",
+     "Double"
+    ]
+   ],
+   "StopAcceleration": [
+    [
+     "5.27.0",
+     "5.0",
+     "Double"
+    ]
+   ],
+   "StopVelocity": [
+    [
+     "5.27.0",
+     "0.5",
+     "Double"
+    ]
+   ],
+   "WobblynessLevel": [
+    [
+     "5.27.0",
+     "0",
+     "UInt"
+    ]
+   ],
+   "XTesselation": [
+    [
+     "5.27.0",
+     "20",
+     "Double"
+    ]
+   ],
+   "YTesselation": [
+    [
+     "5.27.0",
+     "20",
+     "Double"
+    ]
+   ]
+  },
+  "Effect-zoom": {
+   "EnableFocusTracking": [
+    [
+     "5.27.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "EnableTextCaretTracking": [
+    [
+     "5.27.0",
+     "false",
+     "Bool"
+    ]
+   ],
+   "FocusDelay": [
+    [
+     "5.27.0",
+     "350",
+     "UInt"
+    ]
+   ],
+   "InitialZoom": [
+    [
+     "5.27.0",
+     "1.0",
+     "Double"
+    ]
+   ],
+   "MousePointer": [
+    [
+     "5.27.0",
+     "0",
+     "UInt"
+    ]
+   ],
+   "MouseTracking": [
+    [
+     "5.27.0",
+     "0",
+     "UInt"
+    ]
+   ],
+   "MoveFactor": [
+    [
+     "5.27.0",
+     "20.0",
+     "Double"
+    ]
+   ],
+   "ZoomFactor": [
+    [
+     "5.27.0",
+     "1.2",
+     "Double"
+    ]
+   ],
+   "PixelGridZoom": [
+    [
+     "6.3.0",
+     "15.0",
+     "Double"
+    ]
+   ],
+   "PointerAxisGestureModifiers": [
+    [
+     "6.4.0",
+     "Meta+Ctrl",
+     "String"
+    ],
+    [
+     "6.5.0",
+     "Meta+Control",
+     "String"
+    ]
+   ],
+   "UsePatternUpscaler": [
+    [
+     "6.7.0",
+     "true",
+     "Bool"
+    ]
+   ]
+  }
+ },
+ "names": {
+  "Effect-blur": {
+   "BlurStrength": {
+    "label": [
+     [
+      "Blur strength:",
+      null
+     ]
+    ],
+    "box": null,
+    "values": {}
+   },
+   "NoiseStrength": {
+    "label": [
+     [
+      "Noise strength:",
+      null
+     ]
+    ],
+    "box": null,
+    "values": {}
+   },
+   "Saturation": {
+    "label": [
+     [
+      "Saturation:",
+      null
+     ]
+    ],
+    "box": null,
+    "values": {}
+   }
+  },
+  "Effect-diminactive": {
+   "Strength": {
+    "label": [
+     [
+      "Strength:",
+      null
+     ]
+    ],
+    "box": null,
+    "values": {}
+   },
+   "DimPanels": {
+    "label": [
+     [
+      "Dim:",
+      null
+     ],
+     [
+      "Docks and panels",
+      null
+     ]
+    ],
+    "box": null,
+    "values": {}
+   },
+   "DimDesktop": {
+    "label": [
+     [
+      "Dim:",
+      null
+     ],
+     [
+      "Desktop",
+      null
+     ]
+    ],
+    "box": null,
+    "values": {}
+   },
+   "DimKeepAbove": {
+    "label": [
+     [
+      "Dim:",
+      null
+     ],
+     [
+      "Keep above windows",
+      null
+     ]
+    ],
+    "box": null,
+    "values": {}
+   },
+   "DimByGroup": {
+    "label": [
+     [
+      "Dim:",
+      null
+     ],
+     [
+      "By window group",
+      null
+     ]
+    ],
+    "box": null,
+    "values": {}
+   },
+   "DimFullScreen": {
+    "label": [
+     [
+      "Dim:",
+      null
+     ],
+     [
+      "Fullscreen windows",
+      null
+     ]
+    ],
+    "box": null,
+    "values": {}
+   }
+  },
+  "Effect-glide": {
+   "Duration": {
+    "label": [
+     [
+      "Duration:",
+      null
+     ]
+    ],
+    "box": null,
+    "values": {}
+   },
+   "InRotationEdge": {
+    "label": [
+     [
+      "Rotation edge:",
+      null
+     ]
+    ],
+    "box": [
+     "Window Open Animation",
+     null
+    ],
+    "values": {
+     "0": [
+      "Top",
+      null
+     ],
+     "1": [
+      "Right",
+      null
+     ],
+     "2": [
+      "Bottom",
+      null
+     ],
+     "3": [
+      "Left",
+      null
+     ]
+    }
+   },
+   "InRotationAngle": {
+    "label": [
+     [
+      "Rotation angle:",
+      null
+     ]
+    ],
+    "box": [
+     "Window Open Animation",
+     null
+    ],
+    "values": {}
+   },
+   "InDistance": {
+    "label": [
+     [
+      "Distance:",
+      null
+     ]
+    ],
+    "box": [
+     "Window Open Animation",
+     null
+    ],
+    "values": {}
+   },
+   "OutRotationEdge": {
+    "label": [
+     [
+      "Rotation edge:",
+      null
+     ]
+    ],
+    "box": [
+     "Window Close Animation",
+     null
+    ],
+    "values": {
+     "0": [
+      "Top",
+      null
+     ],
+     "1": [
+      "Right",
+      null
+     ],
+     "2": [
+      "Bottom",
+      null
+     ],
+     "3": [
+      "Left",
+      null
+     ]
+    }
+   },
+   "OutRotationAngle": {
+    "label": [
+     [
+      "Rotation angle:",
+      null
+     ]
+    ],
+    "box": [
+     "Window Close Animation",
+     null
+    ],
+    "values": {}
+   },
+   "OutDistance": {
+    "label": [
+     [
+      "Distance:",
+      null
+     ]
+    ],
+    "box": [
+     "Window Close Animation",
+     null
+    ],
+    "values": {}
+   }
+  },
+  "Effect-hidecursor": {
+   "HideOnTyping": {
+    "label": [
+     [
+      "Hide pointer on typing",
+      null
+     ]
+    ],
+    "box": null,
+    "values": {}
+   }
+  },
+  "Effect-magiclamp": {
+   "AnimationDuration": {
+    "label": [
+     [
+      "Animation duration:",
+      null
+     ]
+    ],
+    "box": null,
+    "values": {}
+   }
+  },
+  "Effect-mouseclick": {
+   "LineWidth": {
+    "label": [
+     [
+      "Line Width:",
+      null
+     ]
+    ],
+    "box": [
+     "Rings",
+     null
+    ],
+    "values": {}
+   },
+   "RingLife": {
+    "label": [
+     [
+      "Ring Duration:",
+      null
+     ]
+    ],
+    "box": [
+     "Rings",
+     null
+    ],
+    "values": {}
+   },
+   "RingSize": {
+    "label": [
+     [
+      "Ring Radius:",
+      null
+     ]
+    ],
+    "box": [
+     "Rings",
+     null
+    ],
+    "values": {}
+   },
+   "RingCount": {
+    "label": [
+     [
+      "Ring Count:",
+      null
+     ]
+    ],
+    "box": [
+     "Rings",
+     null
+    ],
+    "values": {}
+   },
+   "ShowText": {
+    "label": [
+     [
+      "Show Text:",
+      null
+     ]
+    ],
+    "box": [
+     "Text",
+     null
+    ],
+    "values": {}
+   }
+  },
+  "Effect-mousemark": {
+   "Color": {
+    "label": [
+     [
+      "&Color:",
+      null
+     ]
+    ],
+    "box": [
+     "Appearance",
+     null
+    ],
+    "values": {}
+   },
+   "LineWidth": {
+    "label": [
+     [
+      "Wid&th:",
+      null
+     ]
+    ],
+    "box": [
+     "Appearance",
+     null
+    ],
+    "values": {}
+   },
+   "Freedrawalt": {
+    "label": [
+     [
+      "Free draw modifier keys:",
+      null
+     ],
+     [
+      "Alt",
+      null
+     ]
+    ],
+    "box": [
+     "Draw with the mouse by holding modifier keys and moving the mouse",
+     null
+    ],
+    "values": {}
+   },
+   "Freedrawcontrol": {
+    "label": [
+     [
+      "Free draw modifier keys:",
+      null
+     ],
+     [
+      "Ctrl",
+      null
+     ]
+    ],
+    "box": [
+     "Draw with the mouse by holding modifier keys and moving the mouse",
+     null
+    ],
+    "values": {}
+   },
+   "Freedrawshift": {
+    "label": [
+     [
+      "Free draw modifier keys:",
+      null
+     ],
+     [
+      "Shift",
+      null
+     ]
+    ],
+    "box": [
+     "Draw with the mouse by holding modifier keys and moving the mouse",
+     null
+    ],
+    "values": {}
+   },
+   "Freedrawmeta": {
+    "label": [
+     [
+      "Free draw modifier keys:",
+      null
+     ],
+     [
+      "Meta",
+      null
+     ]
+    ],
+    "box": [
+     "Draw with the mouse by holding modifier keys and moving the mouse",
+     null
+    ],
+    "values": {}
+   },
+   "Arrowdrawalt": {
+    "label": [
+     [
+      "Arrow draw modifier keys:",
+      null
+     ],
+     [
+      "Alt",
+      null
+     ]
+    ],
+    "box": [
+     "Draw with the mouse by holding modifier keys and moving the mouse",
+     null
+    ],
+    "values": {}
+   },
+   "Arrowdrawcontrol": {
+    "label": [
+     [
+      "Arrow draw modifier keys:",
+      null
+     ],
+     [
+      "Ctrl",
+      null
+     ]
+    ],
+    "box": [
+     "Draw with the mouse by holding modifier keys and moving the mouse",
+     null
+    ],
+    "values": {}
+   },
+   "Arrowdrawshift": {
+    "label": [
+     [
+      "Arrow draw modifier keys:",
+      null
+     ],
+     [
+      "Shift",
+      null
+     ]
+    ],
+    "box": [
+     "Draw with the mouse by holding modifier keys and moving the mouse",
+     null
+    ],
+    "values": {}
+   },
+   "Arrowdrawmeta": {
+    "label": [
+     [
+      "Arrow draw modifier keys:",
+      null
+     ],
+     [
+      "Meta",
+      null
+     ]
+    ],
+    "box": [
+     "Draw with the mouse by holding modifier keys and moving the mouse",
+     null
+    ],
+    "values": {}
+   }
+  },
+  "Effect-slide": {
+   "HorizontalGap": {
+    "label": [
+     [
+      "Horizontal:",
+      null
+     ]
+    ],
+    "box": [
+     "Gap between desktops",
+     null
+    ],
+    "values": {}
+   },
+   "VerticalGap": {
+    "label": [
+     [
+      "Vertical:",
+      null
+     ]
+    ],
+    "box": [
+     "Gap between desktops",
+     null
+    ],
+    "values": {}
+   },
+   "SlideBackground": {
+    "label": [
+     [
+      "Slide desktop background",
+      null
+     ]
+    ],
+    "box": null,
+    "values": {}
+   }
+  },
+  "Effect-thumbnailaside": {
+   "Spacing": {
+    "label": [
+     [
+      "&Spacing:",
+      null
+     ]
+    ],
+    "box": [
+     "Appearance",
+     null
+    ],
+    "values": {}
+   },
+   "Opacity": {
+    "label": [
+     [
+      "&Opacity:",
+      null
+     ]
+    ],
+    "box": [
+     "Appearance",
+     null
+    ],
+    "values": {}
+   },
+   "MaxWidth": {
+    "label": [
+     [
+      "Maximum &width:",
+      null
+     ]
+    ],
+    "box": [
+     "Appearance",
+     null
+    ],
+    "values": {}
+   }
+  },
+  "Effect-trackmouse": {
+   "Alt": {
+    "label": [
+     [
+      "Modifier keys:",
+      null
+     ],
+     [
+      "Alt",
+      null
+     ]
+    ],
+    "box": null,
+    "values": {}
+   },
+   "Control": {
+    "label": [
+     [
+      "Modifier keys:",
+      null
+     ],
+     [
+      "Ctrl",
+      null
+     ]
+    ],
+    "box": null,
+    "values": {}
+   },
+   "Shift": {
+    "label": [
+     [
+      "Modifier keys:",
+      null
+     ],
+     [
+      "Shift",
+      null
+     ]
+    ],
+    "box": null,
+    "values": {}
+   },
+   "Meta": {
+    "label": [
+     [
+      "Modifier keys:",
+      null
+     ],
+     [
+      "Meta",
+      null
+     ]
+    ],
+    "box": null,
+    "values": {}
+   }
+  },
+  "Effect-wobblywindows": {
+   "Stiffness": {
+    "label": [
+     [
+      "&Stiffness:",
+      null
+     ]
+    ],
+    "box": [
+     "Advanced",
+     null
+    ],
+    "values": {}
+   },
+   "Drag": {
+    "label": [
+     [
+      "Dra&g:",
+      null
+     ]
+    ],
+    "box": [
+     "Advanced",
+     null
+    ],
+    "values": {}
+   },
+   "MoveWobble": {
+    "label": [
+     [
+      "Wo&bble when moving",
+      null
+     ]
+    ],
+    "box": null,
+    "values": {}
+   },
+   "ResizeWobble": {
+    "label": [
+     [
+      "Wobble when &resizing",
+      null
+     ]
+    ],
+    "box": null,
+    "values": {}
+   }
+  }
+ }
+}

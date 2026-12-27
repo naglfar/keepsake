@@ -27,6 +27,7 @@ from keepsake.i18n import i18n, i18nc, languages, mark
 from keepsake.kcm_sources import Module
 from keepsake.known import setting_names
 from keepsake.kwin_addons import Addon
+from keepsake.settings_forms import Words
 
 LOCALE_DIRS = ("/usr/share/locale", "/usr/local/share/locale")
 # Modules that repeat settings of others under labels of their own (Quick Settings).
@@ -450,6 +451,12 @@ def _domains(module: str) -> list[str]:
     return [module, f"kcm{stem}", f"kcm_{stem}", stem]
 
 
+def _addon_of(group: str) -> str:
+    """The id of the effect or script with this group of settings in kwinrc, or ""."""
+    kind, _, rest = group.partition("-")
+    return rest.split("][")[0] if kind in ("Effect", "Script") else ""
+
+
 class Labels:
     """Setting name → label, from the QML and metadata of this system's KCMs."""
 
@@ -505,11 +512,32 @@ class Labels:
             id_: Label(addon.names.name(translate.languages), names.get(addon.page, ""), "")
             for id_, addon in (addons or {}).items()
         }
-
+        self._addon_settings = {
+            id_: self._of_addon(addon, self._addons[id_]) for id_, addon in (addons or {}).items()
+        }
         self._search = {
             id_: Module(names=plugin).name(translate.languages)
             for id_, plugin in (search_plugins or {}).items()
         }
+
+    def _of_addon(self, addon: Addon, shown: Label) -> dict[str, Label]:
+        """The settings of an effect or script, as its dialog calls them."""
+        translate = self._translate
+        if addon.locale:
+            translate = Translator([*translate.dirs, addon.locale])
+
+        def say(words: Words) -> str:
+            return translate(Text(*words, addon.catalog or None), [])
+
+        names = {key: ": ".join(map(say, c.label)) for key, c in addon.settings.items()}
+        found = {}
+        for key, control in addon.settings.items():
+            name = names[key]
+            if control.box and list(names.values()).count(name) > 1:  # for opening, for closing
+                name = f"{say(control.box)}: {name}"
+            values = {_words(value): say(text) for value, text in control.values.items()}
+            found[key] = Label(name, shown.module, shown.text, values)
+        return found
 
     def _title_bar(self, module: str, translate: "Translator") -> None:
         names = {c: translate(Text(n, None, DECORATION), []) for c, n in TITLE_BAR_BUTTONS.items()}
@@ -533,6 +561,10 @@ class Labels:
         """``file`` and ``group`` find the settings in the table. Modules only tell the key,
         and one like ``Timeout`` is in several files: the table goes first if it has another
         page, or a text of Keepsake's own, which it has where KDE's cannot stand alone."""
+        if file == "kwinrc" and (id_ := _addon_of(group)):
+            own = self._addon_settings.get(id_, {}).get(key)
+            if own:
+                return own
         found = self._labels.get(key.lower())
         name = setting_names.find(file, group, key)
         listed = self._from_table(name) if name else None
@@ -565,10 +597,7 @@ class Labels:
         """The name of the effect, script or search plugin whose settings are in this group."""
         if file == "krunnerrc" and group.startswith("Runners]["):
             return self._search.get(group.split("][")[1])
-        kind, _, rest = group.partition("-")
-        if file != "kwinrc" or kind not in ("Effect", "Script"):
-            return None
-        found = self._addons.get(rest.split("][")[0])
+        found = self._addons.get(_addon_of(group)) if file == "kwinrc" else None
         return found.text if found else None
 
     def _from_table(self, name: setting_names.Name) -> Label | None:

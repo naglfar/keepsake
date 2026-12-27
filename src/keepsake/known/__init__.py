@@ -1,9 +1,12 @@
-"""Defaults of components that write every setting but install no .kcfg file.
+"""Defaults of components that install no .kcfg file.
 
 KTextEditor (Kate, KWrite, Ark's preview, KDevelop) writes all its settings, defaults
 included, and defines the defaults in C++. Its table is generated from the sources by
 ``tools/ktexteditor_defaults.py``, with the version from which each default applies, so
 the values of an older or newer KTextEditor are judged by its own defaults.
+
+The effects built into KWin have such definitions, but do not install them. Their table, from
+``tools/kwin_effects.py``, also has the names of the settings, from the effects' dialogs.
 """
 
 import glob
@@ -12,7 +15,9 @@ import re
 from importlib import resources
 from typing import Any
 
-TABLES = ("ktexteditor.json",)
+from keepsake.settings_forms import Control
+
+TABLES = ("ktexteditor.json", "kwin_effects.json")
 LIBRARY_DIRS = ("/usr/lib", "/usr/lib64", "/usr/lib/*-linux-gnu", "/usr/local/lib")
 
 
@@ -44,7 +49,7 @@ def defaults(versions: dict[str, str]) -> dict[str, dict[str, dict[str, str]]]:
     """Group → key → {value, type, earlier} for the given component versions; a component
     whose version is unknown gets its newest defaults. ``earlier`` maps defaults of older
     versions to the version that replaced them: a component that writes everything has
-    left them in the file, unchanged by the user."""
+    left them in the file, unchanged by the user. One that writes ``only_changes`` has not."""
     result: dict[str, dict[str, dict[str, str]]] = {}
     for table in _tables():
         version = _version(versions.get(table["component"], "")) or None
@@ -54,10 +59,9 @@ def defaults(versions: dict[str, str]) -> dict[str, dict[str, dict[str, str]]]:
                 current = (applies or history[:1])[-1]
                 _since, value, kind = current
                 position = history.index(current)
+                before = [] if table.get("only_changes") else history[:position]
                 earlier = {
-                    old[1]: history[i + 1][0]
-                    for i, old in enumerate(history[:position])
-                    if old[1] != value
+                    old[1]: history[i + 1][0] for i, old in enumerate(before) if old[1] != value
                 }
                 result.setdefault(group, {})[key] = {
                     "value": value,
@@ -65,3 +69,21 @@ def defaults(versions: dict[str, str]) -> dict[str, dict[str, dict[str, str]]]:
                     "earlier": earlier,
                 }
     return result
+
+
+def names() -> dict[str, dict[str, Control]]:
+    """Group → key → what the dialog of a built-in effect calls the setting."""
+    return {
+        group: {key: _control(told) for key, told in keys.items()}
+        for table in _tables()
+        for group, keys in table.get("names", {}).items()
+    }
+
+
+def _control(told: dict[str, Any]) -> Control:
+    """As ``tools/kwin_effects.py`` wrote it: JSON has lists for tuples."""
+    return Control(
+        tuple((text, context) for text, context in told["label"]),
+        tuple(told["box"]) if told["box"] else None,
+        {value: (text, context) for value, (text, context) in told["values"].items()},
+    )
