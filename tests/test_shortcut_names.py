@@ -56,5 +56,5 @@ def test_programs_name_their_own_shortcuts(folders):
     assert names.find(("kwin",), "Overview", "Meta+W,Meta+W,Anderswo") == ("KWin", "Overview, here")
     assert names.find(("kwin",), "Cube", "Meta+C,none,Cube, turning") == ("KWin", "Cube, turning")
     assert names.find(("kwin",), "Cube", "Meta+C,none,") == ("KWin", None)
-    assert names.find(("kwin",), "_k_friendly_name", "KWin") == ("KWin", None)
+    assert names.find(("kwin",), "_k_friendly_name", "KWin") == ("KWin", "Display name")
     assert names.find(("gone",), "x", "a,b,Do it") == (None, "Do it")

@@ -9,7 +9,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from keepsake.commands import Command
-from keepsake.i18n import i18nc
+from keepsake.i18n import i18n, i18nc
 from keepsake.kconfig import GroupPath, KConfigFile
 from keepsake.launchers import desktop_ids
 from keepsake.named_files import NamedFiles, files_in
@@ -55,7 +55,7 @@ class ShortcutNames:
 
     def _told(self, group: GroupPath, key: str, value: str | None) -> str | None:
         if key == PROGRAM:
-            return None
+            return i18n("Display name")
         for entry in (self._here.get(group, key), value):
             fields = shortcut_fields(entry)
             if len(fields) == 3 and fields[2]:

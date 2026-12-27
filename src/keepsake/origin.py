@@ -172,7 +172,7 @@ class Classifier:
 def _shortcut(group: GroupPath, key: str, value: str | None) -> Verdict:
     """``kglobalshortcutsrc`` stores ``active,default,display name`` for every action."""
     if key == "_k_friendly_name":
-        return Verdict("derived", i18n("display name"))
+        return Verdict("derived", _bookkeeping())
     if any(part.startswith("$") for part in group):  # KWin's $InverseAction and the like
         return Verdict("derived", _bookkeeping())
     if group and group[0] == "services":  # shortcuts the user gave applications and scripts
@@ -201,7 +201,7 @@ def other_default(value: str) -> str:
 
 
 def _bookkeeping() -> str:
-    return i18nc("a value a program writes for itself", "bookkeeping")
+    return i18nc("a value a program writes for itself", "internal value")
 
 
 def shortcut_fields(value: str | None) -> list[str]:
