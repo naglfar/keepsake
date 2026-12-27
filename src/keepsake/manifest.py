@@ -41,7 +41,7 @@ class ConfigEntry:
     """
 
     file: str
-    """With a ``*``: all files of that kind, which ``matches`` finds."""
+    """With a ``*`` in its name: all files of that kind, which ``matches`` finds."""
     groups: tuple[str, ...] | None = None
     exclude_groups: tuple[str, ...] = ()
     keys: tuple[str, ...] | None = None
@@ -55,13 +55,15 @@ class ConfigEntry:
         return "*" in self.file
 
     def matches(self, name: str) -> bool:
-        """Whether a file is one of those; never one in a subfolder. The name may be from an
-        archive."""
+        """Whether a file is one of those; never one in another folder. The name may be from
+        an archive."""
+        folder, _, pattern = self.file.rpartition("/")
+        its_folder, _, file = name.rpartition("/")
         return (
             self.is_pattern
-            and "/" not in name
-            and not name.startswith(".")
-            and fnmatchcase(name, self.file)
+            and its_folder == folder
+            and not file.startswith(".")
+            and fnmatchcase(file, pattern)
         )
 
 

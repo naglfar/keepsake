@@ -100,6 +100,7 @@ FOLDERS = {
     "plasma/plasmoids": mark("Installed widgets"),
     "wallpapers": mark("Wallpaper images"),
     "sounds": mark("Sounds and sound themes"),
+    **dict.fromkeys((search.OLD_ENGINES, search.ENGINES), mark("Your own web search keywords")),
 }
 """What is in the folders below ``$XDG_DATA_HOME`` that the categories copy as a whole."""
 KXMLGUI = mark("Customized shortcuts, menus and toolbars")
@@ -139,9 +140,11 @@ def name_shortcuts(view: dict[str, Any], data_dirs: list[Path]) -> None:
 
 def _special_names(data_dirs: list[Path], launchers: FavoriteNames) -> Callable[..., Shown]:
     """Names that System Settings makes up itself: of the applications and events with
-    notifications, of the states and actions of the power management, and of the clipboard's
-    actions. And those of the launchers' favorites and of the designs."""
+    notifications, of the states and actions of the power management, of the web search
+    keywords, and of the clipboard's actions. And those of the launchers' favorites and of
+    the designs."""
     notifications = NotificationNames(data_dirs)
+    keywords = search.KeywordNames(data_dirs)
     design = designs.Names(designs.Files(data_dirs, paths.data_home(), Path.home()))
 
     def find(file: str, group: tuple[str, ...], key: str, value: str | None) -> Shown:
@@ -149,6 +152,8 @@ def _special_names(data_dirs: list[Path], launchers: FavoriteNames) -> Callable[
             return power.shown(file, group, key, value)
         if file == search.ACTIONS:
             return search.shown(group, key, value)
+        if file == search.KEYWORDS:
+            return keywords.shown(key, value)
         if file == favorites.STATS:
             return launchers.order(group, key, value)
         if name := design.find(file, group, key, value):

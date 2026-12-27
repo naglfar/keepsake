@@ -129,7 +129,7 @@ def select(
         for pattern in category.config:
             if pattern.is_pattern:  # of a file that is not there, all is at the default
                 selection.scope.append((category.id, pattern))
-            for entry in with_files(pattern, _names(config_home)):
+            for entry in with_files(pattern, names_for(pattern, config_home)):
                 _select_config(selection, manifest, category, entry, config_home)
         for path in category.data:
             _select_data(selection, category, path, data_home, store_paths)
@@ -146,11 +146,14 @@ def with_files(entry: ConfigEntry, names: Iterable[str]) -> list[ConfigEntry]:
     return [replace(entry, file=name) for name in sorted(set(names)) if entry.matches(name)]
 
 
-def _names(folder: Path) -> list[str]:
+def names_for(entry: ConfigEntry, config_home: Path) -> list[str]:
+    """The files in the folder of a pattern, relative to ``config_home``."""
+    folder = entry.file.rpartition("/")[0]
     try:
-        return os.listdir(folder)
+        names = os.listdir(config_home / folder)
     except OSError:
         return []
+    return [f"{folder}/{name}" for name in names] if folder else names
 
 
 def group_matches(group: GroupPath, patterns: tuple[str, ...]) -> bool:

@@ -134,9 +134,13 @@ along, see "Files that settings name". Settings the computer does not support, s
 
 ## Search, session and sound
 
-Saved are the settings of KRunner and its search plugins, the clipboard, login and logout, and
-the volume keys. Not saved is what is only state: the history of the search and the clipboard,
+Saved are the settings of KRunner and its search plugins, the web search keywords, the
+clipboard, login and logout, and the volume keys. Search plugins that are not KDE's come along
+if they keep their settings in `krunnerplugins/`, as is common for those in C++. Not saved is what is only state: the history of the search and the clipboard,
 the applications open at the last logout, and which devices are muted.
+
+Web search keywords the user added or changed are files, in `kservices5/searchproviders` with
+Plasma 5 and in `kf6/searchproviders` with Plasma 6, where a restore puts them.
 
 Plasma 6 does not look at whether Plasma 5 kept a history of searches, so Keepsake translates
 that (`search.py`): a history that was switched off stays off. The old names of clipboard

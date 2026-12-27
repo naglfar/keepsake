@@ -585,7 +585,7 @@ class Labels:
         """Of a search plugin's switch, or the list of those whose results come first."""
         page = self._pages.get(SEARCH, "")
         if (group, key) == (FAVORITES, "plugins"):
-            return Label(i18n("Results shown first"), page, "", decode=self._search_names)
+            return Label(i18n("Favorites, in this order"), page, "", decode=self._search_names)
         name = self._search.get(key.removesuffix("Enabled"))
         return Label(name, page, "") if name and key.endswith("Enabled") else None
 
@@ -597,6 +597,8 @@ class Labels:
         """The name of the effect, script or search plugin whose settings are in this group."""
         if file == "krunnerrc" and group.startswith("Runners]["):
             return self._search.get(group.split("][")[1])
+        if file.startswith("krunnerplugins/"):  # named by the plugin's id
+            return self._search.get(file.removeprefix("krunnerplugins/").removesuffix("rc"))
         found = self._addons.get(_addon_of(group)) if file == "kwinrc" else None
         return found.text if found else None
 

@@ -102,6 +102,9 @@ def test_a_backup_that_did_not_look_at_events_leaves_them(tmp_path, activate):
 )
 def test_a_pattern_stays_in_its_folder(name, expected):
     assert ConfigEntry("*.notifyrc").matches(name) is expected
+    # The same for one with a folder.
+    assert ConfigEntry("sub/*.notifyrc").matches(f"sub/{name}") is expected
+    assert not ConfigEntry("sub/*.notifyrc").matches(name) or name.startswith("sub/")
 
 
 def test_an_archive_cannot_choose_another_place(backup, tmp_path, activate):

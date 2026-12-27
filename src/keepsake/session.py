@@ -211,7 +211,8 @@ def _emit(path: str, interface: str, name: str, *arguments: str) -> bool:
 
 
 def _look_signals(file: str, changes: dict[str, list[str]]) -> list[tuple[str, ...]]:
-    """The signals for what applications look like: path, interface, name, arguments."""
+    """The signals for what applications look like, and for the web search keywords: path,
+    interface, name, arguments."""
 
     def changed(kind: str) -> tuple[str, ...]:
         # The numbers are KHintsSettings::ChangeType in plasma-integration.
@@ -243,6 +244,8 @@ def _look_signals(file: str, changes: dict[str, list[str]]) -> list[tuple[str, .
             ]
     elif file == "kcminputrc" and names & {("Mouse", "cursorTheme"), ("Mouse", "cursorSize")}:
         signals.append(changed("cursor"))
+    elif file == "kuriikwsfilterrc":
+        signals.append(("/", "org.kde.KUriFilterPlugin", "configure"))
     return signals
 
 

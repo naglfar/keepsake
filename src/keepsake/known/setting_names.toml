@@ -1008,6 +1008,21 @@ CompletionSuggestion = "suggests searches"
 ImmediateCompletion = "completes searches"
 
 [[page]]
+module = "kcm_webshortcuts"
+catalog = "kio-extras_kcms"
+file = "kuriikwsfilterrc"
+groups = ["General"]
+
+[page.settings]
+EnableWebShortcuts = "&Enable Web search keywords"
+UsePreferredWebShortcutsOnly = "&Use preferred keywords only"
+DefaultWebShortcut = "Default Web &search keyword:"
+KeywordDelimiter = "&Keyword delimiter:"
+
+[page.own]
+PreferredWebShortcuts = "Preferred Web search keywords"
+
+[[page]]
 section = "Clipboard history"
 catalog = "klipper"
 file = "klipperrc"

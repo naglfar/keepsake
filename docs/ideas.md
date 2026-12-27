@@ -51,8 +51,6 @@ different in Plasma 5, whether it works at once or after the next login.
   manifests (krunner-keepassxc: `~/.config/krunner-keepassxc/config`). No metadata names
   it, and taking all of `~/.config` would also take caches, machine-specific files and
   secrets. Instead, offer files found per entry on the store page, to tick:
-  - KRunner C++ plugins keep theirs in `~/.config/krunnerplugins/<plugin id>rc` (KF6
-    convention), with the id from the installed files: an exact match, ticked by default.
   - A folder or `…rc` named like the entry's plugin file or program
     (`de.naglfar.krunner-keepassxc.desktop` → `krunner-keepassxc/`): a candidate.
   - `.config/` and `$XDG_CONFIG_HOME` paths in a bundled entry's install scripts: a

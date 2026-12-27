@@ -194,6 +194,10 @@ config = [
     # What to search with, and settings of single plugins. [PlasmaRunnerManager] is state
     # that has moved to krunnerstaterc, as is the history of searches.
     { file = "krunnerrc", exclude_groups = ["PlasmaRunnerManager"] },
+    # Search plugins that are not KDE's often have a file here.
+    { file = "krunnerplugins/*rc" },
+    # Web search keywords; those the user made or changed are below, in data.
+    { file = "kuriikwsfilterrc" },
     # Settings of the clipboard, not its contents. The keys only note which version wrote the
     # file and whether a hint has been shown.
     { file = "klipperrc", exclude_keys = ["Version", "ActionListChanged", "ActionsInfoMessageShown"] },
@@ -210,4 +214,7 @@ config = [
         "GlobalMute", "GlobalMuteDevices", "GlobalMuteSinks", "GlobalMuteSinksMutedDevices",
         "GlobalMuteSources", "GlobalMuteSourcesMutedDevices",
     ] },
+]
+data = [
+    "kservices5/searchproviders",
 ]

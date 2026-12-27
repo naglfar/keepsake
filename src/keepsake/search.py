@@ -1,16 +1,21 @@
-"""Settings of the search (KRunner), the clipboard and the session: names to show, and the one
-that Plasma 6 has under another name without taking the old one over."""
+"""Settings of the search (KRunner), the clipboard and the session: names to show, and what
+Plasma 6 has under another name or in another place without taking the old one over."""
 
 import re
+from collections.abc import Sequence
 from dataclasses import replace
+from pathlib import Path
 
-from keepsake.archive import ConfigMember
+from keepsake.archive import ConfigMember, DataMember
 from keepsake.i18n import i18n, i18nc
 from keepsake.kconfig import KConfigFile
 from keepsake.manifest import Manifest
-from keepsake.named_files import Shown
+from keepsake.named_files import NamedFiles, Shown, files_in
 
 SEARCH = "krunnerrc"
+KEYWORDS = "kuriikwsfilterrc"
+"""The web search keywords. What each stands for is in a desktop file of one of these folders."""
+OLD_ENGINES, ENGINES = "kservices5/searchproviders", "kf6/searchproviders"
 ACTIONS = "plasmashellrc"
 """Where the clipboard, which runs in the Plasma shell, keeps its actions."""
 COMMANDS = ("Commandline",)
@@ -40,6 +45,45 @@ def _with_history(old: KConfigFile) -> KConfigFile:
         document.set(GENERAL, HISTORY, "Disabled")
     document.remove(GENERAL, OLD_HISTORY)
     return document
+
+
+def moved(members: Sequence[DataMember], manifest: Manifest) -> list[DataMember]:
+    """The files of a backup where the Plasma of ``manifest`` looks for them: the user's web
+    search keywords of Plasma 5 are in another folder, but are the same files."""
+    if manifest.plasma == 5:
+        return list(members)
+    return [
+        replace(m, path=ENGINES + m.path.removeprefix(OLD_ENGINES))
+        if m.path.startswith(OLD_ENGINES + "/")
+        else m
+        for m in members
+    ]
+
+
+class KeywordNames:
+    """What the web search keywords are called, such as Wikipedia."""
+
+    def __init__(self, data_dirs: list[Path]) -> None:
+        self._files = NamedFiles(
+            files_in(OLD_ENGINES, "*.desktop", data_dirs)
+            | files_in(ENGINES, "*.desktop", data_dirs)
+        )
+
+    def shown(self, key: str, value: str | None) -> Shown:
+        if value is None:
+            return Shown()
+        if key == "KeywordDelimiter":
+            return Shown(
+                value={
+                    ":": i18nc("between a web search keyword and the search", "colon"),
+                    " ": i18nc("between a web search keyword and the search", "space"),
+                }.get(value)
+            )
+        if key in ("DefaultWebShortcut", "PreferredWebShortcuts"):
+            names = [self._files.name(f"{id_}.desktop", "Desktop Entry") or id_
+                     for id_ in value.split(",") if id_]  # fmt: skip
+            return Shown(value=", ".join(names) or i18nc("no web search keyword", "none"))
+        return Shown()
 
 
 def shown(group: tuple[str, ...], key: str, value: str | None = None) -> Shown:

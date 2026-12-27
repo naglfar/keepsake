@@ -48,6 +48,7 @@ from keepsake.origin import Origin
 from keepsake.selection import (
     UnknownCategoryError,
     filter_document,
+    names_for,
     scope_from_json,
     wants_group,
     wants_key,
@@ -429,8 +430,8 @@ def compute(
 
     by_id = {c.id: c for c in manifest.categories}
     settings = modernized(archive, manifest)
-    ours = _Members(archive.data)
-    theirs = _Members(baseline.data) if baseline is not None else None
+    ours = _Members(search.moved(archive.data, manifest))
+    theirs = _Members(search.moved(baseline.data, manifest)) if baseline is not None else None
     known = [c for c in wanted if c in by_id]
     own_files = _plan_files(plan, archive, manifest, target, known)
     others, moved = _plan_system_files(plan, archive, manifest, target, known)
@@ -762,14 +763,10 @@ def _plan_config(
     backup's. Then all of those are differences."""
     comparing = resets is None
     members = {m.file: m for m in settings if m.category == category.id}
-    try:
-        names = [*members, *os.listdir(config_home)]
-    except OSError:
-        names = list(members)
     entries = {
         e.file: e
         for pattern in category.config
-        for e in with_files(pattern, names)
+        for e in with_files(pattern, [*members, *names_for(pattern, config_home)])
         if e.file not in manifest.never
     }
 
@@ -1282,16 +1279,12 @@ def _plan_system_files(
 
 def _in_use(manifest: Manifest, category: str, system: Target, root: str) -> bool:
     """Whether a setting of this category names the path here as well."""
-    try:
-        names = os.listdir(system.config_home)
-    except OSError:
-        return False
     here = (
         (category, e.file, KConfigFile.read_or_empty(system.config_home / e.file))
         for c in manifest.categories
         if c.id == category
         for pattern in c.config
-        for e in with_files(pattern, names)
+        for e in with_files(pattern, names_for(pattern, system.config_home))
     )
     return any(root == path for _, path in system_files.named(here, str(system.home)))
 

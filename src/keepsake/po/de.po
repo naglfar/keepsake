@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 08:51+0100\n"
+"POT-Creation-Date: 2026-12-27 16:08+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1324,8 +1324,8 @@ msgid "none"
 msgstr "keine"
 
 #: src/keepsake/labels.py
-msgid "Results shown first"
-msgstr "Zuerst gezeigte Ergebnisse"
+msgid "Favorites, in this order"
+msgstr "Favoriten, in dieser Reihenfolge"
 
 #: src/keepsake/launchers.py
 msgctxt "a launcher is in the"
@@ -1894,6 +1894,21 @@ msgid "could not start the Plasma shell again. Panels and desktop come back with
 msgstr "Die Plasma-Shell ließ sich nicht wieder starten. Kontrollleisten und Arbeitsfläche kommen mit „{command}“ oder bei der nächsten Anmeldung zurück"
 
 #: src/keepsake/search.py
+msgctxt "between a web search keyword and the search"
+msgid "colon"
+msgstr "Doppelpunkt"
+
+#: src/keepsake/search.py
+msgctxt "between a web search keyword and the search"
+msgid "space"
+msgstr "Leerzeichen"
+
+#: src/keepsake/search.py
+msgctxt "no web search keyword"
+msgid "none"
+msgstr "keins"
+
+#: src/keepsake/search.py
 #, python-brace-format
 msgid "Clipboard action {number}"
 msgstr "Zwischenablage, Aktion {number}"
@@ -2130,6 +2145,10 @@ msgstr "Hintergrundbilder"
 #: src/keepsake/views.py
 msgid "Sounds and sound themes"
 msgstr "Klänge und Klangdesigns"
+
+#: src/keepsake/views.py
+msgid "Your own web search keywords"
+msgstr "Ihre eigenen Web-Kürzel"
 
 #: src/keepsake/views.py
 msgid "Customized shortcuts, menus and toolbars"
@@ -4984,6 +5003,12 @@ msgstr "Eigener Suchverlauf für jede Aktivität"
 msgctxt "the name of a setting"
 msgid "Search by typing on the desktop"
 msgstr "Suche durch Tippen auf der Arbeitsfläche"
+
+#. kuriikwsfilterrc: PreferredWebShortcuts
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Preferred Web search keywords"
+msgstr "Bevorzugte Web-Kürzel"
 
 #. klipperrc: MaxClipItems
 #: src/keepsake/known/setting_names.toml

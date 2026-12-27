@@ -5,11 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import archive, cli, labels, plasma, search, search_plugins, session
+from keepsake import archive, cli, defaults, labels, plasma, search, search_plugins, session
 from keepsake.kcm_sources import Module
 from keepsake.kconfig import KConfigFile
 
 REREAD = session.reread
+NOTIFY = session.notify
 """The real ones: tests have stand-ins for them (conftest.py)."""
 READ_PLUGINS = search_plugins.read
 
@@ -175,7 +176,9 @@ def test_search_plugins(tmp_path):
     assert shown.get("otherEnabled", "krunnerrc", "Plugins") is None
     favorites = shown.get("plugins", "krunnerrc", "Plugins][Favorites")
     assert favorites.value("org.example.act,other") == "Activities, other"
+    assert favorites.text == "Favorites, in this order"
     assert shown.group("krunnerrc", "Runners][org.example.act") == "Activities"
+    assert shown.group("krunnerplugins/org.example.actrc", "General") == "Activities"
 
 
 def test_actions_of_the_clipboard_leave_the_rest_of_the_shells_file(save, tmp_path, activate):
@@ -192,3 +195,58 @@ def test_actions_of_the_clipboard_leave_the_rest_of_the_shells_file(save, tmp_pa
     assert found.get(("Action_0/Command_0",), "Commandline") == "/nowhere/player %s"
     assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
     assert new.read_text() == here
+
+
+ENGINE = "[Desktop Entry]\nHidden=false\nKeys=mine\nName=My Search\nQuery=https://example.org/?q=\\\\{@}\n"
+
+
+@pytest.mark.parametrize(
+    ("version", "folder"),
+    [("6.8.4", "kf6/searchproviders"), ("5.27.12", "kservices5/searchproviders")],
+)
+def test_web_search_keywords_and_files_of_plugins(save, tmp_path, activate, version, folder):
+    old = activate(tmp_path / "old")
+    (old / ".local/share" / folder).mkdir(parents=True)
+    (old / ".local/share" / folder / "mine.desktop").write_text(ENGINE)
+    (old / ".config/krunnerplugins").mkdir()
+    (old / ".config/krunnerplugins/examplerc").write_text("[General]\nA=1\n")
+    (old / ".config/krunnerplugins/cache").write_text("[General]\nA=1\n")
+    (old / ".config/kuriikwsfilterrc").write_text("[General]\nDefaultWebShortcut=mine\n")
+    backup = save(version)
+
+    new = activate(tmp_path / "new")
+    (new / ".config/krunnerplugins").mkdir(parents=True)
+    (new / ".config/krunnerplugins/otherrc").write_text("[General]\nB=1\n")
+    assert cli.main(["restore", "--yes", str(backup)]) == cli.EXIT_OK
+    # Plasma 6 has a new place for them, and does not look at the old one.
+    assert (new / ".local/share/kf6/searchproviders/mine.desktop").read_text() == ENGINE
+    assert not (new / ".local/share/kservices5").exists()
+    settings = KConfigFile.read(new / ".config/kuriikwsfilterrc")
+    assert settings.get(("General",), "DefaultWebShortcut") == "mine"
+    plugin = KConfigFile.read(new / ".config/krunnerplugins/examplerc")
+    assert plugin.get(("General",), "A") == "1"
+    assert not (new / ".config/krunnerplugins/cache").exists()
+
+
+def test_names_and_defaults_of_web_search_keywords(tmp_path):
+    folder = tmp_path / search.ENGINES
+    folder.mkdir(parents=True)
+    (folder / "mine.desktop").write_text(ENGINE)
+    names = search.KeywordNames([tmp_path])
+    assert names.shown("PreferredWebShortcuts", "mine,gone").value == "My Search, gone"
+    assert names.shown("DefaultWebShortcut", "").value == "none"
+    assert names.shown("KeywordDelimiter", " ").value == "space"
+    assert names.shown("EnableWebShortcuts", "true").value is None
+    assert names.shown("DefaultWebShortcut", None).value is None
+
+    known = defaults.load([tmp_path])[search.KEYWORDS]["General"]
+    assert known["DefaultWebShortcut"].value == "duckduckgo"
+    # Plasma 5 had others, depending on its version.
+    assert search.KEYWORDS not in defaults.load([tmp_path / "other"])
+
+
+def test_programs_are_told_about_web_search_keywords(monkeypatch):
+    calls = []
+    monkeypatch.setattr(session, "_run", lambda *command: calls.append(command) or True)
+    NOTIFY("kuriikwsfilterrc", {"General": ["EnableWebShortcuts"]})
+    assert calls[-1][-3:] == ("/", "org.kde.KUriFilterPlugin", "configure")

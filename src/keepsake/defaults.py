@@ -31,6 +31,16 @@ RUNTIME_FILES = {
 KWIN_ADDONS = {"effects": "Effect-", "scripts": "Script-"}
 """The folders in ``kwin/`` → how the groups of their settings begin."""
 
+WEB_KEYWORDS = {
+    "EnableWebShortcuts": ("true", "Bool"),
+    "KeywordDelimiter": (":", "String"),
+    "DefaultWebShortcut": ("duckduckgo", "String"),
+    "PreferredWebShortcuts": ("google,youtube,yahoo,wikipedia,wikit", "String"),
+    "UsePreferredWebShortcutsOnly": ("false", "Bool"),
+}
+"""Of ``kuriikwsfilterrc`` since KF6, compiled into KIO (``kuriikwsfiltereng.cpp``). System
+Settings writes all of them, also those that the user has not changed."""
+
 Index = dict[str, dict[str, dict[str, "Default | None"]]]
 """file → group → key → default; None where definitions disagree."""
 
@@ -55,6 +65,10 @@ def load(data_dirs: list[Path]) -> Index:
                 if group not in seen:
                     seen.add(group)
                     _read(path, index, ("kwinrc", group))
+        if (directory / "kf6/searchproviders").is_dir():
+            index["kuriikwsfilterrc"] = {
+                "General": {key: Default(*default) for key, default in WEB_KEYWORDS.items()}
+            }
         folder = directory / "config.kcfg"
         if not folder.is_dir():
             continue
