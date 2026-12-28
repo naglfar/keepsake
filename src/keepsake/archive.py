@@ -12,7 +12,8 @@ Layout::
     store/<knsrc>/<id>/<path>           with --bundle-store: the files of such an entry,
                                         <path> relative to the home directory
     categories/<id>/config/<file>       the selected groups of a KConfig file
-    categories/<id>/data/<path>         assets from $XDG_DATA_HOME, symlinks kept as such
+    categories/<id>/data/<path>         assets from $XDG_DATA_HOME, symlinks kept as such; those
+                                        below the home folder itself have ~/ in front of <path>
     categories/<id>/files/<path>        files that the settings name, such as scripts, <path>
                                         relative to the home directory (home_files.py)
     categories/<id>/system/<folder>/<name>
@@ -79,6 +80,7 @@ def metadata(
     migrations: dict[str, Any] | None = None,
     global_themes: dict[str, dict[str, str]] | None = None,
     system_files: dict[str, str] | None = None,
+    fonts: list[str] | None = None,
 ) -> dict[str, Any]:
     categories: dict[str, dict[str, Any]] = {}
     for item in selection.config:
@@ -114,6 +116,8 @@ def metadata(
         # The path each saved wallpaper or sound of the system had, to know the settings that
         # name it.
         "system_files": system_files or {},
+        # The names of the user's own fonts in the backup: their files are not read again.
+        "fonts": fonts or [],
         "categories": categories,
         # What was looked at: a setting missing in the backup was at its default then.
         "scope": scope_to_json(selection),
@@ -552,6 +556,7 @@ METADATA: Check = lambda meta: all(  # noqa: E731 - reads as the table it is
         "migrations": _migrations,
         "global_themes": _optional(_map_of(_map_of(_text))),
         "system_files": _optional(_map_of(_text)),
+        "fonts": _optional(_list_of(str)),
         "categories": _optional(lambda v: isinstance(v, dict)),
         "scope": _optional(_map_of(_map_of(_map_of(_list_of(str))))),
     }.items()

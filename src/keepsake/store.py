@@ -164,9 +164,15 @@ def installed(data_home: Path, home: Path) -> list[StoreItem]:
 
 
 def data_paths(items: list[StoreItem], data_home: Path, home: Path) -> set[str]:
-    """The installed paths that lie below ``$XDG_DATA_HOME``, relative to it."""
+    """The installed paths as the manifest's ``data`` has them: relative to ``$XDG_DATA_HOME``,
+    or with ``~/`` in front to the home folder."""
     installed = {home / path for item in items for path in item.installed}
-    return {os.path.relpath(path, data_home) for path in installed if below(path, data_home)}
+    return {
+        os.path.relpath(path, data_home)
+        if below(path, data_home)
+        else "~/" + os.path.relpath(path, home)
+        for path in installed
+    }
 
 
 # -- where an entry is installed --------------------------------------------------------

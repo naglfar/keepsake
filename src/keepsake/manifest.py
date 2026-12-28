@@ -86,7 +86,8 @@ class Category:
     description: str
     config: tuple[ConfigEntry, ...]
     data: tuple[str, ...]
-    """Files or directories below ``$XDG_DATA_HOME`` (themes, icons, plasmoids, ...)."""
+    """Files or directories below ``$XDG_DATA_HOME`` (themes, icons, plasmoids, ...), or with
+    ``~/`` in front below the home folder."""
     favorites: bool = False
     """The category also carries the launcher favorites from kactivitymanagerd's
     database (favorites.py), which are not a file."""

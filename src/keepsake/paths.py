@@ -52,6 +52,12 @@ def short(path: Path) -> str:
     return "~/" + str(path.relative_to(home)) if path.is_relative_to(home) else str(path)
 
 
+def place(path: str, data_home: Path, home: Path) -> Path:
+    """Where a folder or file of the manifest's ``data`` is: below ``$XDG_DATA_HOME``, or with
+    ``~/`` in front below the home folder."""
+    return home / path[2:] if path.startswith("~/") else data_home / path
+
+
 def config_home() -> Path:
     """``$XDG_CONFIG_HOME``, usually ``~/.config``."""
     return _xdg("XDG_CONFIG_HOME", ".config")

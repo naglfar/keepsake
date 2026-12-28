@@ -19,6 +19,7 @@ from keepsake import (
     defaults,
     designs,
     favorites,
+    fonts,
     home_files,
     known,
     launchers,
@@ -164,6 +165,16 @@ class DataPlan:
     """Of such a file, the saved version if it is only written when the user wants that, see
     ``take_file``."""
     kept_for: KeptFor | None = None
+    adapted: list[tuple[DataFile | None, DataFile | None]] = field(default_factory=list)
+    """Files with settings that only fit the other system the backup is from: what to write
+    without those (as is planned at first), and as in the backup. None: nothing."""
+
+    def take_system_specific(self, take: bool) -> None:
+        for fitting, whole in self.adapted:
+            old, new = (fitting, whole) if take else (whole, fitting)
+            self.writes = [w for w in self.writes if w is not old and w is not new]
+            if new is not None:
+                self.writes.append(new)
 
     def take_file(self, take: bool) -> None:
         if self.kept is not None:
@@ -249,6 +260,9 @@ class Plan:
         for config in self.config:
             if category in (None, config.category):
                 config.takes_system_specific = take
+        for data in self.data:
+            if category in (None, data.category):
+                data.take_system_specific(take)
 
     @property
     def left_system_specific(self) -> list[tuple[ConfigPlan, KeyChange]]:
@@ -431,6 +445,8 @@ class Target:
     """The Plasma version there; None if unknown."""
     identity: str | None = None
     """Which system it is (``host.identity()``); None if unknown."""
+    installed_fonts: fonts.Families | None = None
+    """The fonts there; None if unknown."""
     baseline: Archive | None = None
     """The other backup, when comparing. Its settings are in ``config_home``; its
     favorites and data files are read from it; what only concerns this system
@@ -501,7 +517,7 @@ def compute(
             moved.get(category_id, {}),
             same_system,
         )
-        _plan_data(plan, archive, category, target, ours, theirs, coming)
+        _plan_data(plan, archive, category, target, ours, theirs, coming, same_system)
     plan.data += own_files + others
     chosen = [c.id for c in manifest.categories if c.favorites and c.id in wanted]
     if archive.favorites is not None and chosen:
@@ -537,6 +553,7 @@ def compute(
         plan.missing_designs = _missing_designs(plan, archive, target)
         _leave_without_design(plan)
         _name_missing_files(plan, target)
+        _name_missing_fonts(plan, archive, by_id, target)
     return plan
 
 
@@ -722,7 +739,8 @@ def _plan_store(
     roots = [path for c in manifest.categories if c.id in wanted for path in c.data]
     for item in archive.store:
         data = [
-            p.removeprefix(".local/share/") for p in item.installed if p.startswith(".local/share/")
+            p.removeprefix(".local/share/") if p.startswith(".local/share/") else "~/" + p
+            for p in item.installed
         ]
         if chosen and not any(p == r or p.startswith(r + "/") for p in data for r in roots):
             continue  # only some categories are restored, and this belongs to none of them
@@ -1117,6 +1135,7 @@ def _plan_data(
     ours: _Members,
     theirs: _Members | None,
     coming: Collection[str],
+    same_system: bool,
 ) -> None:
     data_home, baseline = system.data_home, system.baseline
     claimed: set[str] = set()
@@ -1127,7 +1146,7 @@ def _plan_data(
         if not mine and not others:
             continue
         claimed.update(m.path for m in mine)
-        root = data_home / path
+        root = paths.place(path, data_home, system.home)
         data = DataPlan(category.id, path, root)
         for member in mine:
             if baseline is not None and theirs is not None:
@@ -1135,12 +1154,15 @@ def _plan_data(
             elif path in folders:
                 _plan_command(plan, archive, data, member, system, coming)
             else:
-                _plan_member(plan, archive, data, member, data_home / member.path, root)
+                target = paths.place(member.path, data_home, system.home)
+                _plan_member(plan, archive, data, member, target, root)
                 if commands.is_action(member.path):
                     _plan_action(plan, archive, data, member, system, coming)
+                elif fonts.is_rules(member.path):
+                    _plan_font_rules(archive, data, member, target, system, same_system)
         if theirs is not None:
-            paths = {m.path for m in mine}
-            data.removed = sorted(m.path for m in others if m.path not in paths)
+            present = {m.path for m in mine}
+            data.removed = sorted(m.path for m in others if m.path not in present)
         plan.data.append(data)
 
     for member in ours.by_category.get(category.id, []):
@@ -1177,6 +1199,54 @@ def _plan_action(
             plan.missing_apps.append(
                 launchers.MissingApp(action.name, [place], problem, command=data.category)
             )
+
+
+def _plan_font_rules(
+    archive: Archive,
+    data: DataPlan,
+    member: DataMember,
+    target: Path,
+    system: Target,
+    same_system: bool,
+) -> None:
+    """The rules for drawing fonts, with the home folder adjusted. From another system without
+    those that only fit its screen, unless the user wants them."""
+    info = member.info
+    if not info.isfile() or info.size > fonts.MAX_SIZE:
+        return
+    planned = [w for w in data.writes if w.member is member]
+    here = None
+    if os.path.lexists(target):
+        if target.is_symlink() or not target.is_file() or not os.access(target, os.R_OK):
+            return  # skipped
+        here = target.read_bytes()
+    saved = archive.read(info).decode("utf-8", "surrogateescape")
+    old_home = archive.meta.get("home")
+    if old_home and old_home.strip("/"):
+        saved = _rewrite_home(saved, old_home, str(system.home))
+
+    def write(text: str) -> DataFile | None:
+        content = text.encode("utf-8", "surrogateescape")
+        if content == here:
+            return None
+        return DataFile(member, target, "new" if here is None else "changed", content)
+
+    whole = fitting = write(saved)
+    if not same_system:
+        ours = (here or b"").decode("utf-8", "surrogateescape")
+        text = fonts.with_pixels_of(saved, ours)
+        if text != saved:
+            empty = here is None and not fonts.has_rules(text)
+            fitting = None if empty else write(text)
+            data.adapted.append((fitting, whole))
+    if planned:
+        data.writes = [w for w in data.writes if w.member is not member]
+    else:
+        data.unchanged -= 1
+    if fitting is None:
+        data.unchanged += 1
+    else:
+        data.writes.append(fitting)
 
 
 def _plan_command(
@@ -1442,6 +1512,47 @@ def _name_missing_files(plan: Plan, system: Target) -> None:
             )
             if missing not in plan.missing_designs:
                 plan.missing_designs.append(missing)
+
+
+def _name_missing_fonts(
+    plan: Plan, archive: Archive, categories: Mapping[str, Category], system: Target
+) -> None:
+    """Name the fonts that restored settings ask for, and that will not be there."""
+    if system.installed_fonts is None:
+        return
+    have = set(system.installed_fonts)
+    if any(d.path in fonts.FOLDERS and (d.writes or d.unchanged) for d in plan.data):
+        have.update(archive.meta.get("fonts") or ())
+    for name, category in _named_fonts(plan, archive):
+        if name.lower() in have:
+            continue
+        missing = designs.MissingDesign(
+            kind=i18n("Font"),
+            name=name,
+            effect=i18n("Another font is used until this one is installed."),
+            category=category,
+            used_by=[categories[category].name()],
+        )
+        if missing not in plan.missing_designs:
+            plan.missing_designs.append(missing)
+
+
+def _named_fonts(plan: Plan, archive: Archive) -> Iterator[tuple[str, str]]:
+    """The fonts in what changes, with the category: in settings and in Konsole's profiles."""
+    for config in plan.config:
+        for change in config.changes:
+            if name := fonts.named(change.key, change.target):
+                yield name, config.category
+    for data in plan.data:
+        for write in data.writes:
+            info = write.member.info
+            if (
+                fonts.PROFILES.fullmatch(write.member.path)
+                and info.isfile()
+                and info.size <= fonts.MAX_SIZE
+            ):
+                for name in fonts.in_document(KConfigFile.parse(archive.read(info))):
+                    yield name, data.category
 
 
 def _is_looked_after(target: Path, system: Target) -> bool:

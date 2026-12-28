@@ -16,7 +16,8 @@
 #   keys            only these key names, in every selected group and subgroup
 #   exclude_keys    key names to leave out, typically state such as dialog sizes
 #   replace         restore the selected part as a whole, not key by key (default false)
-# data:   files or directories below $XDG_DATA_HOME, restored as they are.
+# data:   files or directories below $XDG_DATA_HOME, restored as they are; with ~/ in front, below
+#         the home folder.
 
 format = 1
 plasma = 5
@@ -55,6 +56,8 @@ config = [
     { file = "klaunchrc" },
     { file = "kwinrc", groups = ["org.kde.kdecoration2"] },
     { file = "kcminputrc", groups = ["Mouse"], keys = ["cursorTheme", "cursorSize"] },
+    # The theme of GTK applications. All else in this file Plasma writes from its own settings.
+    { file = "gtk-3.0/settings.ini", groups = ["Settings"], keys = ["gtk-theme-name"] },
 ]
 data = [
     "color-schemes",
@@ -64,6 +67,13 @@ data = [
     "icons",
     "wallpapers",
     "sounds",
+    # The user's own fonts and GTK themes, at their old places as well: the KDE Store and many
+    # guides still use those. And the rules for how fonts are drawn (fonts.py).
+    "fonts",
+    "~/.fonts",
+    "~/.config/fontconfig",
+    "themes",
+    "~/.themes",
 ]
 
 [[category]]

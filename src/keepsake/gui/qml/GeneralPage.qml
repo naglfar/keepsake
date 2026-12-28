@@ -397,9 +397,9 @@ FormCard.FormCardPage {
             visible: root.missingDesigns.length > 0
 
             FormCard.FormButtonDelegate {
-                text: i18np("%1 design is missing on this system", "%1 designs are missing on this system",
+                text: i18np("%1 design or font is missing on this system", "%1 designs or fonts are missing on this system",
                             root.missingDesigns.length)
-                description: i18n("Your settings use themes this system does not have. Best install them before restoring, from your distribution's packages or the KDE Store.")
+                description: i18n("Your settings use designs or fonts this system does not have. Best install them before restoring, from your distribution's packages or the KDE Store.")
                 trailingLogo.direction: designs.expanded ? Qt.UpArrow : Qt.DownArrow
                 onClicked: designs.expanded = !designs.expanded
             }

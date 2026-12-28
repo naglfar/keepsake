@@ -13,7 +13,8 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, Literal
 
-from keepsake import host
+from keepsake import host, paths
+from keepsake.kconfig import KConfigFile
 
 PLASMASHELL = "plasma-plasmashell.service"
 
@@ -182,10 +183,26 @@ REREAD = {
 method."""
 
 
+GTK = "gtk-3.0/settings.ini"
+
+
 def reread(files: Iterable[str]) -> None:
     """Tell those services about the files that have changed; none is started for it."""
-    for target in dict.fromkeys(REREAD[f] for f in files if f in REREAD):
+    files = list(files)
+    targets = list(dict.fromkeys(REREAD[f] for f in files if f in REREAD))
+    if GTK in files:
+        targets.append(_gtk_theme())
+    for target in targets:
         _run("busctl", "--user", "--auto-start=no", "call", *target)
+
+
+def _gtk_theme() -> tuple[str, ...]:
+    """Has Plasma's service for GTK set the theme that the file now has: GTK 2 and 4 and the
+    applications that run have it from elsewhere."""
+    document = KConfigFile.read_or_empty(paths.config_home() / GTK)
+    theme = document.get(("Settings",), "gtk-theme-name") or "Breeze"
+    service = "org.kde.GtkConfig"
+    return (service, "/GtkConfig", service, "setGtkTheme", "s", theme)
 
 
 def notify(file: str, changes: dict[str, list[str]]) -> bool:

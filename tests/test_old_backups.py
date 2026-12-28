@@ -17,7 +17,9 @@ AFTER_B2 = (
     "baloofilerc",
     "KDE/Sonnet.conf",
     "kcmcddbrc",
+    "gtk-3.0/settings.ini",
     "solid/actions/mine.desktop",
+    "fonts/mine.ttf",
     "bin/device.sh",
 )
 NOT_YET = {

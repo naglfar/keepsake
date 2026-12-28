@@ -197,7 +197,7 @@ def test_the_plan_says_it_in_words(old, tmp_path, activate, capsys):
     capsys.readouterr()
     cli.main(["restore", file, "--dry-run"])
     out = capsys.readouterr().out
-    assert "Designs missing on this system" in out
+    assert "Designs and fonts missing here" in out
     assert "Icon theme “papirus”, used by: your settings" in out
 
 

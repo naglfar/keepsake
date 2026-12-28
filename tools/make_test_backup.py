@@ -16,6 +16,7 @@ from pathlib import Path
 
 CONFIG = {
     "kdeglobals": "[General]\nColorScheme=Mine\n\n[Shortcuts]\nCopy=Meta+C\n",
+    "gtk-3.0/settings.ini": "[Settings]\ngtk-theme-name=Adwaita\n",
     "kwinrc": "[Windows]\nFocusPolicy=FocusFollowsMouse\n\n"
     "[org.kde.kdecoration2]\nButtonsOnLeft=X\n",
     "kcminputrc": "[Keyboard]\nRepeatDelay=250\n\n[Mouse]\ncursorTheme=Mine\n",
@@ -39,6 +40,7 @@ CONFIG = {
     "dolphinrc": "[General]\nShowFullPath=true\n",
 }
 DATA = {
+    "fonts/mine.ttf": "[Not]\nreally=one\n",
     "color-schemes/Mine.colors": "[General]\nName=Mine\n",
     "kf6/searchproviders/mine.desktop": "[Desktop Entry]\nKeys=mine\nName=Mine\n",
     "solid/actions/mine.desktop": "[Desktop Action open]\nExec={home}/bin/device.sh %f\n"

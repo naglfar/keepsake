@@ -16,6 +16,7 @@ from keepsake import (
     defaults,
     designs,
     favorites,
+    fonts,
     home_files,
     host,
     known,
@@ -36,7 +37,7 @@ from keepsake.favorites import Link
 from keepsake.home_files import HomeFile, LeftOut
 from keepsake.i18n import i18n
 from keepsake.kconfig import KConfigFile
-from keepsake.selection import Selection, select
+from keepsake.selection import Selection, Skipped, select
 
 
 def size_text(size: int) -> str:
@@ -79,6 +80,8 @@ class SaveJob:
     home_files: list[HomeFile] = field(default_factory=list)
     """Files that the settings name, such as scripts in the home folder."""
     home_files_left_out: list[LeftOut] = field(default_factory=list)
+    fonts: list[str] = field(default_factory=list)
+    """The names of the user's own fonts in the backup."""
 
     @property
     def default_count(self) -> int:
@@ -96,13 +99,18 @@ def prepare_save(
     include_files: bool = True,
     plasma_major: int | None = None,
 ) -> SaveJob:
-    """``include_files``: also the files that the settings name, such as scripts."""
+    """``include_files``: also the files that the settings use, such as scripts, and the user's own
+    fonts."""
     detected = plasma.version()
     version = manifest_version(plasma_major, detected)
     loaded = manifest.load_builtin(version)
     from_store = store.installed(paths.data_home(), Path.home())
     store_paths = frozenset(store.data_paths(from_store, paths.data_home(), Path.home()))
-    selection = select(loaded, paths.config_home(), paths.data_home(), categories, store_paths)
+    selection = select(
+        loaded, paths.config_home(), paths.data_home(), categories, store_paths, Path.home()
+    )
+    if not include_files:
+        _leave_out_fonts(selection)
     job = SaveJob(detected, version, selection, from_store, bundle_store)
     if bundle_store:
         job.bundles, job.unbundled = bundles(from_store)
@@ -114,8 +122,9 @@ def prepare_save(
     folders = designs.Files(paths.data_dirs(), paths.data_home(), Path.home())
     job.global_themes = designs.global_themes(named, folders)
     job.designs_outside = designs.outside_backup(named, folders)
+    _look_at_fonts(job, loaded)
     if include_files:
-        copied = [paths.data_home() / d.path for d in selection.data]
+        copied = [paths.place(d.path, paths.data_home(), Path.home()) for d in selection.data]
         job.home_files, job.home_files_left_out = home_files.find(
             _with_commands(selection), Path.home(), copied
         )
@@ -130,6 +139,48 @@ def prepare_save(
         job.designs_outside = [d for d in job.designs_outside if Path(d.path) not in themes]
         job.home_files_left_out += left_out
     return job
+
+
+def _leave_out_fonts(selection: Selection) -> None:
+    for item in [d for d in selection.data if d.path in fonts.FOLDERS]:
+        selection.data.remove(item)
+        selection.skipped.append(Skipped(item.category, item.path, i18n("left out as requested")))
+
+
+def _look_at_fonts(job: SaveJob, loaded: manifest.Manifest) -> None:
+    """Which fonts the backup has, and which ones the settings name that it has not."""
+    installed = fonts.installed()
+    if installed is None:
+        return
+    own = [
+        paths.place(d.path, paths.data_home(), Path.home())
+        for d in job.selection.data
+        if d.path in fonts.FOLDERS
+    ]
+    job.fonts = fonts.of_folders(installed, own)
+    have = {*job.fonts, *fonts.WITH_PLASMA}
+    seen = set()
+    for category, document in _with_profiles(job.selection):
+        for name in fonts.in_document(document):
+            files = installed.get(name.lower())
+            if not files or name.lower() in have or (category, name.lower()) in seen:
+                continue
+            seen.add((category, name.lower()))
+            job.designs_outside.append(
+                designs.OutsideDesign(
+                    i18n("Font"), name, files[0], category, [loaded.category(category).name()]
+                )
+            )
+
+
+def _with_profiles(selection: Selection) -> Iterator[tuple[str, KConfigFile]]:
+    """The settings to save with their category, and Konsole's profiles."""
+    yield from ((c.category, c.document) for c in selection.config)
+    for data in selection.data:
+        if data.source.is_dir():
+            for path in sorted(data.source.glob("*.profile")):
+                if fonts.PROFILES.fullmatch(f"{data.path}/{path.name}") and path.is_file():
+                    yield data.category, KConfigFile.read_or_empty(path)
 
 
 def _with_commands(selection: Selection) -> Iterator[tuple[str, str, KConfigFile]]:
@@ -173,6 +224,7 @@ def write_save(job: SaveJob, target: Path, *, force: bool = False) -> None:
         migrations=migrations.record(paths.config_home()),
         global_themes=job.global_themes,
         system_files={f.name: f.path for f in job.home_files if f.members},
+        fonts=job.fonts,
     )
     archive.write(
         target,
@@ -306,6 +358,7 @@ def compute_plan(
         components=known.installed(),
         plasma=detected,
         identity=host.identity(),
+        installed_fonts=fonts.installed(),
     )
     plan = planning.compute(source, loaded, here, categories, missing_screens)
     if not categories:  # else the user has chosen

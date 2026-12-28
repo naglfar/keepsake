@@ -1264,3 +1264,11 @@ None = "none"
 Modifiers = "only Meta, Ctrl, Alt and Shift"
 Combinations = "also keys pressed together with these"
 All = "all"
+
+[[page]]
+module = "kcm_style"
+file = "gtk-3.0/settings.ini"
+groups = ["Settings"]
+
+[page.own]
+gtk-theme-name = "GTK theme"

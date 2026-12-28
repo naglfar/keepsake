@@ -10,7 +10,7 @@ from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
 from pathlib import Path
 
-from keepsake import commands
+from keepsake import commands, paths
 from keepsake.i18n import i18n, i18nc
 from keepsake.kconfig import DEFAULT_GROUP, GroupPath, KConfigFile, LineKind
 from keepsake.manifest import Category, ConfigEntry, Manifest
@@ -30,7 +30,7 @@ class ConfigSelection:
 class DataSelection:
     category: str
     path: str
-    """Relative to ``$XDG_DATA_HOME``."""
+    """Relative to ``$XDG_DATA_HOME``, or with ``~/`` in front to the home folder."""
     source: Path
     """Where it is read from: for a folder or file that is a link, where the link leads."""
     files: int
@@ -122,8 +122,10 @@ def select(
     data_home: Path,
     categories: list[str] | None = None,
     store_paths: frozenset[str] = frozenset(),
+    home: Path | None = None,
 ) -> Selection:
-    """``store_paths`` (relative to ``$XDG_DATA_HOME``) are left out of the data."""
+    """``store_paths`` (as ``DataSelection.path``) are left out of the data. Without ``home``, what
+    is below the home folder itself is not looked at."""
     selection = Selection(never_groups=manifest.never_groups)
     for category in _categories(manifest, categories):
         for pattern in category.config:
@@ -132,10 +134,12 @@ def select(
             for entry in with_files(pattern, names_for(pattern, config_home)):
                 _select_config(selection, manifest, category, entry, config_home)
         for path in category.data:
-            _select_data(selection, category, path, data_home, store_paths)
+            if home is not None or not path.startswith("~/"):
+                source = paths.place(path, data_home, home or data_home)
+                _select_data(selection, category, path, source, store_paths)
         if category.commands:
             for path in commands.here(data_home):
-                _select_data(selection, category, path, data_home, store_paths)
+                _select_data(selection, category, path, data_home / path, store_paths)
     return selection
 
 
@@ -249,10 +253,9 @@ def _select_data(
     selection: Selection,
     category: Category,
     path: str,
-    data_home: Path,
+    source: Path,
     store_paths: frozenset[str],
 ) -> None:
-    source = data_home / path
     if not os.path.lexists(source):
         selection.skipped.append(Skipped(category.id, path, i18n("not present")))
         return

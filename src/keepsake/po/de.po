@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 13:43+0100\n"
+"POT-Creation-Date: 2026-12-28 16:41+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -239,8 +239,8 @@ msgid "overwrite an existing archive"
 msgstr "ein vorhandenes Archiv überschreiben"
 
 #: src/keepsake/cli.py
-msgid "leave out the scripts, sounds and wallpapers that the settings use"
-msgstr "Skripte, Klänge und Hintergrundbilder weglassen, die von den Einstellungen verwendet werden"
+msgid "leave out your own fonts, and the scripts, sounds and wallpapers that the settings use"
+msgstr "eigene Schriftarten sowie die Skripte, Klänge und Hintergrundbilder weglassen, die die Einstellungen verwenden"
 
 #: src/keepsake/cli.py
 msgid "also store the files of things installed from the KDE Store, so a restore can install them without the store (by default they are saved as references)"
@@ -801,8 +801,8 @@ msgid "Launchers and commands that will not work here:"
 msgstr "Starter und Befehle, die hier nicht funktionieren:"
 
 #: src/keepsake/cli.py
-msgid "Designs missing on this system (best install them before restoring):"
-msgstr "Designs, die auf diesem System fehlen (am besten vor dem Wiederherstellen installieren):"
+msgid "Designs and fonts missing here (best install them before restoring):"
+msgstr "Designs und Schriftarten, die hier fehlen (am besten vor dem Wiederherstellen installieren):"
 
 #: src/keepsake/cli.py
 #, python-brace-format
@@ -1198,6 +1198,14 @@ msgstr "Klangdesign"
 msgid "Notifications have other sounds instead, or none."
 msgstr "Benachrichtigungen haben stattdessen andere Klänge oder keine."
 
+#: src/keepsake/designs.py src/keepsake/store.py
+msgid "GTK theme"
+msgstr "GTK-Design"
+
+#: src/keepsake/designs.py
+msgid "GTK applications use the Adwaita theme instead."
+msgstr "GTK-Anwendungen verwenden stattdessen das Design Adwaita."
+
 #: src/keepsake/designs.py
 msgid "The current one stays. Once the missing one is installed, choose it in System Settings."
 msgstr "Das jetzige bleibt. Wählen Sie das fehlende nach dem Installieren in den Systemeinstellungen aus."
@@ -1561,6 +1569,14 @@ msgid "nothing"
 msgstr "nichts"
 
 #: src/keepsake/operations.py
+msgid "left out as requested"
+msgstr "wie gewünscht weggelassen"
+
+#: src/keepsake/operations.py src/keepsake/plan.py
+msgid "Font"
+msgstr "Schriftart"
+
+#: src/keepsake/operations.py
 msgid "not installed below its usual folder"
 msgstr "nicht im üblichen Ordner installiert"
 
@@ -1781,6 +1797,10 @@ msgstr "Die Benachrichtigung hat keinen Klang."
 msgctxt "what uses a sound"
 msgid "a notification"
 msgstr "eine Benachrichtigung"
+
+#: src/keepsake/plan.py
+msgid "Another font is used until this one is installed."
+msgstr "Bis diese installiert ist, wird eine andere Schriftart verwendet."
 
 #: src/keepsake/plan.py
 msgid "takes the place of its folder"
@@ -2048,10 +2068,6 @@ msgid "empty"
 msgstr "leer"
 
 #: src/keepsake/store.py
-msgid "GTK theme"
-msgstr "GTK-Design"
-
-#: src/keepsake/store.py
 msgid "KRunner plugin"
 msgstr "KRunner-Modul"
 
@@ -2156,6 +2172,18 @@ msgstr "Farbschemata"
 #: src/keepsake/views.py
 msgid "Icon and cursor themes"
 msgstr "Symbol- und Mauszeigerdesigns"
+
+#: src/keepsake/views.py
+msgid "Your own fonts"
+msgstr "Eigene Schriftarten"
+
+#: src/keepsake/views.py
+msgid "How fonts are drawn"
+msgstr "Darstellung von Schriften"
+
+#: src/keepsake/views.py
+msgid "GTK themes"
+msgstr "GTK-Designs"
 
 #: src/keepsake/views.py
 msgid "Profiles, color schemes and bookmarks"
@@ -2777,14 +2805,14 @@ msgid "Used in: %1"
 msgstr "Verwendet in: %1"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
-msgid "%1 design is missing on this system"
-msgid_plural "%1 designs are missing on this system"
-msgstr[0] "%1 Design fehlt auf diesem System"
-msgstr[1] "%1 Designs fehlen auf diesem System"
+msgid "%1 design or font is missing on this system"
+msgid_plural "%1 designs or fonts are missing on this system"
+msgstr[0] "%1 Design oder Schriftart fehlt auf diesem System"
+msgstr[1] "%1 Designs oder Schriftarten fehlen auf diesem System"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
-msgid "Your settings use themes this system does not have. Best install them before restoring, from your distribution's packages or the KDE Store."
-msgstr "Ihre Einstellungen verwenden Designs, die es auf diesem System nicht gibt. Installieren Sie sie am besten vor dem Wiederherstellen, aus den Paketen Ihrer Distribution oder dem KDE Store."
+msgid "Your settings use designs or fonts this system does not have. Best install them before restoring, from your distribution's packages or the KDE Store."
+msgstr "Ihre Einstellungen verwenden Designs oder Schriftarten, die es auf diesem System nicht gibt. Installieren Sie sie am besten vor dem Wiederherstellen, aus den Paketen Ihrer Distribution oder dem KDE Store."
 
 #: src/keepsake/gui/qml/GeneralPage.qml
 msgctxt "a kind of thing and its name, such as Icon theme: Papirus"
@@ -3255,12 +3283,12 @@ msgid "Not included: %1. Install them on the new system before restoring."
 msgstr "Nicht enthalten: %1. Installieren Sie dies auf dem neuen System, bevor Sie wiederherstellen."
 
 #: src/keepsake/gui/qml/SaveDialog.qml
-msgid "Include scripts, sounds and wallpapers"
-msgstr "Skripte, Klänge und Hintergrundbilder mitsichern"
+msgid "Include fonts, scripts, sounds and wallpapers"
+msgstr "Schriftarten, Skripte, Klänge und Hintergrundbilder mitsichern"
 
 #: src/keepsake/gui/qml/SaveDialog.qml
-msgid "Your settings use these files: %1. If a script needs other files, those are not included."
-msgstr "Ihre Einstellungen verwenden diese Dateien: %1. Braucht ein Skript weitere Dateien, sind diese nicht enthalten."
+msgid "This adds: %1. If a script needs other files, those are not included."
+msgstr "Das kommt dazu: %1. Braucht ein Skript weitere Dateien, sind diese nicht enthalten."
 
 #: src/keepsake/gui/qml/SaveDialog.qml
 msgid "Include files from the KDE Store"
@@ -5609,3 +5637,9 @@ msgstr "X11-Anwendungen dürfen Maustasten mitlesen"
 msgctxt "the name of a setting"
 msgid "Applications that may control pointer and keyboard"
 msgstr "Anwendungen, die Zeiger und Tastatur steuern dürfen"
+
+#. gtk-3.0/settings.ini: gtk-theme-name
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "GTK theme"
+msgstr "GTK-Design"

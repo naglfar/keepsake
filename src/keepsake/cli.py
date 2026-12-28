@@ -226,7 +226,9 @@ def _parser() -> argparse.ArgumentParser:
     cmd.add_argument(
         "--no-files",
         action="store_true",
-        help=i18n("leave out the scripts, sounds and wallpapers that the settings use"),
+        help=i18n(
+            "leave out your own fonts, and the scripts, sounds and wallpapers that the settings use"
+        ),
     )
     cmd.add_argument(
         "--bundle-store",
@@ -1112,7 +1114,7 @@ def _print_plan(
     if plan.missing_designs:
         print(
             style.headline(
-                i18n("Designs missing on this system (best install them before restoring):")
+                i18n("Designs and fonts missing here (best install them before restoring):")
             )
         )
         for design in plan.missing_designs:

@@ -16,6 +16,7 @@ from keepsake import (
     defaults,
     designs,
     favorites,
+    fonts,
     home_files,
     kxmlgui,
     labels,
@@ -96,6 +97,9 @@ FOLDERS = {
     "aurorae": mark("Window decorations"),
     "color-schemes": mark("Color schemes"),
     "icons": mark("Icon and cursor themes"),
+    **dict.fromkeys(fonts.FOLDERS, mark("Your own fonts")),
+    fonts.RULES: mark("How fonts are drawn"),
+    **dict.fromkeys(("themes", "~/.themes"), mark("GTK themes")),
     "konsole": mark("Profiles, color schemes and bookmarks"),
     "kwin/effects": mark("Desktop effects"),
     "kwin/scripts": mark("KWin scripts"),
@@ -107,7 +111,7 @@ FOLDERS = {
     "sounds": mark("Sounds and sound themes"),
     **dict.fromkeys((search.OLD_ENGINES, search.ENGINES), mark("Your own web search keywords")),
 }
-"""What is in the folders below ``$XDG_DATA_HOME`` that the categories copy as a whole."""
+"""What is in the folders that the categories copy as a whole."""
 KXMLGUI = mark("Customized shortcuts, menus and toolbars")
 """What is in those below ``kxmlgui5``, one or more for each application."""
 
@@ -123,7 +127,7 @@ def copied_folder(path: str) -> dict[str, str]:
     about = KXMLGUI if path.startswith("kxmlgui5/") else FOLDERS.get(path)
     return {
         "about": i18n(about) if about else path,
-        "where": paths.short(paths.data_home() / path),
+        "where": paths.short(paths.place(path, paths.data_home(), Path.home())),
     }
 
 
@@ -340,7 +344,13 @@ def system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict[
             )
             for category in {d.category for d in job.designs_outside}
         },
-        "home_files": [{"categories": list(f.categories), "path": f.shown} for f in job.home_files],
+        # What can be left out, the user's own fonts first.
+        "home_files": [
+            {"categories": [d.category], "path": copied_folder(d.path)["where"]}
+            for d in job.selection.data
+            if d.path in fonts.FOLDERS
+        ]
+        + [{"categories": list(f.categories), "path": f.shown} for f in job.home_files],
         "unreadable": [paths.short(p) for p in job.selection.unreadable],
         "screens": [s.get("label") or s.get("name") for s in screens],
         "activities": list((activities.get("ids") or {}).values()),
@@ -565,7 +575,7 @@ def _additional_files(job: operations.SaveJob, category: str) -> list[dict[str, 
             **copied_folder(place),
             "files": files,
             "size": operations.size_text(size),
-            "url": (paths.data_home() / place).as_uri() if files else "",
+            "url": paths.place(place, paths.data_home(), Path.home()).as_uri() if files else "",
         }
         for place, (files, size) in copied.items()
     ]

@@ -160,6 +160,22 @@ PARTS = (
     ),
 )
 """What a global theme can name, too."""
+GTK = Setting(
+    kind=mark("GTK theme"),
+    file="gtk-3.0/settings.ini",
+    group=("Settings",),
+    key="gtk-theme-name",
+    folder="themes",
+    needs=("gtk-3.0", "gtk-4.0", "gtk-3.20"),
+    effect=mark("GTK applications use the Adwaita theme instead."),
+    builtin=("Adwaita", "HighContrast"),
+    with_plasma=("Breeze",),
+    goes_with=(),
+)
+OWN = (*PARTS, GTK)
+"""What the user's settings can name; a global theme has no GTK theme."""
+OLD_FOLDERS = {"icons": ".icons", "themes": ".themes"}
+"""Where such designs are as well, below the home folder."""
 STAYS = mark(
     "The current one stays. Once the missing one is installed, choose it in System Settings."
 )
@@ -245,8 +261,8 @@ class Files:
                         return folder / setting.folder / file
             return None
         folders = [folder / setting.folder / name for folder in self.data_dirs]
-        if setting.folder == "icons":
-            folders.append(self.home / ".icons" / name)
+        if setting.folder in OLD_FOLDERS:
+            folders.append(self.home / OLD_FOLDERS[setting.folder] / name)
         return next((f for f in folders if any(os.path.exists(f / n) for n in setting.needs)), None)
 
     def has(self, setting: Setting, name: str) -> bool:
@@ -266,16 +282,23 @@ class Files:
                 for file in self.restored
                 if file.startswith(folder)
             )
-        if self.restored.get(path):  # a theme that is a link to another one
-            return True
-        return any(f"{path}/{need}" in self.restored for need in setting.needs)
+        places = [path]
+        if setting.folder in OLD_FOLDERS:
+            places.append(f"~/{OLD_FOLDERS[setting.folder]}/{name}")
+        return any(
+            self.restored.get(place)  # a theme that is a link to another one
+            or any(f"{place}/{need}" in self.restored for need in setting.needs)
+            for place in places
+        )
 
     def in_store(self, setting: Setting, name: str) -> str:
         """The name of the store entry that contains the design; empty if none does."""
-        folder = self.data_home / setting.folder
+        folders = [self.data_home / setting.folder]
+        if setting.folder in OLD_FOLDERS:
+            folders.append(self.home / OLD_FOLDERS[setting.folder])
         for item in self.store:
             for path in (self.home / p for p in item.installed):
-                if path.parent != folder:
+                if path.parent not in folders:
                     continue
                 if path.name == name or (setting is COLORS and _is_scheme(path.name, name)):
                     return item.name
@@ -314,7 +337,7 @@ class Names:
 
     def __init__(self, files: Files) -> None:
         self._files = files
-        self._settings = {(s.file, s.group, s.key): s for s in (THEME, *DAY_AND_NIGHT, *PARTS)}
+        self._settings = {(s.file, s.group, s.key): s for s in (THEME, *DAY_AND_NIGHT, *OWN)}
         self._found: dict[tuple[str, str], str | None] = {}
 
     def find(self, file: str, group: GroupPath, key: str, value: str | None) -> str | None:
@@ -356,7 +379,7 @@ def settings(files: Iterable[tuple[str, str, KConfigFile]]) -> Settings:
     for category, file, document in files:
         if any(
             setting.file == file and document.get(setting.group, setting.key)
-            for setting in (THEME, *DAY_AND_NIGHT, *PARTS)
+            for setting in (THEME, *DAY_AND_NIGHT, *OWN)
         ):
             found.setdefault(file, (category, document))
     return found
@@ -385,7 +408,7 @@ def used(saved: Settings, current: Callable[[str], KConfigFile], files: Files) -
     ):
         colors = COLORS_KEPT
 
-    for setting in (THEME, *DAY_AND_NIGHT, *PARTS):
+    for setting in (THEME, *DAY_AND_NIGHT, *OWN):
         if raw := _value(saved, setting):
             effect = colors if setting is COLORS else ""
             add(setting, raw, saved[setting.file][0], i18n("your settings"), effect)
@@ -428,7 +451,7 @@ def missing(
 
 def staying(found: list[MissingDesign], file: str, group: GroupPath) -> Iterator[Staying]:
     """The missing designs without which a setting in this group is better left as it is."""
-    for setting in PARTS:
+    for setting in OWN:
         if setting.goes_with is None or (setting.file, setting.group) != (file, group):
             continue
         for design in found:
@@ -445,7 +468,8 @@ def outside_backup(saved: Settings, files: Files) -> list[OutsideDesign]:
         if name in setting.builtin or name in setting.with_plasma:
             continue
         path = files.find(setting, name)
-        if path is None or paths.inside(path, files.data_home):
+        saved_along = (files.data_home, files.home / OLD_FOLDERS["themes"])
+        if path is None or any(paths.inside(path, folder) for folder in saved_along):
             continue
         found.append(
             OutsideDesign(i18n(setting.kind), name, str(path), design.category, design.used_by)

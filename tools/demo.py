@@ -55,6 +55,7 @@ BEFORE = {  # on the system the backup is from
 ColorScheme=BreezeDark
 AccentColor=233,100,58
 font=Noto Sans,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+fixed=Fira Code,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 
 [Icons]
 Theme=Tela
@@ -459,7 +460,7 @@ def use(home: Path) -> None:
 
 def stand_ins(here: str) -> None:
     """Replace everything that starts a program or talks to the session."""
-    from keepsake import favorites, migrations, plasma, running, session, shortcuts, store
+    from keepsake import favorites, fonts, migrations, plasma, running, session, shortcuts, store
 
     def refuse(*command: Any, **_options: Any) -> None:
         raise OSError(f"the demo starts no programs: {command}")
@@ -494,6 +495,7 @@ def stand_ins(here: str) -> None:
     plasma.screens = lambda: SCREENS
     plasma.input_devices = lambda: None
     session.plasmashell = lambda: None
+    fonts.installed = lambda: {"noto sans": [], "hack": []}
     session.reconfigure_kwin = lambda: True
     session.reread = lambda _files: None
     session.notify = lambda *_: True

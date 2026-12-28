@@ -81,8 +81,8 @@ Kirigami.Dialog {
             horizontalPadding: Sizes.dialogPadding
             visible: dialog.homeFiles.length > 0
             checked: true
-            text: i18n("Include scripts, sounds and wallpapers")
-            description: i18n("Your settings use these files: %1. If a script needs other files, those are not included.", dialog.namesOf(dialog.homeFiles))
+            text: i18n("Include fonts, scripts, sounds and wallpapers")
+            description: i18n("This adds: %1. If a script needs other files, those are not included.", dialog.namesOf(dialog.homeFiles))
         }
 
         FormCard.FormSwitchDelegate {

@@ -52,6 +52,9 @@ SPELL_CHECKING = {
 """Of ``KDE/Sonnet.conf``, compiled into Sonnet (``settings.cpp``), which also writes all of
 them. An empty list is ``@Invalid()`` in a file of Qt's."""
 
+GTK_THEME = ("Breeze", "String")
+"""``gtk-theme-name`` in ``gtk-3.0/settings.ini``, which kde-gtk-config sets at first."""
+
 Index = dict[str, dict[str, dict[str, "Default | None"]]]
 """file → group → key → default; None where definitions disagree."""
 
@@ -86,6 +89,7 @@ def load(data_dirs: list[Path]) -> Index:
         index[SPELLING] = {
             "General": {key: Default(*default) for key, default in SPELL_CHECKING.items()}
         }
+        index["gtk-3.0/settings.ini"] = {"Settings": {"gtk-theme-name": Default(*GTK_THEME)}}
         for path in sorted(folder.glob("*.kcfg")):
             if path.name in seen:
                 continue

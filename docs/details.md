@@ -228,6 +228,26 @@ home folder, see "Files that settings name". If it or its program is missing aft
 shortcut service is told of a new command as System Settings does it, so the key works at once.
 If it does not find the command within a few seconds, it works after the next login.
 
+## Fonts and GTK applications
+
+- **Your own fonts** in `~/.local/share/fonts` and `~/.fonts` are saved as they are and restored
+  to the same place. `save --no-files`, or a switch when saving, leaves them out.
+- **Missing fonts:** the plan names the fonts that restored settings ask for and that are neither
+  here nor in the backup, also those in Konsole's profiles, and `save` names the ones in use that
+  come from a package. The setting is restored all the same. Until the font is installed, another
+  one is used. Keepsake asks `fc-list` for the fonts, and without it says nothing about them.
+- **How fonts are drawn** (`~/.config/fontconfig`): System Settings writes `fonts.conf` there, and
+  you may have rules of your own. All of it is saved. The order of the colors in a pixel
+  (`rgba`) is that of the screen: from another system, the one here stays, unless
+  you want its system-specific settings. Links in that folder that lead out of it are not restored.
+- **GTK theme:** Plasma hands colors, fonts and icons on to GTK applications by itself, but
+  not the theme you chose, so that is saved (`gtk-3.0/settings.ini`). A restore has Plasma's
+  service for GTK set it everywhere, or it takes effect for GTK 3 only if that service does not run.
+  If the theme is missing, the current one stays. Your own themes in `~/.local/share/themes`
+  and `~/.themes` come along, those from the KDE Store as other things from there.
+
+These folders are always looked for in `~`, also if `XDG_CONFIG_HOME` leads elsewhere.
+
 ## Files that settings name
 
 Some settings are only the path of a file: a script with a global shortcut, one that the power

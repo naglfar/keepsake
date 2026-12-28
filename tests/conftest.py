@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from keepsake import (
+    fonts,
     host,
     i18n,
     kcm_sources,
@@ -22,13 +23,15 @@ def no_real_screens(monkeypatch):
     # Never plasmashell --version; tests that care set a version of their own.
     monkeypatch.setattr(plasma, "version", lambda: "6.8.4")
     monkeypatch.setattr(plasma, "input_devices", lambda: None)
+    monkeypatch.setattr(fonts, "installed", lambda: None)  # never the real fc-list
     monkeypatch.setattr(host, "identity", lambda: "this-system")
 
 
 @pytest.fixture(autouse=True)
 def no_real_state(monkeypatch, tmp_path):
     """Backups of restored files and the last-save record go to a temporary place unless
-    a test sets its own."""
+    a test sets its own, and nothing is read from the real home folder."""
+    monkeypatch.setenv("HOME", str(tmp_path / "default-home"))
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "default-state"))
 
 
