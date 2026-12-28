@@ -25,6 +25,8 @@ CONFIG = {
     "powerdevilrc": "[AC][RunScript]\nIdleTimeoutCommand={home}/bin/idle.sh\n",
     "kscreenlockerrc": "[Daemon]\nTimeout=15\n",
     "krunnerrc": "[General]\nFreeFloating=true\n",
+    "krunnerplugins/minerc": "[General]\nKey=value\n",
+    "kuriikwsfilterrc": "[General]\nDefaultWebShortcut=mine\n",
     "klipperrc": "[General]\nMaxClipItems=50\n",
     "plasmashellrc": "[Action_0]\nDescription=Mine\nNumber of commands=1\n\n"
     "[Action_0/Command_0]\nCommandline[$e]={home}/bin/clip.sh %s\n\n"
@@ -35,6 +37,7 @@ CONFIG = {
 }
 DATA = {
     "color-schemes/Mine.colors": "[General]\nName=Mine\n",
+    "kf6/searchproviders/mine.desktop": "[Desktop Entry]\nKeys=mine\nName=Mine\n",
     "applications/mine.desktop": "[Desktop Entry]\nType=Application\nName=Mine\n"
     "Exec={home}/bin/key.sh\nX-KDE-GlobalAccel-CommandShortcut=true\n",
 }

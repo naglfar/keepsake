@@ -600,7 +600,10 @@ def prepare(folder: Path, backup: str, *, dark: bool) -> tuple[Path, Path, Path]
         if scheme is not None:  # what KDE's applications take their colors from
             settings = home / ".config/kdeglobals"
             chosen = HERE[".config/kdeglobals"].replace("BreezeLight", "BreezeDark")
-            settings.write_text(scheme.read_text() + "\n" + chosen)
+            # Not its name, which Plasma does not write there either: it would be a setting.
+            lines = scheme.read_text().splitlines()
+            colors = "\n".join(x for x in lines if not x.startswith(("Name=", "Name[")))
+            settings.write_text(colors + "\n" + chosen)
     return home, from_old, today
 
 

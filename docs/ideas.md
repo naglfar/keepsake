@@ -21,12 +21,9 @@ different in Plasma 5, whether it works at once or after the next login.
 
 ### Before the release
 
-- **1.0.0b1 is out** since 2026-12-25, for others to try. For 1.0.0: the version in
+- **Two betas**, 1.0.0b1 of 2026-12-25 and 1.0.0b2, are for others to try. For 1.0.0: the version in
   `pyproject.toml`, the version and date in `data/org.amilias.keepsake.metainfo.xml`, release notes,
   and the AppImage.
-- **New pictures in the README.** `docs/images/category-{light,dark}.png` show the rows as they
-  were in the beta. First, `tools/demo.py` should not write the translated names of the color
-  scheme (`Name[…]`) into `kdeglobals`: Plasma does not, and they are listed as settings.
 
 ## To keep up to date
 

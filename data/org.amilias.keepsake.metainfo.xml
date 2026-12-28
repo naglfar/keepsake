@@ -75,6 +75,9 @@
   <!-- The newest first, with the date it is released. In
        pyproject.toml, 1.0.0~beta1 is 1.0.0b1. -->
   <releases>
+    <release version="1.0.0~beta2" type="development" date="2026-12-28">
+      <url type="details">https://github.com/naglfar/keepsake/releases/tag/v1.0.0b2</url>
+    </release>
     <release version="1.0.0~beta1" type="development" date="2026-12-25">
       <url type="details">https://github.com/naglfar/keepsake/releases/tag/v1.0.0b1</url>
     </release>

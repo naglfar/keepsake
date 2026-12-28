@@ -13,6 +13,10 @@ from keepsake.manifest import ConfigEntry, load_builtin
 FOLDER = Path(__file__).parent / "backups"
 RELEASES = sorted(FOLDER.glob("*.keepsake.tar.gz"))
 MADE = runpy.run_path(str(Path(__file__).parent.parent / "tools/make_test_backup.py"))
+NOT_YET = {
+    "1.0.0b1": ("krunnerplugins/minerc", "kuriikwsfilterrc", "kf6/searchproviders/mine.desktop"),
+}
+"""What a release did not save."""
 
 
 @pytest.fixture
@@ -29,15 +33,19 @@ def values(text: str) -> dict:
     return {(g, k): e.value for g in document.groups() for k, e in document.entries(g).items()}
 
 
-def test_there_is_one_of_the_first_release():
-    assert "1.0.0b1.keepsake.tar.gz" in [path.name for path in RELEASES]
+def test_there_is_one_of_each_release_that_changed_something():
+    assert [path.name.removesuffix(archive.SUFFIX) for path in RELEASES] == ["1.0.0b1", "1.0.0b2"]
 
 
 @pytest.mark.parametrize("backup", RELEASES, ids=lambda path: path.name)
 def test_all_of_it_comes_back(home, backup, capsys):
     restore(backup)
+    left_out = NOT_YET.get(backup.name.removesuffix(archive.SUFFIX), ())
     for folder, files in ((".config", MADE["CONFIG"]), (".local/share", MADE["DATA"])):
         for name, text in files.items():
+            if name in left_out:
+                assert not (home / folder / name).exists(), name
+                continue
             now = values((home / folder / name).read_text())
             assert now.items() >= values(text.replace("{home}", str(home))).items(), name
     for name in MADE["SCRIPTS"]:
