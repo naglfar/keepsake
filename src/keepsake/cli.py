@@ -18,6 +18,7 @@ from keepsake import (
     apply,
     archive,
     designs,
+    host,
     layout_edit,
     manifest,
     operations,
@@ -281,6 +282,14 @@ def _parser() -> argparse.ArgumentParser:
         help=i18n(
             "scripts, sounds and wallpapers of which this system has another version: take the "
             "one from the backup (default: leave them as they are)"
+        ),
+    )
+    cmd.add_argument(
+        "--system-specific",
+        action="store_true",
+        help=i18n(
+            "with a backup of another system: also restore settings that depend on its devices or "
+            "programs (default: leave them as they are)"
         ),
     )
     cmd.add_argument(
@@ -580,6 +589,7 @@ def _restore(args: argparse.Namespace) -> int:
         for file in plan.kept_files:
             differs = file.kept_for == "differs"
             file.take_file(args.replace_files if differs else args.allow_same_name)
+        plan.take_system_specific(args.system_specific)
 
         if args.dry_run:
             if args.json:
@@ -593,6 +603,7 @@ def _restore(args: argparse.Namespace) -> int:
         args.beside_result = {
             "left_out": plan.left_out,
             "kept_files": _kept(plan),
+            "system_specific": _system_specific(plan),
             "store_missing": [
                 {"name": i.name, "url": i.url, "web": i.web_url} for i in plan.missing_store
             ],
@@ -603,12 +614,13 @@ def _restore(args: argparse.Namespace) -> int:
                 return EXIT_OK
             _print_left_out(plan)
             _print_kept(plan)
+            _print_system_specific(plan)
             unread = [note.text for note in plan.notes if note.about == "unreadable"]
             for text in unread:
                 print(_warning(text))
             nothing = (
                 i18n("Nothing else to restore.")
-                if plan.left_out or unread or plan.kept_files
+                if plan.left_out or unread or plan.kept_files or plan.left_system_specific
                 else i18n("Nothing to restore: this system already matches the archive.")
             )
             print(style.headline(nothing))
@@ -1010,6 +1022,11 @@ def _print_plan(
                 here=here or unknown,
             )
         )
+        made_on = planning.made_on(source, host.identity())
+        if made_on == "another":
+            print(i18n("It was made on another system."))
+        elif made_on == "unknown":
+            print(i18n("It does not say which system it was made on."))
         # Which Plasma the archive comes from only matters for restoring it on this system.
         if note := operations.version_note(source.meta.get("plasma"), here):
             newer = plasma.relation(source.meta.get("plasma"), here) == "newer"
@@ -1017,6 +1034,7 @@ def _print_plan(
     _print_left_out(plan)
     if base is None:
         _print_kept(plan)
+        _print_system_specific(plan)
     _print_changes(plan, detail=detail, comparing=base is not None)
     if plan.decisions and base is not None:
         print(
@@ -1164,6 +1182,26 @@ def _print_kept(plan: planning.Plan) -> None:
             print(f"  {path}")
 
 
+def _system_specific(plan: planning.Plan) -> list[str]:
+    """The settings that are not restored as they only fit another system."""
+    return [f"{c.file} [{']['.join(k.group)}] {k.key}" for c, k in plan.left_system_specific]
+
+
+def _print_system_specific(plan: planning.Plan) -> None:
+    if left := _system_specific(plan):
+        print(
+            i18np(
+                "{n} setting depends on the devices or programs of another system and stays as it "
+                "is. To restore it anyway, use --system-specific:",
+                "{n} settings depend on the devices or programs of another system and stay as "
+                "they are. To restore them anyway, use --system-specific:",
+                len(left),
+            )
+        )
+        for setting in left:
+            print(f"  {setting}")
+
+
 def _print_changes(plan: planning.Plan, *, detail: bool, comparing: bool) -> None:
     """The settings and files that change, by category."""
     config_kind = i18nc("a settings file, in the first column", "config")
@@ -1174,7 +1212,7 @@ def _print_changes(plan: planning.Plan, *, detail: bool, comparing: bool) -> Non
         print(style.headline(category))
         for config in (c for c in plan.config if c.category == category):
             summary = [
-                i18np("{n} change", "{n} changes", len(config.changes)),
+                i18np("{n} change", "{n} changes", len(config.chosen)),
                 i18np("{n} unchanged", "{n} unchanged", config.unchanged),
             ]
             if config.replacement is not None:
@@ -1182,9 +1220,9 @@ def _print_changes(plan: planning.Plan, *, detail: bool, comparing: bool) -> Non
             if count := config.home_rewritten:
                 summary.append(i18np("{n} home path adjusted", "{n} home paths adjusted", count))
             line = f"  {config_kind:<{width}}  {config.file}: {', '.join(summary)}"
-            print(line if config.changes else style.faint(line))
+            print(line if config.chosen else style.faint(line))
             if detail:
-                for change in config.changes:
+                for change in config.chosen:
                     name = change.key + (f"[{change.locale}]" if change.locale else "")
                     note = f" ({change.note})" if change.reason == "reset" else ""
                     print(

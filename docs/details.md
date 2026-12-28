@@ -95,6 +95,19 @@ it (its switch in the GUI, `--category panels`). Tried with a backup of 6.8.4 on
 panel was gone after the restore, and `undo` brought it back. Why was not looked into, as
 Plasma has no way back from 6 to 5 and the layout would have to be converted.
 
+## Settings for one system only
+
+Some settings only fit the system they were made on, such as those for its graphics card, for
+one of its screens, or for a program it has. They are saved like all others, and restored on the
+same system. With a backup from another one they stay as they are here, unless you want them (a
+switch on the page of the category, or `--system-specific`). Which ones these are is in the
+manifests (`system_specific`).
+
+A backup notes which system it is from: a hash made from `/etc/machine-id`, not that id itself.
+A new installation is another system, also on the same computer, as programs and folders may be
+missing. Backups made by 1.0.0b1 and 1.0.0b2 do not have the note, so they count as from another
+system.
+
 ## Desktops and panels
 
 Desktops and panels of a screen the new machine does not have are kept for when such a

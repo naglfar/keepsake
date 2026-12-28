@@ -32,6 +32,8 @@ Kirigami.ApplicationWindow {
     property var installs: ({})
     // Paths of files that are only restored on request, and have been requested.
     property var takenFiles: ({})
+    // Categories whose settings for another system are restored as well.
+    property var takenSpecific: ({})
     property var restored: ({})
 
     readonly property bool backupMode: plan !== null
@@ -145,6 +147,7 @@ Kirigami.ApplicationWindow {
         }
         const category = categories.find(c => c.id === id)
         const kept = keptFiles(id).length
+        const left = leftSpecific(id)
         const added = fileEntries(id) - kept
         const layout = plan ? null : layoutOf(id)
         const n = shownCount(id) || (plan ? changeCount(id) : 0)
@@ -155,7 +158,8 @@ Kirigami.ApplicationWindow {
             quiet > 0 ? i18ncp("settings", "%1 at default value", "%1 at default value", quiet) : "",
             added > 0 ? i18np("%1 additional file or folder", "%1 additional files or folders", added) : "",
             open > 0 ? i18ncp("settings", "%1 to decide", "%1 to decide", open) : "",
-            kept > 0 ? i18np("%1 file left out", "%1 files left out", kept) : ""
+            kept > 0 ? i18np("%1 file left out", "%1 files left out", kept) : "",
+            left > 0 ? i18np("%1 system-specific left out", "%1 system-specific left out", left) : ""
         ].filter(s => s)
         return parts.length > 0 ? parts.join(", ")
             : plan ? i18n("Nothing changes")
@@ -206,7 +210,30 @@ Kirigami.ApplicationWindow {
     // many settings and files change, and how many rows only "Show all settings" shows.
     readonly property var noChanges: ({ rows: [], changes: 0, files: 0, quiet: 0 })
     function changesIn(id) {
-        return (plan && plan.by_category[id]) || noChanges
+        const found = (plan && plan.by_category[id]) || noChanges
+        if (!found.system_specific) {
+            return found
+        }
+        const rows = takenSpecific[id] ? found.rows : found.rows.filter(r => !r.system_specific)
+        return { rows: rows, changes: rows.length, files: found.files, quiet: rows.filter(r => r.quiet).length }
+    }
+
+    // Settings that only fit the system the backup is from, if that is another one: how many
+    // there are, and whether the user wants them.
+    function systemSpecific(id) {
+        return (plan && plan.by_category[id] && plan.by_category[id].system_specific) || 0
+    }
+
+    // How many of them are not restored, as the user has not turned them on.
+    function leftSpecific(id) {
+        return takenSpecific[id] ? 0 : systemSpecific(id)
+    }
+
+    function setSystemSpecific(id, on) {
+        backend.setSystemSpecific(id, on)
+        const next = Object.assign({}, takenSpecific)
+        next[id] = on
+        takenSpecific = next
     }
 
     function changeCount(id) {
@@ -234,7 +261,7 @@ Kirigami.ApplicationWindow {
     // as its entries are mostly numbers that Plasma writes for itself.
     function entryCount(id) {
         const layout = plan ? null : layoutOf(id)
-        return (layout ? layout.panels + layout.widgets : shownCount(id)) + fileEntries(id)
+        return (layout ? layout.panels + layout.widgets : shownCount(id)) + fileEntries(id) + leftSpecific(id)
     }
 
     function setFileTaken(path, on) {
@@ -277,7 +304,7 @@ Kirigami.ApplicationWindow {
     // something to decide, Warning if something is not restored unless asked for.
     function markOf(id) {
         return decisionsIn(id) > 0 ? Kirigami.MessageType.Error
-            : isLeftOut(id) || isRestored(id) && keptFiles(id).length > 0 ? Kirigami.MessageType.Warning
+            : isLeftOut(id) || isRestored(id) && keptFiles(id).length + leftSpecific(id) > 0 ? Kirigami.MessageType.Warning
             : Kirigami.MessageType.Information
     }
 
@@ -366,6 +393,7 @@ Kirigami.ApplicationWindow {
         choices = {}
         installs = {}
         takenFiles = {}
+        takenSpecific = {}
         restored = {}
         show(current)
     }
@@ -404,6 +432,7 @@ Kirigami.ApplicationWindow {
         choices = {}
         installs = {}
         takenFiles = {}
+        takenSpecific = {}
         restored = {}
         current = "general"
         readSystem()
@@ -514,6 +543,7 @@ Kirigami.ApplicationWindow {
             root.choices = {}
             root.installs = {}
             root.takenFiles = {}
+            root.takenSpecific = {}
             const off = {}
             for (const id of Object.keys(view.left_out)) {
                 off[id] = false

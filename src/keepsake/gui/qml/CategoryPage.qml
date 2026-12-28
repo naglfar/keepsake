@@ -252,6 +252,21 @@ Kirigami.ScrollablePage {
                         type: root.isLeftOut(page.categoryId) ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
                     }
                 }
+                FormCard.FormSwitchDelegate {
+                    readonly property int count: root.systemSpecific(page.categoryId)
+                    visible: count > 0
+                    enabled: root.isRestored(page.categoryId)
+                    text: i18n("Also restore system-specific settings")
+                    description: i18np("%1 setting depends on the devices or programs of the system the backup is from.",
+                                       "%1 settings depend on the devices or programs of the system the backup is from.", count)
+                    checked: root.takenSpecific[page.categoryId] === true
+                    onToggled: root.setSystemSpecific(page.categoryId, checked)
+
+                    Tint {
+                        type: root.isRestored(page.categoryId) && root.leftSpecific(page.categoryId) > 0
+                            ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
+                    }
+                }
             }
 
             // The list below has nothing but numbers and internal names, which does not look as if

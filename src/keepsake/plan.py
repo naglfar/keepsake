@@ -96,6 +96,14 @@ class ConfigPlan:
     replacement: KConfigFile | None = None
     """For ``replace`` entries: the new content of the entry's scope. ``changes`` then only
     describes the difference, key by key."""
+    system_specific: list[KeyChange] = field(default_factory=list)
+    """Changes that only fit the other system the backup is from, see ``take_system_specific``."""
+    takes_system_specific: bool = False
+
+    @property
+    def chosen(self) -> list[KeyChange]:
+        """The changes to make, unless they wait for something else."""
+        return self.changes + (self.system_specific if self.takes_system_specific else [])
 
 
 @dataclass
@@ -235,6 +243,23 @@ class Plan:
     def open_decisions(self) -> list[DefaultDecision]:
         return [d for d in self.decisions if d.choice is None]
 
+    def take_system_specific(self, take: bool, category: str | None = None) -> None:
+        """Whether to restore the settings that only fit the other system the backup is from, in
+        one category or in all."""
+        for config in self.config:
+            if category in (None, config.category):
+                config.takes_system_specific = take
+
+    @property
+    def left_system_specific(self) -> list[tuple[ConfigPlan, KeyChange]]:
+        """Those that are not restored."""
+        return [
+            (c, change)
+            for c in self.config
+            if not c.takes_system_specific
+            for change in c.system_specific
+        ]
+
     def without(self, excluded: Collection[str]) -> "Plan":
         """A copy without the categories the user switched off, to be carried out. This
         plan stays as it is, so it can be shown again after a failed restore. The
@@ -269,7 +294,7 @@ class Plan:
 
     def resolved_changes(self, config: ConfigPlan) -> list[KeyChange]:
         """The changes of a file including those that follow from the decisions."""
-        changes = [c for c in config.changes if c.needs is None or c.needs.install]
+        changes = [c for c in config.chosen if c.needs is None or c.needs.install]
         for decision in self.decisions:
             if (decision.category, decision.file) != (config.category, config.file):
                 continue
@@ -311,16 +336,20 @@ class Plan:
     def writes_files(self) -> bool:
         return bool(
             self.changes_favorites()
-            or any(c.changes for c in self.config)
+            or any(c.chosen for c in self.config)
             or any(d.writes for d in self.data)
             or self.decisions
         )
 
     def is_empty(self) -> bool:
         """True if the plan neither writes files nor has anything to offer: things from the KDE
-        Store, or another version of a file."""
+        Store, another version of a file, or settings for another system."""
         return not (
-            self.writes_files() or self.missing_store or self.bundled_store or self.kept_files
+            self.writes_files()
+            or self.missing_store
+            or self.bundled_store
+            or self.kept_files
+            or any(c.system_specific for c in self.config)
         )
 
 
@@ -329,6 +358,15 @@ def modernized(archive: Archive, manifest: Manifest) -> list[ConfigMember]:
     Plasma itself would not take the old ones over from a restored backup."""
     saved = plasma.major(archive.meta.get("plasma"))
     return search.modernized(power.modernized(archive.config, manifest), saved, manifest)
+
+
+def made_on(archive: Archive, identity: str | None) -> Literal["this", "another", "unknown"]:
+    """Which system a backup is from, seen from the one with this ``host.identity()``. Those of
+    1.0.0b2 and earlier do not say; what only fits one system is then treated as from another."""
+    saved = archive.meta.get("system")
+    if saved is None or identity is None:
+        return "unknown"
+    return "this" if saved == identity else "another"
 
 
 def risky(archive: Archive, manifest: Manifest, here: str | None) -> list[str]:
@@ -391,6 +429,8 @@ class Target:
     """Versions of the components there whose defaults Keepsake knows (``known.installed()``)."""
     plasma: str | None = None
     """The Plasma version there; None if unknown."""
+    identity: str | None = None
+    """Which system it is (``host.identity()``); None if unknown."""
     baseline: Archive | None = None
     """The other backup, when comparing. Its settings are in ``config_home``; its
     favorites and data files are read from it; what only concerns this system
@@ -414,6 +454,7 @@ def compute(
     held = archive_categories(archive, manifest)
     in_archive = known_categories(archive, manifest)
     resets = _Resets(archive, target) if baseline is None else None
+    same_system = made_on(archive, target.identity) == "this"
 
     if categories:
         unknown = [c for c in categories if c not in in_archive]
@@ -458,6 +499,7 @@ def compute(
             held,
             coming,
             moved.get(category_id, {}),
+            same_system,
         )
         _plan_data(plan, archive, category, target, ours, theirs, coming)
     plan.data += own_files + others
@@ -616,7 +658,7 @@ def _classify(plan: Plan, archive: Archive, data_dirs: list[Path]) -> None:
     )
     from_plasma_5 = any(member.file == power.OLD for member in archive.config)
     for config in plan.config:
-        for change in config.changes:
+        for change in (*config.changes, *config.system_specific):
             if change.reason == "reset":
                 # The colors go with their scheme, which has a row of its own.
                 is_color = origin.is_color(config.file, change.group, change.key)
@@ -756,6 +798,7 @@ def _plan_config(
     held: list[str],
     coming: Collection[str],
     moved: Mapping[str, str],
+    same_system: bool,
 ) -> None:
     """``settings``: of the backup, as this Plasma keeps them. ``resets``: which settings go back
     to their default as the backup does not have them; None when the current files are another
@@ -808,6 +851,9 @@ def _plan_config(
         decisions = _decisions(
             archive, category.id, entry, manifest, saved or KConfigFile(), current, new_defaults
         )
+        if not (same_system or comparing):
+            # At its default there: nothing to keep that would fit here.
+            decisions = [d for d in decisions if not entry.is_system_specific((d.group,), d.key)]
         decided = {((d.group,), d.key) for d in decisions}
         reset = resets.of(current, saved, entry, manifest, decided) if resets else []
         if saved is None and not_used and not reset:
@@ -840,6 +886,12 @@ def _plan_config(
         # Each group in one piece, as they are shown under its name.
         order = {group: n for n, group in enumerate(dict.fromkeys(c.group for c in config.changes))}
         config.changes.sort(key=lambda change: order[change.group])
+        if entry.system_specific and not (same_system or comparing):
+            fits: list[KeyChange] = []
+            for change in config.changes:
+                specific = entry.is_system_specific(change.group, change.key)
+                (config.system_specific if specific else fits).append(change)
+            config.changes = fits
         plan.config.append(config)
         if not comparing:
             _plan_commands(plan, config, coming)

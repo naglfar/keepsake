@@ -16,6 +16,7 @@ from keepsake import (
     designs,
     favorites,
     home_files,
+    host,
     known,
     layout,
     layout_edit,
@@ -162,6 +163,7 @@ def write_save(job: SaveJob, target: Path, *, force: bool = False) -> None:
         screens=plasma.screens(),
         activities=plasma.activities(paths.config_home()),
         input_devices=plasma.input_devices(),
+        system=host.identity(),
         components=known.installed(),
         migrations=migrations.record(paths.config_home()),
         global_themes=job.global_themes,
@@ -298,6 +300,7 @@ def compute_plan(
         installed_store=store.installed(paths.data_home(), Path.home()),
         components=known.installed(),
         plasma=detected,
+        identity=host.identity(),
     )
     plan = planning.compute(source, loaded, here, categories, missing_screens)
     if not categories:  # else the user has chosen
@@ -349,12 +352,27 @@ def _explained(decision: planning.DefaultDecision) -> dict[str, Any]:
     return {name: text for name, text in texts.items() if text}
 
 
+def _change_report(change: planning.KeyChange) -> dict[str, Any]:
+    return {
+        "group": list(change.group),
+        "key": change.key,
+        "locale": change.locale,
+        "from": change.current,
+        "to": change.target,
+        "reason": change.reason,
+        "origin": change.origin,
+        "note": change.note,
+        "default": change.default,
+    }
+
+
 def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | None) -> dict:
     """The plan as JSON-ready data, for ``--json`` and the GUI."""
     return {
         "archive": {
             "plasma": source.meta.get("plasma"),
             "created": source.meta.get("created"),
+            "system": planning.made_on(source, host.identity()),
         },
         "plasma": detected,
         "version": plasma.relation(source.meta.get("plasma"), detected),
@@ -367,20 +385,10 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
                 "layout": c.file == layout.LAYOUT,
                 "unchanged": c.unchanged,
                 "home_rewritten": c.home_rewritten,
-                "changes": [
-                    {
-                        "group": list(k.group),
-                        "key": k.key,
-                        "locale": k.locale,
-                        "from": k.current,
-                        "to": k.target,
-                        "reason": k.reason,
-                        "origin": k.origin,
-                        "note": k.note,
-                        "default": k.default,
-                    }
-                    for k in c.changes
-                ],
+                "changes": [_change_report(k) for k in c.changes],
+                # Only restored if the user wants it, as they are from another system.
+                "system_specific": [_change_report(k) for k in c.system_specific],
+                "takes_system_specific": c.takes_system_specific,
             }
             for c in plan.config
         ],

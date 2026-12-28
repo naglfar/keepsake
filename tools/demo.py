@@ -69,6 +69,10 @@ LookAndFeelPackage=org.kde.breezedark.desktop
 NumLock=0
 RepeatDelay=300
 
+[Libinput][1386][890][Example Drawing Tablet Pen]
+LeftHanded=true
+OutputName=HDMI-1
+
 [Mouse]
 cursorTheme=Breeze_Light
 """,
@@ -503,9 +507,9 @@ def stand_ins(here: str) -> None:
 @contextmanager
 def old_system(version: str) -> Iterator[None]:
     """While the backup is made: its Plasma, its defaults and a second screen."""
-    from keepsake import defaults, plasma
+    from keepsake import defaults, host, plasma
 
-    before = plasma.version, plasma.screens, defaults.load
+    before = plasma.version, plasma.screens, defaults.load, host.identity
 
     def load(folders: list[Path]) -> defaults.Index:
         index = before[2](folders)
@@ -518,10 +522,11 @@ def old_system(version: str) -> Iterator[None]:
     plasma.version = lambda: version
     plasma.screens = lambda: [*SCREENS, {**SCREENS[0], "name": "HDMI-1", "label": "Example TV"}]
     defaults.load = load
+    host.identity = lambda: "old"
     try:
         yield
     finally:
-        plasma.version, plasma.screens, defaults.load = before
+        plasma.version, plasma.screens, defaults.load, host.identity = before
 
 
 @contextmanager

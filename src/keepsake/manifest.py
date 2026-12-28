@@ -10,7 +10,7 @@ so every path in them must be relative and must not leave its base directory.
 import functools
 import tomllib
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fnmatch import fnmatchcase
 from importlib import resources
 from pathlib import Path, PurePosixPath
@@ -49,6 +49,16 @@ class ConfigEntry:
     replace: bool = False
     """Restore the selected part of the file as a whole instead of key by key, for files
     whose groups are numbered objects (containments, applets) that must not be mixed."""
+    system_specific: tuple[str, ...] = ()
+    """``Group/key`` of settings that only fit the system they were made on, such as those for
+    its graphics card: from a backup of another one, they are only restored if the user wants
+    it. The group is the top-level one; both may contain globs."""
+
+    def is_system_specific(self, group: tuple[str, ...], key: str) -> bool:
+        return bool(group) and any(
+            fnmatchcase(group[0], g) and fnmatchcase(key, k)
+            for g, _, k in (pattern.partition("/") for pattern in self.system_specific)
+        )
 
     @property
     def is_pattern(self) -> bool:
@@ -236,13 +246,10 @@ def _parse_category(raw: Any, shared: dict[str, Any], section: str) -> Category:
         extra_groups = tuple(shared.get("exclude_groups", []))
         extra_keys = tuple(shared.get("exclude_keys", []))
         config = tuple(
-            ConfigEntry(
-                file=e.file,
-                groups=e.groups,
+            replace(
+                e,
                 exclude_groups=e.exclude_groups + extra_groups,
-                keys=e.keys,
                 exclude_keys=e.exclude_keys + extra_keys,
-                replace=e.replace,
             )
             for e in config
         )
@@ -265,13 +272,20 @@ def _parse_config(raw: Any, where: str) -> ConfigEntry:
         raise ManifestError(f"{where}: config entries must be tables")
     groups = raw.get("groups")
     keys = raw.get("keys")
+    file = _relative_path(_require(raw, "file", str), where)
+    specific = tuple(raw.get("system_specific", []))
+    if not all(isinstance(p, str) and all(p.partition("/")) for p in specific):
+        raise ManifestError(f"{where}: {file}: system_specific must have the form group/key")
+    if specific and raw.get("replace"):
+        raise ManifestError(f"{where}: {file}: what is replaced as a whole cannot be divided")
     return ConfigEntry(
-        file=_relative_path(_require(raw, "file", str), where),
+        file=file,
         groups=tuple(groups) if groups is not None else None,
         exclude_groups=tuple(raw.get("exclude_groups", [])),
         keys=tuple(keys) if keys is not None else None,
         exclude_keys=tuple(raw.get("exclude_keys", [])),
         replace=_optional(raw, "replace", bool, False),
+        system_specific=specific,
     )
 
 

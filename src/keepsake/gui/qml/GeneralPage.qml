@@ -24,6 +24,17 @@ FormCard.FormCardPage {
         return plasma || i18nc("a version is", "unknown")
     }
 
+    // When a backup was made, and that it was elsewhere: some settings then stay as they are.
+    function saved(archive) {
+        if (!root.comparing && archive.system === "another") {
+            return i18nc("%1 is a date and time", "Saved %1 on another system", archive.when)
+        }
+        if (!root.comparing && archive.system === "unknown") {
+            return i18nc("%1 is a date and time", "Saved %1 on an unknown system", archive.when)
+        }
+        return i18nc("%1 is a date and time", "Saved %1", archive.when)
+    }
+
     header: ColumnLayout {
         spacing: 0
         visible: page.unreadable.length > 0 || root.backupMode && (root.undecided > 0 || root.plan.empty
@@ -266,7 +277,7 @@ FormCard.FormCardPage {
         Card {
             FormCard.FormTextDelegate {
                 icon.name: "document-open-recent"
-                text: root.plan ? i18nc("%1 is a date and time", "Saved %1", root.plan.archive.when) : ""
+                text: root.plan ? page.saved(root.plan.archive) : ""
                 description: !root.plan ? ""
                     : root.comparing
                     ? i18nc("%1 and %3 are versions, %2 a file name, %4 a date and time",
@@ -307,7 +318,8 @@ FormCard.FormCardPage {
                 }
             }
             Repeater {
-                model: root.comparing ? [] : root.categories.filter(c => (c.section || "plasma") === "plasma" || root.changeCount(c.id) + root.fileCount(c.id) > 0)
+                model: root.comparing ? [] : root.categories.filter(c => (c.section || "plasma") === "plasma"
+                    || root.changeCount(c.id) + root.fileCount(c.id) + root.leftSpecific(c.id) > 0)
                 delegate: FormCard.FormSwitchDelegate {
                     required property var modelData
                     readonly property int changes: root.changeCount(modelData.id)

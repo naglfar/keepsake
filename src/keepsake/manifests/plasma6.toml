@@ -9,6 +9,8 @@
 #   keys            only these key names, in every selected group and subgroup
 #   exclude_keys    key names to leave out, typically state such as dialog sizes
 #   replace         restore the selected part as a whole, not key by key (default false)
+#   system_specific "group/key" of settings that only fit the system they were made on; from a
+#                   backup of another one, they are restored only if the user wants it
 # data:   files or directories below $XDG_DATA_HOME, restored as they are.
 
 format = 1
@@ -33,9 +35,10 @@ description = "Global theme, colors, fonts, icons, Plasma style, window decorati
 migrations = ["plasma6.0-remove-dpi-settings.upd", "breath2tobreath.upd"]
 config = [
     # The active color scheme is copied into kdeglobals as [Colors:*] and [ColorEffects:*].
+    # The order of the red, green and blue parts of a pixel is that of the screen.
     { file = "kdeglobals", groups = [
         "General", "KDE", "Icons", "WM", "Sounds", "Toolbar style", "Colors:*", "ColorEffects:*",
-    ] },
+    ], system_specific = ["General/XftSubPixel"] },
     { file = "plasmarc", groups = ["Theme", "PlasmaToolTips", "OSD"] },
     # Options of the Breeze style and window decoration, with exceptions for single windows
     # in [Windeco Exception <number>].
@@ -63,9 +66,16 @@ description = "KWin behavior, effects, window rules, KWin scripts and night ligh
 migrations = ["kwin.upd"]
 config = [
     # [Tiling] is stored per output; [Xwayland] holds the display-dependent scale and
-    # [Windows_HDR] the luminance of the current monitor.
+    # [Windows_HDR] the luminance of the current monitor. The two keys are state: whether the
+    # graphics driver has failed. How KWin draws depends on the graphics card, and the virtual
+    # keyboard is the desktop file of a program.
     { file = "kwinrc", exclude_groups = [
         "org.kde.kdecoration2", "Tiling", "Xwayland", "Windows_HDR",
+    ], exclude_keys = [
+        "LastFailureTimestamp", "OpenGLIsUnsafe",
+    ], system_specific = [
+        "Compositing/Backend", "Compositing/Enabled", "Compositing/GLCore",
+        "Compositing/GLPlatformInterface", "Wayland/InputMethod",
     ] },
     { file = "kwinrulesrc" },
     # When night light begins and ends, since Plasma 6.5; before, it was in kwinrc.
@@ -159,9 +169,12 @@ config = [
     # in [Libinput][<vendor id>][<product id>][<name>]. The ids are the device's own, so
     # the same mouse finds its settings on a new machine; other devices leave them unused.
     # [ButtonRebinds] holds the extra buttons (for all mice, and per tablet). [Mouse] is
-    # what the X11 session reads. The cursor theme belongs to appearance.
+    # what the X11 session reads. The cursor theme belongs to appearance. A drawing tablet
+    # or touchscreen can be bound to one of the screens.
     { file = "kcminputrc", groups = ["Keyboard", "Mouse", "Libinput", "ButtonRebinds"], exclude_keys = [
         "cursorTheme", "cursorSize",
+    ], system_specific = [
+        "Libinput/OutputName", "Libinput/OutputUuid",
     ] },
     # The touchpad in the X11 session, one group per device name.
     { file = "touchpadxlibinputrc" },

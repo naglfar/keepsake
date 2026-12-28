@@ -132,7 +132,7 @@ def name_shortcuts(view: dict[str, Any], data_dirs: list[Path]) -> None:
     names = ShortcutNames(data_dirs, [*own, *saved], shortcuts.read(paths.config_home()))
     for config in view["config"]:
         if config["file"] == origin.SHORTCUTS:
-            for change in config["changes"]:
+            for change in _changes(config):
                 name, action = names.find(
                     tuple(change["group"]), change["key"], change["to"] or change["from"]
                 )
@@ -175,7 +175,7 @@ def name_special(
         launchers = FavoriteNames(data_dirs, paths.config_home(), new_layout)
         find_new = _special_names(data_dirs, launchers)
     for config in view["config"]:
-        for change in config["changes"]:
+        for change in _changes(config):
             place = (config["file"], tuple(change["group"]), change["key"])
             # What is not in the backup is of a launcher here; its number may be another's there.
             find = find_here if change["to"] is None else find_new
@@ -199,7 +199,7 @@ def label_plan(view: dict[str, Any], found: labels.Labels) -> None:
     """Add System Settings' names to the plan's changes and decisions."""
     sections = {c.id: c.section for c in operations.load_manifest().categories}
     for config in view["config"]:
-        for change in config["changes"]:
+        for change in _changes(config):
             change["group_name"] = found.group(config["file"], "][".join(change["group"]))
             label = setting_label(
                 found,
@@ -461,18 +461,30 @@ def _marked_last(rows: list[tuple[bool, dict[str, Any]]]) -> list[dict[str, Any]
     return [row for _marked, row in sorted(rows, key=lambda marked: marked[0])]
 
 
+def _changes(config: dict[str, Any]) -> list[dict[str, Any]]:
+    """The changes of a file in the plan, also those that only fit another system."""
+    return [*config["changes"], *config.get("system_specific", ())]
+
+
 def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """What a restore changes, per category: the rows of its page, how many settings
-    (``changes``) and files (``files``) change, and how many rows are ``quiet``."""
+    (``changes``) and files (``files``) change, and how many rows are ``quiet``. The rows
+    with ``system_specific`` count only if the user wants those settings, so the page counts
+    them; here is only how many there are."""
     found: dict[str, dict[str, Any]] = {}
 
     def entry(category: str) -> dict[str, Any]:
-        return found.setdefault(category, {"rows": [], "changes": 0, "files": 0, "quiet": 0})
+        return found.setdefault(
+            category, {"rows": [], "changes": 0, "files": 0, "quiet": 0, "system_specific": 0}
+        )
 
     marked: dict[str, list[tuple[bool, dict[str, Any]]]] = {}
     for config in view["config"]:
         rows = marked.setdefault(config["category"], [])
-        for k in config["changes"]:
+        specific = {id(k) for k in config.get("system_specific", ())}
+        changes = _changes(config)
+        order = {g: n for n, g in enumerate(dict.fromkeys(tuple(k["group"]) for k in changes))}
+        for k in sorted(changes, key=lambda k: order[tuple(k["group"])]):
             group = "][".join(k["group"])
             place = (config["file"], tuple(k["group"]), k["key"])
             key = k["key"] + (f"[{k['locale']}]" if k["locale"] else "")
@@ -498,6 +510,8 @@ def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
                     k.get("group_name"),
                 ),
             )
+            if id(k) in specific:  # the user decides on them, so none is hidden
+                row["system_specific"], row["quiet"] = True, False
             rows.append((origin.is_color(*place) or k.get("last", False), row))
     for category, rows in marked.items():
         entry(category)["rows"] += _marked_last(rows)
@@ -523,8 +537,10 @@ def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
             data["new"] + data["changed"] + (data.get("removed") or 0)
         )
     for item in found.values():
-        item["changes"] = len(item["rows"])
-        item["quiet"] = sum(r["quiet"] for r in item["rows"])
+        fitting = [r for r in item["rows"] if not r.get("system_specific")]
+        item["changes"] = len(fitting)
+        item["quiet"] = sum(r["quiet"] for r in fitting)
+        item["system_specific"] = len(item["rows"]) - len(fitting)
     return found
 
 

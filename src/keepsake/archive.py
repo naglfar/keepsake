@@ -74,6 +74,7 @@ def metadata(
     screens: list[dict] | None = None,
     activities: dict[str, Any] | None = None,
     input_devices: list[dict] | None = None,
+    system: str | None = None,
     components: dict[str, str] | None = None,
     migrations: dict[str, Any] | None = None,
     global_themes: dict[str, dict[str, str]] | None = None,
@@ -94,6 +95,8 @@ def metadata(
         "manifest": manifest_plasma,
         # Absolute paths in settings (wallpapers, for example) contain the old home.
         "home": str(Path.home()),
+        # Which system it is (host.identity()): some settings only fit that one.
+        "system": system,
         # Panels refer to screens by position and to activities by id; both are needed to
         # map them onto another machine.
         "screens": screens,
@@ -540,6 +543,7 @@ METADATA: Check = lambda meta: all(  # noqa: E731 - reads as the table it is
         "plasma": _optional(_text),
         "keepsake": _optional(_text),
         "home": _optional(_text),
+        "system": _optional(_text),
         "manifest": _optional(lambda v: isinstance(v, int) and not isinstance(v, bool)),
         "screens": _screens,
         "activities": _activities,

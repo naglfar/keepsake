@@ -308,6 +308,7 @@ class Backend(QObject):
             entry.install = False
         for file in plan.kept_files:
             file.take_file(False)
+        plan.take_system_specific(False)
         self._plan, self._comparing, self._excluded = plan, False, set(plan.left_out)
         self.planReady.emit(view)
 
@@ -340,6 +341,12 @@ class Backend(QObject):
         for file in self._plan.kept_files if self._plan is not None else []:
             if views.shown(file.path) == path:
                 file.take_file(take)
+
+    @Slot(str, bool)
+    def setSystemSpecific(self, category: str, take: bool) -> None:
+        """Whether to restore the settings of a category that only fit another system."""
+        if self._plan is not None:
+            self._plan.take_system_specific(take, category)
 
     @Slot(int)
     def showInDiscover(self, index: int) -> None:

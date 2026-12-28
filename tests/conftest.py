@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from keepsake import (
+    host,
     i18n,
     kcm_sources,
     kwin_addons,
@@ -21,6 +22,7 @@ def no_real_screens(monkeypatch):
     # Never plasmashell --version; tests that care set a version of their own.
     monkeypatch.setattr(plasma, "version", lambda: "6.8.4")
     monkeypatch.setattr(plasma, "input_devices", lambda: None)
+    monkeypatch.setattr(host, "identity", lambda: "this-system")
 
 
 @pytest.fixture(autouse=True)

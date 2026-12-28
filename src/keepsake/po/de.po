@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 17:54+0100\n"
+"POT-Creation-Date: 2026-12-28 13:26+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -277,6 +277,10 @@ msgstr "wo Sie einen Standardwert verwendet haben, der auf diesem System anders 
 #: src/keepsake/cli.py
 msgid "scripts, sounds and wallpapers of which this system has another version: take the one from the backup (default: leave them as they are)"
 msgstr "Skripte, Klänge und Hintergrundbilder, von denen es hier eine andere Version gibt: die aus der Sicherung nehmen (Standard: unverändert lassen)"
+
+#: src/keepsake/cli.py
+msgid "with a backup of another system: also restore settings that depend on its devices or programs (default: leave them as they are)"
+msgstr "bei einer Sicherung von einem anderen System: auch Einstellungen wiederherstellen, die von dessen Geräten oder Programmen abhängen (Standard: unverändert lassen)"
 
 #: src/keepsake/cli.py
 msgid "also restore programs that have the same name as one of this system and may then run in its place (default: leave them out)"
@@ -730,6 +734,14 @@ msgid "Archive from {created}, Plasma {saved} (this system: Plasma {here})"
 msgstr "Archiv vom {created}, Plasma {saved} (dieses System: Plasma {here})"
 
 #: src/keepsake/cli.py
+msgid "It was made on another system."
+msgstr "Es wurde auf einem anderen System erstellt."
+
+#: src/keepsake/cli.py
+msgid "It does not say which system it was made on."
+msgstr "Es enthält keine Angabe, auf welchem System es erstellt wurde."
+
+#: src/keepsake/cli.py
 msgid "Left at the default in this archive, but the base has another default:"
 msgstr "In diesem Archiv auf dem Standardwert belassen, aber die Vergleichssicherung hat einen anderen:"
 
@@ -835,6 +847,13 @@ msgid "{n} file has another version here and stays as it is. To replace it, use 
 msgid_plural "{n} files have another version here and stay as they are. To replace them, use --replace-files:"
 msgstr[0] "Von {n} Datei gibt es hier eine andere Version, sie bleibt unverändert. Zum Ersetzen --replace-files verwenden:"
 msgstr[1] "Von {n} Dateien gibt es hier eine andere Version, sie bleiben unverändert. Zum Ersetzen --replace-files verwenden:"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{n} setting depends on the devices or programs of another system and stays as it is. To restore it anyway, use --system-specific:"
+msgid_plural "{n} settings depend on the devices or programs of another system and stay as they are. To restore them anyway, use --system-specific:"
+msgstr[0] "{n} Einstellung hängt von den Geräten oder Programmen eines anderen Systems ab und bleibt unverändert. Zum Wiederherstellen --system-specific verwenden:"
+msgstr[1] "{n} Einstellungen hängen von den Geräten oder Programmen eines anderen Systems ab und bleiben unverändert. Zum Wiederherstellen --system-specific verwenden:"
 
 #: src/keepsake/cli.py
 #, python-brace-format
@@ -2310,6 +2329,16 @@ msgid "Nothing changes"
 msgstr "Keine Änderungen"
 
 #: src/keepsake/gui/qml/CategoryPage.qml
+msgid "Also restore system-specific settings"
+msgstr "Auch systemspezifische Einstellungen wiederherstellen"
+
+#: src/keepsake/gui/qml/CategoryPage.qml
+msgid "%1 setting depends on the devices or programs of the system the backup is from."
+msgid_plural "%1 settings depend on the devices or programs of the system the backup is from."
+msgstr[0] "%1 Einstellung hängt von den Geräten oder Programmen des Systems ab, von dem die Sicherung stammt."
+msgstr[1] "%1 Einstellungen hängen von den Geräten oder Programmen des Systems ab, von dem die Sicherung stammt."
+
+#: src/keepsake/gui/qml/CategoryPage.qml
 msgctxt "%1 is a number of panels, %2 of widgets"
 msgid "%1 and %2"
 msgstr "%1 und %2"
@@ -2489,6 +2518,21 @@ msgid "This system"
 msgstr "Dieses System"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
+msgctxt "%1 is a date and time"
+msgid "Saved %1 on another system"
+msgstr "Erstellt am %1 auf einem anderen System"
+
+#: src/keepsake/gui/qml/GeneralPage.qml
+msgctxt "%1 is a date and time"
+msgid "Saved %1 on an unknown system"
+msgstr "Erstellt am %1 auf einem unbekannten System"
+
+#: src/keepsake/gui/qml/GeneralPage.qml
+msgctxt "%1 is a date and time"
+msgid "Saved %1"
+msgstr "Erstellt am %1"
+
+#: src/keepsake/gui/qml/GeneralPage.qml
 msgid "%1 file or folder cannot be read and will be missing in a backup:"
 msgid_plural "%1 files or folders cannot be read and will be missing in a backup:"
 msgstr[0] "%1 Eintrag (Datei oder Ordner) ist nicht lesbar und wird in einer Sicherung fehlen:"
@@ -2643,11 +2687,6 @@ msgstr "Aktivitäten"
 msgctxt "a file with saved settings"
 msgid "Backup"
 msgstr "Sicherung"
-
-#: src/keepsake/gui/qml/GeneralPage.qml
-msgctxt "%1 is a date and time"
-msgid "Saved %1"
-msgstr "Erstellt am %1"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
 msgctxt "%1 and %3 are versions, %2 a file name, %4 a date and time"
@@ -2831,6 +2870,12 @@ msgid "%1 file left out"
 msgid_plural "%1 files left out"
 msgstr[0] "%1 Datei ausgelassen"
 msgstr[1] "%1 Dateien ausgelassen"
+
+#: src/keepsake/gui/qml/Main.qml
+msgid "%1 system-specific left out"
+msgid_plural "%1 system-specific left out"
+msgstr[0] "%1 systemspezifische ausgelassen"
+msgstr[1] "%1 systemspezifische ausgelassen"
 
 #: src/keepsake/gui/qml/Main.qml
 msgid "No settings yet"
