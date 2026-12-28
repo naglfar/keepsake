@@ -1,4 +1,4 @@
-# Keepsake
+# Keepsake: back up and restore KDE Plasma settings
 
 A keepsake box for your Plasma desktop. Back up your settings, compare them, and restore
 them when you need to.

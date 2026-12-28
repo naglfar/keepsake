@@ -5,8 +5,8 @@
   <project_license>GPL-3.0-or-later</project_license>
 
   <name>Keepsake</name>
-  <summary>Back up and restore Plasma settings</summary>
-  <summary xml:lang="de">Plasma-Einstellungen sichern und wiederherstellen</summary>
+  <summary>Back up and restore KDE Plasma settings</summary>
+  <summary xml:lang="de">Einstellungen von KDE Plasma sichern und wiederherstellen</summary>
   <developer id="org.amilias">
     <name>amilias</name>
   </developer>
