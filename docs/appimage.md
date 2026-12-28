@@ -16,6 +16,17 @@ Tried on Kubuntu 24.04 (Plasma 5.27, live system) and Fedora (Plasma 6.8).
 Without arguments the GUI starts, with arguments the CLI.
 Launching via symlinks named `keepsake` or `keepsake-gui` works accordingly.
 
+## Updates
+
+Keepsake does not look for new versions itself. The AppImage says where they are (`UPDATES` in
+`build.sh`, shown by `--appimage-updateinformation`), which programs such as Gear Lever,
+AppImageLauncher and AppImageUpdate read. This is in all versions after 1.0.0b2.
+
+- **Each release needs three files:** the AppImage, its `.zsync` file and `SHA256SUMS`. The build
+  makes the first two. Without the `.zsync` file, no update is found.
+- **Mark betas as pre-releases on GitHub** once 1.0.0 is out. Only the latest release that is
+  not one is offered.
+
 ## How it works
 
 PySide6 from PyPI brings its own Qt, and a Kirigami built against the **same Qt version**
@@ -64,5 +75,4 @@ of KF6, a new `KIRIGAMI_ADDONS` or `PLASMA`, or another option, only that part.
 
 ## Open
 
-- Update info for zsync (`appimagetool -u "gh-releases-zsync|…"`).
 - KDE Craft could do the same build, but its PySide6 leaves out QtQml and QtQuick on Linux.

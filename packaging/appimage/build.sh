@@ -18,6 +18,10 @@ KIRIGAMI_ADDONS=1.16.2
 PLASMA=6.8.4
 PYTHON=3.12
 
+# Where programs such as Gear Lever find a newer version. "latest" is GitHub's latest release,
+# which is never one marked as a pre-release.
+UPDATES="gh-releases-zsync|naglfar|keepsake|latest|Keepsake-*x86_64.AppImage.zsync"
+
 WORK=/work
 PREFIX=$WORK/kf6
 QTDIR=$WORK/qt/$QT/gcc_64
@@ -246,7 +250,12 @@ fi
 
 log "Packing"
 VERSION=$("$APPDIR/usr/python/bin/python3" -c "import keepsake; print(keepsake.__version__)")
+NAME=Keepsake-$VERSION-x86_64.AppImage
 mkdir -p /out
+cd /out  # the .zsync file is written into the current folder
+rm -f "$NAME.zsync"
 ARCH=x86_64 VERSION=$VERSION "$WORK/appimagetool" --appimage-extract-and-run --no-appstream \
-    "$APPDIR" "/out/Keepsake-$VERSION-x86_64.AppImage"
+    --updateinformation "$UPDATES" "$APPDIR" "$NAME"
+# Without it, no program finds the update. appimagetool only prints a line if it cannot make it.
+[ -s "$NAME.zsync" ] || { echo "$NAME.zsync is missing" >&2; exit 1; }
 ls -lh /out
