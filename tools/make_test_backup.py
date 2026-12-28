@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Make the backup of a Keepsake version that later versions are tested with
+(tests/test_old_backups.py)::
+
+    PYTHONPATH=src python3 tools/make_test_backup.py tests/backups/1.0.0.keepsake.tar.gz
+
+To be done for each release that has changed the format of backups or the categories, with the
+code of that release, and never again for it: what matters is what the version really wrote.
+All settings are made up, in a home folder of its own. No program of this system is started.
+"""
+
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+CONFIG = {
+    "kdeglobals": "[General]\nColorScheme=Mine\n\n[Shortcuts]\nCopy=Meta+C\n",
+    "kwinrc": "[Windows]\nFocusPolicy=FocusFollowsMouse\n\n"
+    "[org.kde.kdecoration2]\nButtonsOnLeft=X\n",
+    "kcminputrc": "[Keyboard]\nRepeatDelay=250\n\n[Mouse]\ncursorTheme=Mine\n",
+    "kglobalshortcutsrc": "[kwin]\nExpose=Meta+E,Ctrl+F9,Present Windows\n",
+    "plasmanotifyrc": "[Notifications]\nPopupTimeout=7000\n",
+    "mine.notifyrc": "[Event/done]\nAction=Popup\n",
+    "powerdevilrc": "[AC][RunScript]\nIdleTimeoutCommand={home}/bin/idle.sh\n",
+    "kscreenlockerrc": "[Daemon]\nTimeout=15\n",
+    "krunnerrc": "[General]\nFreeFloating=true\n",
+    "klipperrc": "[General]\nMaxClipItems=50\n",
+    "plasmashellrc": "[Action_0]\nDescription=Mine\nNumber of commands=1\n\n"
+    "[Action_0/Command_0]\nCommandline[$e]={home}/bin/clip.sh %s\n\n"
+    "[General]\nNumber of Actions=1\n",
+    "ksmserverrc": "[General]\nloginMode=emptySession\n",
+    "plasmaparc": "[General]\nVolumeStep=2\n",
+    "dolphinrc": "[General]\nShowFullPath=true\n",
+}
+DATA = {
+    "color-schemes/Mine.colors": "[General]\nName=Mine\n",
+    "applications/mine.desktop": "[Desktop Entry]\nType=Application\nName=Mine\n"
+    "Exec={home}/bin/key.sh\nX-KDE-GlobalAccel-CommandShortcut=true\n",
+}
+SCRIPTS = ("bin/idle.sh", "bin/clip.sh", "bin/key.sh")
+
+
+def fill(home: Path) -> None:
+    for folder, files in ((".config", CONFIG), (".local/share", DATA)):
+        for name, text in files.items():
+            path = home / folder / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text.replace("{home}", str(home)))
+    for name in SCRIPTS:
+        path = home / name
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(f"#!/bin/sh\necho {path.stem}\n")
+        path.chmod(0o755)
+
+
+def main(target: Path) -> int:
+    with tempfile.TemporaryDirectory(prefix="keepsake-test-") as folder:
+        home = Path(folder)
+        nothing = home / "nothing"
+        nothing.mkdir()
+        os.environ.update(
+            HOME=folder,
+            PATH=str(nothing),
+            LANGUAGE="C",
+            XDG_CONFIG_HOME=f"{folder}/.config",
+            XDG_DATA_HOME=f"{folder}/.local/share",
+            XDG_STATE_HOME=f"{folder}/.local/state",
+            XDG_DATA_DIRS=str(nothing),
+            XDG_CONFIG_DIRS=str(nothing),
+            XDG_RUNTIME_DIR=str(nothing),
+            DBUS_SESSION_BUS_ADDRESS=f"unix:path={nothing}/bus",
+        )
+        # Only now: some modules look at these when they are loaded.
+        from keepsake import cli, plasma
+
+        plasma.version = lambda: "6.8.4"
+        plasma.screens = lambda: None
+        plasma.input_devices = lambda: None
+        fill(home)
+        return cli.main(["save", str(target)])
+
+
+if __name__ == "__main__":
+    sys.exit(main(Path(sys.argv[1]).absolute()))

@@ -880,7 +880,7 @@ groups = ["Badges"]
 [page.own]
 InTaskManager = "Badges for notifications in the task manager"
 
-# -- Power and screen lock --------------------------------------------------------------
+# -- Power and session ------------------------------------------------------------------
 
 [[page]]
 module = "kcm_powerdevilprofilesconfig"
@@ -987,7 +987,7 @@ groups = ["Greeter][Wallpaper*"]
 [page.own]
 Image = "Wallpaper"
 
-# -- Search, session and sound ----------------------------------------------------------
+# -- Search, session, clipboard and sound ------------------------------------------------
 
 [[page]]
 module = "kcm_krunnersettings"

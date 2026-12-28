@@ -9,12 +9,15 @@ shows what will really be set."""
 
 from collections.abc import Callable
 from dataclasses import replace
+from typing import TYPE_CHECKING
 
-from keepsake.archive import ConfigMember
 from keepsake.i18n import i18n, i18nc
 from keepsake.kconfig import KConfigFile
 from keepsake.manifest import Manifest
 from keepsake.named_files import Shown
+
+if TYPE_CHECKING:
+    from keepsake.archive import ConfigMember
 
 OLD, NEW = "powermanagementprofilesrc", "powerdevilrc"
 LOCKER = "kscreenlockerrc"
@@ -25,7 +28,7 @@ NOTHING, SLEEP, OLD_HYBRID, LOCK = 0, 1, 4, 32
 HYBRID, THEN_HIBERNATE = "2", "3"
 
 
-def modernized(members: list[ConfigMember], manifest: Manifest) -> list[ConfigMember]:
+def modernized(members: list["ConfigMember"], manifest: Manifest) -> list["ConfigMember"]:
     """The settings of a backup as the Plasma of ``manifest`` keeps them."""
     old = next((m for m in members if m.file == OLD), None)
     if old is None or any(e.file == OLD for c in manifest.categories for e in c.config):

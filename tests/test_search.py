@@ -187,7 +187,7 @@ def test_actions_of_the_clipboard_leave_the_rest_of_the_shells_file(save, tmp_pa
     new = activate(tmp_path / "new") / ".config/plasmashellrc"
     here = "[General]\nSomething=mine\n\n[PlasmaViews][Panel 2]\nfloating=1\n"
     new.write_text(here)
-    assert cli.main(["restore", "--yes", "-c", "session", str(backup)]) == cli.EXIT_OK
+    assert cli.main(["restore", "--yes", "-c", "other", str(backup)]) == cli.EXIT_OK
     found = KConfigFile.read(new)
     assert found.get(("PlasmaViews", "Panel 2"), "floating") == "1"
     assert found.get(("General",), "Something") == "mine"

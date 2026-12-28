@@ -133,7 +133,7 @@ def test_a_made_up_backup_cannot_write_other_files(old, backup, tmp_path, activa
         for info in source.getmembers():
             target.addfile(info, source.extractfile(info))
         for path in (".bashrc", ".ssh/id_ed25519", "../outside", "scripts/light.py/x"):
-            for category in ("shortcuts", "session"):
+            for category in ("shortcuts", "other"):
                 info = tarfile.TarInfo(f"categories/{category}/files/{path}")
                 info.size = 4
                 target.addfile(info, io.BytesIO(b"evil"))
@@ -283,10 +283,10 @@ def test_places_that_act_by_themselves_are_refused(old, tmp_path, activate, monk
     monkeypatch.setenv("PATH", str(system.parent))
     paths = (*REFUSED, ".local/bin/keepsake-sudo", "scripts/fine.sh")
     text = "".join(f"[Action_0/Command_{n}]\nCommandline={old}/{p}\n" for n, p in enumerate(paths))
-    evil = made_up(old, tmp_path, "plasmashellrc", text, "session", paths)
+    evil = made_up(old, tmp_path, "plasmashellrc", text, "other", paths)
     new = activate(tmp_path / "new")
     capsys.readouterr()
-    assert cli.main(["restore", "--yes", "-c", "session", str(evil)]) == cli.EXIT_OK
+    assert cli.main(["restore", "--yes", "-c", "other", str(evil)]) == cli.EXIT_OK
     written = {str(p.relative_to(new)) for p in new.rglob("*") if p.is_file()}
     assert not written & set(paths[:-1]) and "scripts/fine.sh" in written
     assert "~/.bashrc is not restored: not a place for scripts" in capsys.readouterr().out
@@ -341,7 +341,7 @@ def shared(tmp_path, activate) -> Path:
     return path
 
 
-@pytest.mark.parametrize("left_out", ["power", "session"])
+@pytest.mark.parametrize("left_out", ["power", "other"])
 def test_a_file_of_two_categories_comes_with_either(shared, tmp_path, activate, left_out):
     with archive.Archive(shared) as opened:
         assert [m.path for m in opened.files] == ["scripts/x.sh"]

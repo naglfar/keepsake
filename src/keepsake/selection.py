@@ -95,21 +95,21 @@ def scope_to_json(selection: Selection) -> dict[str, dict[str, dict[str, list[st
 
 def scope_from_json(
     raw: dict[str, dict[str, dict[str, list[str]]]],
-) -> dict[str, dict[str, ConfigEntry]]:
-    """Category → file → ``ConfigEntry``, as ``scope_to_json`` wrote it."""
-    return {
-        category: {
-            file: ConfigEntry(
+) -> dict[str, list[ConfigEntry]]:
+    """File → what of it was looked at, as ``scope_to_json`` wrote it. By which category does not
+    matter, as the categories may be others by now."""
+    found: dict[str, list[ConfigEntry]] = {}
+    for files in raw.values():
+        for file, limits in files.items():
+            entry = ConfigEntry(
                 file,
                 groups=tuple(limits["groups"]) if "groups" in limits else None,
                 exclude_groups=tuple(limits.get("exclude_groups", ())),
                 keys=tuple(limits["keys"]) if "keys" in limits else None,
                 exclude_keys=tuple(limits.get("exclude_keys", ())),
             )
-            for file, limits in files.items()
-        }
-        for category, files in raw.items()
-    }
+            found.setdefault(file, []).append(entry)
+    return found
 
 
 class UnknownCategoryError(ValueError):

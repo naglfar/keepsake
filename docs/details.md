@@ -112,6 +112,28 @@ keepsake layout restore backup.keepsake.tar.gz --widget 69 --to-panel 2
 An occupied edge is refused rather than covered; widgets put on a desktop keep their
 saved position, and Plasma moves them to the nearest free spot if it is taken.
 
+## Backups of earlier versions
+
+A backup file is never changed. Keepsake sees to the differences when it opens one, of which
+there are three kinds:
+
+- **Categories** are only a view. The manifest of the Keepsake that opens a backup says which
+  setting belongs to which category (`grouping.py`), by file, group and key, not by the folder in
+  the archive. The same goes for what was looked at when saving, which tells what goes back to its
+  default. So categories can be split, merged or renamed without a table of what was moved.
+  The other way round, an earlier version leaves out categories it does not know, and says so.
+- **The format** has a number (`format` in `keepsake.json`), which only goes up if an earlier
+  version would misread the backup. What is merely new in it is optional when read. With format 2,
+  opening a backup gets a step from 1 to 2, later one from 2 to 3, run one after the other, so that
+  the rest of the code only knows the latest. A backup of a newer format is refused with the
+  advice to update.
+- **What KDE changes** depends on the version of Plasma, not of Keepsake, and is translated with
+  the restore (`power.py`, `search.py`, `migrations.py`).
+
+`tests/backups/` has a backup made by 1.0.0b1, and gets one of each release that changed the
+format or the categories (`tools/make_test_backup.py`). Each must be restored in full by all later
+versions (`tests/test_old_backups.py`).
+
 ## Files that cannot be read
 
 A file or folder that belongs in the backup but may not be read, such as one that belongs to
@@ -119,7 +141,7 @@ root, does not stop the rest: `save` and the start page name it, and a restore t
 not looked at. The other way round, a restore leaves out a settings file here that it cannot
 read, and says so.
 
-## Power management and screen lock
+## Power, screen lock and session
 
 Plasma 5 keeps the profiles of the power management in `powermanagementprofilesrc`, Plasma 6
 under other names in `powerdevilrc`. PowerDevil takes the old file over once, at the first login
@@ -131,13 +153,14 @@ something, it is off, and is restored as off.
 Both services are told to read their settings again after a restore or an undo, as System
 Settings does. The wallpaper of the lock screen and scripts that the power management runs come
 along, see "Files that settings name". Settings the computer does not support, such as for a lid, do nothing.
+Of login and logout, the applications open at the last logout are not saved, which is only state.
 
-## Search, session and sound
+## Search, clipboard and volume keys
 
-Saved are the settings of KRunner and its search plugins, the web search keywords, the
-clipboard, login and logout, and the volume keys. Search plugins that are not KDE's come along
-if they keep their settings in `krunnerplugins/`, as is common for those in C++. Not saved is what is only state: the history of the search and the clipboard,
-the applications open at the last logout, and which devices are muted.
+Saved are the settings of KRunner and its search plugins, and the web search keywords. Search
+plugins that are not KDE's come along if they keep their settings in `krunnerplugins/`, as is
+common for those in C++. The clipboard and the volume keys are in the category "Other". Not saved
+is what is only state: the history of the search and the clipboard, and which devices are muted.
 
 Web search keywords the user added or changed are files, in `kservices5/searchproviders` with
 Plasma 5 and in `kf6/searchproviders` with Plasma 6, where a restore puts them.

@@ -19,9 +19,14 @@ Layout::
                                         wallpapers and sounds of the system in use, <folder> is
                                         ``wallpapers`` or ``sounds`` (system_files.py)
 
-Paths inside the archive only identify what an item is. Where it is restored to is decided
-by the manifest at restore time, never by the archive. The exception are the files that
-settings name: see home_files.py for what is accepted.
+Paths inside the archive only identify what an item is. Which category it belongs to and where
+it is restored to is decided by the manifest of the Keepsake that reads it, never by the archive
+(grouping.py). The exception are the files that settings name: see home_files.py for what is
+accepted.
+
+``FORMAT`` goes up only if earlier versions would misread a backup. What a new version adds is
+optional when read. After such a step, ``Archive`` translates the older format when it opens
+one, so that the rest of the code only knows the latest. The file itself is never changed.
 """
 
 import hashlib
@@ -37,11 +42,17 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import IO, TYPE_CHECKING, Any
 
-from keepsake import __version__
+from keepsake import __version__, grouping
 from keepsake.i18n import i18n
 from keepsake.kconfig import KConfigFile
 from keepsake.paths import to_disk
-from keepsake.selection import DataSelection, Selection, excluded, scope_to_json
+from keepsake.selection import (
+    DataSelection,
+    Selection,
+    excluded,
+    scope_from_json,
+    scope_to_json,
+)
 from keepsake.store import StoreItem
 
 if TYPE_CHECKING:
@@ -267,6 +278,14 @@ class Archive:
             self.meta = self._json(METADATA_NAME, required=True)
             if not isinstance(self.meta, dict) or self.meta.get("format") != FORMAT:
                 found = self.meta.get("format") if isinstance(self.meta, dict) else None
+                if isinstance(found, int) and found > FORMAT:
+                    raise ArchiveError(
+                        i18n(
+                            "{path}: made by a newer version of Keepsake. Update Keepsake to "
+                            "open it.",
+                            path=path,
+                        )
+                    )
                 raise ArchiveError(
                     i18n("{path}: unsupported archive format {format}", path=path, format=found)
                 )
@@ -293,6 +312,7 @@ class Archive:
             self.ignored: list[str] = []
             self._digests: dict[str, str] | None = None
             self._index()
+            self._group()
         except DAMAGED as error:
             self._tar.close()
             raise ArchiveError(
@@ -427,6 +447,18 @@ class Archive:
                 self.data.append(DataMember(category, rest, info))
             else:
                 self.ignored.append(info.name)
+
+    def _group(self) -> None:
+        """Sorts what was read into the categories of today."""
+        manifest = grouping.manifest_for(self.meta.get("manifest"))
+        self.config = grouping.config(self.config, manifest)
+        self.data, again = grouping.data(self.data, manifest)
+        self.ignored += [member.info.name for member in again]
+        self.files = grouping.files(self.files, self.config, self.meta.get("home") or "")
+        self.scope = scope_from_json(self.meta.get("scope") or {})
+        """What was looked at when the backup was made, by file."""
+        self.looked_at = grouping.looked_at((e for es in self.scope.values() for e in es), manifest)
+        """The categories of that."""
 
     def _index_bundled(self, info: tarfile.TarInfo, parts: tuple[str, ...]) -> None:
         if (

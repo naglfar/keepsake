@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 16:08+0100\n"
+"POT-Creation-Date: 2026-12-27 17:54+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -100,6 +100,11 @@ msgstr "{path}: kein lesbares Archiv ({reason})"
 #, python-brace-format
 msgid "{path}: damaged or incomplete archive ({reason})"
 msgstr "{path}: beschädigtes oder unvollständiges Archiv ({reason})"
+
+#: src/keepsake/archive.py
+#, python-brace-format
+msgid "{path}: made by a newer version of Keepsake. Update Keepsake to open it."
+msgstr "{path}: mit einer neueren Version von Keepsake erstellt. Aktualisieren Sie Keepsake, um es zu öffnen."
 
 #: src/keepsake/archive.py
 #, python-brace-format
@@ -2099,6 +2104,10 @@ msgid "{path} is damaged: launcher favorites stay as they are"
 msgstr "{path} ist beschädigt: Die Favoriten des Anwendungsstarters bleiben, wie sie sind"
 
 #: src/keepsake/views.py
+msgid "Search, session and sound"
+msgstr "Suche, Sitzung und Ton"
+
+#: src/keepsake/views.py
 msgid "Commands with a global shortcut"
 msgstr "Befehle mit globalem Kurzbefehl"
 
@@ -3344,6 +3353,16 @@ msgstr "Bevorzugte Anwendungen in Kickoff und anderen Anwendungsstartern"
 
 #: src/keepsake/manifests
 msgctxt "a category of settings"
+msgid "Search"
+msgstr "Suche"
+
+#: src/keepsake/manifests
+msgctxt "what a category of settings contains"
+msgid "KRunner, its search plugins and web search keywords"
+msgstr "KRunner, seine Suchmodule und Web-Kürzel"
+
+#: src/keepsake/manifests
+msgctxt "a category of settings"
 msgid "Keyboard and mouse"
 msgstr "Tastatur und Maus"
 
@@ -3364,23 +3383,23 @@ msgstr "Aufklappfenster, Verlauf und „Nicht stören“, auch für einzelne Anw
 
 #: src/keepsake/manifests
 msgctxt "a category of settings"
-msgid "Power and screen lock"
-msgstr "Energie und Bildschirmsperre"
+msgid "Power and session"
+msgstr "Energie und Sitzung"
 
 #: src/keepsake/manifests
 msgctxt "what a category of settings contains"
-msgid "Sleep, screen brightness, power button and lid, and when the screen locks"
-msgstr "Standby, Bildschirmhelligkeit, Einschaltknopf und Laptopdeckel, automatische Bildschirmsperre"
+msgid "Sleep, screen brightness, power button and lid, screen lock, login and logout"
+msgstr "Standby, Bildschirmhelligkeit, Einschaltknopf und Laptopdeckel, Bildschirmsperre, An- und Abmelden"
 
 #: src/keepsake/manifests
 msgctxt "a category of settings"
-msgid "Search, session and sound"
-msgstr "Suche, Sitzung und Ton"
+msgid "Other"
+msgstr "Sonstiges"
 
 #: src/keepsake/manifests
 msgctxt "what a category of settings contains"
-msgid "KRunner and search plugins, clipboard history, login and logout, volume keys"
-msgstr "KRunner und Suchmodule, Verlauf der Zwischenablage, An- und Abmelden, Lautstärketasten"
+msgid "Clipboard and volume keys"
+msgstr "Zwischenablage und Lautstärketasten"
 
 #: src/keepsake/manifests
 msgctxt "what a category of settings contains"

@@ -269,7 +269,7 @@ def test_the_note_names_the_default_like_the_value():
         "note": verdict.note, "default": verdict.default,
     }  # fmt: skip
     other = {**change, "key": "FreeFloating", "note": "default: off", "default": "false"}
-    config = {"category": "session", "file": "krunnerrc", "changes": [change, other]}
+    config = {"category": "search", "file": "krunnerrc", "changes": [change, other]}
     views.label_plan({"config": [config], "decisions": []}, table)
     assert (change["to_text"], change["note"]) == ("off", "default: suggests searches")
     assert other["note"] == "default: off"

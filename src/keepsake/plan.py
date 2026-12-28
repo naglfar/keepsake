@@ -49,7 +49,6 @@ from keepsake.selection import (
     UnknownCategoryError,
     filter_document,
     names_for,
-    scope_from_json,
     wants_group,
     wants_key,
     with_files,
@@ -371,7 +370,7 @@ def archive_categories(archive: Archive, manifest: Manifest) -> list[str]:
 def known_categories(archive: Archive, manifest: Manifest) -> list[str]:
     """The categories a backup says something about: those it holds, and those it looked at
     without finding a setting, as all were at their defaults."""
-    looked_at = [c.id for c in manifest.categories if c.id in (archive.meta.get("scope") or {})]
+    looked_at = [c.id for c in manifest.categories if c.id in archive.looked_at]
     return list(dict.fromkeys([*archive_categories(archive, manifest), *looked_at]))
 
 
@@ -810,7 +809,7 @@ def _plan_config(
             archive, category.id, entry, manifest, saved or KConfigFile(), current, new_defaults
         )
         decided = {((d.group,), d.key) for d in decisions}
-        reset = resets.of(category.id, current, saved, entry, manifest, decided) if resets else []
+        reset = resets.of(current, saved, entry, manifest, decided) if resets else []
         if saved is None and not_used and not reset:
             decisions.clear()
         if saved is None and not (decisions or reset) and not (comparing and path.is_file()):
@@ -890,7 +889,7 @@ class _Resets:
     what is set, so one it looked at and does not have was at its default then."""
 
     def __init__(self, archive: Archive, target: Target) -> None:
-        self.scope = scope_from_json(archive.meta.get("scope") or {})
+        self.scope = archive.scope
         self.defaults = archive.defaults
         saved, here = plasma.major(archive.meta.get("plasma")), plasma.major(target.plasma)
         self.same_plasma = saved is not None and saved == here
@@ -909,26 +908,26 @@ class _Resets:
 
     def of(
         self,
-        category: str,
         current: KConfigFile,
         saved: KConfigFile | None,
         entry: ConfigEntry,
         manifest: Manifest,
         decided: set[tuple[GroupPath, str]],
     ) -> list[KeyChange]:
-        entries = self.scope.get(category, {})
-        looked_at = entries.get(entry.file) or next(
-            (e for e in entries.values() if e.matches(entry.file)), None
-        )
+        looked_at = self.scope.get(entry.file) or [
+            e for entries in self.scope.values() for e in entries if e.matches(entry.file)
+        ]
         # Panels and the like are replaced as a whole. Without any in the backup, nothing is
         # known about them, and taking them away would leave no panel.
-        if looked_at is None or entry.replace:
+        if not looked_at or entry.replace:
             return []
         found = []
         saved = saved or KConfigFile()
         own_keys = origin.own_keys(saved) if entry.file == origin.SHORTCUTS else frozenset()
         for change in _removed(current, saved, entry, manifest, decided):
-            if not wants_group(looked_at, change.group, ()) or not wants_key(looked_at, change.key):
+            if not any(
+                wants_group(e, change.group, ()) and wants_key(e, change.key) for e in looked_at
+            ):
                 continue
             if self._stays(entry.file, change):
                 continue

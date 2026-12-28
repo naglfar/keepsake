@@ -132,6 +132,24 @@ config = [
 ]
 
 [[category]]
+id = "search"
+title = "Search"
+description = "KRunner, its search plugins and web search keywords"
+migrations = ["50-krunner-activate-typing.upd"]
+config = [
+    # What to search with, and settings of single plugins. [PlasmaRunnerManager] is state
+    # that has moved to krunnerstaterc, as is the history of searches.
+    { file = "krunnerrc", exclude_groups = ["PlasmaRunnerManager"] },
+    # Search plugins that are not KDE's often have a file here.
+    { file = "krunnerplugins/*rc" },
+    # Web search keywords; those the user made or changed are below, in data.
+    { file = "kuriikwsfilterrc" },
+]
+data = [
+    "kf6/searchproviders",
+]
+
+[[category]]
 id = "input"
 title = "Keyboard and mouse"
 description = "Keyboard layouts and options, key repeat, mouse and touchpad settings, extra buttons, accessibility"
@@ -167,27 +185,23 @@ config = [
 
 [[category]]
 id = "power"
-title = "Power and screen lock"
-description = "Sleep, screen brightness, power button and lid, and when the screen locks"
+title = "Power and session"
+description = "Sleep, screen brightness, power button and lid, screen lock, login and logout"
 config = [
     { file = "powerdevilrc" },
     # Also the wallpaper of the lock screen, by its path.
     { file = "kscreenlockerrc" },
+    # The other groups are the applications that were open at the last logout.
+    { file = "ksmserverrc", groups = ["General"] },
 ]
 
+# What fits nowhere else and is too little for a category of its own; always the last one of
+# the desktop. It may be moved at any time, also for the backups there are (grouping.py).
 [[category]]
-id = "session"
-title = "Search, session and sound"
-description = "KRunner and search plugins, clipboard history, login and logout, volume keys"
-migrations = ["50-krunner-activate-typing.upd"]
+id = "other"
+title = "Other"
+description = "Clipboard and volume keys"
 config = [
-    # What to search with, and settings of single plugins. [PlasmaRunnerManager] is state
-    # that has moved to krunnerstaterc, as is the history of searches.
-    { file = "krunnerrc", exclude_groups = ["PlasmaRunnerManager"] },
-    # Search plugins that are not KDE's often have a file here.
-    { file = "krunnerplugins/*rc" },
-    # Web search keywords; those the user made or changed are below, in data.
-    { file = "kuriikwsfilterrc" },
     # Settings of the clipboard, not its contents. The keys only note which version wrote the
     # file and whether a hint has been shown.
     { file = "klipperrc", exclude_keys = ["Version", "ActionListChanged", "ActionsInfoMessageShown"] },
@@ -197,14 +211,9 @@ config = [
         "Number of Actions", "Description", "Regexp", "Automatic", "Number of commands",
         "Commandline", "Enabled", "Icon", "Output",
     ] },
-    # The other groups are the applications that were open at the last logout.
-    { file = "ksmserverrc", groups = ["General"] },
     # State: which devices are muted at the moment.
     { file = "plasmaparc", exclude_keys = [
         "GlobalMute", "GlobalMuteDevices", "GlobalMuteSinks", "GlobalMuteSinksMutedDevices",
         "GlobalMuteSources", "GlobalMuteSourcesMutedDevices",
     ] },
-]
-data = [
-    "kf6/searchproviders",
 ]

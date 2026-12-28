@@ -58,6 +58,8 @@ def categories() -> list[dict[str, Any]]:
 
 def title(category: str) -> str:
     titles = {c.id: c.name() for c in operations.load_manifest().categories}
+    # Restores made with 1.0.0b1 are still listed with it.
+    titles["session"] = i18n("Search, session and sound")
     return titles.get(category, category)
 
 

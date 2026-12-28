@@ -114,6 +114,12 @@ def test_metadata_that_is_no_object(saved, tmp_path, capsys):
     refused(capsys, made, "unsupported archive format")
 
 
+def test_a_backup_of_a_newer_version_says_so(saved, tmp_path, capsys):
+    content = json.dumps(meta(saved) | {"format": archive.FORMAT + 1}).encode()
+    made = rewritten(saved, tmp_path / "made.keepsake.tar.gz", **{"keepsake.json": content})
+    refused(capsys, made, "made by a newer version of Keepsake")
+
+
 @pytest.mark.parametrize(
     ("name", "content"),
     [

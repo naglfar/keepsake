@@ -138,7 +138,7 @@ def test_desktop_and_lock_screen_with_the_same(move, system):
 
 
 def test_only_with_the_category_that_names_it(move, system):
-    new = move({LOCKER: f"{LOCK}Image={system}/Hills.png\n"}, "-c", "session")
+    new = move({LOCKER: f"{LOCK}Image={system}/Hills.png\n"}, "-c", "other")
     assert not (new / ".local/share/wallpapers").exists()
 
 
