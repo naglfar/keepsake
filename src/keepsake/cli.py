@@ -288,8 +288,8 @@ def _parser() -> argparse.ArgumentParser:
         "--system-specific",
         action="store_true",
         help=i18n(
-            "with a backup of another system: also restore settings that depend on its devices or "
-            "programs (default: leave them as they are)"
+            "with a backup of another system: also restore settings that are meant only for that "
+            "one (default: leave them as they are)"
         ),
     )
     cmd.add_argument(
@@ -1191,10 +1191,10 @@ def _print_system_specific(plan: planning.Plan) -> None:
     if left := _system_specific(plan):
         print(
             i18np(
-                "{n} setting depends on the devices or programs of another system and stays as it "
-                "is. To restore it anyway, use --system-specific:",
-                "{n} settings depend on the devices or programs of another system and stay as "
-                "they are. To restore them anyway, use --system-specific:",
+                "{n} setting is meant for another system and stays as it is. To restore it anyway, "
+                "use --system-specific:",
+                "{n} settings are meant for another system and stay as they are. To restore them "
+                "anyway, use --system-specific:",
                 len(left),
             )
         )

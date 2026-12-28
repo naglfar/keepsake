@@ -186,6 +186,23 @@ next login. Its actions are not in `klipperrc` but in `plasmashellrc`, as it run
 shell, and apply at once, as the shell is started again anyway. Commands in them that are
 missing here are named in the plan.
 
+## Small settings
+
+- **File search** (Baloo): whether it is on, and whether it searches contents. The folders are
+  those of one system. Not saved are the lists of files that are never indexed, as Baloo brings
+  them up to date by itself. Without file search here, it starts with the next login.
+- **Spell checking** (`KDE/Sonnet.conf`): the languages, and the words the user has added. Qt
+  writes this file and not KConfig. Applications read it when they start.
+- **Recent files:** of which applications they are remembered, and for how long, not the files.
+- **Software updates, background services, user feedback** are for one system only.
+  A service that is switched on starts at once (Plasma 6), one that is switched off ends with
+  the session. What services keep in `kded5rc` besides that is state.
+- **Audio CDs:** all but the drive.
+- **Actions for devices** (`solid/actions`): files that name a program, as commands with a global
+  shortcut do. A script in the home folder comes along, and the plan names what is missing.
+- **Legacy X11 applications:** what they may read (`[Xwayland]` in `kwinrc`). KWin itself writes
+  the scale next to it, so that is not saved.
+
 ## Notifications
 
 `plasmanotifyrc` has the settings of Plasma and those for single applications, and

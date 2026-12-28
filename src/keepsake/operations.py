@@ -2,6 +2,7 @@
 
 import contextlib
 import json
+import os
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
@@ -132,11 +133,15 @@ def prepare_save(
 
 
 def _with_commands(selection: Selection) -> Iterator[tuple[str, str, KConfigFile]]:
-    """The settings to save by category and file, and the desktop files of commands."""
+    """The settings to save by category and file, and the desktop files of commands and actions."""
     yield from ((c.category, c.file, c.document) for c in selection.config)
     for data in selection.data:
         if data.path.split("/")[0] in commands.FOLDERS:
             yield data.category, Path(data.path).name, KConfigFile.read(data.source)
+        elif data.path == commands.ACTIONS:
+            for path in sorted(data.source.glob("*.desktop")):
+                if path.is_file() and os.access(path, os.R_OK):
+                    yield data.category, f"{data.path}/{path.name}", KConfigFile.read(path)
 
 
 def archive_path(name: str | Path) -> Path:

@@ -257,8 +257,8 @@ Kirigami.ScrollablePage {
                     visible: count > 0
                     enabled: root.isRestored(page.categoryId)
                     text: i18n("Also restore system-specific settings")
-                    description: i18np("%1 setting depends on the devices or programs of the system the backup is from.",
-                                       "%1 settings depend on the devices or programs of the system the backup is from.", count)
+                    description: i18np("%1 setting is meant for the system the backup is from and may not fit here.",
+                                       "%1 settings are meant for the system the backup is from and may not fit here.", count)
                     checked: root.takenSpecific[page.categoryId] === true
                     onToggled: root.setSystemSpecific(page.categoryId, checked)
 

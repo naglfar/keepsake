@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import archive, cli, operations, plasma, views
+from keepsake import archive, cli, defaults, operations, plasma, views
 from keepsake.kconfig import KConfigFile
 from keepsake.manifest import ConfigEntry
 from keepsake.selection import filter_document
@@ -101,9 +101,10 @@ def test_filter_drops_groups_left_empty():
 
 def test_defaults_are_recorded(home, capsys):
     result = save_json(capsys, str(home / "backup"))
-    assert result["defaults"] == 2
+    assert result["defaults"] == 2 + len(defaults.SPELL_CHECKING)
     with tarfile.open(result["archive"]) as tar:
         recorded = json.load(tar.extractfile("defaults.json"))
+    assert recorded.pop(defaults.SPELLING)["General"].keys() == defaults.SPELL_CHECKING.keys()
     # Keys in scope with a static default, set or not; computed defaults are skipped.
     # [KDE] is in the appearance scope although kdeglobals has no such group.
     assert recorded == {

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 13:26+0100\n"
+"POT-Creation-Date: 2026-12-28 13:43+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -279,8 +279,8 @@ msgid "scripts, sounds and wallpapers of which this system has another version: 
 msgstr "Skripte, Klänge und Hintergrundbilder, von denen es hier eine andere Version gibt: die aus der Sicherung nehmen (Standard: unverändert lassen)"
 
 #: src/keepsake/cli.py
-msgid "with a backup of another system: also restore settings that depend on its devices or programs (default: leave them as they are)"
-msgstr "bei einer Sicherung von einem anderen System: auch Einstellungen wiederherstellen, die von dessen Geräten oder Programmen abhängen (Standard: unverändert lassen)"
+msgid "with a backup of another system: also restore settings that are meant only for that one (default: leave them as they are)"
+msgstr "bei einer Sicherung von einem anderen System: auch Einstellungen wiederherstellen, die nur für dieses gedacht sind (Standard: unverändert lassen)"
 
 #: src/keepsake/cli.py
 msgid "also restore programs that have the same name as one of this system and may then run in its place (default: leave them out)"
@@ -850,10 +850,10 @@ msgstr[1] "Von {n} Dateien gibt es hier eine andere Version, sie bleiben unverä
 
 #: src/keepsake/cli.py
 #, python-brace-format
-msgid "{n} setting depends on the devices or programs of another system and stays as it is. To restore it anyway, use --system-specific:"
-msgid_plural "{n} settings depend on the devices or programs of another system and stay as they are. To restore them anyway, use --system-specific:"
-msgstr[0] "{n} Einstellung hängt von den Geräten oder Programmen eines anderen Systems ab und bleibt unverändert. Zum Wiederherstellen --system-specific verwenden:"
-msgstr[1] "{n} Einstellungen hängen von den Geräten oder Programmen eines anderen Systems ab und bleiben unverändert. Zum Wiederherstellen --system-specific verwenden:"
+msgid "{n} setting is meant for another system and stays as it is. To restore it anyway, use --system-specific:"
+msgid_plural "{n} settings are meant for another system and stay as they are. To restore them anyway, use --system-specific:"
+msgstr[0] "{n} Einstellung ist für ein anderes System gedacht und bleibt unverändert. Zum Wiederherstellen --system-specific verwenden:"
+msgstr[1] "{n} Einstellungen sind für ein anderes System gedacht und bleiben unverändert. Zum Wiederherstellen --system-specific verwenden:"
 
 #: src/keepsake/cli.py
 #, python-brace-format
@@ -1123,6 +1123,11 @@ msgstr "ihr Programm {program} fehlt"
 #, python-brace-format
 msgid "its script {script} is missing"
 msgstr "das Skript {script} fehlt"
+
+#: src/keepsake/commands.py
+msgctxt "a command is used by an"
+msgid "action for a device"
+msgstr "Aktion für ein Gerät"
 
 #: src/keepsake/commands.py
 msgctxt "a command is used by a"
@@ -2032,6 +2037,16 @@ msgstr "Kurzbefehl {action}: unbekannte Taste in {keys}. Legen Sie ihn in den Sy
 msgid "shortcut {action} could not be set. Set it again in System Settings"
 msgstr "Der Kurzbefehl {action} ließ sich nicht setzen. Legen Sie ihn in den Systemeinstellungen neu fest"
 
+#: src/keepsake/small_names.py
+#, python-brace-format
+msgid "Words to ignore ({language})"
+msgstr "Ignorierte Wörter ({language})"
+
+#: src/keepsake/small_names.py
+msgctxt "a list is"
+msgid "empty"
+msgstr "leer"
+
 #: src/keepsake/store.py
 msgid "GTK theme"
 msgstr "GTK-Design"
@@ -2165,6 +2180,10 @@ msgstr "Globale Designs"
 #: src/keepsake/views.py
 msgid "Installed widgets"
 msgstr "Installierte Miniprogramme"
+
+#: src/keepsake/views.py
+msgid "Actions for devices"
+msgstr "Aktionen für Geräte"
 
 #: src/keepsake/views.py
 msgid "Wallpaper images"
@@ -2333,10 +2352,10 @@ msgid "Also restore system-specific settings"
 msgstr "Auch systemspezifische Einstellungen wiederherstellen"
 
 #: src/keepsake/gui/qml/CategoryPage.qml
-msgid "%1 setting depends on the devices or programs of the system the backup is from."
-msgid_plural "%1 settings depend on the devices or programs of the system the backup is from."
-msgstr[0] "%1 Einstellung hängt von den Geräten oder Programmen des Systems ab, von dem die Sicherung stammt."
-msgstr[1] "%1 Einstellungen hängen von den Geräten oder Programmen des Systems ab, von dem die Sicherung stammt."
+msgid "%1 setting is meant for the system the backup is from and may not fit here."
+msgid_plural "%1 settings are meant for the system the backup is from and may not fit here."
+msgstr[0] "%1 Einstellung ist für das System gedacht, von dem die Sicherung stammt, und passt hier vielleicht nicht."
+msgstr[1] "%1 Einstellungen sind für das System gedacht, von dem die Sicherung stammt, und passen hier vielleicht nicht."
 
 #: src/keepsake/gui/qml/CategoryPage.qml
 msgctxt "%1 is a number of panels, %2 of widgets"
@@ -3403,8 +3422,8 @@ msgstr "Suche"
 
 #: src/keepsake/manifests
 msgctxt "what a category of settings contains"
-msgid "KRunner, its search plugins and web search keywords"
-msgstr "KRunner, seine Suchmodule und Web-Kürzel"
+msgid "KRunner, its search plugins, web search keywords and file search"
+msgstr "KRunner, seine Suchmodule, Web-Kürzel und Dateisuche"
 
 #: src/keepsake/manifests
 msgctxt "a category of settings"
@@ -3443,8 +3462,8 @@ msgstr "Sonstiges"
 
 #: src/keepsake/manifests
 msgctxt "what a category of settings contains"
-msgid "Clipboard and volume keys"
-msgstr "Zwischenablage und Lautstärketasten"
+msgid "Clipboard, volume keys, spell checking, recent files, updates, background services, audio CDs and device actions"
+msgstr "Zwischenablage, Lautstärketasten, Rechtschreibprüfung, zuletzt geöffnete Dateien, Aktualisierungen, Hintergrunddienste, Audio-CDs und Geräteaktionen"
 
 #: src/keepsake/manifests
 msgctxt "what a category of settings contains"
@@ -3746,6 +3765,8 @@ msgstr "Fensterränder"
 #. breezerc: ScrollBarAddLineButtons = 0
 #. breezerc: ScrollBarSubLineButtons = 0
 #. ksmserverrc: loginMode = emptySession
+#. PlasmaUserFeedback: FeedbackLevel = 0
+#. kwinrc: XwaylandEavesdrops = None
 #: src/keepsake/known/setting_names.toml
 msgctxt "the value of a setting"
 msgid "none"
@@ -4023,6 +4044,8 @@ msgstr "an allen leeren Bereichen"
 
 #. breezerc: MnemonicsMode = MN_NEVER
 #. kwinrc: VirtualKeyboardMode = 0
+#. kactivitymanagerd-pluginsrc: what-to-remember = 2
+#. PlasmaDiscoverUpdates: RequiredNotificationInterval = -1
 #: src/keepsake/known/setting_names.toml
 msgctxt "the value of a setting"
 msgid "never"
@@ -4197,6 +4220,7 @@ msgstr "nach Stapelreihenfolge"
 #. kwinrc: ActivitiesMode = 0
 #. kwinrc: MultiScreenMode = 0
 #. kwinrc: DesktopMode = 0
+#. kwinrc: XwaylandEavesdrops = All
 #: src/keepsake/known/setting_names.toml
 msgctxt "the value of a setting"
 msgid "all"
@@ -5290,3 +5314,298 @@ msgstr "Warnen, wenn eine Anwendung ein stummes Mikrofon verwendet"
 msgctxt "the name of a setting"
 msgid "Show when the output device changes"
 msgstr "Wechsel des Ausgabegeräts anzeigen"
+
+#. baloofilerc: Indexing-Enabled
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "File search"
+msgstr "Dateisuche"
+
+#. baloofilerc: only basic indexing
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Search file names only, not contents"
+msgstr "Nur Dateinamen durchsuchen, nicht den Inhalt"
+
+#. baloofilerc: index hidden folders
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Search hidden files and folders"
+msgstr "Versteckte Dateien und Ordner durchsuchen"
+
+#. baloofilerc: folders
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Folders to search"
+msgstr "Durchsuchte Ordner"
+
+#. baloofilerc: exclude folders
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Folders not to search"
+msgstr "Nicht durchsuchte Ordner"
+
+#. KDE/Sonnet.conf: defaultLanguage
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Default language"
+msgstr "Standardsprache"
+
+#. KDE/Sonnet.conf: preferredLanguages
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Preferred languages"
+msgstr "Bevorzugte Sprachen"
+
+#. KDE/Sonnet.conf: autodetectLanguage
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Detect the language automatically"
+msgstr "Sprache automatisch erkennen"
+
+#. KDE/Sonnet.conf: backgroundCheckerEnabled
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Check spelling in the background"
+msgstr "Rechtschreibung im Hintergrund prüfen"
+
+#. KDE/Sonnet.conf: checkerEnabledByDefault
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Check spelling automatically by default"
+msgstr "Rechtschreibung standardmäßig automatisch prüfen"
+
+#. KDE/Sonnet.conf: checkUppercase
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Check words in uppercase"
+msgstr "Wörter in Großbuchstaben prüfen"
+
+#. KDE/Sonnet.conf: skipRunTogether
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Skip words that are run together"
+msgstr "Zusammengeschriebene Wörter überspringen"
+
+#. kactivitymanagerd-pluginsrc: what-to-remember
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Remember opened files"
+msgstr "Geöffnete Dateien merken"
+
+#. kactivitymanagerd-pluginsrc: what-to-remember = 0
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "for all applications"
+msgstr "für alle Anwendungen"
+
+#. kactivitymanagerd-pluginsrc: what-to-remember = 1
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "for some applications"
+msgstr "für bestimmte Anwendungen"
+
+#. kactivitymanagerd-pluginsrc: keep-history-for
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Months to remember them"
+msgstr "Monate, für die sie gemerkt werden"
+
+#. kactivitymanagerd-pluginsrc: keep-history-for = 0
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "without limit"
+msgstr "unbegrenzt"
+
+#. kactivitymanagerd-pluginsrc: blocked-by-default
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Do not remember files of new applications"
+msgstr "Dateien neuer Anwendungen nicht merken"
+
+#. kactivitymanagerd-pluginsrc: allowed-applications
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Applications whose files are remembered"
+msgstr "Anwendungen, deren Dateien gemerkt werden"
+
+#. kactivitymanagerd-pluginsrc: blocked-applications
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Applications whose files are not remembered"
+msgstr "Anwendungen, deren Dateien nicht gemerkt werden"
+
+#. PlasmaDiscoverUpdates: RequiredNotificationInterval
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "How often to notify about updates"
+msgstr "Häufigkeit der Hinweise auf Aktualisierungen"
+
+#. PlasmaDiscoverUpdates: RequiredNotificationInterval = 86400
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "daily"
+msgstr "täglich"
+
+#. PlasmaDiscoverUpdates: RequiredNotificationInterval = 604800
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "weekly"
+msgstr "wöchentlich"
+
+#. PlasmaDiscoverUpdates: RequiredNotificationInterval = 2592000
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "monthly"
+msgstr "monatlich"
+
+#. kded5rc: autoload
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Start automatically"
+msgstr "Automatisch starten"
+
+#. PlasmaUserFeedback: FeedbackLevel
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Data sent to KDE"
+msgstr "An KDE gesendete Daten"
+
+#. PlasmaUserFeedback: FeedbackLevel = 16
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "basic system information"
+msgstr "grundlegende Systeminformationen"
+
+#. PlasmaUserFeedback: FeedbackLevel = 32
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "basic usage statistics"
+msgstr "grundlegende Nutzungsstatistik"
+
+#. PlasmaUserFeedback: FeedbackLevel = 48
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "detailed system information"
+msgstr "ausführliche Systeminformationen"
+
+#. PlasmaUserFeedback: FeedbackLevel = 64
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "detailed usage statistics"
+msgstr "ausführliche Nutzungsstatistik"
+
+#. kcmaudiocdrc: ec_enable_check
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Correct errors when reading"
+msgstr "Lesefehler korrigieren"
+
+#. kcmaudiocdrc: ec_skip_check
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Skip what cannot be read"
+msgstr "Nicht Lesbares überspringen"
+
+#. kcmaudiocdrc: niceLevel
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Priority of the encoder"
+msgstr "Priorität beim Umwandeln"
+
+#. kcmaudiocdrc: file_name_template
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Names of the files"
+msgstr "Namen der Dateien"
+
+#. kcmaudiocdrc: album_name_template
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Names of the albums"
+msgstr "Namen der Alben"
+
+#. kcmaudiocdrc: file_location_template
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Folders of the files"
+msgstr "Ordner der Dateien"
+
+#. kcmcddbrc: hostname
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Server for titles"
+msgstr "Server für Titel"
+
+#. kcmcddbrc: MusicBrainzLookupEnabled
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Look up titles at MusicBrainz"
+msgstr "Titel bei MusicBrainz nachschlagen"
+
+#. kcmcddbrc: FreedbLookupEnabled
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Look up titles at Gnudb"
+msgstr "Titel bei Gnudb nachschlagen"
+
+#. kcmcddbrc: CacheLookupEnabled
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Look up titles in the local cache"
+msgstr "Titel im lokalen Zwischenspeicher nachschlagen"
+
+#. kdeglobals: SceneGraphBackend
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "How Plasma draws"
+msgstr "Grafikschnittstelle von Plasma"
+
+#. kdeglobals: SceneGraphBackend = automaticbackend
+#. kdeglobals: RenderLoop = automaticloop
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "automatic"
+msgstr "automatisch"
+
+#. kdeglobals: RenderLoop
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Render loop"
+msgstr "Render-Schleife"
+
+#. kdeglobals: ForceGlCoreProfile
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Always use the OpenGL core profile"
+msgstr "Immer das OpenGL-Core-Profil verwenden"
+
+#. kwinrc: XwaylandEavesdrops
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Keys that X11 applications can read"
+msgstr "Tasten, die X11-Anwendungen mitlesen dürfen"
+
+#. kwinrc: XwaylandEavesdrops = Modifiers
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "only Meta, Ctrl, Alt and Shift"
+msgstr "nur Meta, Strg, Alt und Umschalt"
+
+#. kwinrc: XwaylandEavesdrops = Combinations
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "also keys pressed together with these"
+msgstr "auch Tasten, die zusammen mit diesen gedrückt werden"
+
+#. kwinrc: XwaylandEavesdropsMouse
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "X11 applications can read mouse buttons"
+msgstr "X11-Anwendungen dürfen Maustasten mitlesen"
+
+#. kwinrc: XwaylandEisNoPromptApps
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Applications that may control pointer and keyboard"
+msgstr "Anwendungen, die Zeiger und Tastatur steuern dürfen"

@@ -13,8 +13,21 @@ from keepsake.manifest import ConfigEntry, load_builtin
 FOLDER = Path(__file__).parent / "backups"
 RELEASES = sorted(FOLDER.glob("*.keepsake.tar.gz"))
 MADE = runpy.run_path(str(Path(__file__).parent.parent / "tools/make_test_backup.py"))
+AFTER_B2 = (
+    "baloofilerc",
+    "KDE/Sonnet.conf",
+    "kcmcddbrc",
+    "solid/actions/mine.desktop",
+    "bin/device.sh",
+)
 NOT_YET = {
-    "1.0.0b1": ("krunnerplugins/minerc", "kuriikwsfilterrc", "kf6/searchproviders/mine.desktop"),
+    "1.0.0b1": (
+        "krunnerplugins/minerc",
+        "kuriikwsfilterrc",
+        "kf6/searchproviders/mine.desktop",
+        *AFTER_B2,
+    ),
+    "1.0.0b2": AFTER_B2,
 }
 """What a release did not save."""
 
@@ -48,7 +61,7 @@ def test_all_of_it_comes_back(home, backup, capsys):
                 continue
             now = values((home / folder / name).read_text())
             assert now.items() >= values(text.replace("{home}", str(home))).items(), name
-    for name in MADE["SCRIPTS"]:
+    for name in set(MADE["SCRIPTS"]) - set(left_out):
         assert (home / name).stat().st_mode & 0o100, name
     capsys.readouterr()
     restore(backup)

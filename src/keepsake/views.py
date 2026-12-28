@@ -28,6 +28,7 @@ from keepsake import (
     power,
     search,
     shortcuts,
+    small_names,
     undo,
 )
 from keepsake import known as components
@@ -40,6 +41,7 @@ from keepsake.named_files import Shown
 from keepsake.notification_names import NotificationNames
 from keepsake.paths import is_real_folder
 from keepsake.shortcut_names import ShortcutNames
+from keepsake.small_names import SmallNames
 
 
 def categories() -> list[dict[str, Any]]:
@@ -100,6 +102,7 @@ FOLDERS = {
     "plasma/desktoptheme": mark("Plasma styles"),
     "plasma/look-and-feel": mark("Global themes"),
     "plasma/plasmoids": mark("Installed widgets"),
+    commands.ACTIONS: mark("Actions for devices"),
     "wallpapers": mark("Wallpaper images"),
     "sounds": mark("Sounds and sound themes"),
     **dict.fromkeys((search.OLD_ENGINES, search.ENGINES), mark("Your own web search keywords")),
@@ -147,6 +150,7 @@ def _special_names(data_dirs: list[Path], launchers: FavoriteNames) -> Callable[
     the designs."""
     notifications = NotificationNames(data_dirs)
     keywords = search.KeywordNames(data_dirs)
+    small = SmallNames()
     design = designs.Names(designs.Files(data_dirs, paths.data_home(), Path.home()))
 
     def find(file: str, group: tuple[str, ...], key: str, value: str | None) -> Shown:
@@ -158,6 +162,8 @@ def _special_names(data_dirs: list[Path], launchers: FavoriteNames) -> Callable[
             return keywords.shown(key, value)
         if file == favorites.STATS:
             return launchers.order(group, key, value)
+        if file in (small_names.SERVICES, small_names.SPELLING):
+            return small.find(file, group, key, value)
         if name := design.find(file, group, key, value):
             return Shown(value=name)
         return notifications.find(file, group, key, value)

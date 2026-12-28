@@ -57,7 +57,7 @@ Keepsake works one level deeper and is tailored to KDE Plasma:
 
 - **Plasma:** appearance, window management with effects and window rules, shortcuts, also those
   for your own commands, panels and widgets, launcher favorites, keyboard and mouse, notifications,
-  power management, screen lock and session, search, clipboard and volume keys
+  power management, screen lock and session, search, clipboard and volume keys, spell checking, recent files and software updates
 - **Applications:** Dolphin, Konsole, Kate, KWrite, Okular, Gwenview, Spectacle, Ark
 - **From the KDE Store:** a list of what is installed, optionally including the files for local installation
 - **Files the settings use:** scripts from your home folder, wallpapers and sounds
@@ -67,7 +67,7 @@ Keepsake works one level deeper and is tailored to KDE Plasma:
 - region and language, as a missing language breaks the session
 - networks, bluetooth and KWallet
 - the arrangement and scaling of screens
-- autostart, default applications, background services and file indexing
+- autostart and default applications
 - themes and icons from distribution packages: Keepsake will show those in use, make sure they exist on the new system
 - settings for applications not listed above
 

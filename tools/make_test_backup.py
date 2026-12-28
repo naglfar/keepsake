@@ -28,6 +28,9 @@ CONFIG = {
     "krunnerplugins/minerc": "[General]\nKey=value\n",
     "kuriikwsfilterrc": "[General]\nDefaultWebShortcut=mine\n",
     "klipperrc": "[General]\nMaxClipItems=50\n",
+    "baloofilerc": "[General]\nonly basic indexing=true\n",
+    "KDE/Sonnet.conf": "[General]\ndefaultLanguage=de_DE\nignore_de_DE=KWin, Müsli\n",
+    "kcmcddbrc": "[Lookup]\nCacheLookupEnabled=false\n",
     "plasmashellrc": "[Action_0]\nDescription=Mine\nNumber of commands=1\n\n"
     "[Action_0/Command_0]\nCommandline[$e]={home}/bin/clip.sh %s\n\n"
     "[General]\nNumber of Actions=1\n",
@@ -38,10 +41,12 @@ CONFIG = {
 DATA = {
     "color-schemes/Mine.colors": "[General]\nName=Mine\n",
     "kf6/searchproviders/mine.desktop": "[Desktop Entry]\nKeys=mine\nName=Mine\n",
+    "solid/actions/mine.desktop": "[Desktop Action open]\nExec={home}/bin/device.sh %f\n"
+    "Name=Mine\n\n[Desktop Entry]\nActions=open;\n",
     "applications/mine.desktop": "[Desktop Entry]\nType=Application\nName=Mine\n"
     "Exec={home}/bin/key.sh\nX-KDE-GlobalAccel-CommandShortcut=true\n",
 }
-SCRIPTS = ("bin/idle.sh", "bin/clip.sh", "bin/key.sh")
+SCRIPTS = ("bin/idle.sh", "bin/clip.sh", "bin/key.sh", "bin/device.sh")
 
 
 def fill(home: Path) -> None:

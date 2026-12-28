@@ -37,7 +37,8 @@ class ConfigEntry:
     ``groups`` limits the entry to these top-level groups; ``None`` means the whole file.
     ``exclude_groups`` removes top-level groups again, e.g. ones that are per screen.
     ``keys`` and ``exclude_keys`` do the same for key names, in all selected groups and
-    their subgroups. All of them may contain shell-style globs such as ``Colors:*``.
+    their subgroups. All of them may contain shell-style globs such as ``Colors:*``. An excluded
+    key can be limited to a top-level group: ``Xwayland/Scale``.
     """
 
     file: str

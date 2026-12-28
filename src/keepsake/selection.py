@@ -167,9 +167,11 @@ def wants_group(entry: ConfigEntry, group: GroupPath, never: tuple[str, ...]) ->
     return entry.groups is None or group_matches(group, entry.groups)
 
 
-def wants_key(entry: ConfigEntry, key: str) -> bool:
-    if any(fnmatchcase(key, p) for p in entry.exclude_keys):
-        return False
+def wants_key(entry: ConfigEntry, group: GroupPath, key: str) -> bool:
+    for pattern in entry.exclude_keys:
+        top, slash, name = pattern.rpartition("/")
+        if fnmatchcase(key, name) and (not slash or group_matches(group, (top,))):
+            return False
     return entry.keys is None or any(fnmatchcase(key, p) for p in entry.keys)
 
 
@@ -182,7 +184,9 @@ def filter_document(
         for line in document.lines
         if wants_group(entry, line.group, never)
         and not (
-            line.kind is LineKind.ENTRY and line.entry and not wants_key(entry, line.entry.key)
+            line.kind is LineKind.ENTRY
+            and line.entry
+            and not wants_key(entry, line.group, line.entry.key)
         )
     ]
     # Drop groups that lost all their entries, together with their headers and blank lines.

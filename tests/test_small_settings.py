@@ -1,0 +1,176 @@
+"""The small settings: spell checking, file search, recent files, updates, services, audio CDs,
+and actions for devices."""
+
+from pathlib import Path
+
+import pytest
+
+from keepsake import archive, cli, commands, host, operations, session, small_names, views
+from keepsake.i18n import i18n
+from keepsake.kconfig import KConfigFile
+
+EVERYWHERE = {
+    "KDE/Sonnet.conf": "[General]\ncheckUppercase=false\n"
+    'ignore_de_DE=KWin, Müsli, "x;y"\npreferredLanguages=@Invalid()\n',
+    "kcmaudiocdrc": "[CDDA]\nniceLevel=5\n",
+    "kcmaudiocd_encoder_flac_rc": "[Flac]\nflac_compression_level=7\n",
+    "kcmcddbrc": "[Lookup]\nCacheLookupEnabled=false\n",
+    "kactivitymanagerd-pluginsrc": "[Plugin-org.kde.ActivityManager.Resources.Scoring]\n"
+    "what-to-remember=2\n",
+}
+HERE = {
+    "PlasmaDiscoverUpdates": "[Global]\nUseUnattendedUpdates=true\n",
+    "discoverrc": "[Software]\nUseOfflineUpdates=true\n",
+    "kded5rc": "[Module-one]\nautoload=false\n",
+    "PlasmaUserFeedback": "[Global]\nFeedbackLevel=16\n",
+}
+STATE = {
+    "kcmaudiocdrc": "[CDDA]\ndevice=/dev/sr0\n",
+    "PlasmaDiscoverUpdates": "[Global]\nLastUnattendedTrigger=2026,1,1\n",
+    "discoverrc": "[Window]\nx=1\n",
+    "kded5rc": "[PlasmaBrowserIntegration]\nshownCount=3\n",
+}
+ACTION = "[Desktop Action open]\nExec={}\nName=Copy\n\n[Desktop Entry]\nActions=open;\n"
+
+
+@pytest.fixture
+def home(tmp_path, activate) -> Path:
+    return activate(tmp_path / "home")
+
+
+def write(home: Path, files: dict[str, str], folder: str = ".config") -> None:
+    for name, text in files.items():
+        path = home / folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+
+def save(path: Path) -> Path:
+    assert cli.main(["save", str(path)]) == cli.EXIT_OK
+    return path
+
+
+def restore(path: Path, *options: str) -> None:
+    assert cli.main(["restore", "--yes", *options, str(path)]) == cli.EXIT_OK
+
+
+def test_all_of_it_comes_back_on_the_same_system(home, tmp_path):
+    write(home, EVERYWHERE | HERE)
+    backup = save(tmp_path / "one.keepsake.tar.gz")
+    for name in EVERYWHERE | HERE:
+        (home / ".config" / name).unlink()
+    restore(backup)
+    for name, text in (EVERYWHERE | HERE).items():
+        assert (home / ".config" / name).read_text().strip() == text.strip(), name
+
+
+def test_another_system_keeps_what_is_its_own(home, tmp_path, monkeypatch):
+    write(home, EVERYWHERE | HERE)
+    backup = save(tmp_path / "one.keepsake.tar.gz")
+    for name in EVERYWHERE | HERE:
+        (home / ".config" / name).unlink()
+    monkeypatch.setattr(host, "identity", lambda: "another-system")
+    restore(backup)
+    for name in EVERYWHERE:
+        assert (home / ".config" / name).exists(), name
+    for name in HERE:
+        assert not (home / ".config" / name).exists(), name
+
+
+def test_state_is_not_saved(home, tmp_path):
+    write(home, {"kcmcddbrc": EVERYWHERE["kcmcddbrc"]} | STATE)
+    with archive.Archive(save(tmp_path / "one.keepsake.tar.gz")) as opened:
+        assert not {m.file for m in opened.config} & STATE.keys()
+
+
+def test_file_search(home, tmp_path, monkeypatch):
+    write(
+        home,
+        {
+            "baloofilerc": "[Basic Settings]\nIndexing-Enabled=false\n\n[General]\ndbVersion=2\n"
+            f"exclude filters=a\nexclude filters version=9\nfolders={home}/x/\n"
+        },
+    )
+    backup = save(tmp_path / "one.keepsake.tar.gz")
+    monkeypatch.setattr(host, "identity", lambda: "another-system")
+    write(home, {"baloofilerc": "[General]\ndbVersion=3\nexclude filters version=10\n"})
+    restore(backup)
+    now = KConfigFile.read(home / ".config/baloofilerc")
+    general = ("General",)
+    assert now.get(("Basic Settings",), "Indexing-Enabled") == "false"
+    assert now.get(general, "folders") is None
+    assert (now.get(general, "dbVersion"), now.get(general, "exclude filters")) == ("3", None)
+    assert now.get(general, "exclude filters version") == "10"
+
+
+def test_xwayland_without_the_scale_that_kwin_writes(home, tmp_path):
+    write(home, {"kwinrc": "[Xwayland]\nScale=2\nXwaylandEavesdrops=None\n\n[Mine]\nScale=3\n"})
+    backup = save(tmp_path / "one.keepsake.tar.gz")
+    write(home, {"kwinrc": "[Xwayland]\nScale=1\n"})
+    restore(backup)
+    now = KConfigFile.read(home / ".config/kwinrc")
+    assert now.get(("Xwayland",), "Scale") == "1"
+    assert now.get(("Xwayland",), "XwaylandEavesdrops") == "None"
+    assert now.get(("Mine",), "Scale") == "3"
+
+
+def test_an_action_for_a_device_brings_its_script(tmp_path, activate, capsys):
+    old = activate(tmp_path / "old")
+    script = old / "bin/copy.sh"
+    script.parent.mkdir(parents=True)
+    script.write_text("#!/bin/sh\n")
+    script.chmod(0o755)
+    files = {
+        "mine.desktop": ACTION.format(f"{script} %f"),
+        "gone.desktop": ACTION.format("no-such-program %f"),
+    }
+    write(old, files, ".local/share/solid/actions")
+    backup = save(tmp_path / "one.keepsake.tar.gz")
+
+    new = activate(tmp_path / "new")
+    capsys.readouterr()
+    restore(backup)
+    said = capsys.readouterr().out
+    assert "no-such-program" in said
+    assert "action for a device" in said
+    assert "copy.sh is missing" not in said
+    folder = new / ".local/share/solid/actions"
+    assert f"Exec={new}/bin/copy.sh %f" in (folder / "mine.desktop").read_text()
+    assert (new / "bin/copy.sh").stat().st_mode & 0o100
+    restore(backup)
+    assert "already matches" in capsys.readouterr().out
+
+
+def test_only_files_in_the_folder_are_actions():
+    assert commands.is_action("solid/actions/a.desktop")
+    assert not commands.is_action("solid/actions/a.png")
+    assert not commands.is_action("applications/a.desktop")
+
+
+def test_the_services_are_told():
+    assert {"kded5rc", "baloofilerc"} <= session.REREAD.keys()
+
+
+def test_names(tmp_path):
+    names = small_names.SmallNames(tmp_path)
+    general = ("General",)
+    assert names.find("KDE/Sonnet.conf", general, "ignore_de_DE", "a").key == (
+        i18n("Words to ignore ({language})", language="de_DE")
+    )
+    assert names.find("KDE/Sonnet.conf", general, "preferredLanguages", "@Invalid()").value == (
+        "empty"
+    )
+    assert names.find("kded5rc", ("Module-gone",), "autoload", "true").group is None
+    assert names.find("kded5rc", ("Module-../x",), "autoload", "true").group is None
+
+
+def test_the_page_offers_what_is_of_another_system(home, tmp_path, monkeypatch):
+    write(home, HERE)
+    backup = save(tmp_path / "one.keepsake.tar.gz")
+    monkeypatch.setattr(host, "identity", lambda: "another-system")
+    write(home, {name: "" for name in HERE})
+    with archive.Archive(backup) as opened:
+        plan, here = operations.compute_plan(opened)
+        report = operations.plan_report(plan, opened, here)
+        found = views.plan_view(report, plan, backup, None)["by_category"]["other"]
+    assert (found["changes"], found["system_specific"]) == (0, len(HERE))

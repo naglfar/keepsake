@@ -173,6 +173,10 @@ REREAD = {
     ),
     # Since Plasma 6.3; before, the clipboard has the settings at the next login.
     "klipperrc": ("org.kde.klipper", "/klipper", "org.kde.klipper.klipper", "reloadConfig"),
+    # Starts services that have been switched on; the others end with the session. So does the
+    # file search, or it starts with the next one.
+    "kded5rc": ("org.kde.kded6", "/kded", "org.kde.kded6", "reconfigure"),
+    "baloofilerc": ("org.kde.baloo", "/", "org.kde.baloo.main", "updateConfig"),
 }
 """Settings files that a service reads again only when told to: its name, path, interface and
 method."""

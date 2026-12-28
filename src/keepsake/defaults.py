@@ -40,6 +40,17 @@ WEB_KEYWORDS = {
 }
 """Of ``kuriikwsfilterrc`` since KF6, compiled into KIO (``kuriikwsfiltereng.cpp``). System
 Settings writes all of them, also those that the user has not changed."""
+SPELLING = "KDE/Sonnet.conf"
+SPELL_CHECKING = {
+    "autodetectLanguage": ("true", "Bool"),
+    "backgroundCheckerEnabled": ("true", "Bool"),
+    "checkUppercase": ("true", "Bool"),
+    "checkerEnabledByDefault": ("false", "Bool"),
+    "preferredLanguages": ("@Invalid()", "String"),
+    "skipRunTogether": ("true", "Bool"),
+}
+"""Of ``KDE/Sonnet.conf``, compiled into Sonnet (``settings.cpp``), which also writes all of
+them. An empty list is ``@Invalid()`` in a file of Qt's."""
 
 Index = dict[str, dict[str, dict[str, "Default | None"]]]
 """file → group → key → default; None where definitions disagree."""
@@ -72,6 +83,9 @@ def load(data_dirs: list[Path]) -> Index:
         folder = directory / "config.kcfg"
         if not folder.is_dir():
             continue
+        index[SPELLING] = {
+            "General": {key: Default(*default) for key, default in SPELL_CHECKING.items()}
+        }
         for path in sorted(folder.glob("*.kcfg")):
             if path.name in seen:
                 continue
@@ -89,7 +103,7 @@ def relevant(index: Index, selection: Selection) -> dict[str, Any]:
             if not wants_group(entry, (group,), selection.never_groups):
                 continue
             for key, default in keys.items():
-                if default is not None and wants_key(entry, key):
+                if default is not None and wants_key(entry, (group,), key):
                     result.setdefault(entry.file, {}).setdefault(group, {})[key] = default
     return to_json(result)
 

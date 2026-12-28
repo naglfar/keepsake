@@ -928,7 +928,7 @@ def _removed(
             continue
         kept = saved.entries(group)
         for (key, locale), item in current.entries(group).items():
-            if (key, locale) in kept or item.deleted or not wants_key(entry, key):
+            if (key, locale) in kept or item.deleted or not wants_key(entry, group, key):
                 continue
             if (group, key) in decided:
                 continue
@@ -978,7 +978,8 @@ class _Resets:
         own_keys = origin.own_keys(saved) if entry.file == origin.SHORTCUTS else frozenset()
         for change in _removed(current, saved, entry, manifest, decided):
             if not any(
-                wants_group(e, change.group, ()) and wants_key(e, change.key) for e in looked_at
+                wants_group(e, change.group, ()) and wants_key(e, change.group, change.key)
+                for e in looked_at
             ):
                 continue
             if self._stays(entry.file, change):
@@ -1052,7 +1053,7 @@ def _decisions(
         if not wants_group(entry, (group,), manifest.never_groups):
             continue
         for key, old in keys.items():
-            if not wants_key(entry, key):
+            if not wants_key(entry, (group,), key):
                 continue
             new = new_defaults.get(entry.file, {}).get(group, {}).get(key)
             if new is None or origin.same(old["value"], new.value, new.type):
@@ -1135,6 +1136,8 @@ def _plan_data(
                 _plan_command(plan, archive, data, member, system, coming)
             else:
                 _plan_member(plan, archive, data, member, data_home / member.path, root)
+                if commands.is_action(member.path):
+                    _plan_action(plan, archive, data, member, system, coming)
         if theirs is not None:
             paths = {m.path for m in mine}
             data.removed = sorted(m.path for m in others if m.path not in paths)
@@ -1144,6 +1147,35 @@ def _plan_data(
         if member.path not in claimed:
             plan.skipped.append(
                 Skipped(category.id, member.path, i18n("not restored on this system"))
+            )
+
+
+def _plan_action(
+    plan: Plan,
+    archive: Archive,
+    data: DataPlan,
+    member: DataMember,
+    system: Target,
+    coming: Collection[str],
+) -> None:
+    """The commands of an action for a device: with the home folder adjusted, and named if they
+    will not work here."""
+    info = member.info
+    if not info.isfile() or info.size > commands.MAX_SIZE:
+        return
+    document = KConfigFile.parse(archive.read(info))
+    if _rewrite_homes(document, archive.meta.get("home"), str(system.home)):
+        content = document.dump()
+        for write in [w for w in data.writes if w.member is member]:
+            if write.status == "changed" and write.target.read_bytes() == content:
+                data.writes.remove(write)
+                data.unchanged += 1
+            write.content = content
+    for action in commands.actions(member.path, document):
+        if problem := action.problem(coming):
+            place = commands.actions_place()
+            plan.missing_apps.append(
+                launchers.MissingApp(action.name, [place], problem, command=data.category)
             )
 
 
@@ -1420,8 +1452,8 @@ def _is_looked_after(target: Path, system: Target) -> bool:
 
 
 def _settings(archive: Archive, manifest: Manifest) -> Iterator[tuple[str, str, KConfigFile]]:
-    """The settings in the backup by category and file, and the desktop files of commands; only
-    those that are restored on this system."""
+    """The settings in the backup by category and file, and the desktop files of commands and
+    actions; only those that are restored on this system."""
     by_id = {c.id: c for c in manifest.categories}
     for saved in archive.config:
         category = by_id.get(saved.category)
@@ -1434,7 +1466,9 @@ def _settings(archive: Archive, manifest: Manifest) -> Iterator[tuple[str, str, 
         info = member.info
         category = by_id.get(member.category)
         folder, name = member.path.split("/")[0], PurePosixPath(member.path).name
-        if category is None or not category.commands or folder not in commands.FOLDERS:
+        if category is not None and commands.is_action(member.path):
+            name = member.path
+        elif category is None or not category.commands or folder not in commands.FOLDERS:
             continue
         if info.isfile() and info.size <= commands.MAX_SIZE:
             yield member.category, name, KConfigFile.parse(archive.read(info))

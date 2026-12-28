@@ -1109,3 +1109,158 @@ MuteOsd = "Show when sound is muted"
 PushToTalkOsd = "Show push to talk"
 MutedMicrophoneReminderOsd = "Warn when an application uses a muted microphone"
 DefaultOutputDeviceOsd = "Show when the output device changes"
+
+# -- File search and small settings of the category "Other" ------------------------------
+
+[[page]]
+module = "kcm_baloofile"
+file = "baloofilerc"
+groups = ["Basic Settings"]
+
+[page.own]
+Indexing-Enabled = "File search"
+
+[[page]]
+module = "kcm_baloofile"
+file = "baloofilerc"
+groups = ["General"]
+
+[page.own]
+"only basic indexing" = "Search file names only, not contents"
+"index hidden folders" = "Search hidden files and folders"
+folders = "Folders to search"
+"exclude folders" = "Folders not to search"
+
+[[page]]
+module = "kcm_spellchecking"
+file = "KDE/Sonnet.conf"
+groups = ["General"]
+
+[page.own]
+defaultLanguage = "Default language"
+preferredLanguages = "Preferred languages"
+autodetectLanguage = "Detect the language automatically"
+backgroundCheckerEnabled = "Check spelling in the background"
+checkerEnabledByDefault = "Check spelling automatically by default"
+checkUppercase = "Check words in uppercase"
+skipRunTogether = "Skip words that are run together"
+
+[[page]]
+module = "kcm_recentFiles"
+file = "kactivitymanagerd-pluginsrc"
+groups = ["Plugin-org.kde.ActivityManager.Resources.Scoring"]
+
+[page.own]
+what-to-remember = "Remember opened files"
+keep-history-for = "Months to remember them"
+blocked-by-default = "Do not remember files of new applications"
+allowed-applications = "Applications whose files are remembered"
+blocked-applications = "Applications whose files are not remembered"
+
+[page.values.what-to-remember]
+0 = "for all applications"
+1 = "for some applications"
+2 = "never"
+
+[page.values.keep-history-for]
+0 = "without limit"
+
+[[page]]
+module = "kcm_updates"
+file = "PlasmaDiscoverUpdates"
+groups = ["Global"]
+
+[page.own]
+RequiredNotificationInterval = "How often to notify about updates"
+
+[page.values.RequiredNotificationInterval]
+-1 = "never"
+86400 = "daily"
+604800 = "weekly"
+2592000 = "monthly"
+
+[[page]]
+module = "kcm_kded"
+file = "kded5rc"
+groups = ["Module-*"]
+
+[page.own]
+autoload = "Start automatically"
+
+[[page]]
+module = "kcm_feedback"
+file = "PlasmaUserFeedback"
+groups = ["Global"]
+
+[page.own]
+FeedbackLevel = "Data sent to KDE"
+
+[page.values.FeedbackLevel]
+0 = "none"
+16 = "basic system information"
+32 = "basic usage statistics"
+48 = "detailed system information"
+64 = "detailed usage statistics"
+
+[[page]]
+module = "kcm_audiocd"
+file = "kcmaudiocdrc"
+groups = ["CDDA"]
+
+[page.own]
+ec_enable_check = "Correct errors when reading"
+ec_skip_check = "Skip what cannot be read"
+niceLevel = "Priority of the encoder"
+
+[[page]]
+module = "kcm_audiocd"
+file = "kcmaudiocdrc"
+groups = ["FileName"]
+
+[page.own]
+file_name_template = "Names of the files"
+album_name_template = "Names of the albums"
+file_location_template = "Folders of the files"
+
+[[page]]
+module = "kcm_cddb"
+file = "kcmcddbrc"
+groups = ["Lookup"]
+
+[page.own]
+hostname = "Server for titles"
+MusicBrainzLookupEnabled = "Look up titles at MusicBrainz"
+FreedbLookupEnabled = "Look up titles at Gnudb"
+CacheLookupEnabled = "Look up titles in the local cache"
+
+[[page]]
+module = "kcm_qtquicksettings"
+file = "kdeglobals"
+groups = ["QtQuickRendererSettings"]
+
+[page.own]
+SceneGraphBackend = "How Plasma draws"
+RenderLoop = "Render loop"
+ForceGlCoreProfile = "Always use the OpenGL core profile"
+
+[page.values.SceneGraphBackend]
+automaticbackend = "automatic"
+
+[page.values.RenderLoop]
+automaticloop = "automatic"
+
+[[page]]
+module = "kcm_kwinxwayland"
+file = "kwinrc"
+groups = ["Xwayland"]
+
+[page.own]
+XwaylandEavesdrops = "Keys that X11 applications can read"
+XwaylandEavesdropsMouse = "X11 applications can read mouse buttons"
+XwaylandEisNoPromptApps = "Applications that may control pointer and keyboard"
+
+[page.values.XwaylandEavesdrops]
+None = "none"
+Modifiers = "only Meta, Ctrl, Alt and Shift"
+Combinations = "also keys pressed together with these"
+All = "all"

@@ -17,6 +17,8 @@ from keepsake.kconfig import KConfigFile
 
 FOLDERS = ("applications", "kglobalaccel")
 """Below ``$XDG_DATA_HOME``. The second one has those Plasma has taken over from KHotkeys."""
+ACTIONS = "solid/actions"
+"""Also there: what the user can do with a device that is plugged in, and with which program."""
 GROUP = ("Desktop Entry",)
 MARK = "X-KDE-GlobalAccel-CommandShortcut"
 MAX_SIZE = 256 * 1024
@@ -72,6 +74,21 @@ def parse(file: str, document: KConfigFile) -> Command | None:
     return Command(file, document.get(GROUP, "Name") or command or file, command)
 
 
+def is_action(file: str) -> bool:
+    """Whether a file below ``$XDG_DATA_HOME`` is one with actions for a device."""
+    return file.startswith(ACTIONS + "/") and file.endswith(".desktop")
+
+
+def actions(file: str, document: KConfigFile) -> list[Command]:
+    """What such a file runs: one command for each action, of which there usually is one."""
+    found = []
+    for group in document.groups():
+        if line := document.get(group, "Exec"):
+            name = document.get(group, "Name") or document.get(GROUP, "Name") or line
+            found.append(Command(file, name, line))
+    return found
+
+
 def read(path: Path) -> Command | None:
     try:
         if not path.is_file() or path.stat().st_size > MAX_SIZE:
@@ -91,6 +108,11 @@ def here(data_home: Path) -> dict[str, Command]:
             if command is not None:
                 found[f"{folder}/{path.name}"] = command
     return found
+
+
+def actions_place() -> str:
+    """The same for an action."""
+    return i18nc("a command is used by an", "action for a device")
 
 
 def place() -> str:

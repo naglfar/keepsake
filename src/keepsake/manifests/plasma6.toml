@@ -35,10 +35,12 @@ description = "Global theme, colors, fonts, icons, Plasma style, window decorati
 migrations = ["plasma6.0-remove-dpi-settings.upd", "breath2tobreath.upd"]
 config = [
     # The active color scheme is copied into kdeglobals as [Colors:*] and [ColorEffects:*].
-    # The order of the red, green and blue parts of a pixel is that of the screen.
+    # The order of the red, green and blue parts of a pixel is that of the screen, and how
+    # Plasma draws depends on the graphics card.
     { file = "kdeglobals", groups = [
         "General", "KDE", "Icons", "WM", "Sounds", "Toolbar style", "Colors:*", "ColorEffects:*",
-    ], system_specific = ["General/XftSubPixel"] },
+        "QtQuickRendererSettings",
+    ], system_specific = ["General/XftSubPixel", "QtQuickRendererSettings/*"] },
     { file = "plasmarc", groups = ["Theme", "PlasmaToolTips", "OSD"] },
     # Options of the Breeze style and window decoration, with exceptions for single windows
     # in [Windeco Exception <number>].
@@ -65,14 +67,14 @@ title = "Window management"
 description = "KWin behavior, effects, window rules, KWin scripts and night light"
 migrations = ["kwin.upd"]
 config = [
-    # [Tiling] is stored per output; [Xwayland] holds the display-dependent scale and
-    # [Windows_HDR] the luminance of the current monitor. The two keys are state: whether the
-    # graphics driver has failed. How KWin draws depends on the graphics card, and the virtual
+    # [Tiling] is stored per output, [Windows_HDR] holds the luminance of the current monitor,
+    # and KWin itself writes the scale for Xwayland, from that of the screens. The other two
+    # keys are state: whether the graphics driver has failed. How KWin draws depends on the graphics card, and the virtual
     # keyboard is the desktop file of a program.
     { file = "kwinrc", exclude_groups = [
-        "org.kde.kdecoration2", "Tiling", "Xwayland", "Windows_HDR",
+        "org.kde.kdecoration2", "Tiling", "Windows_HDR",
     ], exclude_keys = [
-        "LastFailureTimestamp", "OpenGLIsUnsafe",
+        "LastFailureTimestamp", "OpenGLIsUnsafe", "Xwayland/Scale",
     ], system_specific = [
         "Compositing/Backend", "Compositing/Enabled", "Compositing/GLCore",
         "Compositing/GLPlatformInterface", "Wayland/InputMethod",
@@ -144,7 +146,7 @@ config = [
 [[category]]
 id = "search"
 title = "Search"
-description = "KRunner, its search plugins and web search keywords"
+description = "KRunner, its search plugins, web search keywords and file search"
 migrations = ["50-krunner-activate-typing.upd"]
 config = [
     # What to search with, and settings of single plugins. [PlasmaRunnerManager] is state
@@ -154,6 +156,12 @@ config = [
     { file = "krunnerplugins/*rc" },
     # Web search keywords; those the user made or changed are below, in data.
     { file = "kuriikwsfilterrc" },
+    # File search (Baloo). The rest is state, and the lists of what is never indexed, which it
+    # brings up to date by itself. Folders are those of one system.
+    { file = "baloofilerc", keys = [
+        "Indexing-Enabled", "only basic indexing", "index hidden folders", "folders",
+        "exclude folders",
+    ], system_specific = ["General/folders", "General/exclude folders"] },
 ]
 data = [
     "kf6/searchproviders",
@@ -213,7 +221,7 @@ config = [
 [[category]]
 id = "other"
 title = "Other"
-description = "Clipboard and volume keys"
+description = "Clipboard, volume keys, spell checking, recent files, updates, background services, audio CDs and device actions"
 config = [
     # Settings of the clipboard, not its contents. The keys only note which version wrote the
     # file and whether a hint has been shown.
@@ -229,4 +237,36 @@ config = [
         "GlobalMute", "GlobalMuteDevices", "GlobalMuteSinks", "GlobalMuteSinksMutedDevices",
         "GlobalMuteSources", "GlobalMuteSourcesMutedDevices",
     ] },
+    # Spell checking, also the words the user has added for a language. Qt writes this file, in
+    # a format close enough to KConfig's. The program that checks depends on what is installed,
+    # and is no longer a setting that one can see.
+    { file = "KDE/Sonnet.conf", groups = ["General"], exclude_keys = ["defaultClient"] },
+    # Of which applications recent files are remembered, and for how long; the files themselves
+    # are in a database.
+    { file = "kactivitymanagerd-pluginsrc", groups = [
+        "Plugin-org.kde.ActivityManager.Resources.Scoring",
+    ] },
+    # Software updates: how it is done depends on the distribution. The rest is state, or what
+    # Discover shows.
+    { file = "PlasmaDiscoverUpdates", groups = ["Global"], keys = [
+        "UseUnattendedUpdates", "RequiredNotificationInterval",
+    ], system_specific = ["*/*"] },
+    { file = "discoverrc", groups = ["Software"], keys = [
+        "UseOfflineUpdates",
+    ], system_specific = ["*/*"] },
+    # Which background services start with the session; the name is still that of Plasma 5. Some
+    # services keep their state here.
+    { file = "kded5rc", groups = ["Module-*"], keys = ["autoload"], system_specific = ["*/*"] },
+    # Whether data is sent to KDE is agreed to on each system.
+    { file = "PlasmaUserFeedback", groups = ["Global"], keys = [
+        "FeedbackLevel",
+    ], system_specific = ["*/*"] },
+    # Audio CDs: how they are read, one file for each format, and where their titles come from.
+    { file = "kcmaudiocdrc", exclude_keys = ["CDDA/device"] },
+    { file = "kcmaudiocd_encoder_*_rc" },
+    { file = "kcmcddbrc" },
+]
+# What the user can do with a device that is plugged in.
+data = [
+    "solid/actions",
 ]

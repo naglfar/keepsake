@@ -159,6 +159,10 @@ def refusal_at(place: Path, home: Path, kind: Kind) -> str | None:
 
 
 def _in_document(file: str, document: KConfigFile, home: str) -> Iterator[tuple[str, Named]]:
+    if commands.is_action(file):
+        for action in commands.actions(file, document):
+            yield from in_command(action.command, home)
+        return
     if file.endswith(".desktop"):
         command = commands.parse(file, document)
         if command is not None:
