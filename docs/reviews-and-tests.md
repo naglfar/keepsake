@@ -375,10 +375,11 @@ On the **old** one, in that folder:
 python3 vm_test.py prepare
 ```
 
-It changes settings of all kinds, adds an activity, and names the few things that are to be done by
-hand, as only then the files are those that Plasma writes. Then save into the shared folder, for example
-with `~/keepsake-test/keepsake-gui`. As long as nothing changes in what is saved, that backup can be used
-again, without the old machine.
+It changes settings of all kinds, adds the activity "Work", and names the few things that are to be
+done by hand, as only then the files are those that Plasma writes. All it says is also in
+`~/keepsake-test/log.txt`. Then save into the shared folder, for example with
+`~/keepsake-test/keepsake-gui`, best after a change to "Work" (Meta+Tab). As long as nothing changes
+in what is saved, that backup can be used again, without the old machine.
 
 On the **new** one, it sets *other* settings and says what to do next: log out and in, take a snapshot
 to return to, restore. Fcitx 5 should run, if that is to be tested:
@@ -388,16 +389,17 @@ python3 vm_test.py start
 ```
 
 After the restore, after a new login, and after an undo with `--undone`, it compares the files and
-what the running session says with what was set. It also lists what Keepsake would still change:
+what the running session says with what was set. What is only restored if you turn it on is right
+either way: there it says "restored" or "left out", to compare with your switches. It also lists what
+Keepsake would still change:
 
 ```bash
 python3 ~/keepsake-test/vm_test.py check
 ```
 
 It only works in virtual machines. `~/keepsake-test` has the AppImage as `keepsake` and
-`keepsake-gui`. The steps
-below are for what it cannot tell: how all of it looks, and special cases. To compare all files,
-keep a copy before the restore:
+`keepsake-gui`. The steps below are for what it cannot tell: how all of it looks, and special cases.
+To compare all files, keep a copy before the restore:
 
 ```bash
 mkdir ~/before && cp -a ~/.config ~/.local ~/before/
@@ -562,7 +564,7 @@ the window while a backup is written says that it is not finished.
 Not tried yet. `vm_test.py` sets up and checks most of it. To look at besides:
 
 - What is system-specific is marked and left out: autostart, Konsole's changed entry, KWallet and
-  the proxy. With the switches it is restored (`check --all`).
+  the proxy. With the switches it is restored.
 - Both activities have their own desktops, at once and after a new login: the one of "Work" is red.
 - The switch "Create missing folders" makes the folder. After a new login it still is "Documents".
 - The command from "Open With" is offered for text files, at once.

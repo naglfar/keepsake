@@ -27,27 +27,32 @@ live system has nothing else.
 """
 
 import argparse
+import contextlib
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import time
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import Literal, TextIO
 
 HERE = Path(__file__).resolve().parent
 BUILT = HERE.parent / "dist"
 """Where the AppImage is."""
 BACKUP = "*.keepsake.tar.gz"
 IMAGE = "Keepsake-*.AppImage"
+LOG = "log.txt"
+"""In the folder below: all that this script has said."""
 WORK = "keepsake-test"
 """The folder in the home folder with the program and the backup."""
 
 Kind = Literal["everywhere", "here", "stays"]
-"""``everywhere``: restored on another system. ``here``: only if it is asked for (``--all``).
+"""``everywhere``: restored on another system. ``here``: only if it is asked for, so
+both are right, and ``check`` says which.
 ``stays``: cannot be used on the new system, so what is there stays."""
 
 
@@ -160,8 +165,10 @@ COLOR = "200,30,90"
 ACTIVITY = "Work"
 WIDGET = "org.kde.plasma.analogclock"
 SHORTCUT = ("kwin", "Expose", "KWin", "Toggle Present Windows")
-META_F8 = 0x10000000 + 0x01000037
-"""As Qt counts keys."""
+WRITTEN = 15
+"""Seconds until Plasma has surely written its files: the shell takes 10 (``corona.cpp``)."""
+KEY = 0x10000000 + 0x04000000 + 0x01000036
+"""Meta+Ctrl+F7, as Qt counts keys. Meta+F8 did not work in Plasma 5.27: it seems to be taken."""
 ACTIVITIES = (
     "org.kde.ActivityManager",
     "/ActivityManager/Activities",
@@ -176,6 +183,25 @@ By hand, in System Settings, as only then the files are those that Plasma writes
   - another sound for one notification, and a favorite in the launcher
   - KDE Connect with a real phone, if it is to be tested
 """
+
+
+class Both:
+    """Prints to the terminal and into a file, and goes on without the terminal: its window may be
+    closed, or in another activity."""
+
+    def __init__(self, terminal: TextIO, file: Path) -> None:
+        self._terminal, self._file = terminal, file
+
+    def write(self, text: str) -> int:
+        with contextlib.suppress(OSError):
+            self._terminal.write(text)
+            self._terminal.flush()
+        with self._file.open("a") as file:
+            file.write(text)
+        return len(text)
+
+    def flush(self) -> None:
+        pass
 
 
 # -- running programs -----------------------------------------------------------------------
@@ -342,12 +368,17 @@ def prepare() -> int:
     print("The running session…")
     for problem in _change_session():
         print(f"  not done: {problem}")
+    print(f"Waiting {WRITTEN} seconds until Plasma has written that…")
+    time.sleep(WRITTEN)
     print(BY_HAND)
     print(
-        "Wait a little, as Plasma writes some of its files late. Then save into the shared folder,"
+        f"After your last change to a panel or widget, wait {WRITTEN} seconds: Plasma collects such"
     )
-    print(f"next to this script, in the window ({keepsake}-gui) or with:")
+    print("changes for 10 seconds before it writes them. Then save into the shared folder, next to")
+    print(f"this script, in the window ({keepsake}-gui) or with:")
     print(f"  {keepsake} save {HERE / 'old'}")
+    print(f"If you change to the activity “{ACTIVITY}” before (Meta+Tab), it also tests that the")
+    print("current one is missing on the new system. This window stays in the other activity.")
     print("In the new virtual machine: python3 vm_test.py start")
     return 0
 
@@ -369,17 +400,20 @@ def _change_session() -> Iterator[str]:
             ' d.currentConfigGroup = ["Wallpaper", "org.kde.color", "General"];'
             f' d.writeConfig("Color", "{COLOR}") }}'
         )
+        # Back again: the terminal is in the other one, and would seem to be gone.
+        other = next((i for i, name in activities().items() if name != ACTIVITY), current)
+        bus(ACTIVITIES, "SetCurrentActivity", "s", other)
     if shell('const p = panels()[0]; p.location = "left"; print(p.location)') != "left":
         yield "the panel to the left edge"
     if WIDGET not in _widgets():
         shell(f'panels()[0].addWidget("{WIDGET}")')
         if WIDGET not in _widgets():
             yield "a clock in the panel"
-    names = ("4", *SHORTCUT, "1", "4", str(META_F8), "0", "0", "0")
+    names = ("4", *SHORTCUT, "1", "4", str(KEY), "0", "0", "0")
     target = ("org.kde.kglobalaccel", "/kglobalaccel", "org.kde.KGlobalAccel")
     bus(target, "setForeignShortcutKeys", "asa(ai)", *names)
     if not _has_shortcut():
-        yield "the shortcut Meta+F8 for Present Windows"
+        yield "the shortcut Meta+Ctrl+F7 for Present Windows"
 
 
 def _widgets() -> list[str]:
@@ -389,7 +423,7 @@ def _widgets() -> list[str]:
 
 def _has_shortcut() -> bool:
     target = ("org.kde.kglobalaccel", "/kglobalaccel", "org.kde.KGlobalAccel")
-    return str(META_F8) in json.dumps(bus(target, "shortcutKeys", "as", "4", *SHORTCUT))
+    return str(KEY) in json.dumps(bus(target, "shortcutKeys", "as", "4", *SHORTCUT))
 
 
 # -- start ----------------------------------------------------------------------------------------
@@ -412,7 +446,8 @@ def start() -> int:
     print(f"  3. python3 {home / WORK}/vm_test.py check")
     print("  4. Log out and in, and check again.")
     print(f"  5. {keepsake} undo, and check --undone, also after a new login.")
-    print("With --system-specific --allow-hidden in step 2, use check --all.")
+    print("What is only restored if you turn it on is right either way: check says whether it was")
+    print("restored or left out, to compare with your switches.")
     return 0
 
 
@@ -427,8 +462,8 @@ class Found:
     detail: str = ""
 
 
-def check(everything: bool, undone: bool) -> int:
-    found = [*check_files(everything, undone), *check_session(everything, undone)]
+def check(undone: bool) -> int:
+    found = [*check_files(undone), *check_session(undone)]
     for item in found:
         mark = "ok   " if item.right else "WRONG" if item.right is False else "?    "
         print(f"  {mark}  {item.what}" + (f": {item.detail}" if item.detail else ""))
@@ -436,48 +471,60 @@ def check(everything: bool, undone: bool) -> int:
     unknown = sum(item.right is None for item in found)
     print(f"\n{len(found) - wrong - unknown} right, {wrong} wrong, {unknown} not known")
     if not undone:
-        _print_left(everything)
+        print("Does what was restored or left out fit your switches?")
+        _print_left()
     print("\nTo look at: panel, colors, fonts and windows; and that Keepsake's window works.")
     return 1 if wrong else 0
 
 
-def comes_back(kind: Kind, everything: bool, undone: bool) -> bool:
-    return not undone and (kind == "everywhere" or (kind == "here" and everything))
+def chosen(what: str, restored: bool, left_out: bool, undone: bool, detail: str = "") -> Found:
+    """For what is only restored if the user turns it on: right either way, but not in between."""
+    if undone or restored == left_out:
+        return Found(what, left_out and not restored, "" if left_out else detail or "in between")
+    return Found(what, True, "restored" if restored else "left out")
 
 
-def check_files(everything: bool, undone: bool) -> Iterator[Found]:
+def check_files(undone: bool) -> Iterator[Found]:
     home = Path.home()
     for setting in SETTINGS:
-        expected = setting.old if comes_back(setting.kind, everything, undone) else setting.new
-        value = read_setting(setting)
-        right = value.rstrip(";") == expected
+        value = read_setting(setting).rstrip(";")
+        if setting.kind == "here":
+            old, new = value == setting.old, value == setting.new
+            yield chosen(setting.what, old, new, undone, repr(value))
+            continue
+        expected = setting.old if setting.kind == "everywhere" and not undone else setting.new
+        right = value == expected
         yield Found(setting.what, right, "" if right else f"{value!r} instead of {expected!r}")
     for file in FILES:
-        yield _check_file(file, comes_back(file.kind, everything, undone))
+        there, problem = (home / file.path).is_file(), _problem(file)
+        if file.kind == "here":
+            yield chosen(file.what, problem is None, not there, undone, problem or "still there")
+        elif undone:
+            yield Found(file.what, not there, "still there" if there else "")
+        else:
+            yield Found(file.what, problem is None, problem or "")
     text = _text(home / SPELLING)
     words, later = (WORDS, "skipRunTogether=false") if not undone else ("ignore_de_DE=KWin", "")
     yield Found("Words to ignore", words in text.splitlines() and later in text)
     text = _text(home / RULES)
     yield Found("How fonts are drawn", ("hintslight" in text) != undone)
-    yield Found("Subpixel order", ("vbgr" in text) == (everything and not undone))
+    yield chosen("Subpixel order", "vbgr" in text, "vbgr" not in text, undone)
     yield Found("Font", (home / FONT).is_file() != undone)
-    right = (DOCUMENTS in _text(home / FOLDERS)) != undone
-    yield Found("Folder for documents", right, "" if right else "only with --create-folders")
-    yield Found("The folder itself", (home / "Papers/Current").is_dir() != undone)
+    named, made = DOCUMENTS in _text(home / FOLDERS), (home / "Papers/Current").is_dir()
+    detail = f"set: {named}, folder there: {made}"
+    yield chosen("Missing folder", named and made, not (named or made), undone, detail)
 
 
-def _check_file(file: File, wanted: bool) -> Found:
+def _problem(file: File) -> str | None:
+    """What is wrong with a file; None if it is as it was in the old system."""
     path = Path.home() / file.path
-    if not wanted:
-        there = path.is_file() and _text(path) == file.text.replace("{home}", str(Path.home()))
-        return Found(file.what, not there, "should not be there" if there else "")
     if not path.is_file():
-        return Found(file.what, False, "missing")
+        return "missing"
     if _text(path) != file.text.replace("{home}", str(Path.home())):
-        return Found(file.what, False, "another content")
+        return "another content"
     if file.mode & 0o100 and not os.access(path, os.X_OK):
-        return Found(file.what, False, "cannot be run")
-    return Found(file.what, True)
+        return "cannot be run"
+    return None
 
 
 def _text(path: Path) -> str:
@@ -487,7 +534,7 @@ def _text(path: Path) -> str:
         return ""
 
 
-def check_session(everything: bool, undone: bool) -> Iterator[Found]:
+def check_session(undone: bool) -> Iterator[Found]:
     """What the running Plasma says, as it may know something else than its files."""
     running = shell("print('yes')")
     yield Found("The Plasma shell runs", running == "yes")
@@ -510,7 +557,7 @@ def check_session(everything: bool, undone: bool) -> Iterator[Found]:
             ' print(d.wallpaperPlugin + " " + d.readConfig("Color"))'
         )
         yield Found("Desktop of the second activity", color == f"org.kde.color {COLOR}", str(color))
-    yield Found("Shortcut Meta+F8", _has_shortcut() != undone)
+    yield Found("Shortcut Meta+Ctrl+F7", _has_shortcut() != undone)
     groups = bus(FCITX, "InputMethodGroups")
     if groups is None:
         yield Found("Fcitx takes over the input methods", None, "Fcitx 5 does not run")
@@ -521,7 +568,7 @@ def check_session(everything: bool, undone: bool) -> Iterator[Found]:
     yield Found("Text files open with it", (opens == "keepsake-test.sh.desktop") != undone, opens)
 
 
-def _print_left(everything: bool) -> None:
+def _print_left() -> None:
     """What Keepsake itself would still change: also what the session has changed back."""
     work = Path.home() / WORK
     backup = newest(work, BACKUP)
@@ -531,11 +578,11 @@ def _print_left(everything: bool) -> None:
     except ValueError:
         print("Keepsake's own comparison did not work.")
         return
-    left = []
-    for config in plan["config"]:
-        kinds = ("changes", "system_specific") if everything else ("changes",)
-        for change in (c for kind in kinds for c in config[kind]):
-            left.append(f"{config['file']} [{']['.join(change['group'])}] {change['key']}")
+    left = [
+        f"{config['file']} [{']['.join(change['group'])}] {change['key']}"
+        for config in plan["config"]
+        for change in config["changes"]
+    ]
     left += [d["path"] for d in plan["data"] if d["new"] or d["changed"]]
     print(f"\nKeepsake would still change {len(left)}, most often as the session writes them:")
     for entry in left[:40]:
@@ -559,7 +606,6 @@ def main(arguments: list[str] | None = None) -> int:
             "--yes", action="store_true", help="do not ask"
         )
     checked = commands.add_parser("check", help="in the new system: compare with what was set")
-    checked.add_argument("--all", action="store_true", help="restored with all options")
     checked.add_argument("--undone", action="store_true", help="after an undo")
     args = parser.parse_args(arguments)
 
@@ -569,11 +615,17 @@ def main(arguments: list[str] | None = None) -> int:
     if machine is None:
         print("This is not a virtual machine. It would change your settings, so it stops here.")
         return 2
-    if args.command == "check":
-        return check(args.all, args.undone)
-    if not agreed(f"Change the settings of {Path.home()} in this {machine} machine?", args.yes):
+    question = f"Change the settings of {Path.home()} in this {machine} machine?"
+    if args.command != "check" and not agreed(question, args.yes):
         return 1
-    return prepare() if args.command == "prepare" else start()
+    signal.signal(signal.SIGHUP, signal.SIG_IGN)  # finish also if the terminal is closed
+    log = Path.home() / WORK / LOG
+    log.parent.mkdir(exist_ok=True)
+    with contextlib.redirect_stdout(Both(sys.stdout, log)):
+        print(f"\n== {args.command}, {time.strftime('%H:%M')} (also in {log})")
+        if args.command == "check":
+            return check(args.undone)
+        return prepare() if args.command == "prepare" else start()
 
 
 if __name__ == "__main__":

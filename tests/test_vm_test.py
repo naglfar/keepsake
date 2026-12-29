@@ -62,12 +62,24 @@ def machine(monkeypatch):
     monkeypatch.setattr(vm, "run", run)
     monkeypatch.setattr(vm, "kde_tool", lambda name: name + "6")
     monkeypatch.setattr(vm.time, "sleep", lambda _: None)
+    monkeypatch.setattr(vm.signal, "signal", lambda *_: None)  # not for all other tests
     monkeypatch.setattr(vm.subprocess, "run", lambda *_, **__: pytest.fail("runs a program"))
     return asked
 
 
-def wrong(everything: bool = False, undone: bool = False) -> list[str]:
-    return [f.what for f in vm.check_files(everything, undone) if not f.right]
+CHOICES = {
+    "KWallet", "Proxy exceptions", "Script in a hidden folder", "Autostart",
+    "Konsole, changed in the menu editor", "Subpixel order",
+}  # fmt: skip
+
+
+def wrong(undone: bool = False) -> list[str]:
+    return [f.what for f in vm.check_files(undone) if not f.right]
+
+
+def restored() -> set[str]:
+    """What was only restored as it was turned on."""
+    return {f.what for f in vm.check_files(undone=False) if f.right and f.detail == "restored"}
 
 
 @pytest.mark.parametrize("command", ["prepare", "start", "check"])
@@ -113,7 +125,8 @@ def test_the_whole_way(tmp_path, activate, machine, monkeypatch, capsys):
         place.write_text("[Desktop Entry]\nType=Application\nName=Konsole\nExec=sh\n")
     assert vm.main(["start", "--yes"]) == 1  # there is no backup yet
     assert vm.main(["prepare", "--yes"]) == 0
-    assert set(wrong(everything=True)) <= {"Font", "Language that is missing"}
+    assert set(wrong()) <= {"Font", "Language that is missing"}
+    assert "By hand" in (old / vm.WORK / vm.LOG).read_text()
     assert cli.main(["save", str(shared / "any name")]) == cli.EXIT_OK
 
     monkeypatch.setattr(host, "identity", lambda: "new-system")
@@ -123,8 +136,7 @@ def test_the_whole_way(tmp_path, activate, machine, monkeypatch, capsys):
     assert len(wrong()) > 20  # it notices that nothing has been restored
     backup = str(new / vm.WORK / "any name.keepsake.tar.gz")
     assert cli.main(["restore", "--yes", "--create-folders", backup]) == cli.EXIT_OK
-    assert wrong() == []
-    assert set(wrong(everything=True)) >= {"KWallet", "Autostart", "Subpixel order"}
+    assert wrong() == [] and restored() == {"Missing folder"}
     capsys.readouterr()
     vm.main(["check"])
     said = capsys.readouterr().out
@@ -134,10 +146,53 @@ def test_the_whole_way(tmp_path, activate, machine, monkeypatch, capsys):
 
     assert (new / vm.WORK / "keepsake-gui").is_symlink()
 
+    assert cli.main(["restore", "--yes", backup]) == cli.EXIT_OK
+    assert wrong() == [] and restored() == set()
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
     options = ["--create-folders", "--system-specific", "--allow-hidden"]
     assert cli.main(["restore", "--yes", *options, backup]) == cli.EXIT_OK
-    assert wrong(everything=True) == []
+    assert wrong() == [] and restored() == {"Missing folder", *CHOICES}
+    assert set(wrong(undone=True)) >= CHOICES
+    kwallet = next(s for s in vm.SETTINGS if s.what == "KWallet")
+    vm.write_setting(kwallet, "99")  # neither of the two
+    (new / "Papers/Current").rmdir()
+    assert wrong() == ["KWallet", "Missing folder"]
     assert old != new
+
+
+def test_the_terminal_is_still_seen_after_a_new_activity(tmp_path, activate, monkeypatch):
+    """It stays in the activity it was started in, so that has to be the current one again."""
+    activate(tmp_path / "home")
+    known, current = {"first": "Default"}, ["first"]
+
+    def bus(target, method, *arguments):
+        if method == "ListActivities":
+            return list(known)
+        if method == "ActivityName":
+            return known[arguments[-1]]
+        if method == "AddActivity":
+            known["second"] = arguments[-1]
+            return "second"
+        if method == "SetCurrentActivity":
+            current.append(arguments[-1])
+        return None
+
+    monkeypatch.setattr(vm, "bus", bus)
+    monkeypatch.setattr(vm, "run", lambda *_, **__: None)
+    monkeypatch.setattr(vm.time, "sleep", lambda _: None)
+    list(vm._change_session())
+    assert known["second"] == vm.ACTIVITY and current == ["first", "second", "first"]
+
+
+def test_what_it_says_is_kept_without_a_terminal(tmp_path):
+    class Gone(io.StringIO):
+        def write(self, _text):
+            raise OSError(5, "Input/output error")
+
+    both = vm.Both(Gone(), tmp_path / "log.txt")
+    print("one", file=both)
+    print("two", file=both)
+    assert (tmp_path / "log.txt").read_text() == "one\ntwo\n"
 
 
 def test_what_the_session_says(tmp_path, activate, monkeypatch):
@@ -145,7 +200,7 @@ def test_what_the_session_says(tmp_path, activate, monkeypatch):
     answers = {
         "ListActivities": ["a", "b"],
         "InputMethodGroups": ["KeepsakeTest"],
-        "shortcutKeys": [[[vm.META_F8, 0, 0, 0]]],
+        "shortcutKeys": [[[vm.KEY, 0, 0, 0]]],
     }
 
     def run(*command: str, timeout: float = 60) -> str | None:
@@ -166,5 +221,5 @@ def test_what_the_session_says(tmp_path, activate, monkeypatch):
         return json.dumps({"type": "s", "data": [said]})
 
     monkeypatch.setattr(vm, "run", run)
-    assert [f.what for f in vm.check_session(False, False) if not f.right] == []
-    assert not any(f.right for f in vm.check_session(False, True) if "shell" not in f.what)
+    assert [f.what for f in vm.check_session(False) if not f.right] == []
+    assert not any(f.right for f in vm.check_session(True) if "shell" not in f.what)
