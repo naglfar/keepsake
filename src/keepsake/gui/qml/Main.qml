@@ -237,8 +237,8 @@ Kirigami.ApplicationWindow {
         return found ? found.system_specific_files + startedScripts(id) : 0
     }
 
-    // Scripts that only the autostart uses and that are different here: left out with it, and
-    // to decide on once it is turned on.
+    // Scripts that are different here, and that only something uses that is left out itself, such
+    // as the autostart: to decide on once that is turned on.
     function startedScripts(id) {
         return comparing ? 0 : plan.data.filter(d => d.category === id && d.only_started && d.kept && !d.system_specific).length
     }
@@ -291,8 +291,8 @@ Kirigami.ApplicationWindow {
         return changesIn(id).changes
     }
 
-    // Whether the user has to decide on a file: not on a script that only the autostart uses
-    // while that is left out.
+    // Whether the user has to decide on a file: not on a script while all that
+    // uses it is left out.
     function asks(file) {
         return !!file.kept && (!file.only_started || takenSpecific[file.category] === true)
     }

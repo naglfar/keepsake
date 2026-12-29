@@ -106,6 +106,16 @@ Name=light.py
 NoDisplay=true
 Type=Application
 """,
+    # Changed in the menu editor; the system here has it as well.
+    ".local/share/applications/org.kde.konsole.desktop": """
+[Desktop Entry]
+Exec=/opt/old/bin/konsole
+Name=My Konsole
+TerminalOptions=
+Type=Application
+X-KDE-SubstituteUID=false
+X-KDE-Username=
+""",
     ".config/kdeconnect/0123456789abcdef/kdeconnect_share/config": """
 [General]
 incoming_path={home}/scripts

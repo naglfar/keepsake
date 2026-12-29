@@ -173,6 +173,37 @@ def test_a_changed_application_needs_the_one_of_the_system(old, tmp_path, activa
     assert not (new / f"{APPS}/two.desktop").exists()
 
 
+def test_from_another_system_an_application_is_only_replaced_if_wanted(
+    old, tmp_path, activate, monkeypatch, capsys
+):
+    """By a changed copy, also by one with the marks of the menu editor, and with its script."""
+    write(old, "bin/start.sh", "#!/bin/sh\n").chmod(0o755)
+    write(old, "system/applications/one.desktop", SYSTEM)
+    write(old, f"{APPS}/one.desktop", SYSTEM.replace("Exec=sh", f"Exec={old}/bin/start.sh"))
+    write(old, f"{APPS}/two.desktop", EDITED.replace("Exec=sh", "Exec=gone-program"))
+    write(old, f"{APPS}/typed.desktop", OPEN_WITH.format("sh"))
+    backup = save(old)
+    monkeypatch.setattr(host, "identity", lambda: "another-system")
+    new = activate(tmp_path / "new")
+    for name in ("one", "two"):
+        write(new, f"system/applications/{name}.desktop", SYSTEM)
+    plan = plan_of(backup, capsys)
+    left = {d["path"] for d in plan["data"] if d["system_specific"]}
+    assert left == {"applications/one.desktop", "applications/two.desktop", "~/bin/start.sh"}
+    assert "replaces" in next(d["about"] for d in plan["data"] if d["path"].endswith("one.desktop"))
+    capsys.readouterr()
+    restore(backup)
+    assert "gone-program" not in capsys.readouterr().out
+    assert [p.name for p in (new / APPS).iterdir()] == ["typed.desktop"]
+    assert not (new / "bin/start.sh").exists()
+    restore(backup, "--system-specific")
+    assert "gone-program" in capsys.readouterr().out
+    assert f"Exec={new}/bin/start.sh" in (new / f"{APPS}/one.desktop").read_text()
+    assert (new / "bin/start.sh").is_file()
+    undo()
+    assert [p.name for p in (new / APPS).iterdir()] == ["typed.desktop"]
+
+
 def test_what_a_program_has_put_there_stays(old, tmp_path, activate, capsys):
     write(old, f"{APPS}/mine.desktop", EDITED)
     backup = save(old)

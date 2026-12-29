@@ -123,7 +123,9 @@ def about(path: str, replaces: bool) -> str:
         return i18n("What you moved, hid or deleted in the menu editor")
     if not is_app(path):
         return i18n("Folder of the application menu")
-    return i18n("Application changed by you") if replaces else i18n("Your own application")
+    if replaces:
+        return i18n("Changed by you, replaces the application of this system")
+    return i18n("Your own application")
 
 
 def place() -> str:

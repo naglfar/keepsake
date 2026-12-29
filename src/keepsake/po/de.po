@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 15:50+0100\n"
+"POT-Creation-Date: 2026-12-29 17:16+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1801,8 +1801,8 @@ msgid "Folder of the application menu"
 msgstr "Ordner des Anwendungsmenüs"
 
 #: src/keepsake/own_apps.py
-msgid "Application changed by you"
-msgstr "Von Ihnen geänderte Anwendung"
+msgid "Changed by you, replaces the application of this system"
+msgstr "Von Ihnen geändert, ersetzt die Anwendung dieses Systems"
 
 #: src/keepsake/own_apps.py
 msgid "Your own application"

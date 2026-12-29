@@ -309,12 +309,14 @@ These folders are always looked for in `~`, also if `XDG_CONFIG_HOME` leads else
   they are only restored if you want it, and so are the scripts in your home folder that only they
   name. For a script at logout, System Settings makes a link. Its content is saved, and restored as a
   file. A link that is here stays. What is added here since the backup stays, too.
-  A script that only the autostart uses and that has another version here is only asked about if the
-  autostart is restored.
+  A script that only the autostart uses comes along with it. If it has another version here, you are
+  only asked about it if the autostart is restored.
 - **Your own applications** are in `~/.local/share/applications`, where programs put theirs as well.
   Saved are commands you typed into "Open With" and what the menu editor has written, both known by
   the entries KDE writes, and those that stand in for an application of the system. The latter are
-  only restored where the system has that application, too. One of a program with the same name stays.
+  only restored where the system has that application, too, and from another system only if you want
+  it: they have the command of the old system, which may not work here. One of a program with the same
+  name stays.
 - **The application menu:** what you moved, hid or deleted in the menu editor
   (`~/.config/menus/applications-kmenuedit.menu`), with the folders it names.
 - **Permissions of Flatpak applications** (`~/.local/share/flatpak/overrides`), as on their page in

@@ -189,7 +189,8 @@ class DataPlan:
     """What to call a single file that starts with the session, and in ``about`` when it does."""
     about: str = ""
     only_started: bool = False
-    """Only something that starts with the session uses it, and that is from another system."""
+    """Only something uses it that is itself left out for another system, such as what starts with
+    the session."""
     _takes_file: bool = False
 
     @property
@@ -212,8 +213,8 @@ class DataPlan:
 
     @property
     def asks(self) -> bool:
-        """Whether the user has to decide on ``kept``: not on a script that only the autostart
-        uses while that is left out."""
+        """Whether the user has to decide on ``kept``: not on a script while all that
+        uses it is left out."""
         return self.kept is not None and (not self.only_started or self.takes_system_specific)
 
     def _write_kept(self) -> None:
@@ -508,6 +509,10 @@ class Target:
     """The other backup, when comparing. Its settings are in ``config_home``; its
     favorites and data files are read from it; what only concerns this system
     (launchers, migrations) is left out."""
+
+    @property
+    def system_dirs(self) -> list[Path]:
+        return [d for d in self.data_dirs if d != self.data_home]
 
 
 def compute(
@@ -1292,7 +1297,7 @@ def _plan_data(
             continue
         if path in own and theirs is None:
             for member in mine:
-                _plan_own_app(plan, archive, category.id, member, system, coming)
+                _plan_own_app(plan, archive, category.id, member, system, coming, same_system)
             continue
         data = DataPlan(category.id, path, root)
         for member in mine:
@@ -1369,9 +1374,8 @@ def _own_app(archive: Archive, member: DataMember, system: Target) -> KConfigFil
     if not own_apps.is_app(member.path) or not info.isfile() or info.size > commands.MAX_SIZE:
         return None
     document = KConfigFile.parse(archive.read(info))
-    others = [d for d in system.data_dirs if d != system.data_home]
     name = PurePosixPath(member.path).name
-    if not own_apps.is_own(document) and not own_apps.stands_in(name, others):
+    if not own_apps.is_own(document) and not own_apps.stands_in(name, system.system_dirs):
         return None
     return document
 
@@ -1383,8 +1387,11 @@ def _plan_own_app(
     member: DataMember,
     system: Target,
     coming: Collection[str],
+    same_system: bool,
 ) -> None:
-    """An application of the user's own, or a file of the menu editor."""
+    """An application of the user's own, or a file of the menu editor. From another system, one that
+    would replace an application of this system only if the user wants it: it has the command of
+    the old one, which may not work here."""
     info = member.info
     target = paths.place(member.path, system.data_home, system.home)
 
@@ -1402,8 +1409,7 @@ def _plan_own_app(
         document, archive.meta.get("home"), str(system.home)
     ):
         saved = content = document.dump()
-    others = [d for d in system.data_dirs if d != system.data_home]
-    replaces = is_app and own_apps.stands_in(target.name, others)
+    replaces = is_app and own_apps.stands_in(target.name, system.system_dirs)
     named = document if is_app or member.path == own_apps.MENU else KConfigFile.parse(saved)
     data = DataPlan(
         category,
@@ -1431,13 +1437,24 @@ def _plan_own_app(
             data.unchanged = 1
             plan.data.append(data)
             return None
-    data.writes.append(DataFile(member, target, status, content))
+    write = DataFile(member, target, status, content)
+    only_there = replaces and not same_system
+    if only_there:
+        data.adapted.append((None, write))
+    else:
+        data.writes.append(write)
     plan.data.append(data)
     if document is not None:
         wanted = own_apps.command(document, target.name)
         if problem := wanted.problem(coming):
             plan.missing_apps.append(
-                launchers.MissingApp(wanted.name, [own_apps.place()], problem, command=category)
+                launchers.MissingApp(
+                    wanted.name,
+                    [own_apps.place()],
+                    problem,
+                    command=category,
+                    system_specific=only_there,
+                )
             )
     return None
 
@@ -1642,9 +1659,17 @@ def _plan_files(
     baseline = system.baseline
     others = {m.path: m for m in baseline.files} if baseline is not None else {}
     same_system = made_on(archive, system.identity) == "this"
-    # Those that something else names than what starts with the session.
+
+    def asked_for(file: str) -> bool:
+        """Whether it is a desktop file that is left out for another system."""
+        name = PurePosixPath(file).name
+        return autostart.is_entry(file) or (
+            own_apps.is_app(file) and own_apps.stands_in(name, system.system_dirs)
+        )
+
+    # Those that something else names as well.
     used = home_files.named(
-        (s for s in _settings(archive, manifest) if not autostart.is_entry(s[1])),
+        (s for s in _settings(archive, manifest) if not asked_for(s[1])),
         archive.meta.get("home") or "",
     )
     found = []
