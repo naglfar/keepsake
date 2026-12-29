@@ -1,16 +1,17 @@
 # Reviews and tests, December 2026
 
 In December 2026, Keepsake was reviewed four times, tried in virtual machines with a real
-Plasma session, and reviewed twice more before the first official release. This documents
-what was found and what became of it, what was tested and how, and what was not. Everything
-listed here is closed, except for a few minor points marked as open; ideas are in
-[ideas.md](ideas.md).
+Plasma session, and reviewed twice more before the first beta. A seventh review followed after
+1.0.0b2, of all that had been added since. This documents what was found and what became of it,
+what was tested and how, and what was not. Everything listed here is closed, except for a few
+minor points marked as open; ideas are in [ideas.md](ideas.md).
 
 - [Summary](#summary)
 - [First review: restore, speed, code](#first-review-restore-speed-code)
 - [Second to fourth review: the fixes and undo](#second-to-fourth-review-the-fixes-and-undo)
 - [Test in virtual machines](#test-in-virtual-machines)
 - [Fifth and sixth review: before 1.0.0](#fifth-and-sixth-review-before-100)
+- [Seventh review: what has been added since](#seventh-review-what-has-been-added-since)
 - [Known limits and what was not tested](#known-limits-and-what-was-not-tested)
 - [Repeating the test in virtual machines](#repeating-the-test-in-virtual-machines)
 
@@ -25,6 +26,7 @@ listed here is closed, except for a few minor points marked as open; ideas are i
 | 22 and 23 December | Test in virtual machines, Plasma 5.27 to 6.8 (W) | 5 |
 | 24 December | Fifth review: everything, before 1.0.0 (B, S, M) | 20 |
 | 24 December | Sixth review: restoring the complete state (T) | 12 |
+| 29 December | Seventh review: all changes since the sixth (X) | 10 |
 
 The reviews were done by AI agents (Claude) that were given the code but not the reasoning
 behind it; the more serious findings were reproduced before they were fixed. Where it was
@@ -287,6 +289,50 @@ default, with the reason, instead of being emptied. On another computer, setting
 keyboard layout do go back to their default; they are listed before, and the category can be
 left out.
 
+## Seventh review: what has been added since
+
+All changes since the sixth review (54 commits, about 7,900 lines): files that settings name,
+notifications, power management, system-specific settings, programs and autostart, activities, the
+user's own applications, KDE Connect, Fcitx 5 and much of the window. The two serious findings
+and the three medium ones were reproduced a second time, apart from the review.
+
+Serious, in no release:
+
+- **X1 The settings of spell checking were damaged.** Qt writes `KDE/Sonnet.conf` and escapes values in
+  another way than KConfig. An ignored word with a quotation mark swallowed all lines after it,
+  and words from Plasma 5 lost their umlauts. The values of such files are now kept as they are.
+- **X2 Two activities of a backup became one** if the current one was not here and the one here was
+  the match of another: it was renamed, and both desktops were in it. No two get the same match any
+  more. In 1.0.0b1 and 1.0.0b2, the desktops were put together, but nothing was renamed.
+
+Medium:
+
+- **X3 Files that only this system has were emptied:** the settings of a notification, search plugin or
+  audio format, also with a backup from another system, where the program may never have been
+  installed. An API key was lost that way. They stay now. In 1.0.0b1 and 1.0.0b2 as well.
+- **X4 A changed application of another system replaced the one here,** with a command that may not work
+  here, or any other in a made-up backup. It is system-specific now, and says what it replaces.
+- **X5 Scripts could be put where they run by themselves,** such as in `~/.bashrc.d`, although
+  [details.md](details.md) said otherwise. From another system, those in hidden folders are only
+  restored on request. In 1.0.0b1 and 1.0.0b2 as well.
+
+Minor:
+
+- **X6** The subpixel order was left out of `fonts.conf` without a word.
+- **X7** Old entries among the region settings gave a wrong warning.
+- **X8** Fcitx was not told of an undo that takes away its folder.
+- **X9** A linked folder was named as skipped, although its files were restored.
+- **X10** Qt complained when the window started. It came from the list in the question before an undo.
+
+Noticed while fixing them: the unit for file sizes was not saved (X11), and new folders were
+counted as files (X12).
+
+Found to be sound: a restore of nearly everything, repeated and undone, left the home folder byte
+for byte as it was, with its links and modes. Backups of 1.0.0b1 and 1.0.0b2 are read in full.
+The keys of KDE Connect are never saved.
+
+Not read: the modules for the names of settings, most of the window, translations and tools.
+
 ## Known limits and what was not tested
 
 - **SIGKILL or a power cut** during a restore. Settings files are synced and replaced as a
@@ -300,8 +346,8 @@ left out.
 - **Archives have no checksum** for each entry; a damaged one is noticed when it is read.
 - Only in automated tests: undo with the backups on another disk, more than one screen, store
   entries with installers, archives that are damaged or made to harm.
-- Also only in automated tests so far: the fixes of the fifth and sixth review. The steps
-  below cover the most important ones.
+- Also only in automated tests so far: the fixes of the fifth to seventh review, and all that
+  has been added after 1.0.0b2. The steps below cover the most important ones.
 - Only one pair of versions (5.27 to 6.8) and of distributions was tested.
 
 ## Repeating the test in virtual machines
@@ -485,6 +531,35 @@ On the **new** one, put another `~/scripts/hello.sh` with a text of its own. The
 In the window: the buttons of the dialogs are in the user's language, settings have readable
 names and values, the sidebar comes back when a narrow window gets wide again, and closing
 the window while a backup is written says that it is not finished.
+
+### 7. What has been added after 1.0.0b2
+
+Not tried yet. On the **old** machine, before saving:
+
+- activities: a second one, "Work", with a wallpaper of its own; save while it is the current one
+- region: a language for dates that the new system does not have, and another unit for file sizes
+- folders: "Documents" in a folder that is missing on the new system
+- programs: another default application, a script as autostart, a command typed into "Open With",
+  and Konsole renamed in the menu editor
+- a font of your own, another hinting, and another theme for GTK applications
+- spell checking: a word to ignore with a quotation mark, such as `6" nail`
+- KWallet: another time until it closes; a proxy; the trash deletes files after some days
+- KDE Connect: a command for a paired phone; Fcitx 5: a second input method
+- a permission for a Flatpak application
+
+On the **new** one, with Fcitx running and only the activity "Default". Then:
+
+- What is system-specific is marked and left out: autostart, Konsole's changed entry, KWallet and
+  the proxy. With the switches it is restored.
+- Both activities are there with their own desktops, at once and after a new login. The Plasma shell
+  runs, and undo brings back the one there was.
+- The switch "Create missing folders" makes the folder. After a new login it still is "Documents".
+- Default applications, the command from "Open With" and the entries of the menu work at once.
+- Fcitx has the second input method at once, and still after a new login. After an undo it has not.
+- GTK applications have the theme at once, and all applications the font.
+- The dates stay as they are if their language is missing, and the plan says so. The unit for file
+  sizes applies to programs started later.
+- After pairing the phone again and a new login, its command is there.
 
 ### If something is wrong
 
