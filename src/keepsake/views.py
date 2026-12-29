@@ -4,6 +4,7 @@ Kept apart from the Qt bridge (gui/backend.py) so that it can be tested without 
 reads these by key, and a renamed or missing key shows up there only as "undefined".
 """
 
+import math
 import platform
 import re
 from collections.abc import Callable
@@ -33,6 +34,7 @@ from keepsake import (
     search,
     shortcuts,
     small_names,
+    this_system,
     undo,
 )
 from keepsake import known as components
@@ -91,7 +93,9 @@ def _note(note: str, default: str | None) -> str:
 
 def _heading(file: str, group: str, name: str | None) -> str:
     """Above the settings of a group; ``name``: of the effect or script they belong to."""
-    place = f"{paths.short(paths.config_home() / file)}  [{group}]"
+    place = f"{paths.short(paths.config_home() / file)}"
+    if group:  # a file may have none
+        place += f"  [{group}]"
     return f"{name}  ({place})" if name else place
 
 
@@ -183,7 +187,9 @@ def _special_names(data_dirs: list[Path], launchers: FavoriteNames) -> Callable[
             return keywords.shown(key, value)
         if file == favorites.STATS:
             return launchers.order(group, key, value)
-        if file in (small_names.SERVICES, small_names.SPELLING):
+        if file in this_system.FILES:
+            return this_system.shown(file, group, key, value)
+        if file in small_names.FILES or (file == "kwinrc" and group[:1] == (small_names.TILES,)):
             return small.find(file, group, key, value)
         if found := programs.find(file, group, key, value):
             return found
@@ -371,9 +377,60 @@ def system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict[
         ]
         + [{"categories": list(f.categories), "path": f.shown} for f in job.home_files],
         "unreadable": [paths.short(p) for p in job.selection.unreadable],
-        "screens": [s.get("label") or s.get("name") for s in screens],
+        "screens": screen_rows(screens),
+        "passwords": list(dict.fromkeys(c for c, _file in operations.passwords(job))),
         "activities": list((activities.get("ids") or {}).values()),
     }
+
+
+TURNED = {
+    2: mark("rotated 90° to the left"),
+    4: mark("upside down"),
+    8: mark("rotated 90° to the right"),
+    16: mark("mirrored"),
+    32: mark("rotated 90° and mirrored"),
+    64: mark("upside down and mirrored"),
+    128: mark("rotated 270° and mirrored"),
+}
+"""How KScreen counts the rotation of a screen; 1 is none."""
+
+
+def screen_rows(screens: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """Each screen with its name and how it is set up, the primary one first.
+    Backups of earlier versions have less of that, and one from elsewhere may have anything."""
+
+    def number(value: Any) -> str:
+        is_number = isinstance(value, int | float) and math.isfinite(value)
+        return f"{round(value, 2):g}" if is_number else ""
+
+    rows = []
+    for index, screen in enumerate(screens):
+        width, height, scale, rate, x, y = (
+            number(screen.get(key)) for key in ("width", "height", "scale", "rate", "x", "y")
+        )
+        about = []
+        if index == 0 and len(screens) > 1:
+            about.append(i18n("primary screen"))
+        if width and height:
+            about.append(f"{width} × {height}")  # noqa: RUF001
+        if rate:
+            about.append(f"{round(float(rate))} Hz")
+        if scale:
+            about.append(i18n("scale {percent} %", percent=round(float(scale) * 100)))
+        if x and y and len(screens) > 1:
+            about.append(i18n("position {x}, {y}", x=x, y=y))
+        if (turned := screen.get("rotation")) in TURNED:
+            about.append(i18n(TURNED[turned]))
+        if screen.get("hdr") is True:
+            about.append("HDR")
+        name, label = str(screen.get("name") or ""), str(screen.get("label") or "")
+        rows.append(
+            {
+                "name": f"{label} ({name})" if label and name else label or name,
+                "about": ", ".join(about),
+            }
+        )
+    return rows
 
 
 def plan_view(
@@ -393,6 +450,7 @@ def plan_view(
         compared["plasma"] = compared["plasma"] or "unknown"
         compared["titles"] = [title(c) for c in compared["only_in"]]
     report["archive"]["when"] = operations.local_time(report["archive"]["created"])
+    report["archive"]["screens"] = screen_rows(report["archive"].get("screens") or [])
     report["file"] = path.name
     report["path"] = str(path)
     report["empty"] = plan.is_empty()

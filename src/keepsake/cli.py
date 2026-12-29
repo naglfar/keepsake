@@ -19,6 +19,7 @@ from keepsake import (
     archive,
     designs,
     host,
+    layout,
     layout_edit,
     manifest,
     operations,
@@ -494,6 +495,16 @@ def _save(args: argparse.Namespace) -> int:
                 "your distribution."
             )
         )
+    for _category, file in operations.passwords(job):
+        print(
+            _warning(
+                i18n(
+                    "{path} contains a password for a proxy in plain text, and so does the backup. "
+                    "Keep it private",
+                    path=paths.short(paths.config_home() / file),
+                )
+            )
+        )
     if unreadable := job.selection.unreadable:
         said = i18np(
             "{n} file or folder cannot be read and is not in the backup:",
@@ -617,12 +628,12 @@ def _restore(args: argparse.Namespace) -> int:
             _print_left_out(plan)
             _print_kept(plan)
             _print_system_specific(plan)
-            unread = [note.text for note in plan.notes if note.about == "unreadable"]
-            for text in unread:
+            missed = [note.text for note in plan.notes if note.about in layout.INCOMPLETE]
+            for text in missed:
                 print(_warning(text))
             nothing = (
                 i18n("Nothing else to restore.")
-                if plan.left_out or unread or _kept(plan) or _system_specific(plan)
+                if plan.left_out or missed or _kept(plan) or _system_specific(plan)
                 else i18n("Nothing to restore: this system already matches the archive.")
             )
             print(style.headline(nothing))

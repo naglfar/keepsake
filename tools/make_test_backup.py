@@ -41,6 +41,12 @@ CONFIG = {
     "[Default Applications]\ntext/plain=mine-editor.desktop;\n",
     "autostart/mine.desktop": "[Desktop Entry]\nType=Application\nName=Mine\n"
     "Exec={home}/bin/start.sh\n",
+    "plasma-localerc": "[Formats]\nLC_TIME=C.UTF-8\n",
+    "user-dirs.dirs": 'XDG_MUSIC_DIR="$HOME/bin"\n',
+    "kwalletrc": "[Wallet]\nIdle Timeout=5\n",
+    "kioslaverc": "[Proxy Settings]\nhttpProxy=http://proxy.example 8080\n",
+    "kded_device_automounterrc": "[General]\nAutomountOnLogin=true\n",
+    "kactivitymanagerdrc": "[activities]\nmine-id=Mine\n",
     "dolphinrc": "[General]\nShowFullPath=true\n",
 }
 DATA = {

@@ -84,17 +84,17 @@ title = "Window management"
 description = "KWin behavior, effects, window rules, KWin scripts and night light"
 migrations = ["kwin.upd"]
 config = [
-    # [Tiling] is stored per output, [Windows_HDR] holds the luminance of the current monitor,
-    # and KWin itself writes the scale for Xwayland, from that of the screens. The other two
+    # [Tiling] is for each screen and virtual desktop, [Windows_HDR] is the brightness of a
+    # monitor. KWin itself writes the scale for Xwayland, from that of the screens. The other two
     # keys are state: whether the graphics driver has failed. How KWin draws depends on the graphics card, and the virtual
     # keyboard is the desktop file of a program.
     { file = "kwinrc", exclude_groups = [
-        "org.kde.kdecoration2", "Tiling", "Windows_HDR",
+        "org.kde.kdecoration2",
     ], exclude_keys = [
         "LastFailureTimestamp", "OpenGLIsUnsafe", "Xwayland/Scale",
     ], system_specific = [
         "Compositing/Backend", "Compositing/Enabled", "Compositing/GLCore",
-        "Compositing/GLPlatformInterface", "Wayland/InputMethod",
+        "Compositing/GLPlatformInterface", "Wayland/InputMethod", "Tiling/*", "Windows_HDR/*",
     ] },
     { file = "kwinrulesrc" },
 ]
@@ -123,7 +123,7 @@ config = [
 [[category]]
 id = "panels"
 title = "Panels and widgets"
-description = "Panel layout, desktop widgets and installed widgets"
+description = "Panel layout, desktop widgets, installed widgets and activities"
 # The Plasma shell also runs its own layout scripts (contents/updates/*.js) once; the
 # ones a restored layout missed are run again when panels are restored.
 migrations = ["plasmashell-*.upd", "migrate-calendar-to-plugin-id.upd"]
@@ -140,6 +140,10 @@ config = [
     # Only the panel settings; the rest is window sizes per screen setup and migration
     # bookkeeping ([Updates]).
     { file = "plasmashellrc", groups = ["PlasmaViews"], replace = true },
+    # The activities, as each has desktops of its own. Those without a match here are made.
+    { file = "kactivitymanagerdrc", groups = [
+        "activities", "activities-icons", "activities-descriptions",
+    ] },
 ]
 data = [
     "plasma/plasmoids",
@@ -236,6 +240,16 @@ config = [
     { file = "ksmserverrc", groups = ["General"] },
 ]
 
+# Without the language, programs would fall back to plain English: what is not installed here is
+# left out (this_system.py).
+[[category]]
+id = "region"
+title = "Region and language"
+description = "Language, and formats of numbers, dates and currencies"
+config = [
+    { file = "plasma-localerc", groups = ["Formats", "Translations"] },
+]
+
 [[category]]
 id = "programs"
 title = "Programs and autostart"
@@ -259,7 +273,7 @@ config = [
 [[category]]
 id = "other"
 title = "Other"
-description = "Clipboard, volume keys, spell checking, recent files, updates, background services, audio CDs and device actions"
+description = "Clipboard, volume keys, spell checking, recent files, updates, background services, folders, KWallet, proxy, audio CDs and devices"
 config = [
     # Settings of the clipboard, not its contents. The keys only note which version wrote the
     # file and whether a hint has been shown.
@@ -303,6 +317,19 @@ config = [
     { file = "kcmaudiocdrc", exclude_keys = ["CDDA/device"] },
     { file = "kcmaudiocd_encoder_*_rc" },
     { file = "kcmcddbrc" },
+    # Where "Documents" and the like are. Only folders that are there (this_system.py).
+    { file = "user-dirs.dirs", keys = ["XDG_*_DIR"], system_specific = ["*/*"] },
+    # Settings of KWallet, neither what is in the wallets nor which applications may read them.
+    { file = "kwalletrc", groups = [
+        "Wallet", "KSecretD", "org.freedesktop.secrets",
+    ], exclude_keys = ["First Use"], system_specific = ["*/*"] },
+    # The other groups may have passwords, for network folders. One in the address of a proxy is
+    # saved, but the user is told (this_system.py).
+    { file = "kioslaverc", groups = ["Proxy Settings"], system_specific = ["*/*"] },
+    # Which devices are mounted by themselves. The rest is state, such as which were seen.
+    { file = "kded_device_automounterrc", groups = ["General", "Devices"], keys = [
+        "Automount*", "ForceLoginAutomount", "ForceAttachAutomount",
+    ], system_specific = ["*/*"] },
 ]
 # What the user can do with a device that is plugged in.
 data = [

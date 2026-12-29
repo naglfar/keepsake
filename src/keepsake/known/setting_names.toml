@@ -1275,3 +1275,113 @@ groups = ["Settings"]
 
 [page.own]
 gtk-theme-name = "GTK theme"
+
+[[page]]
+module = "kcm_regionandlang"
+file = "plasma-localerc"
+groups = ["Formats"]
+
+[page.own]
+LANG = "Region"
+LC_NUMERIC = "Numbers"
+LC_TIME = "Dates and times"
+LC_MONETARY = "Currency"
+LC_MEASUREMENT = "Measurements"
+LC_PAPER = "Paper size"
+LC_ADDRESS = "Addresses"
+LC_NAME = "Names of people"
+LC_TELEPHONE = "Phone numbers"
+LC_CTYPE = "Characters"
+
+[[page]]
+module = "kcm_regionandlang"
+file = "plasma-localerc"
+groups = ["Translations"]
+
+[page.own]
+LANGUAGE = "Languages"
+
+[[page]]
+module = "kcm_kwallet"
+file = "kwalletrc"
+groups = ["Wallet"]
+
+[page.own]
+Enabled = "Use KWallet"
+"Close When Idle" = "Close wallets that are not in use"
+"Idle Timeout" = "Minutes until a wallet is closed"
+"Close on Screensaver" = "Close wallets when the screen is locked"
+"Leave Open" = "Keep wallets open when no application uses them"
+"Prompt on Open" = "Ask when an application opens a wallet"
+"Use One Wallet" = "Use the default wallet for all passwords"
+"Default Wallet" = "Default wallet"
+"Local Wallet" = "Wallet for local passwords"
+"Launch Manager" = "Show the wallet manager in the system tray"
+"Leave Manager Open" = "Keep the wallet manager open"
+
+[[page]]
+module = "kcm_kwallet"
+file = "kwalletrc"
+groups = ["KSecretD"]
+
+[page.own]
+Enabled = "Use the service for passwords"
+
+[[page]]
+module = "kcm_kwallet"
+file = "kwalletrc"
+groups = ["org.freedesktop.secrets"]
+
+[page.own]
+apiEnabled = "Offer KWallet to other applications"
+
+[[page]]
+module = "kcm_proxy"
+file = "kioslaverc"
+groups = ["Proxy Settings"]
+
+[page.own]
+ProxyType = "Proxy"
+httpProxy = "Proxy for HTTP"
+httpsProxy = "Proxy for HTTPS"
+ftpProxy = "Proxy for FTP"
+socksProxy = "SOCKS proxy"
+NoProxyFor = "Addresses without a proxy"
+ReversedException = "Use the proxy only for these addresses"
+"Proxy Config Script" = "Address of the configuration script"
+
+[page.values.ProxyType]
+0 = "none"
+1 = "set by hand"
+2 = "configuration script"
+3 = "detected automatically"
+4 = "from environment variables"
+
+[[page]]
+module = "kcm_device_automounter"
+file = "kded_device_automounterrc"
+groups = ["General"]
+
+[page.own]
+AutomountEnabled = "Mount devices automatically"
+AutomountOnLogin = "Mount all devices at login"
+AutomountOnPlugin = "Mount all devices when plugged in"
+AutomountUnknownDevices = "Also mount devices that were never mounted before"
+
+[[page]]
+module = "kcm_device_automounter"
+file = "kded_device_automounterrc"
+groups = ["Devices*"]
+
+[page.own]
+ForceLoginAutomount = "Mount at login"
+ForceAttachAutomount = "Mount when plugged in"
+
+[[page]]
+module = "kcm_kwin_virtualdesktops"
+file = "kwinrc"
+groups = ["Tiling*"]
+
+[page.own]
+tiles = "Tiles"
+padding = "Gap between tiles"

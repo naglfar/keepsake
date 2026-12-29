@@ -1,0 +1,138 @@
+"""Settings that must fit what this system has: the language and formats, and the folders for
+documents and the like. What does not fit is left as it is here. Also the names of some of them,
+and passwords in the address of a proxy."""
+
+import ctypes
+import re
+from collections.abc import Iterable
+from pathlib import Path
+
+from keepsake.i18n import i18n, mark
+from keepsake.kconfig import GroupPath, KConfigFile
+from keepsake.named_files import Shown
+
+REGION = "plasma-localerc"
+FORMATS = ("Formats",)
+FOLDERS = "user-dirs.dirs"
+"""Of xdg-user-dirs, for all desktops. It has no groups, and its values are in quotes."""
+PROXY = "kioslaverc"
+PROXIES = ("Proxy Settings",)
+AUTOMOUNT = "kded_device_automounterrc"
+FILES = (REGION, FOLDERS, PROXY, AUTOMOUNT)
+
+FOLDER_NAMES = {
+    "XDG_DESKTOP_DIR": mark("Desktop"),
+    "XDG_DOCUMENTS_DIR": mark("Documents"),
+    "XDG_DOWNLOAD_DIR": mark("Downloads"),
+    "XDG_MUSIC_DIR": mark("Music"),
+    "XDG_PICTURES_DIR": mark("Pictures"),
+    "XDG_PROJECTS_DIR": mark("Projects"),
+    "XDG_PUBLICSHARE_DIR": mark("Public"),
+    "XDG_TEMPLATES_DIR": mark("Templates"),
+    "XDG_VIDEOS_DIR": mark("Videos"),
+}
+LOCALE = re.compile(r"[\w.@-]+", re.ASCII)
+LC_ALL_MASK = 0x1FBF
+"""Of glibc."""
+PASSWORD = re.compile(r"(?:[\w+.-]+://)?[^/@\s:]*:[^/\s]+@")
+"""In an address: ``http://user:password@host``."""
+
+
+def has_locale(name: str) -> bool:
+    """Whether a locale such as ``de_DE.UTF-8`` is installed. With one that is not, programs fall
+    back to plain English without umlauts, and some do not start."""
+    if not LOCALE.fullmatch(name):  # from a backup; a path would be opened
+        return False
+    try:
+        library = ctypes.CDLL(None)
+        library.newlocale.restype = ctypes.c_void_p
+        library.newlocale.argtypes = (ctypes.c_int, ctypes.c_char_p, ctypes.c_void_p)
+        library.freelocale.argtypes = (ctypes.c_void_p,)
+        found = library.newlocale(LC_ALL_MASK, name.encode(), None)
+    except (OSError, AttributeError):
+        return False
+    if found:
+        library.freelocale(found)
+    return bool(found)
+
+
+def folder(value: str, home: Path) -> Path | None:
+    """The folder that a value in ``user-dirs.dirs`` stands for."""
+    path = value.strip().strip('"')
+    if path == "$HOME" or path.startswith("$HOME/"):
+        path = str(home) + path[len("$HOME") :]
+    return Path(path) if path.startswith("/") else None
+
+
+def has_password(file: str, group: GroupPath, value: str | None) -> bool:
+    """Whether a value is the address of a proxy with a password in it, in plain text as in the
+    file. It is saved as it is, but the user should know."""
+    return file == PROXY and group == PROXIES and bool(value and PASSWORD.match(value))
+
+
+def with_passwords(documents: Iterable[tuple[str, str, KConfigFile]]) -> list[tuple[str, str]]:
+    """The (category, file) of the settings with a password, each once."""
+    return list(
+        dict.fromkeys(
+            (category, file)
+            for category, file, document in documents
+            if file == PROXY
+            for group in document.groups()
+            for entry in document.entries(group).values()
+            if has_password(file, group, entry.value)
+        )
+    )
+
+
+def fit(file: str, saved: KConfigFile, current: KConfigFile, home: Path) -> list[str]:
+    """Take what this system has where the saved value cannot be used; says so for the user."""
+
+    def stays(group: GroupPath, key: str) -> None:
+        here = current.get(group, key)
+        if here is None:
+            saved.remove(group, key)
+        else:
+            saved.set(group, key, here)
+
+    notes: dict[str, None] = {}
+    for group in saved.groups():
+        for (key, locale), entry in list(saved.entries(group).items()):
+            value = entry.value
+            if not value or entry.deleted or locale is not None:
+                continue
+            if file == REGION and group == FORMATS and not has_locale(value):
+                stays(group, key)
+                text = i18n(
+                    "the language or region “{name}” is not installed here, so what uses it stays "
+                    "as it is",
+                    name=value,
+                )
+                notes[text] = None
+            elif file == FOLDERS:
+                place = folder(value, home)
+                if place is None or not place.is_dir():
+                    stays(group, key)
+                    text = i18n(
+                        "the folder {path} for “{name}” does not exist here, so that stays "
+                        "as it is",
+                        path=place or value,
+                        name=folder_name(key),
+                    )
+                    notes[text] = None
+    return list(notes)
+
+
+def folder_name(key: str) -> str:
+    known = FOLDER_NAMES.get(key)
+    return i18n(known) if known else key
+
+
+def shown(file: str, group: GroupPath, key: str, value: str | None) -> Shown:
+    """What to call such a setting where the table of names (setting_names.toml) cannot tell."""
+    if file == FOLDERS:
+        path = value.strip().strip('"').replace("$HOME", "~", 1) if value else None
+        return Shown(i18n("Folders"), folder_name(key), path)
+    if file == AUTOMOUNT and len(group) == 2:
+        device = group[1].rpartition("/")[2]
+        return Shown(i18n("Device {name}", name=device))
+    return Shown()

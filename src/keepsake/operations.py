@@ -30,6 +30,7 @@ from keepsake import (
     running,
     store,
     system_files,
+    this_system,
     undo,
 )
 from keepsake import compare as comparing
@@ -305,6 +306,13 @@ def save_report(selection: Selection) -> dict[str, Any]:
     return report
 
 
+def passwords(job: SaveJob) -> list[tuple[str, str]]:
+    """The settings to be saved that contain a password: category and file."""
+    return this_system.with_passwords(
+        (c.category, c.file, c.document) for c in job.selection.config
+    )
+
+
 def save_summary(job: SaveJob) -> dict[str, Any]:
     """The save as JSON-ready data (without the archive path), for ``--json`` and the GUI."""
     return {
@@ -330,6 +338,8 @@ def save_summary(job: SaveJob) -> dict[str, Any]:
         ],
         "home_files_left_out": [asdict(f) for f in job.home_files_left_out],
         "unreadable": [str(p) for p in job.selection.unreadable],
+        # In plain text, as in the settings themselves.
+        "passwords": [{"category": c, "file": f} for c, f in passwords(job)],
         "categories": save_report(job.selection),
     }
 
@@ -435,6 +445,8 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
             "plasma": source.meta.get("plasma"),
             "created": source.meta.get("created"),
             "system": planning.made_on(source, host.identity()),
+            # Only for information, not to be restored: KWin arranges the screens by itself.
+            "screens": source.meta.get("screens"),
         },
         "plasma": detected,
         "version": plasma.relation(source.meta.get("plasma"), detected),

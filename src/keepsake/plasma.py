@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 from typing import Any, Literal
 
-from keepsake import host
+from keepsake import host, paths
 from keepsake.kconfig import KConfigFile
 
 SYSFS_DRM = Path("/sys/class/drm")
@@ -71,7 +71,8 @@ def screens() -> list[dict] | None:
 
     The position in this list is what ``lastScreen`` in the panel layout refers to.
     Kept per screen: connector, size, scale and the monitor model from its EDID
-    (manufacturer, product code, name). Serial numbers are left out on purpose.
+    (manufacturer, product code, name). Added, only for information, its position, refresh rate,
+    rotation (as KScreen counts it) and whether HDR is on. Serial numbers are left out on purpose.
     """
     executable = shutil.which("kscreen-doctor")
     if executable is None:
@@ -96,6 +97,18 @@ def screens() -> list[dict] | None:
             "width": (o.get("size") or {}).get("width"),
             "height": (o.get("size") or {}).get("height"),
             "scale": o.get("scale"),
+            "x": (o.get("pos") or {}).get("x"),
+            "y": (o.get("pos") or {}).get("y"),
+            "rate": next(
+                (
+                    m.get("refreshRate")
+                    for m in o.get("modes") or []
+                    if m.get("id") == o.get("currentModeId")
+                ),
+                None,
+            ),
+            "rotation": o.get("rotation"),
+            "hdr": o.get("hdr"),
             **monitor(o.get("name") or ""),
         }
         for o in enabled
@@ -194,4 +207,8 @@ def activities(config_home: Path) -> dict[str, Any]:
     path = config_home / "kactivitymanagerdrc"
     document = KConfigFile.read_or_empty(path)
     ids = {key: entry.value for (key, _), entry in document.entries(("activities",)).items()}
-    return {"ids": ids, "current": document.get(("main",), "currentActivity")}
+    # State has a file of its own by now.
+    state = KConfigFile.read_or_empty(paths.state_home() / "kactivitymanagerdstaterc")
+    noted = [d.get(("main",), "currentActivity") for d in (state, document)]
+    # It may be one that is gone.
+    return {"ids": ids, "current": next((n for n in noted if n in ids), None)}

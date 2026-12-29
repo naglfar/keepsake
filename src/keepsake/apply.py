@@ -26,7 +26,10 @@ from keepsake import (
     disk,
     favorites,
     file_types,
+    layout,
     migrations,
+    paths,
+    plasma,
     running,
     session,
     shortcuts,
@@ -120,6 +123,8 @@ def execute(
                 if before is not None:
                     # Read now: the session may soon overwrite the file (see shortcuts).
                     changed_shortcuts = shortcuts.changes(before, shortcuts.read(item.path.parent))
+            if reload and layout.ACTIVITIES in result.config_files:
+                restart_activities(result)
             for data_plan, writes in planned:
                 if writes:
                     try:
@@ -206,6 +211,18 @@ def execute(
         raise stopped(result, config, error) from error
     _log(result, config)
     return result
+
+
+def restart_activities(result: running.Result) -> None:
+    """After the activities have changed, before the Plasma shell starts."""
+    known = plasma.activities(paths.config_home())["ids"]
+    if not session.restart_activities(known):
+        result.warnings.append(
+            i18n(
+                "could not start the activities service again, so desktops of new activities "
+                "may be missing"
+            )
+        )
 
 
 def _file_writes(plan: Plan, warnings: list[str]) -> list[tuple[DataPlan, list[DataFile]]]:

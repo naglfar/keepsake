@@ -9,8 +9,9 @@ its panel's applet, so it follows the panel without extra work.
 
 Two things are adjusted here:
 
-- Activity ids are random per installation. A desktop whose activity does not exist would
-  stay invisible, so old ids are mapped onto the current ones.
+- Activity ids are random per installation. The Plasma shell deletes a desktop whose activity
+  does not exist, so old ids are mapped onto the current ones. Activities without a match here
+  are made, with their old id; backups of earlier versions do not have what that takes.
 - Containments on a screen this machine does not have are kept (Plasma shows them once
   such a screen is connected, and they can be moved with "Manage Desktops and Panels") or
   dropped. Moving them to another screen is left to the user on purpose.
@@ -27,15 +28,21 @@ from keepsake.kconfig import GroupPath, KConfigFile
 LAYOUT = "plasma-org.kde.plasma.desktop-appletsrc"
 SHELL = "plasmashellrc"
 STATS = "kactivitymanagerd-statsrc"
+ACTIVITIES = "kactivitymanagerdrc"
+ACTIVITY_NAMES = ("activities",)
 ACTIVITY_POWER = ("powerdevilrc", "powermanagementprofilesrc")
 """Files with settings of the power management for each activity."""
 
 MissingScreens = Literal["keep", "drop"]
 
 
-About = Literal["activity", "screen", "screens unknown", "migrations", "unreadable", "copied"]
+About = Literal[
+    "activity", "screen", "screens unknown", "migrations", "unreadable", "copied", "absent"
+]
 ALWAYS = ("migrations", "unreadable")
 """Notes that are not about the layout, so they matter without it, too."""
+INCOMPLETE = ("unreadable", "absent")
+"""Notes on what is not restored, else "already matches" would be wrong."""
 
 
 @dataclass(frozen=True)
@@ -136,10 +143,17 @@ def adjust(
         if file in documents:
             mapping = activity_map(meta.get("activities") or {}, system.activities)
             documents[file] = _rename_power_groups(documents[file], mapping)
+    old, new = meta.get("activities") or {}, system.activities
+    mapping = activity_map(old, new)
+    if (saved := documents.get(ACTIVITIES)) is not None:
+        documents[ACTIVITIES] = saved = _rename_activities(saved, mapping)
+        # As they will be, once they are restored.
+        names = {key: e.value or "" for (key, _), e in saved.entries(ACTIVITY_NAMES).items()}
+        new = {**new, "ids": {**(new.get("ids") or {}), **names}}
     layout = documents.get(LAYOUT)
     if layout is None:
         return []
-    notes = _map_activities(layout, meta.get("activities") or {}, system.activities)
+    notes = _map_activities(layout, old, new, mapping)
     notes += screen_notes(meta.get("screens") or [], system.screens)
     notes += _missing_screens(layout, documents.get(SHELL), meta, system, missing_screens)
     return notes
@@ -169,8 +183,9 @@ def activity_map(old: dict[str, Any], new: dict[str, Any]) -> dict[str, str]:
     return mapping
 
 
-def _map_activities(layout: KConfigFile, old: dict[str, Any], new: dict[str, Any]) -> list[Note]:
-    mapping = activity_map(old, new)
+def _map_activities(
+    layout: KConfigFile, old: dict[str, Any], new: dict[str, Any], mapping: dict[str, str]
+) -> list[Note]:
     new_ids = new.get("ids") or {}
     notes = []
     unknown: set[str] = set()
@@ -194,12 +209,29 @@ def _map_activities(layout: KConfigFile, old: dict[str, Any], new: dict[str, Any
         notes.append(Note(text, "activity"))
     for value in sorted(unknown):
         name = (old.get("ids") or {}).get(value, value)
-        text = i18n("activity “{name}” does not exist here, so its desktops stay hidden", name=name)
+        text = i18n(
+            "activity “{name}” does not exist here, so the Plasma shell removes its desktops",
+            name=name,
+        )
         notes.append(Note(text, "activity", warning=True))
     if not new_ids:
         text = i18n("no activities known on this system yet. Log in once before restoring")
         notes.append(Note(text, "activity", warning=True))
     return notes
+
+
+def _rename_activities(document: KConfigFile, mapping: dict[str, str]) -> KConfigFile:
+    """``<old activity id>=Name`` → ``<new activity id>=Name``, and so for icon and description."""
+    if not mapping:
+        return document
+    renamed = KConfigFile()
+    for group in document.groups():
+        for (key, locale), entry in document.entries(group).items():
+            if not entry.deleted:
+                renamed.set(
+                    group, mapping.get(key, key), entry.value or "", locale, expand=entry.expand
+                )
+    return renamed
 
 
 def _rename_activity_groups(document: KConfigFile, mapping: dict[str, str]) -> KConfigFile:

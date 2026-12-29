@@ -13,6 +13,7 @@ from keepsake import (
     disk,
     favorites,
     file_types,
+    layout,
     running,
     session,
     shortcuts,
@@ -321,6 +322,9 @@ def undo(
             for target in plan.remove:
                 _move_into(target, result.backup)
                 result.removed.append(str(target))
+            activities = through_links(config_home() / layout.ACTIVITIES)
+            if reload and activities in (*(where for _, _, where in put_back), *plan.remove):
+                apply.restart_activities(result)
             # Read now: the session may soon overwrite the file (see shortcuts).
             after = shortcuts.read(config_home())
             if plan.favorites is not None:

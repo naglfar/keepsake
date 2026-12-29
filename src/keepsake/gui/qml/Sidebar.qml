@@ -19,6 +19,7 @@ Kirigami.GlobalDrawer {
         "search": "plasma-search",
         "power": "preferences-system-power-management",
         "notifications": "preferences-desktop-notification",
+        "region": "preferences-desktop-locale",
         "programs": "preferences-desktop-default-applications",
         "other": "preferences-other",
         "dolphin": "system-file-manager",

@@ -162,7 +162,7 @@ def test_save_writes_archive(home, capsys):
     assert b"$Version" not in kdeglobals
     assert b"KFileDialog" not in kdeglobals
     assert shortcuts == b"[Shortcuts]\nCopy=Ctrl+C\n"
-    assert b"Tiling" not in kwinrc
+    assert b"Tiling" in kwinrc
     assert b"FocusPolicy=x" in kwinrc
     assert not any("kconf_updaterc" in name for name in names)
     assert "categories/appearance/data/color-schemes/Mine.colors" in names
@@ -343,12 +343,12 @@ FILES = {
     "kwinrc": "[Desktops]\nNumber=2\n",
     "kdeglobals": "[General]\nColorScheme=Mine\n",
     "katerc": "[General]\nShow Tabs=false\n",
-    "kactivitymanagerdrc": "[main]\ncurrentActivity=a\n",
+    "kactivitymanagerdrc": "[activities]\na=Mine\n",
     "kconf_updaterc": "[kwin.upd]\ndone=a\n",
     "plasmashellrc": "[PlasmaViews][Panel 1]\nfloating=1\n",
     "kglobalshortcutsrc": "[kwin]\nExpose=Meta+X,Ctrl+F9,Expose\n",
 }
-SAVED = [name for name in FILES if name not in ("kactivitymanagerdrc", "kconf_updaterc")]
+SAVED = [name for name in FILES if name != "kconf_updaterc"]
 
 
 @pytest.mark.parametrize("name", FILES)

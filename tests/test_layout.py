@@ -349,18 +349,21 @@ def test_activities_that_are_missing_here_are_warnings():
     )
     old = {"ids": {"old-work": "Work", "old-home": "Home"}, "current": "old-home"}
     same = {"ids": {"new-home": "Home", "new-play": "Play"}, "current": "new-home"}
-    assert [n.warning for n in layout._map_activities(document, old, same)] == [True]
+    assert [
+        n.warning
+        for n in layout._map_activities(document, old, same, layout.activity_map(old, same))
+    ] == [True]
     new = {"ids": {"new-home": "Default", "new-play": "Play"}, "current": "new-home"}
     document.set(("Containments", "2"), "activityId", "old-home")
-    notes = layout._map_activities(document, old, new)
+    notes = layout._map_activities(document, old, new, layout.activity_map(old, new))
     moved = [n for n in notes if not n.warning]
     missing = [n for n in notes if n.warning]
     assert [n.text for n in moved] == ["activity “Home”: desktops moved to this system's “Default”"]
     assert [n.text for n in missing] == [
-        "activity “Work” does not exist here, so its desktops stay hidden"
+        "activity “Work” does not exist here, so the Plasma shell removes its desktops"
     ]
     assert {n.about for n in notes} == {"activity"}
-    none_yet = layout._map_activities(document, old, {"ids": {}, "current": None})
+    none_yet = layout._map_activities(document, old, {"ids": {}, "current": None}, {})
     assert [(n.warning, n.text.endswith("Log in once before restoring")) for n in none_yet] == [
         (True, True)
     ]

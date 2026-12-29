@@ -44,7 +44,17 @@ VERSIONS = {
 ACTIVITY = "11111111-2222-3333-4444-555555555555"
 LAYOUT = "plasma-org.kde.plasma.desktop-appletsrc"
 SCREENS = [
-    {"name": "DP-1", "width": 2560, "height": 1440, "scale": 1.0, "label": "Example 27"},
+    {
+        "name": "DP-1",
+        "width": 2560,
+        "height": 1440,
+        "scale": 1.0,
+        "label": "Example 27",
+        "x": 0,
+        "y": 0,
+        "rate": 59.95,
+        "rotation": 1,
+    },
 ]
 
 # -- the settings -------------------------------------------------------------------------
@@ -87,6 +97,26 @@ Type=Application
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="text/x-example"><glob pattern="*.example"/></mime-type>
 </mime-info>
+""",
+    ".config/plasma-localerc": """
+[Formats]
+LANG=en_US.UTF-8
+LC_TIME=C.UTF-8
+LC_PAPER=xx_XX.UTF-8
+""",
+    ".config/user-dirs.dirs": 'XDG_MUSIC_DIR="$HOME/scripts"\n',
+    ".config/kwalletrc": "[Wallet]\nClose When Idle=true\nIdle Timeout=5\n",
+    ".config/kioslaverc": """
+[Proxy Settings]
+ProxyType=1
+httpProxy=http://proxy.example.com 8080
+""",
+    ".config/kded_device_automounterrc": """
+[Devices][/org/freedesktop/UDisks2/block_devices/sdb1]
+ForceLoginAutomount=true
+
+[General]
+AutomountOnLogin=true
 """,
     ".config/kcminputrc": """
 [Keyboard]
@@ -521,6 +551,7 @@ def stand_ins(here: str) -> None:
     fonts.installed = lambda: {"noto sans": [], "hack": []}
     session.reconfigure_kwin = lambda: True
     session.reread = lambda _files: None
+    session.restart_activities = lambda _ids: True  # would end the real one
     session.update_file_types = lambda _data_home: True
     session.notify = lambda *_: True
     session.call = lambda *_: True
@@ -546,7 +577,10 @@ def old_system(version: str) -> Iterator[None]:
         return index
 
     plasma.version = lambda: version
-    plasma.screens = lambda: [*SCREENS, {**SCREENS[0], "name": "HDMI-1", "label": "Example TV"}]
+    plasma.screens = lambda: [
+        *SCREENS,
+        {**SCREENS[0], "name": "HDMI-1", "label": "Example TV", "x": 2560, "scale": 1.5},
+    ]
     defaults.load = load
     host.identity = lambda: "old"
     try:

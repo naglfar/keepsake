@@ -9,7 +9,7 @@ import shutil
 import signal
 import subprocess
 import time
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from pathlib import Path
 from typing import Any, Literal
 
@@ -17,6 +17,7 @@ from keepsake import host, paths
 from keepsake.kconfig import KConfigFile
 
 PLASMASHELL = "plasma-plasmashell.service"
+ACTIVITIES = "plasma-kactivitymanagerd.service"
 
 Shell = Literal["systemd", "process"]
 """How the Plasma shell runs: as a systemd service, or as a process of its own."""
@@ -121,8 +122,43 @@ def start_plasmashell(how: Shell) -> bool:
     return code == 0 and bool(_shell_processes())
 
 
+def restart_activities(ids: Collection[str]) -> bool:
+    """The activities service only reads its settings on start. Called while the
+    Plasma shell is stopped. Deletes the desktops of activities the service does not
+    know. ``ids``: those there are now. True if it does not run, as it then reads them anyway."""
+    service = ("org.kde.ActivityManager", "/ActivityManager/Activities")
+    interface = "org.kde.ActivityManager.Activities"
+    current = query(*service, interface, "CurrentActivity")
+    if _run("systemctl", "--user", "--quiet", "is-active", ACTIVITIES):
+        if not _run("systemctl", "--user", "restart", ACTIVITIES, timeout=STOP_TIMEOUT_SYSTEMD):
+            return False
+    else:
+        # Without systemd, the session bus starts it again with the call below.
+        running = _processes("kactivitymanagerd")
+        if not running:
+            return True
+        for pid in running:
+            with contextlib.suppress(OSError):  # already gone
+                os.kill(pid, signal.SIGTERM)
+        deadline = time.monotonic() + STOP_TIMEOUT
+        while _processes("kactivitymanagerd"):
+            if time.monotonic() > deadline:
+                return False
+            time.sleep(0.1)
+    if ids:
+        # It begins without any if the one it has noted is gone.
+        wanted = current if current in ids else next(iter(ids))
+        call(*service, interface, "SetCurrentActivity", "s", wanted)
+    return True
+
+
 def _shell_processes(proc: Path = Path("/proc")) -> list[int]:
     """Process ids of this user's running ``plasmashell``."""
+    return _processes("plasmashell", proc)
+
+
+def _processes(program: str, proc: Path = Path("/proc")) -> list[int]:
+    """Process ids of this user's running ``program``."""
     found = []
     uid = os.getuid()
     try:
@@ -141,7 +177,7 @@ def _shell_processes(proc: Path = Path("/proc")) -> list[int]:
         # "pid (name) state ...": the name may hold spaces and parentheses itself.
         name = stat[stat.find("(") + 1 : stat.rfind(")")]
         state = stat[stat.rfind(")") + 2 : stat.rfind(")") + 3]
-        if name == "plasmashell" and state != "Z":
+        if name == program[:15] and state != "Z":  # the system keeps no more of a name
             found.append(int(entry.name))
     return found
 
@@ -177,6 +213,12 @@ REREAD = {
     # Starts services that have been switched on; the others end with the session. So does the
     # file search, or it starts with the next one.
     "kded5rc": ("org.kde.kded6", "/kded", "org.kde.kded6", "reconfigure"),
+    "kwalletrc": (
+        "org.kde.kwalletd6",
+        "/modules/kwalletd6",
+        "org.kde.KWallet",
+        "reconfigure",
+    ),
     "baloofilerc": ("org.kde.baloo", "/", "org.kde.baloo.main", "updateConfig"),
 }
 """Settings files that a service reads again only when told to: its name, path, interface and
@@ -242,8 +284,8 @@ def _emit(path: str, interface: str, name: str, *arguments: str) -> bool:
 
 
 def _look_signals(file: str, changes: dict[str, list[str]]) -> list[tuple[str, ...]]:
-    """The signals for what applications look like, and for the web search keywords: path,
-    interface, name, arguments."""
+    """The signals for what applications look like, the web search keywords and the
+    proxy: path, interface, name, arguments."""
 
     def changed(kind: str) -> tuple[str, ...]:
         # The numbers are KHintsSettings::ChangeType in plasma-integration.
@@ -277,6 +319,9 @@ def _look_signals(file: str, changes: dict[str, list[str]]) -> list[tuple[str, .
         signals.append(changed("cursor"))
     elif file == "kuriikwsfilterrc":
         signals.append(("/", "org.kde.KUriFilterPlugin", "configure"))
+    elif file == "kioslaverc":
+        scheduler = ("/KIO/Scheduler", "org.kde.KIO.Scheduler", "reparseSlaveConfiguration")
+        signals.append((*scheduler, "s", ""))
     return signals
 
 

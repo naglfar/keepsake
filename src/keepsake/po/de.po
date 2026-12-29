@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 20:53+0100\n"
+"POT-Creation-Date: 2026-12-29 09:30+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -20,6 +20,10 @@ msgstr "{path} übersprungen: {reason}"
 #, python-brace-format
 msgid "{name}: the installer failed ({command})"
 msgstr "{name}: Das Installationsprogramm ist fehlgeschlagen ({command})"
+
+#: src/keepsake/apply.py
+msgid "could not start the activities service again, so desktops of new activities may be missing"
+msgstr "Der Dienst für Aktivitäten ließ sich nicht neu starten, daher können Arbeitsflächen neuer Aktivitäten fehlen"
 
 #: src/keepsake/apply.py
 msgid "it has been made in the meantime"
@@ -462,6 +466,11 @@ msgstr "In Verwendung, aber nicht in der Sicherung, weil es nicht zu Ihren eigen
 #: src/keepsake/cli.py
 msgid "On a new system, install them before restoring, usually from the packages of your distribution."
 msgstr "Installieren Sie dies auf einem neuen System, bevor Sie wiederherstellen, meist aus den Paketen Ihrer Distribution."
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{path} contains a password for a proxy in plain text, and so does the backup. Keep it private"
+msgstr "{path} enthält ein Proxy-Passwort im Klartext, und damit auch die Sicherung. Geben Sie sie nicht weiter"
 
 #: src/keepsake/cli.py
 #, python-brace-format
@@ -1444,8 +1453,8 @@ msgstr "Aktivität „{name}“: Die Arbeitsflächen gehören hier zu „{new}�
 
 #: src/keepsake/layout.py
 #, python-brace-format
-msgid "activity “{name}” does not exist here, so its desktops stay hidden"
-msgstr "Die Aktivität „{name}“ gibt es hier nicht, daher bleiben ihre Arbeitsflächen verborgen"
+msgid "activity “{name}” does not exist here, so the Plasma shell removes its desktops"
+msgstr "Die Aktivität „{name}“ gibt es hier nicht, daher entfernt die Plasma-Shell ihre Arbeitsflächen"
 
 #: src/keepsake/layout.py
 msgid "no activities known on this system yet. Log in once before restoring"
@@ -1693,6 +1702,10 @@ msgstr "Werkzeugleisten von Ihnen entsperrt"
 msgctxt "a value in a window rule is"
 msgid "set by you"
 msgstr "von Ihnen festgelegt"
+
+#: src/keepsake/origin.py
+msgid "contains a password in plain text"
+msgstr "enthält ein Passwort im Klartext"
 
 #: src/keepsake/origin.py
 msgid "identifies the color scheme"
@@ -2105,6 +2118,18 @@ msgid "shortcut {action} could not be set. Set it again in System Settings"
 msgstr "Der Kurzbefehl {action} ließ sich nicht setzen. Legen Sie ihn in den Systemeinstellungen neu fest"
 
 #: src/keepsake/small_names.py
+msgid "Name of an activity"
+msgstr "Name einer Aktivität"
+
+#: src/keepsake/small_names.py
+msgid "Icon of an activity"
+msgstr "Symbol einer Aktivität"
+
+#: src/keepsake/small_names.py
+msgid "Description of an activity"
+msgstr "Beschreibung einer Aktivität"
+
+#: src/keepsake/small_names.py
 #, python-brace-format
 msgid "Words to ignore ({language})"
 msgstr "Ignorierte Wörter ({language})"
@@ -2113,6 +2138,21 @@ msgstr "Ignorierte Wörter ({language})"
 msgctxt "a list is"
 msgid "empty"
 msgstr "leer"
+
+#: src/keepsake/small_names.py src/keepsake/gui/qml/GeneralPage.qml
+msgid "Activities"
+msgstr "Aktivitäten"
+
+#: src/keepsake/small_names.py
+msgid "Tiles for windows"
+msgstr "Kacheln für Fenster"
+
+#: src/keepsake/small_names.py
+#, python-brace-format
+msgid "{n} tile"
+msgid_plural "{n} tiles"
+msgstr[0] "{n} Kachel"
+msgstr[1] "{n} Kacheln"
 
 #: src/keepsake/store.py
 msgid "KRunner plugin"
@@ -2179,6 +2219,61 @@ msgstr "{file} nennt einen ungewöhnlichen Installationsort"
 #: src/keepsake/system_files.py
 msgid "another one has the same name"
 msgstr "ein anderes heißt genauso"
+
+#: src/keepsake/this_system.py
+msgid "Desktop"
+msgstr "Arbeitsfläche"
+
+#: src/keepsake/this_system.py
+msgid "Documents"
+msgstr "Dokumente"
+
+#: src/keepsake/this_system.py
+msgid "Downloads"
+msgstr "Downloads"
+
+#: src/keepsake/this_system.py
+msgid "Music"
+msgstr "Musik"
+
+#: src/keepsake/this_system.py
+msgid "Pictures"
+msgstr "Bilder"
+
+#: src/keepsake/this_system.py
+msgid "Projects"
+msgstr "Projekte"
+
+#: src/keepsake/this_system.py
+msgid "Public"
+msgstr "Öffentlich"
+
+#: src/keepsake/this_system.py
+msgid "Templates"
+msgstr "Vorlagen"
+
+#: src/keepsake/this_system.py
+msgid "Videos"
+msgstr "Videos"
+
+#: src/keepsake/this_system.py
+#, python-brace-format
+msgid "the language or region “{name}” is not installed here, so what uses it stays as it is"
+msgstr "Die Sprache oder Region „{name}“ ist hier nicht installiert, daher bleibt unverändert, was sie nutzt"
+
+#: src/keepsake/this_system.py
+#, python-brace-format
+msgid "the folder {path} for “{name}” does not exist here, so that stays as it is"
+msgstr "Den Ordner {path} für „{name}“ gibt es hier nicht, daher bleibt diese Einstellung unverändert"
+
+#: src/keepsake/this_system.py
+msgid "Folders"
+msgstr "Ordner"
+
+#: src/keepsake/this_system.py
+#, python-brace-format
+msgid "Device {name}"
+msgstr "Gerät {name}"
 
 #: src/keepsake/undo.py
 #, python-brace-format
@@ -2283,6 +2378,48 @@ msgstr "Ihre eigenen Web-Kürzel"
 #: src/keepsake/views.py
 msgid "Customized shortcuts, menus and toolbars"
 msgstr "Angepasste Kurzbefehle, Menüs und Werkzeugleisten"
+
+#: src/keepsake/views.py
+msgid "rotated 90° to the left"
+msgstr "um 90° nach links gedreht"
+
+#: src/keepsake/views.py
+msgid "upside down"
+msgstr "auf dem Kopf"
+
+#: src/keepsake/views.py
+msgid "rotated 90° to the right"
+msgstr "um 90° nach rechts gedreht"
+
+#: src/keepsake/views.py
+msgid "mirrored"
+msgstr "gespiegelt"
+
+#: src/keepsake/views.py
+msgid "rotated 90° and mirrored"
+msgstr "um 90° gedreht und gespiegelt"
+
+#: src/keepsake/views.py
+msgid "upside down and mirrored"
+msgstr "auf dem Kopf und gespiegelt"
+
+#: src/keepsake/views.py
+msgid "rotated 270° and mirrored"
+msgstr "um 270° gedreht und gespiegelt"
+
+#: src/keepsake/views.py
+msgid "primary screen"
+msgstr "primärer Bildschirm"
+
+#: src/keepsake/views.py
+#, python-brace-format
+msgid "scale {percent} %"
+msgstr "Skalierung {percent} %"
+
+#: src/keepsake/views.py
+#, python-brace-format
+msgid "position {x}, {y}"
+msgstr "Position {x}, {y}"
 
 #: src/keepsake/views.py
 msgid "Favorites"
@@ -2630,6 +2767,11 @@ msgid "This system"
 msgstr "Dieses System"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
+msgctxt "a screen and how it is set up"
+msgid "%1: %2"
+msgstr "%1: %2"
+
+#: src/keepsake/gui/qml/GeneralPage.qml
 msgctxt "%1 is a date and time"
 msgid "Saved %1 on another system"
 msgstr "Erstellt am %1 auf einem anderen System"
@@ -2792,10 +2934,6 @@ msgid "Screens"
 msgstr "Bildschirme"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
-msgid "Activities"
-msgstr "Aktivitäten"
-
-#: src/keepsake/gui/qml/GeneralPage.qml
 msgctxt "a file with saved settings"
 msgid "Backup"
 msgstr "Sicherung"
@@ -2892,6 +3030,14 @@ msgstr "Verwendet durch: %1"
 #: src/keepsake/gui/qml/GeneralPage.qml
 msgid "Part of the KDE Store entry “%1” of this backup"
 msgstr "Teil des KDE-Store-Eintrags „%1“ dieser Sicherung"
+
+#: src/keepsake/gui/qml/GeneralPage.qml
+msgid "Not restored, for information"
+msgstr "Zur Information, wird nicht wiederhergestellt"
+
+#: src/keepsake/gui/qml/GeneralPage.qml
+msgid "Display arrangement"
+msgstr "Bildschirmanordnung"
 
 #: src/keepsake/gui/qml/Main.qml
 msgid "Restore is in progress: stopping now could leave your system in a broken state."
@@ -3348,6 +3494,10 @@ msgid "Not included: %1. Install them on the new system before restoring."
 msgstr "Nicht enthalten: %1. Installieren Sie dies auf dem neuen System, bevor Sie wiederherstellen."
 
 #: src/keepsake/gui/qml/SaveDialog.qml
+msgid "Your proxy settings contain a password in plain text. It will be included in the backup, so keep it private."
+msgstr "Ihre Proxy-Einstellungen enthalten ein Passwort im Klartext. Es wird in der Sicherung enthalten sein, geben Sie diese daher nicht weiter."
+
+#: src/keepsake/gui/qml/SaveDialog.qml
 msgid "Include fonts, scripts, sounds and wallpapers"
 msgstr "Schriftarten, Skripte, Klänge und Hintergrundbilder mitsichern"
 
@@ -3495,8 +3645,8 @@ msgstr "Kontrollleisten und Miniprogramme"
 
 #: src/keepsake/manifests
 msgctxt "what a category of settings contains"
-msgid "Panel layout, desktop widgets and installed widgets"
-msgstr "Layout der Kontrollleisten, Miniprogramme auf der Arbeitsfläche und installierte Miniprogramme"
+msgid "Panel layout, desktop widgets, installed widgets and activities"
+msgstr "Layout der Kontrollleisten, Miniprogramme auf der Arbeitsfläche, installierte Miniprogramme und Aktivitäten"
 
 #: src/keepsake/manifests
 msgctxt "a category of settings"
@@ -3550,6 +3700,16 @@ msgstr "Standby, Bildschirmhelligkeit, Einschaltknopf und Laptopdeckel, Bildschi
 
 #: src/keepsake/manifests
 msgctxt "a category of settings"
+msgid "Region and language"
+msgstr "Region und Sprache"
+
+#: src/keepsake/manifests
+msgctxt "what a category of settings contains"
+msgid "Language, and formats of numbers, dates and currencies"
+msgstr "Sprache sowie Formate für Zahlen, Datum und Währung"
+
+#: src/keepsake/manifests
+msgctxt "a category of settings"
 msgid "Programs and autostart"
 msgstr "Programme und Autostart"
 
@@ -3565,8 +3725,8 @@ msgstr "Sonstiges"
 
 #: src/keepsake/manifests
 msgctxt "what a category of settings contains"
-msgid "Clipboard, volume keys, spell checking, recent files, updates, background services, audio CDs and device actions"
-msgstr "Zwischenablage, Lautstärketasten, Rechtschreibprüfung, zuletzt geöffnete Dateien, Aktualisierungen, Hintergrunddienste, Audio-CDs und Geräteaktionen"
+msgid "Clipboard, volume keys, spell checking, recent files, updates, background services, folders, KWallet, proxy, audio CDs and devices"
+msgstr "Zwischenablage, Lautstärketasten, Rechtschreibprüfung, zuletzt geöffnete Dateien, Aktualisierungen, Hintergrunddienste, Ordner, KWallet, Proxy, Audio-CDs und Geräte"
 
 #: src/keepsake/manifests
 msgctxt "what a category of settings contains"
@@ -3870,6 +4030,7 @@ msgstr "Fensterränder"
 #. ksmserverrc: loginMode = emptySession
 #. PlasmaUserFeedback: FeedbackLevel = 0
 #. kwinrc: XwaylandEavesdrops = None
+#. kioslaverc: ProxyType = 0
 #: src/keepsake/known/setting_names.toml
 msgctxt "the value of a setting"
 msgid "none"
@@ -5724,3 +5885,267 @@ msgstr "Anwendungen, die Zeiger und Tastatur steuern dürfen"
 msgctxt "the name of a setting"
 msgid "GTK theme"
 msgstr "GTK-Design"
+
+#. plasma-localerc: LANG
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Region"
+msgstr "Region"
+
+#. plasma-localerc: LC_NUMERIC
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Numbers"
+msgstr "Zahlen"
+
+#. plasma-localerc: LC_TIME
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Dates and times"
+msgstr "Datum und Zeit"
+
+#. plasma-localerc: LC_MONETARY
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Currency"
+msgstr "Währung"
+
+#. plasma-localerc: LC_MEASUREMENT
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Measurements"
+msgstr "Maßeinheiten"
+
+#. plasma-localerc: LC_PAPER
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Paper size"
+msgstr "Papierformat"
+
+#. plasma-localerc: LC_ADDRESS
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Addresses"
+msgstr "Adressen"
+
+#. plasma-localerc: LC_NAME
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Names of people"
+msgstr "Personennamen"
+
+#. plasma-localerc: LC_TELEPHONE
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Phone numbers"
+msgstr "Telefonnummern"
+
+#. plasma-localerc: LC_CTYPE
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Characters"
+msgstr "Zeichen"
+
+#. plasma-localerc: LANGUAGE
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Languages"
+msgstr "Sprachen"
+
+#. kwalletrc: Enabled
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Use KWallet"
+msgstr "KWallet verwenden"
+
+#. kwalletrc: Close When Idle
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Close wallets that are not in use"
+msgstr "Unbenutzte Brieftaschen schließen"
+
+#. kwalletrc: Idle Timeout
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Minutes until a wallet is closed"
+msgstr "Minuten bis zum Schließen einer Brieftasche"
+
+#. kwalletrc: Close on Screensaver
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Close wallets when the screen is locked"
+msgstr "Brieftaschen beim Sperren des Bildschirms schließen"
+
+#. kwalletrc: Leave Open
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Keep wallets open when no application uses them"
+msgstr "Brieftaschen offen lassen, wenn keine Anwendung sie nutzt"
+
+#. kwalletrc: Prompt on Open
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Ask when an application opens a wallet"
+msgstr "Nachfragen, wenn eine Anwendung eine Brieftasche öffnet"
+
+#. kwalletrc: Use One Wallet
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Use the default wallet for all passwords"
+msgstr "Standardbrieftasche für alle Passwörter verwenden"
+
+#. kwalletrc: Default Wallet
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Default wallet"
+msgstr "Standardbrieftasche"
+
+#. kwalletrc: Local Wallet
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Wallet for local passwords"
+msgstr "Brieftasche für lokale Passwörter"
+
+#. kwalletrc: Launch Manager
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Show the wallet manager in the system tray"
+msgstr "Brieftaschenverwaltung im Systemabschnitt anzeigen"
+
+#. kwalletrc: Leave Manager Open
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Keep the wallet manager open"
+msgstr "Brieftaschenverwaltung geöffnet lassen"
+
+#. kwalletrc: Enabled
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Use the service for passwords"
+msgstr "Dienst für Passwörter verwenden"
+
+#. kwalletrc: apiEnabled
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Offer KWallet to other applications"
+msgstr "KWallet anderen Anwendungen anbieten"
+
+#. kioslaverc: ProxyType
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Proxy"
+msgstr "Proxy"
+
+#. kioslaverc: ProxyType = 1
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "set by hand"
+msgstr "von Hand eingestellt"
+
+#. kioslaverc: ProxyType = 2
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "configuration script"
+msgstr "Konfigurationsskript"
+
+#. kioslaverc: ProxyType = 3
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "detected automatically"
+msgstr "automatisch erkannt"
+
+#. kioslaverc: ProxyType = 4
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "from environment variables"
+msgstr "aus Umgebungsvariablen"
+
+#. kioslaverc: httpProxy
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Proxy for HTTP"
+msgstr "Proxy für HTTP"
+
+#. kioslaverc: httpsProxy
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Proxy for HTTPS"
+msgstr "Proxy für HTTPS"
+
+#. kioslaverc: ftpProxy
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Proxy for FTP"
+msgstr "Proxy für FTP"
+
+#. kioslaverc: socksProxy
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "SOCKS proxy"
+msgstr "SOCKS-Proxy"
+
+#. kioslaverc: NoProxyFor
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Addresses without a proxy"
+msgstr "Adressen ohne Proxy"
+
+#. kioslaverc: ReversedException
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Use the proxy only for these addresses"
+msgstr "Proxy nur für diese Adressen verwenden"
+
+#. kioslaverc: Proxy Config Script
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Address of the configuration script"
+msgstr "Adresse des Konfigurationsskripts"
+
+#. kded_device_automounterrc: AutomountEnabled
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Mount devices automatically"
+msgstr "Geräte automatisch einhängen"
+
+#. kded_device_automounterrc: AutomountOnLogin
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Mount all devices at login"
+msgstr "Alle Geräte beim Anmelden einhängen"
+
+#. kded_device_automounterrc: AutomountOnPlugin
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Mount all devices when plugged in"
+msgstr "Alle Geräte beim Anschließen einhängen"
+
+#. kded_device_automounterrc: AutomountUnknownDevices
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Also mount devices that were never mounted before"
+msgstr "Auch Geräte einhängen, die noch nie eingehängt waren"
+
+#. kded_device_automounterrc: ForceLoginAutomount
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Mount at login"
+msgstr "Beim Anmelden einhängen"
+
+#. kded_device_automounterrc: ForceAttachAutomount
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Mount when plugged in"
+msgstr "Beim Anschließen einhängen"
+
+#. kwinrc: tiles
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Tiles"
+msgstr "Kacheln"
+
+#. kwinrc: padding
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Gap between tiles"
+msgstr "Abstand zwischen Kacheln"

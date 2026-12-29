@@ -56,8 +56,9 @@ class ConfigEntry:
     it. The group is the top-level one; both may contain globs."""
 
     def is_system_specific(self, group: tuple[str, ...], key: str) -> bool:
-        return bool(group) and any(
-            fnmatchcase(group[0], g) and fnmatchcase(key, k)
+        top = group[0] if group else ""  # as in user-dirs.dirs, which has no groups
+        return any(
+            fnmatchcase(top, g) and fnmatchcase(key, k)
             for g, _, k in (pattern.partition("/") for pattern in self.system_specific)
         )
 

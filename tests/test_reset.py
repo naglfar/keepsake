@@ -341,7 +341,10 @@ def test_the_scope_leaves_out_what_is_never_saved(home):
     """Else a later Keepsake that saves it would take it for a default."""
     with archive.Archive(save(home)) as opened:
         limits = opened.meta["scope"]["window-management"]["kwinrc"]
-    assert "$Version" in limits["exclude_groups"] and "Tiling" in limits["exclude_groups"]
+    assert (
+        "$Version" in limits["exclude_groups"]
+        and "org.kde.kdecoration2" in limits["exclude_groups"]
+    )
 
 
 def test_no_update_scripts_for_a_category_without_settings_then(home, monkeypatch):

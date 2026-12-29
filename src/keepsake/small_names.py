@@ -1,14 +1,24 @@
-"""Names for the small settings of the category "Other" that no table can have: of background
-services, and of the words that spell checking ignores."""
+"""Names for small settings that no table can have: of background services, of the words that
+spell checking ignores, of activities, and of the tiles for windows."""
 
+import json
 from pathlib import Path
 
 from keepsake import kcm_sources
-from keepsake.i18n import i18n, i18nc, languages
+from keepsake.i18n import i18n, i18nc, i18np, languages, mark
 from keepsake.named_files import Shown
 
 SERVICES, SPELLING = "kded5rc", "KDE/Sonnet.conf"
 SERVICE, IGNORED = "Module-", "ignore_"
+ACTIVITIES = "kactivitymanagerdrc"
+FILES = (SERVICES, SPELLING, ACTIVITIES)
+ACTIVITY = {
+    "activities": mark("Name of an activity"),
+    "activities-icons": mark("Icon of an activity"),
+    "activities-descriptions": mark("Description of an activity"),
+}
+"""By group; the keys are the ids of the activities."""
+TILES = "Tiling"
 EMPTY = "@Invalid()"
 """An empty list in a file of Qt's."""
 
@@ -27,6 +37,10 @@ class SmallNames:
                 key=i18n("Words to ignore ({language})", language=language) if language else None,
                 value=i18nc("a list is", "empty") if value == EMPTY else None,
             )
+        if file == ACTIVITIES and len(group) == 1 and group[0] in ACTIVITY:
+            return Shown(i18n("Activities"), i18n(ACTIVITY[group[0]]))
+        if group[:1] == (TILES,):
+            return Shown(i18n("Tiles for windows"), value=_tiles(value) if key == "tiles" else None)
         return Shown()
 
     def _service(self, name: str) -> str | None:
@@ -43,3 +57,17 @@ class SmallNames:
                         self._services[name] = next(found, None)
                         break
         return self._services[name]
+
+
+def _tiles(value: str | None) -> str | None:
+    """How many tiles there are for windows; None if that cannot be read."""
+
+    def count(tile: object) -> int:
+        inner = tile.get("tiles") if isinstance(tile, dict) else None
+        return sum(map(count, inner)) if isinstance(inner, list) and inner else 1
+
+    try:
+        found = count(json.loads(value or ""))
+    except (ValueError, RecursionError):
+        return None
+    return i18np("{n} tile", "{n} tiles", found)

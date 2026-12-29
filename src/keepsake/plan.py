@@ -35,6 +35,7 @@ from keepsake import (
     search,
     store,
     system_files,
+    this_system,
 )
 from keepsake.archive import (
     MAX_SETTINGS_FILE,
@@ -863,6 +864,7 @@ def _plan_config(
     to their default as the backup does not have them; None when the current files are another
     backup's. Then all of those are differences."""
     comparing = resets is None
+    home = Path(homes[1])
     members = {m.file: m for m in settings if m.category == category.id}
     entries = {
         e.file: e
@@ -907,6 +909,14 @@ def _plan_config(
                 plan.notes.append(layout.Note(text, "unreadable", warning=True))
             continue
         saved = backed.get(file)
+        if saved is not None and not comparing:
+            for text in this_system.fit(file, saved, current, home):
+                if entry.system_specific and not same_system:  # not asked for yet
+                    plan.skipped.append(Skipped(category.id, file, text))
+                else:
+                    plan.notes.append(
+                        layout.Note(text, "absent", warning=True, category=category.id)
+                    )
         associations = file == default_apps.FILE and not comparing
         installed = launchers.desktop_ids(data_dirs) if associations else {}
         if associations and saved is not None:
@@ -1085,6 +1095,9 @@ class _Resets:
         if not self.same_plasma and key not in recorded:
             return True
         if self._of_new_device(file, group):
+            return True
+        # An activity made since, and the tiles that KWin has made for a screen or desktop since.
+        if file == layout.ACTIVITIES or (file == "kwinrc" and group[:1] == ("Tiling",)):
             return True
         # Dolphin notes which version of its settings it has. Without that it would take its
         # next start for the first one and change its window.

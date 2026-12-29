@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
+from keepsake import this_system
 from keepsake.i18n import i18n, i18nc, mark
 from keepsake.kconfig import GroupPath, KConfigFile
 
@@ -125,6 +126,8 @@ class Classifier:
             return Verdict("changed", i18nc("a value in a window rule is", "set by you"))
         if file == EXCEPTIONS[0] and group and group[0].startswith(EXCEPTIONS[1]):
             return Verdict("changed", i18nc("a value in a window rule is", "set by you"))
+        if this_system.has_password(file, group, value):
+            return Verdict("changed", i18n("contains a password in plain text"))
         if file == GLOBALS and group == ("General",) and key == "ColorSchemeHash":
             return Verdict("derived", i18n("identifies the color scheme"))
         if value is not None and is_color(file, group, key):

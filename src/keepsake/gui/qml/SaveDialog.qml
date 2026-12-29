@@ -53,6 +53,14 @@ Kirigami.Dialog {
     ColumnLayout {
         spacing: 0
 
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            position: Kirigami.InlineMessage.Position.Header
+            visible: !!root.system && root.system.passwords.some(c => dialog.chosen.indexOf(c) >= 0)
+            type: Kirigami.MessageType.Warning
+            text: i18n("Your proxy settings contain a password in plain text. It will be included in the backup, so keep it private.")
+        }
+
         Repeater {
             model: dialog.listed
             delegate: FormCard.FormCheckDelegate {

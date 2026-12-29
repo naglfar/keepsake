@@ -110,6 +110,14 @@ system.
 
 ## Desktops and panels
 
+Each activity has desktops of its own, and the Plasma shell deletes those of an activity that does
+not exist. So activities are saved with their name, icon and description. One without a match here is
+made, others take the saved name. A match has the same id, else the same name, or is the only one or
+the current one on both systems. Activities made here since the backup stay. The service for activities
+only reads them when it starts, so a restore and an undo start it again while the shell is stopped.
+Which activity is the current one is state. Backups made by 1.0.0b1 and 1.0.0b2 have only the names
+of the activities: from them none is made, and the plan warns about desktops that would be lost.
+
 Desktops and panels of a screen the new machine does not have are kept for when such a
 screen is connected (`--missing-screens=drop` removes them). To place single pieces
 elsewhere, take them from the backup on purpose:
@@ -124,6 +132,11 @@ keepsake layout restore backup.keepsake.tar.gz --widget 69 --to-panel 2
 
 An occupied edge is refused rather than covered; widgets put on a desktop keep their
 saved position, and Plasma moves them to the nearest free spot if it is taken.
+
+The arrangement of the screens is not restored: KWin has it in memory and writes its file
+(`kwinoutputconfig.json`) anew when the session ends. A backup only notes size, scale, position,
+refresh rate, rotation and HDR of the screens that were on, which the window shows for
+information.
 
 ## Backups of earlier versions
 
@@ -198,6 +211,21 @@ missing here are named in the plan.
   A service that is switched on starts at once (Plasma 6), one that is switched off ends with
   the session. What services keep in `kded5rc` besides that is state.
 - **Audio CDs:** all but the drive.
+- **Region and language** (`plasma-localerc`): restored everywhere, but only what is installed. With
+  a locale that is missing, programs fall back to plain English, so the one here stays and
+  the plan names it. A language without translations here does no harm. It counts at the next login.
+- **Folders** for documents and the like (`user-dirs.dirs`): for one system only, and only folders
+  that exist. At login, `xdg-user-dirs-update` would replace others by the home folder.
+- **KWallet** (`kwalletrc`): its settings, for one system only. Neither passwords nor which
+  applications may read them.
+- **Proxy** (`kioslaverc`): for one system only. Its address can have a password in plain text.
+  That is saved like the rest, but the dialog for saving, the command line and the setting itself
+  say so. Other groups of the file may have passwords for network folders and are left out.
+- **Automatic mounting** (`kded_device_automounterrc`): for one system only. Which devices were
+  seen is state.
+- **Tiles for windows and the brightness for HDR in Windows applications** (`[Tiling]` and
+  `[Windows_HDR]` in `kwinrc`) belong to one screen, so they are for one system only. KWin reads the
+  tiles at login. Tiles for a screen or virtual desktop that is not in the backup stay.
 - **Actions for devices** (`solid/actions`): files that name a program, as commands with a global
   shortcut do. A script in the home folder comes along, and the plan names what is missing.
 - **Legacy X11 applications:** what they may read (`[Xwayland]` in `kwinrc`). KWin itself writes

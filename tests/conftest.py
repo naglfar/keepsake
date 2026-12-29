@@ -13,6 +13,7 @@ from keepsake import (
     search_plugins,
     session,
     store,
+    this_system,
 )
 
 
@@ -25,6 +26,7 @@ def no_real_screens(monkeypatch):
     monkeypatch.setattr(plasma, "input_devices", lambda: None)
     monkeypatch.setattr(fonts, "installed", lambda: None)  # never the real fc-list
     monkeypatch.setattr(host, "identity", lambda: "this-system")
+    monkeypatch.setattr(this_system, "has_locale", lambda name: name.startswith(("de_DE", "C")))
 
 
 @pytest.fixture(autouse=True)
@@ -49,6 +51,7 @@ def no_real_session(monkeypatch):
     monkeypatch.setattr(session, "plasmashell", lambda: None)
     monkeypatch.setattr(session, "reconfigure_kwin", lambda: False)
     monkeypatch.setattr(session, "reread", lambda _files: None)
+    monkeypatch.setattr(session, "restart_activities", lambda _ids: True)
     monkeypatch.setattr(session, "update_file_types", lambda _data_home: False)
     monkeypatch.setattr(session, "notify", lambda *_args: False)
     monkeypatch.setattr(session, "call", lambda *_args: False)

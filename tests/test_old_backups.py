@@ -25,6 +25,12 @@ AFTER_B2 = (
     "autostart/mine.desktop",
     "bin/start.sh",
     "mime/packages/application-x-mine.xml",
+    "plasma-localerc",
+    "user-dirs.dirs",
+    "kwalletrc",
+    "kioslaverc",
+    "kded_device_automounterrc",
+    "kactivitymanagerdrc",
 )
 NOT_YET = {
     "1.0.0b1": (
@@ -81,8 +87,9 @@ def test_every_category_is_one_of_today(backup):
         ids = [c.id for c in manifest.categories]
         members = [*opened.config, *opened.data, *opened.files]
         assert {m.category for m in members} <= set(ids)
-        # All were looked at, as the backup was made without a choice.
-        assert opened.looked_at == [c.id for c in manifest.categories if c.config]
+        # All were looked at, as the backup was made without a choice; one is newer than both.
+        looked_at = [c.id for c in manifest.categories if c.config and c.id != "region"]
+        assert opened.looked_at == looked_at
         assert opened.ignored == []
 
 

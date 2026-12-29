@@ -24,6 +24,10 @@ FormCard.FormCardPage {
         return plasma || i18nc("a version is", "unknown")
     }
 
+    function screens(rows) {
+        return rows.map(s => s.about ? i18nc("a screen and how it is set up", "%1: %2", s.name, s.about) : s.name).join("\n")
+    }
+
     // When a backup was made, and that it was elsewhere: some settings then stay as they are.
     function saved(archive) {
         if (!root.comparing && archive.system === "another") {
@@ -95,8 +99,8 @@ FormCard.FormCardPage {
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             position: Kirigami.InlineMessage.Position.Header
-            // Not if a file here could not be compared: "Good to know" names it.
-            visible: root.backupMode && root.plan.empty && !root.notes.some(n => n.about === "unreadable")
+            // Not visible if a file here could not be compared: "Good to know" names it.
+            visible: root.backupMode && root.plan.empty && !root.notes.some(n => n.about === "unreadable" || n.about === "absent")
             type: Kirigami.MessageType.Positive
             text: root.comparing ? i18n("The two backups do not differ.")
                 : i18n("This system already matches the backup. There is nothing to restore.")
@@ -253,7 +257,7 @@ FormCard.FormCardPage {
                 FormCard.FormTextDelegate {
                     icon.name: "video-display"
                     text: i18n("Screens")
-                    description: root.system ? root.system.screens.join(", ") : ""
+                    description: page.screens(root.system ? root.system.screens : [])
                 }
                 FormCard.FormTextDelegate {
                     icon.name: "activities"
@@ -414,6 +418,20 @@ FormCard.FormCardPage {
                         modelData.store ? i18n("Part of the KDE Store entry “%1” of this backup", modelData.store) : ""
                     ].filter(s => s).join("\n")
                 }
+            }
+        }
+
+        CardHeader {
+            visible: savedScreens.visible
+            title: i18n("Not restored, for information")
+        }
+        Card {
+            id: savedScreens
+            visible: !root.comparing && !!root.plan && root.plan.archive.screens.length > 0
+            FormCard.FormTextDelegate {
+                icon.name: "video-display"
+                text: i18n("Display arrangement")
+                description: root.plan ? page.screens(root.plan.archive.screens) : ""
             }
         }
     }
