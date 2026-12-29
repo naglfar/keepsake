@@ -92,7 +92,8 @@ different in Plasma 5, whether it works at once or after the next login.
   the same `.kcfg` files.
   - On Manjaro the variable reads `~/.config/kdedefaults`, `/etc/xdg`,
     `/usr/share/manjaro-kde-settings/xdg`. `/etc/xdg` had nothing that mattered.
-  - `kdedefaults` holds what the global theme sets and need not be saved. At login
+  - `kdedefaults` holds what the global theme sets and need not be saved, but for the color scheme
+    (`moved_scheme.py`). At login
     `startplasma` compares its file `package` with `LookAndFeelPackage` and writes the
     folder anew if they differ (`startkde/startplasma.cpp`, `KLookAndFeelManager` in mode
     `Defaults`; read in the source, not tried). So a restored global theme shows fully only

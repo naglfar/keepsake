@@ -103,6 +103,12 @@ it (its switch in the GUI, `--category panels`). Tried with a backup of 6.8.4 on
 panel was gone after the restore, and `undo` brought it back. Why was not looked into, as
 Plasma has no way back from 6 to 5 and the layout would have to be converted.
 
+A color scheme is a special case. At login, Plasma compares a checksum of it with the one in
+`kdeglobals`. If they differ, as after a restore on a system with another version of the scheme, it
+applies the scheme again and moves its name to `kdedefaults/kdeglobals`, the file with what the
+global theme sets. So a name there that is not that of the global theme is saved as your choice. A
+restore notes which scheme applied before, and an undo names it if another one does by then.
+
 ## Settings for one system only
 
 Some settings only fit the system they were made on, such as those for its graphics card, for

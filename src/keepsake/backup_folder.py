@@ -142,6 +142,8 @@ class Source:
     """The ids of those the restore was to change something in."""
     store: bool
     """Whether it was to install entries of the KDE Store."""
+    color_scheme: str | None = None
+    """The one that applied before, as Plasma may move its name (moved_scheme.py)."""
 
 
 def write_source(folder: Path, source: Source) -> None:
@@ -160,7 +162,9 @@ def source(folder: Path) -> Source | None:
             and isinstance(categories, list)
             and all(isinstance(c, str) for c in categories)
         ):
-            return Source(file, created, categories, bool(log["store"]))
+            scheme = log.get("color_scheme")  # not before 1.0.0
+            scheme = scheme if isinstance(scheme, str) else None
+            return Source(file, created, categories, bool(log["store"]), scheme)
     except (OSError, ValueError, KeyError, TypeError):
         pass
     return None

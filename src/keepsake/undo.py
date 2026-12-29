@@ -15,6 +15,7 @@ from keepsake import (
     file_types,
     input_methods,
     layout,
+    moved_scheme,
     running,
     session,
     shortcuts,
@@ -161,6 +162,11 @@ def plan_undo(folder: Path, home: Path) -> UndoPlan:
         plan.left += left
     plan.favorites = _together([f for f in changed_favorites if f is not None])
     return plan
+
+
+def _folder_of(copy: Path, folder: Path) -> Path:
+    """The backup folder that has the copy: ``folder``, or one that it finished."""
+    return next((f for f in _finished(folder) if inside(copy, f)), folder)
 
 
 def _finished(folder: Path) -> list[Path]:
@@ -320,6 +326,11 @@ def undo(
                 is_data = below(where, data_home) and not below(where, registries)
                 _put_back(copy, where, sync=not is_data)
                 result.config_files.append(str(target))
+            for copy, _, where in put_back:
+                if where == through_links(config_home() / moved_scheme.FILE):
+                    earlier = backup_folder.source(_folder_of(copy, plan.folder))
+                    if earlier is not None:
+                        moved_scheme.bring_back(config_home(), earlier.color_scheme)
             for target in plan.remove:
                 _move_into(target, result.backup)
                 result.removed.append(str(target))

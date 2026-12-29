@@ -10,9 +10,9 @@ from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
 from pathlib import Path
 
-from keepsake import autostart, commands, file_types, own_apps, paths
+from keepsake import autostart, commands, file_types, moved_scheme, own_apps, paths
 from keepsake.i18n import i18n, i18nc
-from keepsake.kconfig import DEFAULT_GROUP, GroupPath, KConfigFile, LineKind
+from keepsake.kconfig import DEFAULT_GROUP, GroupPath, KConfigFile, LineKind, by_qt
 from keepsake.manifest import Category, ConfigEntry, Manifest
 
 
@@ -250,7 +250,9 @@ def _select_config(
             selection.unreadable.append(path)
         return skip(i18n("cannot be read ({reason})", reason=error.strerror or error))
     selection.scope.append((category.id, entry))
-    if content is None:
+    content = content or KConfigFile(verbatim=by_qt.is_one(entry.file))
+    moved_scheme.add_moved(entry.file, content, config_home, paths.data_dirs())
+    if not path.is_file() and not content.lines:
         return skip(i18n("not present (Plasma uses its defaults)"))
 
     document = filter_document(content, entry, manifest.never_groups)

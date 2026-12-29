@@ -28,6 +28,7 @@ from keepsake import (
     launchers,
     layout,
     migrations,
+    moved_scheme,
     origin,
     own_apps,
     paths,
@@ -952,6 +953,7 @@ def _plan_config(
                 )
                 plan.notes.append(layout.Note(text, "unreadable", warning=True))
             continue
+        theme_scheme = moved_scheme.add_moved(file, current, config_home, data_dirs)
         saved = backed.get(file)
         if saved is not None and not comparing:
             for text, makes in this_system.fit(file, saved, current, home):
@@ -979,6 +981,9 @@ def _plan_config(
             decisions = [d for d in decisions if not entry.is_system_specific((d.group,), d.key)]
         decided = {((d.group,), d.key) for d in decisions}
         reset = resets.of(current, saved, entry, manifest, decided) if resets else []
+        for change in reset:
+            if theme_scheme and (change.group, change.key) == moved_scheme.PLACE:
+                change.target = theme_scheme  # to remove it would do nothing
         if associations and not same_system:
             reset = []  # applications that only this system has
         if saved is None and not_used and not reset:

@@ -30,6 +30,7 @@ from keepsake import (
     input_methods,
     layout,
     migrations,
+    moved_scheme,
     paths,
     plasma,
     running,
@@ -290,6 +291,7 @@ def _source(
         created=archive.meta.get("created"),
         categories=list(dict.fromkeys(categories)),
         store=bool(install),
+        color_scheme=moved_scheme.in_use(paths.config_home()),
     )
 
 
