@@ -101,11 +101,14 @@ def test_filter_drops_groups_left_empty():
 
 def test_defaults_are_recorded(home, capsys):
     result = save_json(capsys, str(home / "backup"))
-    assert result["defaults"] == 3 + len(defaults.SPELL_CHECKING)
+    built_in = len(defaults.SPELL_CHECKING) + len(defaults.FILE_DIALOG)
+    assert result["defaults"] == 3 + built_in
     with tarfile.open(result["archive"]) as tar:
         recorded = json.load(tar.extractfile("defaults.json"))
     assert recorded.pop(defaults.SPELLING)["General"].keys() == defaults.SPELL_CHECKING.keys()
     assert recorded.pop("gtk-3.0/settings.ini")["Settings"].keys() == {"gtk-theme-name"}
+    dialog = recorded["kdeglobals"].pop("KFileDialog Settings")
+    assert dialog.keys() == defaults.FILE_DIALOG.keys()
     # Keys in scope with a static default, set or not; computed defaults are skipped.
     # [KDE] is in the appearance scope although kdeglobals has no such group.
     assert recorded == {

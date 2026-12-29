@@ -18,7 +18,7 @@ from pathlib import Path, PurePosixPath
 from typing import Literal
 from urllib.parse import unquote
 
-from keepsake import autostart, commands, power, search
+from keepsake import autostart, commands, own_apps, power, search
 from keepsake.i18n import i18n, i18nc
 from keepsake.kconfig import KConfigFile
 from keepsake.paths import inside
@@ -165,6 +165,9 @@ def _in_document(file: str, document: KConfigFile, home: str) -> Iterator[tuple[
         return
     if autostart.is_entry(file):
         yield from in_command(autostart.command(file, document).command, home)
+        return
+    if own_apps.is_app(file):
+        yield from in_command(own_apps.command(document, file).command, home)
         return
     if file.endswith(".desktop"):
         command = commands.parse(file, document)

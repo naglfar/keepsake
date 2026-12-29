@@ -9,8 +9,8 @@ so every path in them must be relative and must not leave its base directory.
 
 import functools
 import tomllib
-from collections.abc import Iterator
-from dataclasses import dataclass, replace
+from collections.abc import Iterator, Mapping
+from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
 from importlib import resources
 from pathlib import Path, PurePosixPath
@@ -59,7 +59,7 @@ class ConfigEntry:
         top = group[0] if group else ""  # some files have none
         return any(
             fnmatchcase(top, g) and fnmatchcase(key, k)
-            for g, _, k in (pattern.partition("/") for pattern in self.system_specific)
+            for g, _, k in (pattern.rpartition("/") for pattern in self.system_specific)
         )
 
     @property
@@ -89,6 +89,9 @@ class Category:
     data: tuple[str, ...]
     """Files or directories below ``$XDG_DATA_HOME`` (themes, icons, plasmoids, ...), or with
     ``~/`` in front below the home folder."""
+    only: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    """Of some of these folders, only the files that match one of the patterns, relative to the
+    folder; a ``*`` is within one part of the path. The rest is state, or keys."""
     favorites: bool = False
     """The category also carries the launcher favorites from kactivitymanagerd's
     database (favorites.py), which are not a file."""
@@ -98,6 +101,8 @@ class Category:
     """The category also carries what starts with the session (autostart.py)."""
     file_types: bool = False
     """The category also carries the user's own file types (file_types.py)."""
+    own_apps: bool = False
+    """The category also carries the user's own applications (own_apps.py)."""
     section: str = "plasma"
     """``plasma`` for the desktop itself, ``applications`` for an application's settings."""
     apps: tuple[str, ...] = ()
@@ -108,6 +113,17 @@ class Category:
     older backup is restored, the ones it missed are run again on it (migrations.py); only
     those of restored categories, as many are written for old
     settings and would change fresh ones."""
+
+    def takes(self, folder: str, path: str) -> bool:
+        """Whether a file in one of the folders in ``data`` belongs to it."""
+        patterns = self.only.get(folder)
+        if patterns is None:
+            return True
+        parts = path.removeprefix(folder + "/").split("/")
+        return any(
+            len(parts) == len(wanted) and all(map(fnmatchcase, parts, wanted))
+            for wanted in (pattern.split("/") for pattern in patterns)
+        )
 
     def name(self) -> str:
         return i18nc(TITLE, self.title)
@@ -260,16 +276,25 @@ def _parse_category(raw: Any, shared: dict[str, Any], section: str) -> Category:
             )
             for e in config
         )
+    data, only = [], {}
+    for item in raw.get("data", []):
+        if isinstance(item, dict):
+            files = _require(item, "files", list)
+            item = _require(item, "folder", str)
+            only[item] = tuple(_relative_path(p, where) for p in files)
+        data.append(_relative_path(item, where))
     return Category(
         id=category_id,
         title=_require(raw, "title", str),
         description=raw.get("description", ""),
         config=config,
-        data=tuple(_relative_path(p, where) for p in raw.get("data", [])),
+        data=tuple(data),
+        only=only,
         favorites=bool(_optional(raw, "favorites", bool, False)),
         commands=bool(_optional(raw, "commands", bool, False)),
         autostart=bool(_optional(raw, "autostart", bool, False)),
         file_types=bool(_optional(raw, "file_types", bool, False)),
+        own_apps=bool(_optional(raw, "own_apps", bool, False)),
         section=section,
         apps=tuple(raw.get("apps", [])),
         migrations=tuple(raw.get("migrations", [])),
@@ -283,7 +308,7 @@ def _parse_config(raw: Any, where: str) -> ConfigEntry:
     keys = raw.get("keys")
     file = _relative_path(_require(raw, "file", str), where)
     specific = tuple(raw.get("system_specific", []))
-    if not all(isinstance(p, str) and all(p.partition("/")) for p in specific):
+    if not all(isinstance(p, str) and all(p.rpartition("/")) for p in specific):
         raise ManifestError(f"{where}: {file}: system_specific must have the form group/key")
     if specific and raw.get("replace"):
         raise ManifestError(f"{where}: {file}: what is replaced as a whole cannot be divided")

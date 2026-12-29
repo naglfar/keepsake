@@ -12,7 +12,7 @@
 #   system_specific "group/key" of settings that only fit the system they were made on; from a
 #                   backup of another one, they are restored only if the user wants it
 # data:   files or directories below $XDG_DATA_HOME, restored as they are; with ~/ in front, below
-#         the home folder.
+#         the home folder. With { folder, files }, only the files that match one of the patterns.
 
 format = 1
 plasma = 6
@@ -186,7 +186,7 @@ data = [
 [[category]]
 id = "input"
 title = "Keyboard and mouse"
-description = "Keyboard layouts and options, key repeat, mouse and touchpad settings, extra buttons, accessibility"
+description = "Keyboard layouts and options, key repeat, mouse and touchpad settings, extra buttons, accessibility, input methods"
 config = [
     { file = "kxkbrc", groups = ["Layout"] },
     # Pointer speed, acceleration, scrolling and the like are per device on Wayland,
@@ -205,6 +205,13 @@ config = [
     # Accessibility: sticky keys, mouse keys, bell, screen reader. The other aids are KWin
     # effects. SystemdManaged only notes how the screen reader was last started.
     { file = "kaccessrc", exclude_keys = ["SystemdManaged"] },
+    # The keyboard on the screen, made by Plasma.
+    { file = "plasmakeyboardrc", groups = ["General"] },
+]
+# Fcitx 5, an input method for languages such as Japanese. Copied as they are, as their format only
+# looks like that of KDE's settings. The rest of the folder is state (input_methods.py).
+data = [
+    { folder = "~/.config/fcitx5", files = ["config", "profile", "conf/*.conf"] },
 ]
 
 [[category]]
@@ -248,11 +255,19 @@ config = [
 [[category]]
 id = "programs"
 title = "Programs and autostart"
-description = "Which application opens files and links, your own file types, terminal, and what starts at login"
+description = "Which application opens files and links, your own applications and file types, permissions of Flatpak applications, KDE Connect, terminal, and what starts at login"
 # What starts by itself is restored on another system only if the user wants it (autostart.py),
 # and of the files with types only the user's (file_types.py).
 autostart = true
 file_types = true
+# And of the applications, only those the user has made or changed (own_apps.py).
+own_apps = true
+# KDE Connect: settings for each device, by an id that the device keeps. Never its key, nor which
+# devices are trusted. And what the user allows single Flatpak applications.
+data = [
+    { folder = "~/.config/kdeconnect", files = ["*/config", "*/*/config"] },
+    { folder = "flatpak/overrides", files = ["*"] },
+]
 config = [
     # Shared by all desktops. Also has the applications that are not to be offered for a file.
     { file = "mimeapps.list", groups = [
@@ -268,7 +283,7 @@ config = [
 [[category]]
 id = "other"
 title = "Other"
-description = "Clipboard, volume keys, spell checking, recent files, updates, background services, KWallet, proxy, audio CDs and devices"
+description = "Clipboard, volume keys, spell checking, recent files, file dialog, trash, free space, updates, background services, KWallet, proxy, audio CDs and devices, remote desktop"
 config = [
     # Settings of the clipboard, not its contents. The keys only note which version wrote the
     # file and whether a hint has been shown.
@@ -319,6 +334,24 @@ config = [
     # The other groups may have passwords, for network folders. One in the address of a proxy is
     # saved, but the user is told (this_system.py).
     { file = "kioslaverc", groups = ["Proxy Settings"], system_specific = ["*/*"] },
+    # The dialog for opening and saving files. The rest is state, such as recent files.
+    { file = "kdeglobals", groups = ["KFileDialog Settings"], keys = [
+        "Allow Expansion", "Automatically select filename extension", "Breadcrumb Navigation",
+        "Decoration position", "Show Full Path", "Show Inline Previews", "Show Preview",
+        "Show Speedbar", "Show hidden files", "Sort by", "Sort directories first",
+        "Sort hidden files last", "Sort reversed", "View Style", "*ViewIconSize",
+        "Places Icons Auto-resize", "Places Icons Static Size",
+    ] },
+    # How large the trash gets and how long it keeps files, by its folder on each disk. Only the one
+    # in the home folder is also on another system.
+    { file = "ktrashrc", system_specific = ["*/.Trash*/*"] },
+    # From when on Plasma warns of little free space.
+    { file = "freespacenotifierrc" },
+    # Access to this desktop from elsewhere. Passwords are in KWallet, and whether it starts by
+    # itself is up to systemd.
+    { file = "krdpserverrc", groups = ["General"], keys = [
+        "ListenPort", "Quality", "AdaptiveQuality", "Users", "SystemUserEnabled", "ExclusiveMode",
+    ], system_specific = ["*/*"] },
     # Which devices are mounted by themselves. The rest is state, such as which were seen.
     { file = "kded_device_automounterrc", groups = ["General", "Devices"], keys = [
         "Automount*", "ForceLoginAutomount", "ForceAttachAutomount",

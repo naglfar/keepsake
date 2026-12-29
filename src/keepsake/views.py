@@ -22,12 +22,14 @@ from keepsake import (
     file_types,
     fonts,
     home_files,
+    input_methods,
     kxmlgui,
     labels,
     launchers,
     layout,
     operations,
     origin,
+    own_apps,
     paths,
     plasma,
     power,
@@ -115,6 +117,12 @@ FOLDERS = {
     "plasma/plasmoids": mark("Installed widgets"),
     commands.ACTIONS: mark("Actions for devices"),
     file_types.FOLDER: mark("Your own file types"),
+    own_apps.APPS: mark("Your own commands and applications"),
+    own_apps.MENUS: mark("Changes to the application menu"),
+    own_apps.DIRECTORIES: mark("Folders of the application menu"),
+    input_methods.FOLDER: mark("Fcitx 5: input methods and settings"),
+    "~/.config/kdeconnect": mark("KDE Connect: settings and commands for each device"),
+    "flatpak/overrides": mark("Permissions of Flatpak applications"),
     **dict.fromkeys(autostart.FOLDERS, mark("Autostart")),
     "wallpapers": mark("Wallpaper images"),
     "sounds": mark("Sounds and sound themes"),
@@ -133,6 +141,17 @@ def home_file(path: str, kind: home_files.Kind) -> dict[str, str]:
 def started(path: str, title_: str, about: str) -> dict[str, str]:
     """The same for a file that starts with the session."""
     return {"about": title_, "where": f"{about}\n{path}"}
+
+
+def own_app_here(path: str) -> dict[str, str]:
+    """The same for an application of the user's own, or for the menu."""
+    place = paths.place(path, paths.data_home(), Path.home())
+    document = None if path == own_apps.MENU else KConfigFile.read_or_empty(place)
+    others = [d for d in paths.data_dirs() if d != paths.data_home()]
+    replaces = own_apps.stands_in(place.name, others)
+    return started(
+        paths.short(place), own_apps.title(path, document), own_apps.about(path, replaces)
+    )
 
 
 def started_here(path: str) -> dict[str, str]:
@@ -461,7 +480,7 @@ def plan_view(
     for data in report["data"]:
         kind = data.get("kind")
         if data["title"]:
-            data.update(started(data["path"], data["title"], data["about"]))
+            data.update(started(copied_folder(data["path"])["where"], data["title"], data["about"]))
         else:
             data.update(home_file(data["path"], kind) if kind else copied_folder(data["path"]))
     if names is not None:
@@ -656,19 +675,27 @@ def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return found
 
 
+def _copied(path: str) -> dict[str, str]:
+    if autostart.is_one(path):
+        return started_here(path)
+    return own_app_here(path) if own_apps.is_one(path) else copied_folder(path)
+
+
 def _additional_files(job: operations.SaveJob, category: str) -> list[dict[str, Any]]:
     """What a backup copies as a whole: a row for each folder or single file, and for each
     file that is left out (with no ``files``). ``url``: to open it, if there is something."""
     copied: dict[str, tuple[int, int]] = {}
+    own = operations.load_manifest().category(category).own_apps
+    together = (*(() if own else commands.FOLDERS), file_types.FOLDER)
     for d in job.selection.data:
         if d.category == category:
             folder = d.path.rpartition("/")[0]  # some files are selected one by one
-            place = folder if folder in (*commands.FOLDERS, file_types.FOLDER) else d.path
+            place = folder if folder in together else d.path
             files, size = copied.get(place, (0, 0))
             copied[place] = (files + d.files, size + d.size)
     data = [
         {
-            **(started_here(place) if autostart.is_one(place) else copied_folder(place)),
+            **_copied(place),
             "files": files,
             "size": operations.size_text(size),
             "url": paths.place(place, paths.data_home(), Path.home()).as_uri() if files else "",

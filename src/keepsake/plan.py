@@ -29,6 +29,7 @@ from keepsake import (
     layout,
     migrations,
     origin,
+    own_apps,
     paths,
     plasma,
     power,
@@ -558,6 +559,12 @@ def compute(
             if f is not None
         }
         category = by_id.get(category_id)
+        if category is not None and category.own_apps:
+            coming |= {
+                str(data_home / m.path)
+                for m in ours.under(own_apps.APPS, category_id)
+                if _own_app(archive, m, target) is not None
+            }
         if category is None:
             plan.skipped.append(Skipped(category_id, "", i18n("category unknown on this system")))
             continue
@@ -595,6 +602,8 @@ def compute(
         plan.missing_apps += launchers.missing(
             restored_layout or KConfigFile(), data_dirs, favorites=apps
         )
+    own = {Path(d.path).name for d in plan.data if d.title and own_apps.is_app(d.path)}
+    plan.missing_apps = [m for m in plan.missing_apps if m.app not in own]
     _classify(plan, archive, data_dirs)
     # Settings of a newer Plasma are past the migrations of this one. Those that fit its own
     # older settings (Plasma 5 still brings its first ones) would only damage them.
@@ -944,6 +953,8 @@ def _plan_config(
                     )
         associations = file == default_apps.FILE and not comparing
         installed = launchers.desktop_ids(data_dirs) if associations else {}
+        if associations:
+            installed |= {Path(p).name: Path(p) for p in coming if p.endswith(".desktop")}
         if associations and saved is not None:
             default_apps.keep_working(saved, current, installed)
         decisions = _decisions(
@@ -1155,6 +1166,13 @@ def _rewrite_homes(document: KConfigFile, old_home: str | None, new_home: str) -
     if not old_home or old_home == new_home or not old_home.strip("/"):
         return 0
     count = 0
+    for group in document.groups():  # some are named after a folder, such as that of the trash
+        moved = tuple(_rewrite_home(part, old_home, new_home) for part in group)
+        if moved != group:
+            for (key, locale), item in document.entries(group).items():
+                document.set(moved, key, item.value or "", locale, expand=item.expand)
+                count += 1
+            document.remove_group(group, subgroups=False)
     for group in document.groups():
         for (key, locale), item in document.entries(group).items():
             if item.value is None:
@@ -1251,9 +1269,11 @@ def _plan_data(
     folders = commands.FOLDERS if category.commands else ()
     own_types = (file_types.FOLDER,) if category.file_types else ()
     started = tuple(autostart.FOLDERS) if category.autostart else ()
-    for path in (*category.data, *folders, *own_types, *started):
+    own = own_apps.FOLDERS if category.own_apps else ()
+    for path in (*category.data, *folders, *own_types, *started, *own):
         mine = ours.under(path, category.id)
-        others = theirs.under(path) if theirs is not None else []
+        shared = category.id if path in commands.FOLDERS else None  # two categories use it
+        others = theirs.under(path, shared) if theirs is not None else []
         if not mine and not others:
             continue
         claimed.update(m.path for m in mine)
@@ -1261,6 +1281,10 @@ def _plan_data(
         if path in started and theirs is None:
             for member in mine:
                 _plan_autostart(plan, archive, category.id, member, system, coming, same_system)
+            continue
+        if path in own and theirs is None:
+            for member in mine:
+                _plan_own_app(plan, archive, category.id, member, system, coming)
             continue
         data = DataPlan(category.id, path, root)
         for member in mine:
@@ -1271,6 +1295,11 @@ def _plan_data(
             elif path in own_types and not _is_file_type(archive, member):
                 reason = i18n("not a file type of your own")
                 plan.skipped.append(Skipped(category.id, member.path, reason))
+            elif path in category.only and member.info.isdir():
+                continue  # made for the files in it
+            elif not category.takes(path, member.path):
+                reason = i18n("not a file of this kind")
+                plan.skipped.append(Skipped(category.id, member.path, reason))
             else:
                 target = paths.place(member.path, data_home, system.home)
                 _plan_member(plan, archive, data, member, target, root)
@@ -1278,6 +1307,8 @@ def _plan_data(
                     _plan_action(plan, archive, data, member, system, coming)
                 elif fonts.is_rules(member.path):
                     _plan_font_rules(archive, data, member, target, system, same_system)
+                elif path in category.only:
+                    _adjust_home(archive, data, member, system)
         if theirs is not None:
             present = {m.path for m in mine}
             data.removed = sorted(m.path for m in others if m.path not in present)
@@ -1299,6 +1330,108 @@ def _is_file_type(archive: Archive, member: DataMember) -> bool:
         and info.size <= file_types.MAX_SIZE
         and file_types.is_own(name, archive.read(info))
     )
+
+
+def _adjust_home(archive: Archive, data: DataPlan, member: DataMember, system: Target) -> None:
+    """The home folder in a file that is written as it is: no line of it is made anew, as its
+    format only looks like that of KDE's settings."""
+    old_home, new_home, info = archive.meta.get("home"), str(system.home), member.info
+    planned = [w for w in data.writes if w.member is member]
+    if not planned or not info.isfile() or info.size > commands.MAX_SIZE:
+        return
+    if not old_home or old_home == new_home or not old_home.strip("/"):
+        return
+    saved = archive.read(info)
+    lines = saved.decode("utf-8", "surrogateescape").split("\n")
+    text = "\n".join(_rewrite_home(line, old_home, new_home) for line in lines)
+    content = text.encode("utf-8", "surrogateescape")
+    if content == saved:
+        return
+    for write in planned:
+        write.content = content
+        if write.status == "changed" and write.target.read_bytes() == content:
+            data.writes.remove(write)
+            data.unchanged += 1
+
+
+def _own_app(archive: Archive, member: DataMember, system: Target) -> KConfigFile | None:
+    """The desktop file of an application of the user's own; None if it is not one, or stands in
+    for an application that is missing here."""
+    info = member.info
+    if not own_apps.is_app(member.path) or not info.isfile() or info.size > commands.MAX_SIZE:
+        return None
+    document = KConfigFile.parse(archive.read(info))
+    others = [d for d in system.data_dirs if d != system.data_home]
+    name = PurePosixPath(member.path).name
+    if not own_apps.is_own(document) and not own_apps.stands_in(name, others):
+        return None
+    return document
+
+
+def _plan_own_app(
+    plan: Plan,
+    archive: Archive,
+    category: str,
+    member: DataMember,
+    system: Target,
+    coming: Collection[str],
+) -> None:
+    """An application of the user's own, or a file of the menu editor."""
+    info = member.info
+    target = paths.place(member.path, system.data_home, system.home)
+
+    def skip(reason: str) -> None:
+        plan.skipped.append(Skipped(category, member.path, reason))
+
+    if not own_apps.is_one(member.path) or not info.isfile() or info.size > commands.MAX_SIZE:
+        return skip(i18n("not a file of this kind"))
+    is_app = own_apps.is_app(member.path)
+    document = _own_app(archive, member, system) if is_app else None
+    if is_app and document is None:
+        return skip(i18n("the application you changed is not installed here"))
+    saved, content = archive.read(info), None
+    if document is not None and _rewrite_homes(
+        document, archive.meta.get("home"), str(system.home)
+    ):
+        saved = content = document.dump()
+    others = [d for d in system.data_dirs if d != system.data_home]
+    replaces = is_app and own_apps.stands_in(target.name, others)
+    named = document if is_app or member.path == own_apps.MENU else KConfigFile.parse(saved)
+    data = DataPlan(
+        category,
+        member.path,
+        target.parent,
+        title=own_apps.title(member.path, named),
+        about=own_apps.about(member.path, replaces),
+    )
+    status: Literal["new", "changed"] = "new"
+    if os.path.lexists(target):
+        if target.is_symlink() or not target.is_file():
+            return skip(i18n("exists and is not a regular file"))
+        if not os.access(target, os.R_OK):
+            return skip(i18n("cannot be read"))
+        here = target.read_bytes()
+        if (
+            here != saved
+            and is_app
+            and not replaces
+            and not own_apps.is_own(KConfigFile.parse(here))
+        ):
+            return skip(i18n("an application of this system has the same name"))
+        status = "changed"
+        if here == saved:
+            data.unchanged = 1
+            plan.data.append(data)
+            return None
+    data.writes.append(DataFile(member, target, status, content))
+    plan.data.append(data)
+    if document is not None:
+        wanted = own_apps.command(document, target.name)
+        if problem := wanted.problem(coming):
+            plan.missing_apps.append(
+                launchers.MissingApp(wanted.name, [own_apps.place()], problem, command=category)
+            )
+    return None
 
 
 def _plan_autostart(
@@ -1779,7 +1912,8 @@ def _settings(archive: Archive, manifest: Manifest) -> Iterator[tuple[str, str, 
         category = by_id.get(member.category)
         folder, name = member.path.split("/")[0], PurePosixPath(member.path).name
         by_path = commands.is_action(member.path) or autostart.is_entry(member.path)
-        if category is not None and by_path:
+        own = category is not None and category.own_apps and own_apps.is_app(member.path)
+        if category is not None and (by_path or own):
             name = member.path
         elif category is None or not category.commands or folder not in commands.FOLDERS:
             continue

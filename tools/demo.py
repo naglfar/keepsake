@@ -98,6 +98,27 @@ Type=Application
   <mime-type type="text/x-example"><glob pattern="*.example"/></mime-type>
 </mime-info>
 """,
+    # Typed into "Open With".
+    ".local/share/applications/light.py.desktop": """
+[Desktop Entry]
+Exec={home}/scripts/light.py %u
+Name=light.py
+NoDisplay=true
+Type=Application
+""",
+    ".config/kdeconnect/0123456789abcdef/kdeconnect_share/config": """
+[General]
+incoming_path={home}/scripts
+""",
+    ".local/share/flatpak/overrides/com.example.Editor": "[Context]\nfilesystems=~/scripts;\n",
+    ".config/fcitx5/profile": "[Groups/0]\nName=Default\nDefault Layout=de\n",
+    ".config/ktrashrc": """
+[{home}/.local/share/Trash]
+Days=30
+LimitReachedAction=1
+UseTimeLimit=true
+""",
+    ".config/freespacenotifierrc": "[General]\nminimumSpace=2000\n",
     ".config/plasma-localerc": """
 [Formats]
 LANG=en_US.UTF-8

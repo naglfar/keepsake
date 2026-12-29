@@ -52,6 +52,26 @@ SPELL_CHECKING = {
 """Of ``KDE/Sonnet.conf``, compiled into Sonnet (``settings.cpp``), which also writes all of
 them. An empty list is ``@Invalid()`` in a file of Qt's."""
 
+FILE_DIALOG = {
+    "Allow Expansion": ("false", "Bool"),
+    "Automatically select filename extension": ("true", "Bool"),
+    "Breadcrumb Navigation": ("true", "Bool"),
+    "Decoration position": ("2", "Int"),
+    "Places Icons Auto-resize": ("true", "Bool"),
+    "Places Icons Static Size": ("32", "Int"),
+    "Show Full Path": ("false", "Bool"),
+    "Show Inline Previews": ("true", "Bool"),
+    "Show Preview": ("false", "Bool"),
+    "Show Speedbar": ("true", "Bool"),
+    "Show hidden files": ("false", "Bool"),
+    "Sort by": ("Name", "String"),
+    "Sort directories first": ("true", "Bool"),
+    "Sort hidden files last": ("false", "Bool"),
+    "Sort reversed": ("false", "Bool"),
+    "View Style": ("DetailTree", "String"),
+}
+"""Of ``[KFileDialog Settings]`` in ``kdeglobals``, compiled into KIO, which writes all of them."""
+
 GTK_THEME = ("Breeze", "String")
 """``gtk-theme-name`` in ``gtk-3.0/settings.ini``, which kde-gtk-config sets at first."""
 
@@ -95,6 +115,9 @@ def load(data_dirs: list[Path]) -> Index:
                 continue
             seen.add(path.name)
             _read(path, index)
+        index.setdefault("kdeglobals", {})["KFileDialog Settings"] = {
+            key: Default(*default) for key, default in FILE_DIALOG.items()
+        }
     return index
 
 

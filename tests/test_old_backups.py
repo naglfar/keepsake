@@ -31,6 +31,17 @@ AFTER_B2 = (
     "kioslaverc",
     "kded_device_automounterrc",
     "kactivitymanagerdrc",
+    "ktrashrc",
+    "freespacenotifierrc",
+    "plasmakeyboardrc",
+    "krdpserverrc",
+    "fcitx5/profile",
+    "kdeconnect/mine_id/kdeconnect_share/config",
+    "menus/applications-kmenuedit.menu",
+    "flatpak/overrides/org.mine.App",
+    "desktop-directories/mine.directory",
+    "applications/run.sh.desktop",
+    "bin/run.sh",
 )
 NOT_YET = {
     "1.0.0b1": (

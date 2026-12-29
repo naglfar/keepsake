@@ -26,6 +26,7 @@ from keepsake import (
     disk,
     favorites,
     file_types,
+    input_methods,
     layout,
     migrations,
     paths,
@@ -199,6 +200,8 @@ def execute(
 
         if reload and any(file_types.concerns(w.target, data_home) for w in data):
             session.update_file_types(data_home)
+        if reload:
+            input_methods.update(home, [w.target for w in data])
         if reload and config:
             progress(running.Step.NOTIFY, 0, 0)
             if any(item.file == "kwinrc" for item, _ in config):

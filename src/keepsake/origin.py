@@ -137,6 +137,8 @@ class Classifier:
         known = self.defaults.get(file, {}).get("][".join(group), {}).get(key)
         if known is None and len(group) == 1:
             known = self.components.get(group[0], {}).get(key)
+        if known is None and file == this_system.TRASH and key in this_system.TRASH_DEFAULTS:
+            known = dict(zip(("value", "type"), this_system.TRASH_DEFAULTS[key], strict=True))
         if known is None:
             return Verdict("unknown")
         kind = str(known.get("type", ""))

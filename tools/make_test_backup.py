@@ -47,6 +47,13 @@ CONFIG = {
     "kioslaverc": "[Proxy Settings]\nhttpProxy=http://proxy.example 8080\n",
     "kded_device_automounterrc": "[General]\nAutomountOnLogin=true\n",
     "kactivitymanagerdrc": "[activities]\nmine-id=Mine\n",
+    "ktrashrc": "[{home}/.local/share/Trash]\nDays=30\nUseTimeLimit=true\n",
+    "freespacenotifierrc": "[General]\nminimumSpace=500\n",
+    "plasmakeyboardrc": "[General]\nsoundEnabled=true\n",
+    "krdpserverrc": "[General]\nListenPort=3390\n",
+    "fcitx5/profile": "[Groups/0]\nName=Mine\n",
+    "kdeconnect/mine_id/kdeconnect_share/config": "[General]\nincoming_path={home}/bin\n",
+    "menus/applications-kmenuedit.menu": "<Menu><Directory>mine.directory</Directory></Menu>\n",
     "dolphinrc": "[General]\nShowFullPath=true\n",
 }
 DATA = {
@@ -57,10 +64,21 @@ DATA = {
     "kf6/searchproviders/mine.desktop": "[Desktop Entry]\nKeys=mine\nName=Mine\n",
     "solid/actions/mine.desktop": "[Desktop Action open]\nExec={home}/bin/device.sh %f\n"
     "Name=Mine\n\n[Desktop Entry]\nActions=open;\n",
+    "flatpak/overrides/org.mine.App": "[Context]\nfilesystems={home}/bin;\n",
+    "desktop-directories/mine.directory": "[Desktop Entry]\nName=Mine\n",
+    "applications/run.sh.desktop": "[Desktop Entry]\nExec={home}/bin/run.sh %u\nName=run.sh\n"
+    "NoDisplay=true\nType=Application\n",
     "applications/mine.desktop": "[Desktop Entry]\nType=Application\nName=Mine\n"
     "Exec={home}/bin/key.sh\nX-KDE-GlobalAccel-CommandShortcut=true\n",
 }
-SCRIPTS = ("bin/idle.sh", "bin/clip.sh", "bin/key.sh", "bin/device.sh", "bin/start.sh")
+SCRIPTS = (
+    "bin/idle.sh",
+    "bin/clip.sh",
+    "bin/key.sh",
+    "bin/device.sh",
+    "bin/start.sh",
+    "bin/run.sh",
+)
 
 
 def fill(home: Path) -> None:

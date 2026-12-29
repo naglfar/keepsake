@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 14:49+0100\n"
+"POT-Creation-Date: 2026-12-29 15:50+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1788,6 +1788,31 @@ msgctxt "a value a program writes for itself"
 msgid "internal value"
 msgstr "interne Angabe"
 
+#: src/keepsake/own_apps.py
+msgid "Application menu"
+msgstr "Anwendungsmenü"
+
+#: src/keepsake/own_apps.py
+msgid "What you moved, hid or deleted in the menu editor"
+msgstr "Was Sie im Menü-Editor verschoben, ausgeblendet oder gelöscht haben"
+
+#: src/keepsake/own_apps.py
+msgid "Folder of the application menu"
+msgstr "Ordner des Anwendungsmenüs"
+
+#: src/keepsake/own_apps.py
+msgid "Application changed by you"
+msgstr "Von Ihnen geänderte Anwendung"
+
+#: src/keepsake/own_apps.py
+msgid "Your own application"
+msgstr "Eigene Anwendung"
+
+#: src/keepsake/own_apps.py
+msgctxt "a command is used by"
+msgid "one of your own applications"
+msgstr "eigene Anwendung"
+
 #: src/keepsake/plan.py
 #, python-brace-format
 msgid "not in the archive: {unknown} (archive has: {known})"
@@ -1828,12 +1853,16 @@ msgid "not a file type of your own"
 msgstr "kein eigener Dateityp"
 
 #: src/keepsake/plan.py
-msgid "not the command of a shortcut"
-msgstr "ist kein Befehl eines Kurzbefehls"
+msgid "the application you changed is not installed here"
+msgstr "die von Ihnen geänderte Anwendung ist hier nicht installiert"
 
 #: src/keepsake/plan.py
 msgid "an application of this system has the same name"
 msgstr "eine Anwendung dieses Systems heißt genauso"
+
+#: src/keepsake/plan.py
+msgid "not the command of a shortcut"
+msgstr "ist kein Befehl eines Kurzbefehls"
 
 #: src/keepsake/plan.py
 msgid "exists and is not the command of a shortcut"
@@ -2157,6 +2186,15 @@ msgctxt "a list is"
 msgid "empty"
 msgstr "leer"
 
+#: src/keepsake/small_names.py
+msgid "Trash"
+msgstr "Papierkorb"
+
+#: src/keepsake/small_names.py
+#, python-brace-format
+msgid "Trash in {folder}"
+msgstr "Papierkorb in {folder}"
+
 #: src/keepsake/small_names.py src/keepsake/gui/qml/GeneralPage.qml
 msgid "Activities"
 msgstr "Aktivitäten"
@@ -2376,6 +2414,30 @@ msgstr "Aktionen für Geräte"
 #: src/keepsake/views.py
 msgid "Your own file types"
 msgstr "Eigene Dateitypen"
+
+#: src/keepsake/views.py
+msgid "Your own commands and applications"
+msgstr "Eigene Befehle und Anwendungen"
+
+#: src/keepsake/views.py
+msgid "Changes to the application menu"
+msgstr "Änderungen am Anwendungsmenü"
+
+#: src/keepsake/views.py
+msgid "Folders of the application menu"
+msgstr "Ordner des Anwendungsmenüs"
+
+#: src/keepsake/views.py
+msgid "Fcitx 5: input methods and settings"
+msgstr "Fcitx 5: Eingabemethoden und Einstellungen"
+
+#: src/keepsake/views.py
+msgid "KDE Connect: settings and commands for each device"
+msgstr "KDE Connect: Einstellungen und Befehle für jedes Gerät"
+
+#: src/keepsake/views.py
+msgid "Permissions of Flatpak applications"
+msgstr "Berechtigungen von Flatpak-Anwendungen"
 
 #: src/keepsake/views.py
 msgid "Autostart"
@@ -3734,8 +3796,8 @@ msgstr "Tastatur und Maus"
 
 #: src/keepsake/manifests
 msgctxt "what a category of settings contains"
-msgid "Keyboard layouts and options, key repeat, mouse and touchpad settings, extra buttons, accessibility"
-msgstr "Tastaturbelegungen und -optionen, Tastenwiederholung, Einstellungen für Maus und Touchpad, zusätzliche Tasten, Zugangshilfen"
+msgid "Keyboard layouts and options, key repeat, mouse and touchpad settings, extra buttons, accessibility, input methods"
+msgstr "Tastaturbelegungen und -optionen, Tastenwiederholung, Einstellungen für Maus und Touchpad, zusätzliche Tasten, Zugangshilfen, Eingabemethoden"
 
 #: src/keepsake/manifests
 msgctxt "a category of settings"
@@ -3774,8 +3836,8 @@ msgstr "Programme und Autostart"
 
 #: src/keepsake/manifests
 msgctxt "what a category of settings contains"
-msgid "Which application opens files and links, your own file types, terminal, and what starts at login"
-msgstr "Womit Dateien und Links geöffnet werden, eigene Dateitypen, Terminal und was beim Anmelden startet"
+msgid "Which application opens files and links, your own applications and file types, permissions of Flatpak applications, KDE Connect, terminal, and what starts at login"
+msgstr "Womit Dateien und Links geöffnet werden, eigene Anwendungen und Dateitypen, Berechtigungen von Flatpak-Anwendungen, KDE Connect, Terminal und was beim Anmelden startet"
 
 #: src/keepsake/manifests
 msgctxt "a category of settings"
@@ -3784,8 +3846,8 @@ msgstr "Sonstiges"
 
 #: src/keepsake/manifests
 msgctxt "what a category of settings contains"
-msgid "Clipboard, volume keys, spell checking, recent files, updates, background services, KWallet, proxy, audio CDs and devices"
-msgstr "Zwischenablage, Lautstärketasten, Rechtschreibprüfung, zuletzt geöffnete Dateien, Aktualisierungen, Hintergrunddienste, KWallet, Proxy, Audio-CDs und Geräte"
+msgid "Clipboard, volume keys, spell checking, recent files, file dialog, trash, free space, updates, background services, KWallet, proxy, audio CDs and devices"
+msgstr "Zwischenablage, Lautstärketasten, Rechtschreibprüfung, zuletzt geöffnete Dateien, Dateidialog, Papierkorb, freier Speicherplatz, Aktualisierungen, Hintergrunddienste, KWallet, Proxy, Audio-CDs und Geräte"
 
 #: src/keepsake/manifests
 msgctxt "what a category of settings contains"
@@ -3826,6 +3888,11 @@ msgstr "Bildschirmfotos: Einstellungen für Aufnahme, Speichern und Anmerkungen"
 msgctxt "what a category of settings contains"
 msgid "Archive manager: extraction settings, shortcuts and toolbar"
 msgstr "Archivverwaltung: Einstellungen zum Entpacken, Kurzbefehle und Werkzeugleiste"
+
+#: src/keepsake/manifests
+msgctxt "what a category of settings contains"
+msgid "Clipboard, volume keys, spell checking, recent files, file dialog, trash, free space, updates, background services, KWallet, proxy, audio CDs and devices, remote desktop"
+msgstr "Zwischenablage, Lautstärketasten, Rechtschreibprüfung, zuletzt geöffnete Dateien, Dateidialog, Papierkorb, freier Speicherplatz, Aktualisierungen, Hintergrunddienste, KWallet, Proxy, Audio-CDs und Geräte, entfernte Arbeitsfläche"
 
 #. kdeglobals: SingleClick
 #: src/keepsake/known/changed_defaults.toml
@@ -6208,3 +6275,315 @@ msgstr "Kacheln"
 msgctxt "the name of a setting"
 msgid "Gap between tiles"
 msgstr "Abstand zwischen Kacheln"
+
+#. plasmakeyboardrc: soundEnabled
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Sound for each key"
+msgstr "Ton bei jeder Taste"
+
+#. plasmakeyboardrc: vibrationEnabled
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Vibration for each key"
+msgstr "Vibration bei jeder Taste"
+
+#. plasmakeyboardrc: vibrationMs
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Length of the vibration (ms)"
+msgstr "Dauer der Vibration (ms)"
+
+#. plasmakeyboardrc: characterPopupEnabled
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Show the pressed key larger"
+msgstr "Gedrückte Taste vergrößert anzeigen"
+
+#. plasmakeyboardrc: enabledKeyboardLayoutIds
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Layouts of the on-screen keyboard"
+msgstr "Belegungen der Bildschirmtastatur"
+
+#. plasmakeyboardrc: enabledLocales
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Languages of the on-screen keyboard"
+msgstr "Sprachen der Bildschirmtastatur"
+
+#. plasmakeyboardrc: keyboardNavigationEnabled
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Use the on-screen keyboard with the arrow keys"
+msgstr "Bildschirmtastatur mit den Pfeiltasten bedienen"
+
+#. plasmakeyboardrc: autoCapitalizationEnabled
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Begin sentences with a capital letter"
+msgstr "Sätze mit einem Großbuchstaben beginnen"
+
+#. plasmakeyboardrc: panelFillScreenWidth
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Keyboard as wide as the screen"
+msgstr "Tastatur so breit wie der Bildschirm"
+
+#. plasmakeyboardrc: diacriticsPopupEnabled
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Offer accents when a key is held"
+msgstr "Akzente anbieten, wenn eine Taste gehalten wird"
+
+#. plasmakeyboardrc: diacriticsHoldThresholdMs
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Time until accents are offered (ms)"
+msgstr "Zeit, bis Akzente angeboten werden (ms)"
+
+#. krdpserverrc: ListenPort
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Port of the remote desktop"
+msgstr "Port der entfernten Arbeitsfläche"
+
+#. krdpserverrc: Quality
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Picture quality of the remote desktop"
+msgstr "Bildqualität der entfernten Arbeitsfläche"
+
+#. krdpserverrc: AdaptiveQuality
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Adapt the picture quality to the network"
+msgstr "Bildqualität an das Netzwerk anpassen"
+
+#. krdpserverrc: Users
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Users of the remote desktop"
+msgstr "Benutzer der entfernten Arbeitsfläche"
+
+#. krdpserverrc: SystemUserEnabled
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Sign in with the password of this system"
+msgstr "Anmelden mit dem Passwort dieses Systems"
+
+#. krdpserverrc: ExclusiveMode
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Switch off the screens while somebody is connected"
+msgstr "Bildschirme ausschalten, während jemand verbunden ist"
+
+#. ktrashrc: UseTimeLimit
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Delete old files from the trash"
+msgstr "Alte Dateien aus dem Papierkorb löschen"
+
+#. ktrashrc: Days
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Days until files are deleted from the trash"
+msgstr "Tage, bis Dateien aus dem Papierkorb gelöscht werden"
+
+#. ktrashrc: UseSizeLimit
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Limit the size of the trash"
+msgstr "Größe des Papierkorbs begrenzen"
+
+#. ktrashrc: Percent
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Largest share of the disk for the trash (%)"
+msgstr "Höchster Anteil des Papierkorbs am Laufwerk (%)"
+
+#. ktrashrc: LimitReachedAction
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "When the trash is full"
+msgstr "Wenn der Papierkorb voll ist"
+
+#. ktrashrc: LimitReachedAction = 0
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "show a warning"
+msgstr "warnen"
+
+#. ktrashrc: LimitReachedAction = 1
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "delete the oldest files"
+msgstr "älteste Dateien löschen"
+
+#. ktrashrc: LimitReachedAction = 2
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "delete the largest files"
+msgstr "größte Dateien löschen"
+
+#. freespacenotifierrc: enableNotification
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Warn when a disk is nearly full"
+msgstr "Warnen, wenn ein Laufwerk fast voll ist"
+
+#. freespacenotifierrc: minimumSpace
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Warn below this free space (MiB)"
+msgstr "Warnen unter diesem freien Platz (MiB)"
+
+#. freespacenotifierrc: minimumSpacePercentage
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Warn below this share of free space (%)"
+msgstr "Warnen unter diesem Anteil freien Platzes (%)"
+
+#. kdeglobals: Allow Expansion
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "File dialog: folders can be expanded"
+msgstr "Dateidialog: Ordner aufklappbar"
+
+#. kdeglobals: Automatically select filename extension
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "File dialog: add the file extension"
+msgstr "Dateidialog: Dateiendung ergänzen"
+
+#. kdeglobals: Breadcrumb Navigation
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "File dialog: path as buttons"
+msgstr "Dateidialog: Pfad als Schaltflächen"
+
+#. kdeglobals: Decoration position
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "File dialog: position of the icons"
+msgstr "Dateidialog: Position der Symbole"
+
+#. kdeglobals: Show Full Path
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "File dialog: show the full path"
+msgstr "Dateidialog: vollständigen Pfad anzeigen"
+
+#. kdeglobals: Show Inline Previews
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "File dialog: previews as icons"
+msgstr "Dateidialog: Vorschau als Symbol"
+
+#. kdeglobals: Show Preview
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "File dialog: preview at the side"
+msgstr "Dateidialog: Vorschau an der Seite"
+
+#. kdeglobals: Show Speedbar
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "File dialog: show places"
+msgstr "Dateidialog: Orte anzeigen"
+
+#. kdeglobals: Show hidden files
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "File dialog: show hidden files"
+msgstr "Dateidialog: versteckte Dateien anzeigen"
+
+#. kdeglobals: Sort by
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "File dialog: sort by"
+msgstr "Dateidialog: sortieren nach"
+
+#. kdeglobals: Sort directories first
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "File dialog: folders first"
+msgstr "Dateidialog: Ordner zuerst"
+
+#. kdeglobals: Sort hidden files last
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "File dialog: hidden files last"
+msgstr "Dateidialog: versteckte Dateien zuletzt"
+
+#. kdeglobals: Sort reversed
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "File dialog: reverse order"
+msgstr "Dateidialog: umgekehrte Reihenfolge"
+
+#. kdeglobals: View Style
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "File dialog: view"
+msgstr "Dateidialog: Ansicht"
+
+#. kdeglobals: View Style = Simple
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "icons"
+msgstr "Symbole"
+
+#. kdeglobals: View Style = Detail
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "details"
+msgstr "Details"
+
+#. kdeglobals: View Style = Tree
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "tree"
+msgstr "Baum"
+
+#. kdeglobals: View Style = DetailTree
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "tree with details"
+msgstr "Baum mit Details"
+
+#. kdeglobals: iconViewIconSize
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "File dialog: size in the icon view"
+msgstr "Dateidialog: Größe in der Symbolansicht"
+
+#. kdeglobals: listViewIconSize
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "File dialog: size in the compact view"
+msgstr "Dateidialog: Größe in der kompakten Ansicht"
+
+#. kdeglobals: treeViewIconSize
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "File dialog: size in the tree view"
+msgstr "Dateidialog: Größe in der Baumansicht"
+
+#. kdeglobals: detailViewIconSize
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "File dialog: size in the detailed view"
+msgstr "Dateidialog: Größe in der Detailansicht"
+
+#. kdeglobals: Places Icons Auto-resize
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "File dialog: icons of places fit the space"
+msgstr "Dateidialog: Symbole der Orte passen sich dem Platz an"
+
+#. kdeglobals: Places Icons Static Size
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "File dialog: size of the icons of places"
+msgstr "Dateidialog: Größe der Symbole der Orte"

@@ -1385,3 +1385,91 @@ groups = ["Tiling*"]
 [page.own]
 tiles = "Tiles"
 padding = "Gap between tiles"
+
+[[page]]
+module = "kcm_plasmakeyboard"
+file = "plasmakeyboardrc"
+groups = ["General"]
+
+[page.own]
+soundEnabled = "Sound for each key"
+vibrationEnabled = "Vibration for each key"
+vibrationMs = "Length of the vibration (ms)"
+characterPopupEnabled = "Show the pressed key larger"
+enabledKeyboardLayoutIds = "Layouts of the on-screen keyboard"
+enabledLocales = "Languages of the on-screen keyboard"
+keyboardNavigationEnabled = "Use the on-screen keyboard with the arrow keys"
+autoCapitalizationEnabled = "Begin sentences with a capital letter"
+panelFillScreenWidth = "Keyboard as wide as the screen"
+diacriticsPopupEnabled = "Offer accents when a key is held"
+diacriticsHoldThresholdMs = "Time until accents are offered (ms)"
+
+[[page]]
+module = "kcm_krdpserver"
+file = "krdpserverrc"
+groups = ["General"]
+
+[page.own]
+ListenPort = "Port of the remote desktop"
+Quality = "Picture quality of the remote desktop"
+AdaptiveQuality = "Adapt the picture quality to the network"
+Users = "Users of the remote desktop"
+SystemUserEnabled = "Sign in with the password of this system"
+ExclusiveMode = "Switch off the screens while somebody is connected"
+
+[[page]]
+file = "ktrashrc"
+groups = ["/*"]
+
+[page.own]
+UseTimeLimit = "Delete old files from the trash"
+Days = "Days until files are deleted from the trash"
+UseSizeLimit = "Limit the size of the trash"
+Percent = "Largest share of the disk for the trash (%)"
+LimitReachedAction = "When the trash is full"
+
+[page.values.LimitReachedAction]
+0 = "show a warning"
+1 = "delete the oldest files"
+2 = "delete the largest files"
+
+[[page]]
+file = "freespacenotifierrc"
+groups = ["General"]
+
+[page.own]
+enableNotification = "Warn when a disk is nearly full"
+minimumSpace = "Warn below this free space (MiB)"
+minimumSpacePercentage = "Warn below this share of free space (%)"
+
+[[page]]
+file = "kdeglobals"
+groups = ["KFileDialog Settings"]
+
+[page.own]
+"Allow Expansion" = "File dialog: folders can be expanded"
+"Automatically select filename extension" = "File dialog: add the file extension"
+"Breadcrumb Navigation" = "File dialog: path as buttons"
+"Decoration position" = "File dialog: position of the icons"
+"Show Full Path" = "File dialog: show the full path"
+"Show Inline Previews" = "File dialog: previews as icons"
+"Show Preview" = "File dialog: preview at the side"
+"Show Speedbar" = "File dialog: show places"
+"Show hidden files" = "File dialog: show hidden files"
+"Sort by" = "File dialog: sort by"
+"Sort directories first" = "File dialog: folders first"
+"Sort hidden files last" = "File dialog: hidden files last"
+"Sort reversed" = "File dialog: reverse order"
+"View Style" = "File dialog: view"
+iconViewIconSize = "File dialog: size in the icon view"
+listViewIconSize = "File dialog: size in the compact view"
+treeViewIconSize = "File dialog: size in the tree view"
+detailViewIconSize = "File dialog: size in the detailed view"
+"Places Icons Auto-resize" = "File dialog: icons of places fit the space"
+"Places Icons Static Size" = "File dialog: size of the icons of places"
+
+[page.values."View Style"]
+Simple = "icons"
+Detail = "details"
+Tree = "tree"
+DetailTree = "tree with details"

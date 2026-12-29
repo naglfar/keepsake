@@ -191,7 +191,9 @@ def _with_commands(selection: Selection) -> Iterator[tuple[str, str, KConfigFile
     yield from ((c.category, c.file, c.document) for c in selection.config)
     for data in selection.data:
         if data.path.split("/")[0] in commands.FOLDERS:
-            yield data.category, Path(data.path).name, KConfigFile.read(data.source)
+            name, document = Path(data.path).name, KConfigFile.read(data.source)
+            is_command = commands.parse(name, document) is not None
+            yield data.category, name if is_command else data.path, document
         elif autostart.is_entry(data.path):
             yield data.category, data.path, KConfigFile.read(data.source)
         elif data.path == commands.ACTIONS:

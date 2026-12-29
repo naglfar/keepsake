@@ -8,7 +8,7 @@ from dataclasses import replace
 from fnmatch import fnmatchcase
 from typing import TYPE_CHECKING
 
-from keepsake import autostart, commands, file_types, home_files
+from keepsake import autostart, commands, file_types, home_files, own_apps
 from keepsake.kconfig import KConfigFile
 from keepsake.manifest import BUILTIN, DEFAULT_PLASMA, ConfigEntry, Manifest, load_builtin
 from keepsake.selection import filter_document
@@ -58,6 +58,7 @@ def data(members: Sequence["DataMember"], manifest: Manifest) -> tuple[list, lis
     """The data files by the categories of ``manifest``, and those that are in the archive a
     second time, in the folder of another category."""
     places = {path: c.id for c in manifest.categories for path in c.data}
+    own = None
     for category in manifest.categories:
         if category.commands:
             places |= dict.fromkeys(commands.FOLDERS, category.id)
@@ -65,7 +66,13 @@ def data(members: Sequence["DataMember"], manifest: Manifest) -> tuple[list, lis
             places |= dict.fromkeys(autostart.FOLDERS, category.id)
         if category.file_types:
             places[file_types.FOLDER] = category.id
+        if category.own_apps:
+            others = [f for f in own_apps.FOLDERS if f not in commands.FOLDERS]
+            places |= dict.fromkeys(others, category.id)
+            own = category.id
     known: dict[str, str | None] = {}
+    # The commands of shortcuts and the user's own applications are in the same folder, and
+    # only the first were saved before.
 
     def place(path: str) -> str | None:
         """Asked once per folder: an icon theme has a hundred thousand files."""
@@ -80,7 +87,9 @@ def data(members: Sequence["DataMember"], manifest: Manifest) -> tuple[list, lis
         category = places.get(member.path) or place(os.path.dirname(member.path))
         if member.path in found:
             again.append(member)
-        elif category is None or category == member.category:
+        elif category in (None, member.category) or (
+            member.category == own and own_apps.is_app(member.path)
+        ):
             found[member.path] = member
         else:
             found[member.path] = replace(member, category=category)

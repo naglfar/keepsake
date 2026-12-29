@@ -58,7 +58,7 @@ Keepsake works one level deeper and is tailored to KDE Plasma:
 - **Plasma:** appearance with your own fonts and the GTK theme, window management with effects and window rules, shortcuts, also those
   for your own commands, panels and widgets, launcher favorites, keyboard and mouse, notifications,
   activities, power management, screen lock and session, region and language, search, clipboard and volume keys, spell checking, recent files and software updates,
-  default applications, your own file types, autostart, the folders for documents and the like, KWallet's settings and proxy
+  default applications, your own applications and file types, changes to the application menu, permissions of Flatpak applications, KDE Connect, input methods (Fcitx 5), autostart, trash, the folders for documents and the like, KWallet's settings and proxy
 - **Applications:** Dolphin, Konsole, Kate, KWrite, Okular, Gwenview, Spectacle, Ark
 - **From the KDE Store:** a list of what is installed, optionally including the files for local installation
 - **Files the settings use:** scripts from your home folder, wallpapers and sounds

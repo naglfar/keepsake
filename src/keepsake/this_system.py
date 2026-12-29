@@ -20,6 +20,15 @@ FOLDERS = "user-dirs.dirs"
 PROXY = "kioslaverc"
 PROXIES = ("Proxy Settings",)
 AUTOMOUNT = "kded_device_automounterrc"
+TRASH = "ktrashrc"
+TRASH_DEFAULTS = {
+    "Days": ("7", "Int"),
+    "LimitReachedAction": ("0", "Int"),
+    "Percent": ("10", "Double"),
+    "UseSizeLimit": ("true", "Bool"),
+    "UseTimeLimit": ("false", "Bool"),
+}
+"""Compiled into KIO (``trashimpl.cpp``), the same for each disk. Dolphin always writes all."""
 FILES = (REGION, FOLDERS, PROXY, AUTOMOUNT)
 
 FOLDER_NAMES = {

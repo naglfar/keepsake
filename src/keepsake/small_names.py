@@ -7,11 +7,12 @@ from pathlib import Path
 from keepsake import kcm_sources
 from keepsake.i18n import i18n, i18nc, i18np, languages, mark
 from keepsake.named_files import Shown
+from keepsake.this_system import TRASH
 
 SERVICES, SPELLING = "kded5rc", "KDE/Sonnet.conf"
 SERVICE, IGNORED = "Module-", "ignore_"
 ACTIVITIES = "kactivitymanagerdrc"
-FILES = (SERVICES, SPELLING, ACTIVITIES)
+FILES = (SERVICES, SPELLING, ACTIVITIES, TRASH)
 ACTIVITY = {
     "activities": mark("Name of an activity"),
     "activities-icons": mark("Icon of an activity"),
@@ -37,6 +38,10 @@ class SmallNames:
                 key=i18n("Words to ignore ({language})", language=language) if language else None,
                 value=i18nc("a list is", "empty") if value == EMPTY else None,
             )
+        if file == TRASH and group:
+            if group[0].endswith("/.local/share/Trash"):
+                return Shown(group=i18n("Trash"))
+            return Shown(group=i18n("Trash in {folder}", folder=group[0].partition("/.Trash")[0]))
         if file == ACTIVITIES and len(group) == 1 and group[0] in ACTIVITY:
             return Shown(i18n("Activities"), i18n(ACTIVITY[group[0]]))
         if group[:1] == (TILES,):

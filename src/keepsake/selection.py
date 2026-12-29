@@ -10,7 +10,7 @@ from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
 from pathlib import Path
 
-from keepsake import autostart, commands, file_types, paths
+from keepsake import autostart, commands, file_types, own_apps, paths
 from keepsake.i18n import i18n, i18nc
 from keepsake.kconfig import DEFAULT_GROUP, GroupPath, KConfigFile, LineKind
 from keepsake.manifest import Category, ConfigEntry, Manifest
@@ -136,6 +136,10 @@ def select(
         for path in category.data:
             if home is not None or not path.startswith("~/"):
                 source = paths.place(path, data_home, home or data_home)
+                _select_data(selection, category, path, source, store_paths)
+        if category.own_apps and home is not None:
+            for path in own_apps.here(data_home, home, paths.data_dirs()):
+                source = paths.place(path, data_home, home)
                 _select_data(selection, category, path, source, store_paths)
         if category.commands:
             for path in commands.here(data_home):
@@ -281,6 +285,7 @@ def _select_data(
             return
     files = size = referenced = 0
     unreadable: dict[str, Path] = {}
+    others: set[str] = set()
     if not _readable(source):
         unreadable[path] = source
     elif source.is_dir():
@@ -288,6 +293,9 @@ def _select_data(
             symlink = item.is_symlink()
             folder = item.is_dir(follow_symlinks=False)
             if not (symlink or folder or item.is_file(follow_symlinks=False)):
+                continue
+            if not folder and not category.takes(path, relative):
+                others.add(relative)
                 continue
             if excluded(relative, store_paths):
                 referenced += not folder
@@ -314,7 +322,13 @@ def _select_data(
         return
     selection.data.append(
         DataSelection(
-            category.id, path, source, files, size, store_paths | set(unreadable), referenced
+            category.id,
+            path,
+            source,
+            files,
+            size,
+            store_paths | set(unreadable) | others,
+            referenced,
         )
     )
 

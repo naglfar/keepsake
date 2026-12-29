@@ -231,6 +231,16 @@ missing here are named in the plan.
   tiles at login. Tiles for a screen or virtual desktop that is not in the backup stay.
 - **Actions for devices** (`solid/actions`): files that name a program, as commands with a global
   shortcut do. A script in the home folder comes along, and the plan names what is missing.
+- **Trash** (`ktrashrc`): how large it gets and how long it keeps files, for each disk. The
+  settings are filed under the path of the trash, which is adjusted to the home folder here. Those
+  for other disks are for one system only.
+- **Free space and file dialog** (`freespacenotifierrc`, `[KFileDialog Settings]` in `kdeglobals`):
+  without recent files and sizes of the window.
+- **Remote desktop** (`krdpserverrc`): for one system only, as it opens the desktop to others. Without
+  the certificate, and without the switch for starting it at login, which systemd has.
+- **Input methods** (Fcitx 5, `~/.config/fcitx5`): what you type with, shortcuts and settings, but
+  not what the input methods have learned. Fcitx writes its list anew when it ends, so a running one
+  is told of a restore and an undo. Fcitx leaves out input methods that are not installed here.
 - **Legacy X11 applications:** what they may read (`[Xwayland]` in `kwinrc`). KWin itself writes
   the scale next to it, so that is not saved.
 
@@ -295,12 +305,20 @@ These folders are always looked for in `~`, also if `XDG_CONFIG_HOME` leads else
   they are only restored if you want it, and so are the scripts in your home folder that only they
   name. For a script at logout, System Settings makes a link. Its content is saved, and restored as a
   file. A link that is here stays. What is added here since the backup stays, too.
-
-A script that only the autostart uses and that has another version here is only asked about if the
-autostart is restored.
-
-A command you typed into "Open With" is an application of its own in
-`~/.local/share/applications`, which is not saved. The plan names it as missing.
+  A script that only the autostart uses and that has another version here is only asked about if the
+  autostart is restored.
+- **Your own applications** are in `~/.local/share/applications`, where programs put theirs as well.
+  Saved are commands you typed into "Open With" and what the menu editor has written, both known by
+  the entries KDE writes, and those that stand in for an application of the system. The latter are
+  only restored where the system has that application, too. One of a program with the same name stays.
+- **The application menu:** what you moved, hid or deleted in the menu editor
+  (`~/.config/menus/applications-kmenuedit.menu`), with the folders it names.
+- **Permissions of Flatpak applications** (`~/.local/share/flatpak/overrides`), as on their page in
+  System Settings. What you allowed when an application asked is in a database and is not saved.
+- **KDE Connect:** the settings for each device, with the commands it may run. The device keeps its
+  id, so they count again once it is paired with the new system. The key of this computer and the
+  list of trusted devices are never saved, nor are scripts that such commands name. Restored
+  settings count from the next login.
 
 ## Files that settings name
 

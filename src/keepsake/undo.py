@@ -13,6 +13,7 @@ from keepsake import (
     disk,
     favorites,
     file_types,
+    input_methods,
     layout,
     running,
     session,
@@ -340,6 +341,8 @@ def undo(
         changed = [*result.config_files, *result.removed]
         if reload and any(file_types.concerns(path, data_home) for path in changed):
             session.update_file_types(data_home)
+        if reload:
+            input_methods.update(Path.home(), changed)
         if reload and result.config_files:
             progress(running.Step.NOTIFY, 0, 0)
             _notify_undone(plan.folder, result)
