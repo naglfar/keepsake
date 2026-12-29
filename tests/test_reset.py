@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import archive, cli, manifest, operations, plasma
+from keepsake import archive, cli, host, manifest, operations, plasma
 from keepsake import plan as planning
 from keepsake.kconfig import KConfigFile
 
@@ -421,3 +421,40 @@ def test_the_place_for_night_light_comes_back(home):
     text = read(home, "knighttimerc")
     assert "Latitude=12.5" in text and "Automatic=false" in text
     assert "Source" not in text and "SunsetStart" not in text
+
+
+SINCE = {
+    "mine.notifyrc": "[Event/a]\nAction=Sound\n",
+    "krunnerplugins/minerc": "[General]\nkey=a\n",
+}
+
+
+@pytest.mark.parametrize("system", ["another-system", None])
+def test_files_of_a_kind_that_only_this_system_has_stay(home, monkeypatch, capsys, system):
+    backup = save(home)
+    monkeypatch.setattr(host, "identity", lambda: system)
+    (home / ".config/krunnerplugins").mkdir()
+    write(home, **SINCE)
+    restore(backup)
+    assert {name: read(home, name) for name in SINCE} == SINCE
+    assert "already matches" in capsys.readouterr().out
+
+
+def test_on_the_same_system_they_go_back(home):
+    write(home, **{"other.notifyrc": "[Event/a]\nAction=Popup\n"})
+    backup = save(home)
+    (home / ".config/krunnerplugins").mkdir()
+    write(home, **SINCE)
+    restore(backup)
+    assert not any("=" in read(home, name) for name in SINCE)
+    assert "Action=Popup" in read(home, "other.notifyrc")
+
+
+def test_in_a_file_the_backup_has_settings_made_since_go_back(home, monkeypatch):
+    write(home, **{"mine.notifyrc": "[Event/a]\nAction=Popup\n"})
+    backup = save(home)
+    monkeypatch.setattr(host, "identity", lambda: "another-system")
+    write(home, **{"mine.notifyrc": "[Event/a]\nAction=Sound\n\n[Event/b]\nAction=Sound\n"})
+    restore(backup)
+    text = read(home, "mine.notifyrc")
+    assert "Action=Popup" in text and "Action=Sound" not in text

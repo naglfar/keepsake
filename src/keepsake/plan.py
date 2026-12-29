@@ -526,8 +526,8 @@ def compute(
     new_home = str(target.home)
     held = archive_categories(archive, manifest)
     in_archive = known_categories(archive, manifest)
-    resets = _Resets(archive, target) if baseline is None else None
     same_system = made_on(archive, target.identity) == "this"
+    resets = _Resets(archive, target, same_system) if baseline is None else None
 
     if categories:
         unknown = [c for c in categories if c not in in_archive]
@@ -1075,7 +1075,8 @@ class _Resets:
     """The settings here that go back to their default with a restore: a backup only has
     what is set, so one it looked at and does not have was at its default then."""
 
-    def __init__(self, archive: Archive, target: Target) -> None:
+    def __init__(self, archive: Archive, target: Target, same_system: bool) -> None:
+        self.same_system = same_system
         self.scope = archive.scope
         self.defaults = archive.defaults
         saved, here = plasma.major(archive.meta.get("plasma")), plasma.major(target.plasma)
@@ -1101,9 +1102,13 @@ class _Resets:
         manifest: Manifest,
         decided: set[tuple[GroupPath, str]],
     ) -> list[KeyChange]:
-        looked_at = self.scope.get(entry.file) or [
-            e for entries in self.scope.values() for e in entries if e.matches(entry.file)
-        ]
+        looked_at = self.scope.get(entry.file, [])
+        if not looked_at and self.same_system:
+            # A file of a kind, such as for the notifications of one program, that was not there.
+            # On another system, that program may not have been there either.
+            looked_at = [
+                e for entries in self.scope.values() for e in entries if e.matches(entry.file)
+            ]
         # Panels and the like are replaced as a whole. Without any in the backup, nothing is
         # known about them, and taking them away would leave no panel.
         if not looked_at or entry.replace:

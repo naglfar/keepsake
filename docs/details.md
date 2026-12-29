@@ -25,6 +25,9 @@ Left as they are:
 - with a backup from another major version of Plasma (or an unknown one), settings that it is
   not known to have had: only those whose default the backup records go back. Within a major
   version, a setting that a later release has brought counts as at its default,
+- from another system, the settings of a program, a search plugin or an audio format that has a file
+  of its own (`*.notifyrc`, `krunnerplugins/*rc`, `kcmaudiocd_encoder_*_rc`), if the backup does not
+  have that file: it may not have been installed there,
 - the panels, if the backup has none,
 - the version of its settings that an application notes for itself,
 - what the backup did not look at: its `keepsake.json` lists the files, groups and keys under
