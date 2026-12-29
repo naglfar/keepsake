@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 16:41+0100\n"
+"POT-Creation-Date: 2026-12-28 20:53+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -135,6 +135,32 @@ msgstr "kein Keepsake-Archiv: {name} fehlt"
 #, python-brace-format
 msgid "{path}: unexpected content"
 msgstr "{path}: unerwarteter Inhalt"
+
+#: src/keepsake/autostart.py src/keepsake/commands.py src/keepsake/launchers.py
+#, python-brace-format
+msgid "its program {program} is missing"
+msgstr "ihr Programm {program} fehlt"
+
+#: src/keepsake/autostart.py
+msgid "Switched off, does not start"
+msgstr "Ausgeschaltet, startet nicht"
+
+#: src/keepsake/autostart.py
+msgid "Starts at login"
+msgstr "Startet beim Anmelden"
+
+#: src/keepsake/autostart.py
+msgid "Runs before the session starts"
+msgstr "Läuft vor dem Start der Sitzung"
+
+#: src/keepsake/autostart.py
+msgid "Runs at logout"
+msgstr "Läuft beim Abmelden"
+
+#: src/keepsake/autostart.py
+msgctxt "a program is used by the"
+msgid "autostart"
+msgstr "Autostart"
 
 #: src/keepsake/backup_folder.py
 #, python-brace-format
@@ -797,8 +823,8 @@ msgid "Good to know:"
 msgstr "Gut zu wissen:"
 
 #: src/keepsake/cli.py
-msgid "Launchers and commands that will not work here:"
-msgstr "Starter und Befehle, die hier nicht funktionieren:"
+msgid "Applications and commands that will not work here:"
+msgstr "Anwendungen und Befehle, die hier nicht funktionieren:"
 
 #: src/keepsake/cli.py
 msgid "Designs and fonts missing here (best install them before restoring):"
@@ -850,10 +876,10 @@ msgstr[1] "Von {n} Dateien gibt es hier eine andere Version, sie bleiben unverä
 
 #: src/keepsake/cli.py
 #, python-brace-format
-msgid "{n} setting is meant for another system and stays as it is. To restore it anyway, use --system-specific:"
-msgid_plural "{n} settings are meant for another system and stay as they are. To restore them anyway, use --system-specific:"
-msgstr[0] "{n} Einstellung ist für ein anderes System gedacht und bleibt unverändert. Zum Wiederherstellen --system-specific verwenden:"
-msgstr[1] "{n} Einstellungen sind für ein anderes System gedacht und bleiben unverändert. Zum Wiederherstellen --system-specific verwenden:"
+msgid "{n} entry is meant for another system and is left out. To restore it anyway, use --system-specific:"
+msgid_plural "{n} entries are meant for another system and are left out. To restore them anyway, use --system-specific:"
+msgstr[0] "{n} Eintrag ist für ein anderes System gedacht und wird ausgelassen. Zum Wiederherstellen --system-specific verwenden:"
+msgstr[1] "{n} Einträge sind für ein anderes System gedacht und werden ausgelassen. Zum Wiederherstellen --system-specific verwenden:"
 
 #: src/keepsake/cli.py
 #, python-brace-format
@@ -1114,11 +1140,6 @@ msgstr "Hinzugefügt: {what}"
 msgid "The layout before: {path} (keepsake undo puts it back)"
 msgstr "Das bisherige Layout: {path} (keepsake undo stellt es wieder her)"
 
-#: src/keepsake/commands.py src/keepsake/launchers.py
-#, python-brace-format
-msgid "its program {program} is missing"
-msgstr "ihr Programm {program} fehlt"
-
 #: src/keepsake/commands.py
 #, python-brace-format
 msgid "its script {script} is missing"
@@ -1133,6 +1154,28 @@ msgstr "Aktion für ein Gerät"
 msgctxt "a command is used by a"
 msgid "global shortcut"
 msgstr "globaler Kurzbefehl"
+
+#: src/keepsake/default_apps.py
+msgid "Default applications"
+msgstr "Standardanwendungen"
+
+#: src/keepsake/default_apps.py
+msgid "Applications to open with"
+msgstr "Anwendungen zum Öffnen"
+
+#: src/keepsake/default_apps.py
+msgid "Applications not to open with"
+msgstr "Nicht zum Öffnen angebotene Anwendungen"
+
+#: src/keepsake/default_apps.py
+msgctxt "an application is used by the"
+msgid "default applications"
+msgstr "Standardanwendungen"
+
+#: src/keepsake/default_apps.py
+#, python-brace-format
+msgid "Links with “{scheme}:”"
+msgstr "Links mit „{scheme}:“"
 
 #: src/keepsake/designs.py src/keepsake/store.py
 msgid "Global theme"
@@ -1750,6 +1793,10 @@ msgid "{path} cannot be read ({reason}), so its settings are not restored"
 msgstr "{path} lässt sich nicht lesen ({reason}), daher werden die Einstellungen darin nicht wiederhergestellt"
 
 #: src/keepsake/plan.py
+msgid "not a file type of your own"
+msgstr "kein eigener Dateityp"
+
+#: src/keepsake/plan.py
 msgid "not the command of a shortcut"
 msgstr "ist kein Befehl eines Kurzbefehls"
 
@@ -2214,6 +2261,14 @@ msgid "Actions for devices"
 msgstr "Aktionen für Geräte"
 
 #: src/keepsake/views.py
+msgid "Your own file types"
+msgstr "Eigene Dateitypen"
+
+#: src/keepsake/views.py
+msgid "Autostart"
+msgstr "Autostart"
+
+#: src/keepsake/views.py
 msgid "Wallpaper images"
 msgstr "Hintergrundbilder"
 
@@ -2340,6 +2395,16 @@ msgstr "Verwendete Bibliotheken"
 
 #: src/keepsake/gui/qml/CategoryPage.qml
 msgctxt "a file is"
+msgid "Will be restored"
+msgstr "Wird wiederhergestellt"
+
+#: src/keepsake/gui/qml/CategoryPage.qml
+msgctxt "a file is"
+msgid "Will not be restored"
+msgstr "Wird nicht wiederhergestellt"
+
+#: src/keepsake/gui/qml/CategoryPage.qml
+msgctxt "a file is"
 msgid "Unchanged"
 msgstr "Unverändert"
 
@@ -2380,10 +2445,10 @@ msgid "Also restore system-specific settings"
 msgstr "Auch systemspezifische Einstellungen wiederherstellen"
 
 #: src/keepsake/gui/qml/CategoryPage.qml
-msgid "%1 setting is meant for the system the backup is from and may not fit here."
-msgid_plural "%1 settings are meant for the system the backup is from and may not fit here."
-msgstr[0] "%1 Einstellung ist für das System gedacht, von dem die Sicherung stammt, und passt hier vielleicht nicht."
-msgstr[1] "%1 Einstellungen sind für das System gedacht, von dem die Sicherung stammt, und passen hier vielleicht nicht."
+msgid "%1 entry is meant for the system the backup is from and may not fit here."
+msgid_plural "%1 entries are meant for the system the backup is from and may not fit here."
+msgstr[0] "%1 Eintrag ist für das System gedacht, von dem die Sicherung stammt, und passt hier vielleicht nicht."
+msgstr[1] "%1 Einträge sind für das System gedacht, von dem die Sicherung stammt, und passen hier vielleicht nicht."
 
 #: src/keepsake/gui/qml/CategoryPage.qml
 msgctxt "%1 is a number of panels, %2 of widgets"
@@ -2786,10 +2851,10 @@ msgid "Good to know"
 msgstr "Gut zu wissen"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
-msgid "%1 launcher or command will not work here"
-msgid_plural "%1 launchers or commands will not work here"
-msgstr[0] "%1 Starter oder Befehl funktioniert hier nicht"
-msgstr[1] "%1 Starter oder Befehle funktionieren hier nicht"
+msgid "%1 application or command will not work here"
+msgid_plural "%1 applications or commands will not work here"
+msgstr[0] "%1 Anwendung oder Befehl funktioniert hier nicht"
+msgstr[1] "%1 Anwendungen oder Befehle funktionieren hier nicht"
 
 #: src/keepsake/gui/qml/GeneralPage.qml
 msgid "Its application or script is not on this system."
@@ -3485,6 +3550,16 @@ msgstr "Standby, Bildschirmhelligkeit, Einschaltknopf und Laptopdeckel, Bildschi
 
 #: src/keepsake/manifests
 msgctxt "a category of settings"
+msgid "Programs and autostart"
+msgstr "Programme und Autostart"
+
+#: src/keepsake/manifests
+msgctxt "what a category of settings contains"
+msgid "Which application opens files and links, your own file types, terminal, and what starts at login"
+msgstr "Womit Dateien und Links geöffnet werden, eigene Dateitypen, Terminal und was beim Anmelden startet"
+
+#: src/keepsake/manifests
+msgctxt "a category of settings"
 msgid "Other"
 msgstr "Sonstiges"
 
@@ -3964,6 +4039,12 @@ msgstr "RGB senkrecht"
 msgctxt "the value of a setting"
 msgid "vertical BGR"
 msgstr "BGR senkrecht"
+
+#. kdeglobals: TerminalService
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Terminal, as an application"
+msgstr "Terminal, als Anwendung"
 
 #. kdeglobals: ShowDeleteCommand
 #: src/keepsake/known/setting_names.toml

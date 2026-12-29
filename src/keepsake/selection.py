@@ -10,7 +10,7 @@ from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
 from pathlib import Path
 
-from keepsake import commands, paths
+from keepsake import autostart, commands, file_types, paths
 from keepsake.i18n import i18n, i18nc
 from keepsake.kconfig import DEFAULT_GROUP, GroupPath, KConfigFile, LineKind
 from keepsake.manifest import Category, ConfigEntry, Manifest
@@ -140,6 +140,13 @@ def select(
         if category.commands:
             for path in commands.here(data_home):
                 _select_data(selection, category, path, data_home / path, store_paths)
+        if category.file_types:
+            for path in file_types.here(data_home):
+                _select_data(selection, category, path, data_home / path, store_paths)
+        if category.autostart and home is not None:
+            for path in autostart.here(home):
+                source = paths.place(path, data_home, home)
+                _select_data(selection, category, path, source, store_paths)
     return selection
 
 

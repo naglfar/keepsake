@@ -217,7 +217,7 @@ def test_the_switch_works_both_ways(home, tmp_path, monkeypatch):
     with archive.Archive(backup) as opened:
         plan, _ = operations.compute_plan(opened)
         (data,) = plan.data
-        assert not data.writes and plan.is_empty()
+        assert not data.writes and not plan.is_empty()  # there is something to choose
         for take, count in ((True, 1), (True, 1), (False, 0), (False, 0)):
             plan.take_system_specific(take, "appearance")
             assert len(data.writes) == count

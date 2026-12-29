@@ -7,7 +7,17 @@ import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from keepsake import apply, backup_folder, disk, favorites, running, session, shortcuts, store
+from keepsake import (
+    apply,
+    backup_folder,
+    disk,
+    favorites,
+    file_types,
+    running,
+    session,
+    shortcuts,
+    store,
+)
 from keepsake.i18n import i18n
 from keepsake.origin import SHORTCUTS
 from keepsake.paths import below, config_home, inside, is_real_folder, through_links
@@ -323,6 +333,9 @@ def undo(
                     shortcuts.put_back(before, after, result, data_home)
                 elif shortcuts.changes(before, after):
                     result.shortcuts = "file"
+        changed = [*result.config_files, *result.removed]
+        if reload and any(file_types.concerns(path, data_home) for path in changed):
+            session.update_file_types(data_home)
         if reload and result.config_files:
             progress(running.Step.NOTIFY, 0, 0)
             _notify_undone(plan.folder, result)

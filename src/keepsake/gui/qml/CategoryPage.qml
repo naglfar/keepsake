@@ -19,9 +19,11 @@ Kirigami.ScrollablePage {
             about: d.about,
             where: d.where,
             path: d.path,
-            kept: root.comparing ? "" : d.kept || "",
-            files: d.kept && !root.comparing ? ""
-                : d.kind && d.new + d.changed + d.removed === 0 ? i18nc("a file is", "Unchanged")
+            kept: !root.comparing && root.asks(d) ? d.kept : "",
+            files: root.asks(d) && !root.comparing ? ""
+                : (d.system_specific > 0 || d.only_started && d.kept) && d.new + d.changed === 0
+                ? (root.takenSpecific[categoryId] ? i18nc("a file is", "Will be restored") : i18nc("a file is", "Will not be restored"))
+                : (d.kind || d.title) && d.new + d.changed + d.removed === 0 ? i18nc("a file is", "Unchanged")
                 : root.comparing
                 ? i18nc("%1 to %3 are numbers of files, %4 a file name",
                         "Only in this backup: %1, changed: %2, only in %4: %3",
@@ -257,8 +259,8 @@ Kirigami.ScrollablePage {
                     visible: count > 0
                     enabled: root.isRestored(page.categoryId)
                     text: i18n("Also restore system-specific settings")
-                    description: i18np("%1 setting is meant for the system the backup is from and may not fit here.",
-                                       "%1 settings are meant for the system the backup is from and may not fit here.", count)
+                    description: i18np("%1 entry is meant for the system the backup is from and may not fit here.",
+                                       "%1 entries are meant for the system the backup is from and may not fit here.", count)
                     checked: root.takenSpecific[page.categoryId] === true
                     onToggled: root.setSystemSpecific(page.categoryId, checked)
 

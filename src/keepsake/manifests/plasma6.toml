@@ -41,6 +41,8 @@ config = [
     { file = "kdeglobals", groups = [
         "General", "KDE", "Icons", "WM", "Sounds", "Toolbar style", "Colors:*", "ColorEffects:*",
         "QtQuickRendererSettings",
+    ], exclude_keys = [
+        "General/BrowserApplication", "General/TerminalApplication", "General/TerminalService",
     ], system_specific = ["General/XftSubPixel", "QtQuickRendererSettings/*"] },
     { file = "plasmarc", groups = ["Theme", "PlasmaToolTips", "OSD"] },
     # Options of the Breeze style and window decoration, with exceptions for single windows
@@ -224,6 +226,24 @@ config = [
     { file = "kscreenlockerrc" },
     # The other groups are the applications that were open at the last logout.
     { file = "ksmserverrc", groups = ["General"] },
+]
+
+[[category]]
+id = "programs"
+title = "Programs and autostart"
+description = "Which application opens files and links, your own file types, terminal, and what starts at login"
+# What starts by itself is restored on another system only if the user wants it (autostart.py),
+# and of the files with types only the user's (file_types.py).
+autostart = true
+file_types = true
+config = [
+    # Shared by all desktops. Also has the applications that are not to be offered for a file.
+    { file = "mimeapps.list", groups = [
+        "Default Applications", "Added Associations", "Removed Associations",
+    ] },
+    { file = "kdeglobals", groups = ["General"], keys = [
+        "BrowserApplication", "TerminalApplication", "TerminalService",
+    ] },
 ]
 
 # What fits nowhere else and is too little for a category of its own; always the last one of

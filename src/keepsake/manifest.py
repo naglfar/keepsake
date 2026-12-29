@@ -93,6 +93,10 @@ class Category:
     database (favorites.py), which are not a file."""
     commands: bool = False
     """The category also carries the commands that have a global shortcut (commands.py)."""
+    autostart: bool = False
+    """The category also carries what starts with the session (autostart.py)."""
+    file_types: bool = False
+    """The category also carries the user's own file types (file_types.py)."""
     section: str = "plasma"
     """``plasma`` for the desktop itself, ``applications`` for an application's settings."""
     apps: tuple[str, ...] = ()
@@ -263,6 +267,8 @@ def _parse_category(raw: Any, shared: dict[str, Any], section: str) -> Category:
         data=tuple(_relative_path(p, where) for p in raw.get("data", [])),
         favorites=bool(_optional(raw, "favorites", bool, False)),
         commands=bool(_optional(raw, "commands", bool, False)),
+        autostart=bool(_optional(raw, "autostart", bool, False)),
+        file_types=bool(_optional(raw, "file_types", bool, False)),
         section=section,
         apps=tuple(raw.get("apps", [])),
         migrations=tuple(raw.get("migrations", [])),

@@ -49,6 +49,7 @@ def no_real_session(monkeypatch):
     monkeypatch.setattr(session, "plasmashell", lambda: None)
     monkeypatch.setattr(session, "reconfigure_kwin", lambda: False)
     monkeypatch.setattr(session, "reread", lambda _files: None)
+    monkeypatch.setattr(session, "update_file_types", lambda _data_home: False)
     monkeypatch.setattr(session, "notify", lambda *_args: False)
     monkeypatch.setattr(session, "call", lambda *_args: False)
     monkeypatch.setattr(session, "query", lambda *_args: None)

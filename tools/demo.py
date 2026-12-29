@@ -65,6 +65,29 @@ AnimationDurationFactor=0.5
 LookAndFeelPackage=org.kde.breezedark.desktop
 """,
     ".config/plasmarc": "[Theme]\nname=example-glass\n",
+    ".config/mimeapps.list": """
+[Default Applications]
+application/pdf=org.kde.okular.desktop;
+text/plain=com.example.Editor.desktop;
+x-scheme-handler/https=firefox.desktop;
+""",
+    ".config/autostart/com.example.Sync.desktop": """
+[Desktop Entry]
+Exec=example-sync --quiet
+Name=Example Sync
+Type=Application
+""",
+    ".config/autostart/light.desktop": """
+[Desktop Entry]
+Exec=python3 {home}/scripts/light.py on
+Name=Light on
+Type=Application
+""",
+    ".local/share/mime/packages/text-x-example.xml": """
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="text/x-example"><glob pattern="*.example"/></mime-type>
+</mime-info>
+""",
     ".config/kcminputrc": """
 [Keyboard]
 NumLock=0
@@ -498,6 +521,7 @@ def stand_ins(here: str) -> None:
     fonts.installed = lambda: {"noto sans": [], "hack": []}
     session.reconfigure_kwin = lambda: True
     session.reread = lambda _files: None
+    session.update_file_types = lambda _data_home: True
     session.notify = lambda *_: True
     session.call = lambda *_: True
     session.query = lambda *_: None

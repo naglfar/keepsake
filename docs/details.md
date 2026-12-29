@@ -248,6 +248,29 @@ If it does not find the command within a few seconds, it works after the next lo
 
 These folders are always looked for in `~`, also if `XDG_CONFIG_HOME` leads elsewhere.
 
+## Programs and autostart
+
+- **Default applications** (`mimeapps.list`) come back also for applications that are missing here,
+  which the plan names. Such an entry does nothing until the application is installed, and then it
+  counts at once. Until then, the application that opens the file here stays, written behind it.
+  From another system, associations here that the backup does not have are kept.
+- **Your own file types** are in `~/.local/share/mime/packages`, where programs put theirs as
+  well. Only files named after the one type in them are saved, as System Settings makes them. After a
+  restore or undo, Keepsake runs `update-mime-database`, without which no application knows them.
+- **Terminal and web browser** are in `kdeglobals`, but belong here and not to the appearance.
+- **Autostart:** programs and scripts at login (`~/.config/autostart`), scripts before it and at
+  logout (`env` and `shutdown` in `~/.config/plasma-workspace`), also what is switched off there.
+  As they run without asking, all of them are system-specific: from another system,
+  they are only restored if you want it, and so are the scripts in your home folder that only they
+  name. For a script at logout, System Settings makes a link. Its content is saved, and restored as a
+  file. A link that is here stays. What is added here since the backup stays, too.
+
+A script that only the autostart uses and that has another version here is only asked about if the
+autostart is restored.
+
+A command you typed into "Open With" is an application of its own in
+`~/.local/share/applications`, which is not saved. The plan names it as missing.
+
 ## Files that settings name
 
 Some settings are only the path of a file: a script with a global shortcut, one that the power

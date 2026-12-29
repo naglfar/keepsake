@@ -37,9 +37,15 @@ CONFIG = {
     "[General]\nNumber of Actions=1\n",
     "ksmserverrc": "[General]\nloginMode=emptySession\n",
     "plasmaparc": "[General]\nVolumeStep=2\n",
+    "mimeapps.list": "[Added Associations]\ntext/plain=mine-editor.desktop;\n\n"
+    "[Default Applications]\ntext/plain=mine-editor.desktop;\n",
+    "autostart/mine.desktop": "[Desktop Entry]\nType=Application\nName=Mine\n"
+    "Exec={home}/bin/start.sh\n",
     "dolphinrc": "[General]\nShowFullPath=true\n",
 }
 DATA = {
+    "mime/packages/application-x-mine.xml": '<mime-info><mime-type type="application/x-mine">'
+    '<glob pattern="*.mine"/></mime-type></mime-info>\n',
     "fonts/mine.ttf": "[Not]\nreally=one\n",
     "color-schemes/Mine.colors": "[General]\nName=Mine\n",
     "kf6/searchproviders/mine.desktop": "[Desktop Entry]\nKeys=mine\nName=Mine\n",
@@ -48,7 +54,7 @@ DATA = {
     "applications/mine.desktop": "[Desktop Entry]\nType=Application\nName=Mine\n"
     "Exec={home}/bin/key.sh\nX-KDE-GlobalAccel-CommandShortcut=true\n",
 }
-SCRIPTS = ("bin/idle.sh", "bin/clip.sh", "bin/key.sh", "bin/device.sh")
+SCRIPTS = ("bin/idle.sh", "bin/clip.sh", "bin/key.sh", "bin/device.sh", "bin/start.sh")
 
 
 def fill(home: Path) -> None:

@@ -21,6 +21,10 @@ AFTER_B2 = (
     "solid/actions/mine.desktop",
     "fonts/mine.ttf",
     "bin/device.sh",
+    "mimeapps.list",
+    "autostart/mine.desktop",
+    "bin/start.sh",
+    "mime/packages/application-x-mine.xml",
 )
 NOT_YET = {
     "1.0.0b1": (

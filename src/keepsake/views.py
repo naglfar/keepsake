@@ -11,11 +11,14 @@ from pathlib import Path
 from typing import Any
 
 from keepsake import (
+    autostart,
     backup_folder,
     commands,
+    default_apps,
     defaults,
     designs,
     favorites,
+    file_types,
     fonts,
     home_files,
     kxmlgui,
@@ -107,6 +110,8 @@ FOLDERS = {
     "plasma/look-and-feel": mark("Global themes"),
     "plasma/plasmoids": mark("Installed widgets"),
     commands.ACTIONS: mark("Actions for devices"),
+    file_types.FOLDER: mark("Your own file types"),
+    **dict.fromkeys(autostart.FOLDERS, mark("Autostart")),
     "wallpapers": mark("Wallpaper images"),
     "sounds": mark("Sounds and sound themes"),
     **dict.fromkeys((search.OLD_ENGINES, search.ENGINES), mark("Your own web search keywords")),
@@ -119,6 +124,17 @@ KXMLGUI = mark("Customized shortcuts, menus and toolbars")
 def home_file(path: str, kind: home_files.Kind) -> dict[str, str]:
     """The same for a file that a setting names; ``path`` begins with ``~/``."""
     return {"about": path, "where": home_files.about(kind)}
+
+
+def started(path: str, title_: str, about: str) -> dict[str, str]:
+    """The same for a file that starts with the session."""
+    return {"about": title_, "where": f"{about}\n{path}"}
+
+
+def started_here(path: str) -> dict[str, str]:
+    file = Path(path).expanduser()
+    document = KConfigFile.read_or_empty(file) if autostart.is_entry(path) else None
+    return started(path, autostart.title(path, document), autostart.about(path, document))
 
 
 def copied_folder(path: str) -> dict[str, str]:
@@ -155,6 +171,7 @@ def _special_names(data_dirs: list[Path], launchers: FavoriteNames) -> Callable[
     notifications = NotificationNames(data_dirs)
     keywords = search.KeywordNames(data_dirs)
     small = SmallNames()
+    programs = default_apps.Names(data_dirs, launchers)
     design = designs.Names(designs.Files(data_dirs, paths.data_home(), Path.home()))
 
     def find(file: str, group: tuple[str, ...], key: str, value: str | None) -> Shown:
@@ -168,6 +185,8 @@ def _special_names(data_dirs: list[Path], launchers: FavoriteNames) -> Callable[
             return launchers.order(group, key, value)
         if file in (small_names.SERVICES, small_names.SPELLING):
             return small.find(file, group, key, value)
+        if found := programs.find(file, group, key, value):
+            return found
         if name := design.find(file, group, key, value):
             return Shown(value=name)
         return notifications.find(file, group, key, value)
@@ -383,7 +402,10 @@ def plan_view(
     report["layout"] = layout.size(new_layout) if new_layout else None
     for data in report["data"]:
         kind = data.get("kind")
-        data.update(home_file(data["path"], kind) if kind else copied_folder(data["path"]))
+        if data["title"]:
+            data.update(started(data["path"], data["title"], data["about"]))
+        else:
+            data.update(home_file(data["path"], kind) if kind else copied_folder(data["path"]))
     if names is not None:
         label_plan(report, names)
     name_shortcuts(report, paths.data_dirs())
@@ -491,7 +513,15 @@ def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
     def entry(category: str) -> dict[str, Any]:
         return found.setdefault(
-            category, {"rows": [], "changes": 0, "files": 0, "quiet": 0, "system_specific": 0}
+            category,
+            {
+                "rows": [],
+                "changes": 0,
+                "files": 0,
+                "quiet": 0,
+                "system_specific": 0,
+                "system_specific_files": 0,
+            },
         )
 
     marked: dict[str, list[tuple[bool, dict[str, Any]]]] = {}
@@ -552,11 +582,13 @@ def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
         entry(data["category"])["files"] += (
             data["new"] + data["changed"] + (data.get("removed") or 0)
         )
+        entry(data["category"])["system_specific_files"] += data["system_specific"]
     for item in found.values():
         fitting = [r for r in item["rows"] if not r.get("system_specific")]
         item["changes"] = len(fitting)
         item["quiet"] = sum(r["quiet"] for r in fitting)
-        item["system_specific"] = len(item["rows"]) - len(fitting)
+        specific_rows = len(item["rows"]) - len(fitting)
+        item["system_specific"] = specific_rows + item["system_specific_files"]
     return found
 
 
@@ -566,13 +598,13 @@ def _additional_files(job: operations.SaveJob, category: str) -> list[dict[str, 
     copied: dict[str, tuple[int, int]] = {}
     for d in job.selection.data:
         if d.category == category:
-            folder = d.path.split("/")[0]  # commands are selected one by one
-            place = folder if folder in commands.FOLDERS else d.path
+            folder = d.path.rpartition("/")[0]  # some files are selected one by one
+            place = folder if folder in (*commands.FOLDERS, file_types.FOLDER) else d.path
             files, size = copied.get(place, (0, 0))
             copied[place] = (files + d.files, size + d.size)
     data = [
         {
-            **copied_folder(place),
+            **(started_here(place) if autostart.is_one(place) else copied_folder(place)),
             "files": files,
             "size": operations.size_text(size),
             "url": paths.place(place, paths.data_home(), Path.home()).as_uri() if files else "",

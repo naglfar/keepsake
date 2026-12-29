@@ -622,7 +622,7 @@ def _restore(args: argparse.Namespace) -> int:
                 print(_warning(text))
             nothing = (
                 i18n("Nothing else to restore.")
-                if plan.left_out or unread or plan.kept_files or plan.left_system_specific
+                if plan.left_out or unread or _kept(plan) or _system_specific(plan)
                 else i18n("Nothing to restore: this system already matches the archive.")
             )
             print(style.headline(nothing))
@@ -1107,9 +1107,11 @@ def _print_plan(
         # A wallpaper may be used by two categories.
         for note in {n.text: n for n in plan.notes}.values():
             print(f"  {_warning(note.text) if note.warning else note.text}")
-    if plan.missing_apps:
-        print(style.headline(i18n("Launchers and commands that will not work here:")))
-        for missing in plan.missing_apps:
+    left = {d.category for d in plan.left_system_specific_files}
+    missing_apps = [m for m in plan.missing_apps if not (m.system_specific and m.command in left)]
+    if missing_apps:
+        print(style.headline(i18n("Applications and commands that will not work here:")))
+        for missing in missing_apps:
             print(f"  {missing.app} ({missing.reason}): {', '.join(missing.places)}")
     if plan.missing_designs:
         print(
@@ -1154,7 +1156,7 @@ def _print_left_out(plan: planning.Plan) -> None:
 
 def _kept(plan: planning.Plan, reason: planning.KeptFor | None = None) -> list[str]:
     """The files in the backup that are only restored if the user wants it, and are not now."""
-    files = [d for d in plan.kept_files if not d.writes and reason in (None, d.kept_for)]
+    files = [d for d in plan.kept_files if d.asks and not d.writes and reason in (None, d.kept_for)]
     return list(dict.fromkeys(d.path for d in files))
 
 
@@ -1185,17 +1187,18 @@ def _print_kept(plan: planning.Plan) -> None:
 
 
 def _system_specific(plan: planning.Plan) -> list[str]:
-    """The settings that are not restored as they only fit another system."""
-    return [f"{c.file} [{']['.join(k.group)}] {k.key}" for c, k in plan.left_system_specific]
+    """The settings and files that are not restored as they only fit another system."""
+    settings = [f"{c.file} [{']['.join(k.group)}] {k.key}" for c, k in plan.left_system_specific]
+    return settings + list(dict.fromkeys(d.path for d in plan.left_system_specific_files))
 
 
 def _print_system_specific(plan: planning.Plan) -> None:
     if left := _system_specific(plan):
         print(
             i18np(
-                "{n} setting is meant for another system and stays as it is. To restore it anyway, "
+                "{n} entry is meant for another system and is left out. To restore it anyway, "
                 "use --system-specific:",
-                "{n} settings are meant for another system and stay as they are. To restore them "
+                "{n} entries are meant for another system and are left out. To restore them "
                 "anyway, use --system-specific:",
                 len(left),
             )

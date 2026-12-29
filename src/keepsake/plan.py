@@ -15,10 +15,13 @@ from pathlib import Path, PurePosixPath
 from typing import Literal
 
 from keepsake import (
+    autostart,
     commands,
+    default_apps,
     defaults,
     designs,
     favorites,
+    file_types,
     fonts,
     home_files,
     known,
@@ -169,16 +172,41 @@ class DataPlan:
     """Files with settings that only fit the other system the backup is from: what to write
     without those (as is planned at first), and as in the backup. None: nothing."""
 
+    takes_system_specific: bool = False
+    title: str = ""
+    """What to call a single file that starts with the session, and in ``about`` when it does."""
+    about: str = ""
+    only_started: bool = False
+    """Only something that starts with the session uses it, and that is from another system."""
+    _takes_file: bool = False
+
+    @property
+    def only_there(self) -> int:
+        """How many files are not written at all without those settings."""
+        return sum(fitting is None and whole is not None for fitting, whole in self.adapted)
+
     def take_system_specific(self, take: bool) -> None:
+        self.takes_system_specific = take
         for fitting, whole in self.adapted:
             old, new = (fitting, whole) if take else (whole, fitting)
             self.writes = [w for w in self.writes if w is not old and w is not new]
             if new is not None:
                 self.writes.append(new)
+        self._write_kept()
 
     def take_file(self, take: bool) -> None:
+        self._takes_file = take
+        self._write_kept()
+
+    @property
+    def asks(self) -> bool:
+        """Whether the user has to decide on ``kept``: not on a script that only the autostart
+        uses while that is left out."""
+        return self.kept is not None and (not self.only_started or self.takes_system_specific)
+
+    def _write_kept(self) -> None:
         if self.kept is not None:
-            self.writes = [self.kept] if take else []
+            self.writes = [self.kept] if self._takes_file and self.asks else []
 
 
 @dataclass
@@ -274,6 +302,11 @@ class Plan:
             for change in c.system_specific
         ]
 
+    @property
+    def left_system_specific_files(self) -> list[DataPlan]:
+        """The same for files."""
+        return [d for d in self.data if d.only_there and not d.takes_system_specific]
+
     def without(self, excluded: Collection[str]) -> "Plan":
         """A copy without the categories the user switched off, to be carried out. This
         plan stays as it is, so it can be shown again after a failed restore. The
@@ -364,6 +397,7 @@ class Plan:
             or self.bundled_store
             or self.kept_files
             or any(c.system_specific for c in self.config)
+            or any(d.only_there for d in self.data)
         )
 
 
@@ -495,7 +529,12 @@ def compute(
         # Only what comes with this category, as the others may be left out. Also what the user
         # is still asked about: that is said already.
         mine = [d for d in own_files if d.category == category_id]
-        coming = {str(f.target) for d in mine for f in (*d.writes, d.kept) if f is not None}
+        coming = {
+            str(f.target)
+            for d in mine
+            for f in (*d.writes, d.kept, *(whole for _, whole in d.adapted))
+            if f is not None
+        }
         category = by_id.get(category_id)
         if category is None:
             plan.skipped.append(Skipped(category_id, "", i18n("category unknown on this system")))
@@ -516,6 +555,7 @@ def compute(
             coming,
             moved.get(category_id, {}),
             same_system,
+            data_dirs,
         )
         _plan_data(plan, archive, category, target, ours, theirs, coming, same_system)
     plan.data += own_files + others
@@ -817,6 +857,7 @@ def _plan_config(
     coming: Collection[str],
     moved: Mapping[str, str],
     same_system: bool,
+    data_dirs: list[Path],
 ) -> None:
     """``settings``: of the backup, as this Plasma keeps them. ``resets``: which settings go back
     to their default as the backup does not have them; None when the current files are another
@@ -866,6 +907,10 @@ def _plan_config(
                 plan.notes.append(layout.Note(text, "unreadable", warning=True))
             continue
         saved = backed.get(file)
+        associations = file == default_apps.FILE and not comparing
+        installed = launchers.desktop_ids(data_dirs) if associations else {}
+        if associations and saved is not None:
+            default_apps.keep_working(saved, current, installed)
         decisions = _decisions(
             archive, category.id, entry, manifest, saved or KConfigFile(), current, new_defaults
         )
@@ -874,6 +919,8 @@ def _plan_config(
             decisions = [d for d in decisions if not entry.is_system_specific((d.group,), d.key)]
         decided = {((d.group,), d.key) for d in decisions}
         reset = resets.of(current, saved, entry, manifest, decided) if resets else []
+        if associations and not same_system:
+            reset = []  # applications that only this system has
         if saved is None and not_used and not reset:
             decisions.clear()
         if saved is None and not (decisions or reset) and not (comparing and path.is_file()):
@@ -913,6 +960,24 @@ def _plan_config(
         plan.config.append(config)
         if not comparing:
             _plan_commands(plan, config, coming)
+            _name_missing_apps(plan, config, data_dirs)
+
+
+def _name_missing_apps(plan: Plan, config: ConfigPlan, data_dirs: list[Path]) -> None:
+    """Name the default applications, and the terminal, that are not here."""
+    wanted: dict[str, None] = {}
+    for change in config.changes:
+        if config.file == default_apps.FILE and change.group == (default_apps.DEFAULTS,):
+            before = default_apps.apps(change.current)
+            wanted |= dict.fromkeys(a for a in default_apps.apps(change.target) if a not in before)
+        elif change.key == default_apps.TERMINAL and change.target:
+            wanted[change.target] = None
+    installed = launchers.desktop_ids(data_dirs) if wanted else {}
+    for app in wanted:
+        if problem := launchers.problem(app, installed):
+            plan.missing_apps.append(
+                launchers.MissingApp(app, [default_apps.place()], problem, command=config.category)
+            )
 
 
 def _plan_commands(plan: Plan, config: ConfigPlan, coming: Collection[str]) -> None:
@@ -1140,19 +1205,28 @@ def _plan_data(
     data_home, baseline = system.data_home, system.baseline
     claimed: set[str] = set()
     folders = commands.FOLDERS if category.commands else ()
-    for path in (*category.data, *folders):
+    own_types = (file_types.FOLDER,) if category.file_types else ()
+    started = tuple(autostart.FOLDERS) if category.autostart else ()
+    for path in (*category.data, *folders, *own_types, *started):
         mine = ours.under(path, category.id)
         others = theirs.under(path) if theirs is not None else []
         if not mine and not others:
             continue
         claimed.update(m.path for m in mine)
         root = paths.place(path, data_home, system.home)
+        if path in started and theirs is None:
+            for member in mine:
+                _plan_autostart(plan, archive, category.id, member, system, coming, same_system)
+            continue
         data = DataPlan(category.id, path, root)
         for member in mine:
             if baseline is not None and theirs is not None:
                 _compare_member(archive, baseline, data, member, theirs.by_path.get(member.path))
             elif path in folders:
                 _plan_command(plan, archive, data, member, system, coming)
+            elif path in own_types and not _is_file_type(archive, member):
+                reason = i18n("not a file type of your own")
+                plan.skipped.append(Skipped(category.id, member.path, reason))
             else:
                 target = paths.place(member.path, data_home, system.home)
                 _plan_member(plan, archive, data, member, target, root)
@@ -1170,6 +1244,80 @@ def _plan_data(
             plan.skipped.append(
                 Skipped(category.id, member.path, i18n("not restored on this system"))
             )
+
+
+def _is_file_type(archive: Archive, member: DataMember) -> bool:
+    info = member.info
+    folder, _, name = member.path.rpartition("/")
+    return (
+        folder == file_types.FOLDER
+        and info.isfile()
+        and info.size <= file_types.MAX_SIZE
+        and file_types.is_own(name, archive.read(info))
+    )
+
+
+def _plan_autostart(
+    plan: Plan,
+    archive: Archive,
+    category: str,
+    member: DataMember,
+    system: Target,
+    coming: Collection[str],
+    same_system: bool,
+) -> None:
+    """A file that starts with the session: from another system only if the user wants it. The home
+    folder is adjusted in a desktop file, but not in a script."""
+    info = member.info
+    target = paths.place(member.path, system.data_home, system.home)
+
+    def skip(reason: str) -> None:
+        plan.skipped.append(Skipped(category, member.path, reason))
+
+    if not autostart.is_one(member.path):
+        return skip(i18n("not a file of this kind"))
+    if not info.isfile() or info.size > autostart.MAX_SIZE:
+        return skip(i18n("not a file of this kind"))
+    saved, content, document = archive.read(info), None, None
+    if autostart.is_entry(member.path):
+        document = KConfigFile.parse(saved)
+        if _rewrite_homes(document, archive.meta.get("home"), str(system.home)):
+            saved = content = document.dump()
+    data = DataPlan(
+        category,
+        member.path,
+        target.parent,
+        title=autostart.title(member.path, document),
+        about=autostart.about(member.path, document),
+    )
+    status: Literal["new", "changed"] = "new"
+    if os.path.lexists(target):
+        if target.is_file() and not os.access(target, os.R_OK):
+            return skip(i18n("cannot be read"))
+        if target.is_file() and target.read_bytes() == saved:  # also where a link leads
+            data.unchanged = 1
+            plan.data.append(data)
+            return None
+        if target.is_symlink() or not target.is_file():
+            return skip(i18n("exists and is not a regular file"))
+        status = "changed"
+    write = DataFile(member, target, status, content)
+    if same_system:
+        data.writes.append(write)
+    else:
+        data.adapted.append((None, write))
+    plan.data.append(data)
+    if document is not None and (problem := autostart.problem(member.path, document, coming)):
+        plan.missing_apps.append(
+            launchers.MissingApp(
+                data.title,
+                [autostart.place()],
+                problem,
+                command=category,
+                system_specific=not same_system,
+            )
+        )
+    return None
 
 
 def _plan_action(
@@ -1308,6 +1456,12 @@ def _plan_files(
         uses.setdefault(path, []).append((category, what))
     baseline = system.baseline
     others = {m.path: m for m in baseline.files} if baseline is not None else {}
+    same_system = made_on(archive, system.identity) == "this"
+    # Those that something else names than what starts with the session.
+    used = home_files.named(
+        (s for s in _settings(archive, manifest) if not autostart.is_entry(s[1])),
+        archive.meta.get("home") or "",
+    )
     found = []
     for member in archive.files:
         place = "~/" + member.path
@@ -1324,7 +1478,10 @@ def _plan_files(
                 _compare_member(archive, baseline, data, member, others.get(member.path))
             else:
                 _plan_file(plan, archive, data, member, what, system)
-            if data.writes or data.kept or data.unchanged:
+                if not same_system and (category, member.path) not in used:
+                    data.only_started = True
+                    data.adapted, data.writes = [(None, w) for w in data.writes], []
+            if data.writes or data.kept or data.unchanged or data.adapted:
                 found.append(data)
     ours = {m.path for m in archive.files}
     for path, other in others.items():
@@ -1577,7 +1734,8 @@ def _settings(archive: Archive, manifest: Manifest) -> Iterator[tuple[str, str, 
         info = member.info
         category = by_id.get(member.category)
         folder, name = member.path.split("/")[0], PurePosixPath(member.path).name
-        if category is not None and commands.is_action(member.path):
+        by_path = commands.is_action(member.path) or autostart.is_entry(member.path)
+        if category is not None and by_path:
             name = member.path
         elif category is None or not category.commands or folder not in commands.FOLDERS:
             continue

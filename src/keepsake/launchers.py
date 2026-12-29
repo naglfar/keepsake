@@ -32,6 +32,8 @@ class MissingApp:
     """Also, or only, a launcher favorite; that place is then the last one."""
     command: str = ""
     """For the command of a shortcut: its category. It does not depend on the layout."""
+    system_specific: bool = False
+    """What uses it is only restored if the user wants that, see ``Plan.take_system_specific``."""
 
 
 def desktop_ids(data_dirs: list[Path]) -> dict[str, Path]:
@@ -65,14 +67,14 @@ def missing(
         place = _place(plugin.rsplit(".", 1)[-1], kinds.get(group[1], "panel"), group[1])
         for key in KEYS:
             for app in _apps(document.get(group, key) or ""):
-                reason = _problem(app, installed)
+                reason = problem(app, installed)
                 if reason is None:
                     continue
                 entry = found.setdefault(app, MissingApp(app, reason=reason))
                 if place not in entry.places:
                     entry.places.append(place)
     for app in _apps(",".join(favorites)):
-        reason = _problem(app, installed)
+        reason = problem(app, installed)
         if reason is not None:
             entry = found.setdefault(app, MissingApp(app, reason=reason))
             entry.places.append(i18nc("a launcher is in the", "favorites"))
@@ -103,7 +105,7 @@ def _apps(value: str) -> list[str]:
     return apps
 
 
-def _problem(app: str, installed: dict[str, Path]) -> str | None:
+def problem(app: str, installed: dict[str, Path]) -> str | None:
     """Why the launcher would not work here, or None if it would."""
     path = Path(app) if app.startswith("/") else installed.get(app)
     if path is None or not path.is_file():

@@ -162,6 +162,9 @@ groups = ["General"]
 BrowserApplication = "Web browser:"
 TerminalApplication = "Terminal emulator:"
 
+[page.own]
+TerminalService = "Terminal, as an application"
+
 # Not on any page, or no longer.
 [[page]]
 file = "kdeglobals"

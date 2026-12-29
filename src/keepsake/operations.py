@@ -12,6 +12,7 @@ from typing import Any, Literal
 from keepsake import (
     apply,
     archive,
+    autostart,
     commands,
     defaults,
     designs,
@@ -184,11 +185,14 @@ def _with_profiles(selection: Selection) -> Iterator[tuple[str, KConfigFile]]:
 
 
 def _with_commands(selection: Selection) -> Iterator[tuple[str, str, KConfigFile]]:
-    """The settings to save by category and file, and the desktop files of commands and actions."""
+    """The settings to save by category and file, and the desktop files of commands, actions
+    and the autostart."""
     yield from ((c.category, c.file, c.document) for c in selection.config)
     for data in selection.data:
         if data.path.split("/")[0] in commands.FOLDERS:
             yield data.category, Path(data.path).name, KConfigFile.read(data.source)
+        elif autostart.is_entry(data.path):
+            yield data.category, data.path, KConfigFile.read(data.source)
         elif data.path == commands.ACTIONS:
             for path in sorted(data.source.glob("*.desktop")):
                 if path.is_file() and os.access(path, os.R_OK):
@@ -474,6 +478,11 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
                 "changed": sum(w.status == "changed" for w in d.writes),
                 "unchanged": d.unchanged,
                 "removed": len(d.removed),
+                # Only written if the user wants it, as they are from another system.
+                "system_specific": d.only_there,
+                "only_started": d.only_started,
+                "title": d.title,
+                "about": d.about,
                 **({"kind": d.kind, "kept": d.kept_for} if d.kind else {}),
             }
             for d in plan.data
@@ -505,6 +514,7 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
                 "places": m.places,
                 "favorite": m.favorite,
                 "command": m.command,
+                "system_specific": m.system_specific,
             }
             for m in plan.missing_apps
         ],

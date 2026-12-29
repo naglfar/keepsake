@@ -88,7 +88,7 @@ Kirigami.ApplicationWindow {
         || plan.config.filter(c => c.layout).every(c => isRestored(c.category))
     readonly property var notes: plan ? plan.notes.filter(n => n.category ? isRestored(n.category) : layoutRestored || n.about === "migrations" || n.about === "unreadable")
         .filter((n, i, all) => all.findIndex(o => o.text === n.text) === i) : []  // two categories may use a wallpaper
-    readonly property var missingApps: plan ? plan.missing_apps.filter(a => a.command ? isRestored(a.command) : layoutRestored || a.favorite) : []
+    readonly property var missingApps: plan ? plan.missing_apps.filter(a => a.command ? isRestored(a.command) && (!a.system_specific || takenSpecific[a.command]) : layoutRestored || a.favorite) : []
 
     // Whether a restore changes the panels: the backup may have none, or the same ones.
     readonly property bool panelsReplaced: plan !== null
@@ -215,7 +215,8 @@ Kirigami.ApplicationWindow {
             return found
         }
         const rows = takenSpecific[id] ? found.rows : found.rows.filter(r => !r.system_specific)
-        return { rows: rows, changes: rows.length, files: found.files, quiet: rows.filter(r => r.quiet).length }
+        return { rows: rows, changes: rows.length, files: found.files + (takenSpecific[id] ? found.system_specific_files : 0),
+            quiet: rows.filter(r => r.quiet).length }
     }
 
     // Settings that only fit the system the backup is from, if that is another one: how many
@@ -240,20 +241,27 @@ Kirigami.ApplicationWindow {
         return changesIn(id).changes
     }
 
+    // Whether the user has to decide on a file: not on a script that only the autostart uses
+    // while that is left out.
+    function asks(file) {
+        return !!file.kept && (!file.only_started || takenSpecific[file.category] === true)
+    }
+
     function fileCount(id) {
-        const replaced = plan ? plan.data.filter(d => d.category === id && d.kept && takenFiles[d.path]) : []
+        const replaced = plan ? plan.data.filter(d => asks(d) && d.category === id && takenFiles[d.path]) : []
         return changesIn(id).files + replaced.length
     }
 
     // Files that are not restored unless the user wants it: there is another version here, or a
     // program of the same name.
     function keptFiles(id) {
-        return plan && !comparing ? plan.data.filter(d => d.category === id && d.kept && !takenFiles[d.path]) : []
+        return plan && !comparing ? plan.data.filter(d => asks(d) && d.category === id && !takenFiles[d.path]) : []
     }
 
     // A folder counts once, not each of its files, as a theme may have thousands.
     function fileEntries(id) {
-        return plan ? plan.data.filter(d => d.category === id && (d.kept || d.new + d.changed + d.removed > 0)).length
+        return plan ? plan.data.filter(d => d.category === id && (asks(d) || d.new + d.changed + d.removed > 0
+                || (d.system_specific > 0 && takenSpecific[id]))).length
             : categories.find(c => c.id === id).files || 0
     }
 

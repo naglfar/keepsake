@@ -21,7 +21,17 @@ import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from keepsake import backup_folder, disk, favorites, migrations, running, session, shortcuts, store
+from keepsake import (
+    backup_folder,
+    disk,
+    favorites,
+    file_types,
+    migrations,
+    running,
+    session,
+    shortcuts,
+    store,
+)
 from keepsake.archive import Archive
 from keepsake.i18n import i18n, i18np
 from keepsake.kconfig import KConfigFile, Line, LineKind
@@ -180,6 +190,8 @@ def execute(
                         )
                     )
 
+        if reload and any(file_types.concerns(w.target, data_home) for w in data):
+            session.update_file_types(data_home)
         if reload and config:
             progress(running.Step.NOTIFY, 0, 0)
             if any(item.file == "kwinrc" for item, _ in config):

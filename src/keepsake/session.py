@@ -183,6 +183,16 @@ REREAD = {
 method."""
 
 
+def update_file_types(data_home: Path) -> bool:
+    """Make the file types in ``mime/packages`` known, as System Settings does: applications only
+    read what this program makes of them."""
+    folder = data_home / "mime"
+    if not folder.is_dir():
+        return False
+    (folder / "packages").mkdir(exist_ok=True)  # fails without it, and an undo may take it away
+    return _run("update-mime-database", str(folder))
+
+
 GTK = "gtk-3.0/settings.ini"
 
 

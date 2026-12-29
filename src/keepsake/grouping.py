@@ -8,7 +8,7 @@ from dataclasses import replace
 from fnmatch import fnmatchcase
 from typing import TYPE_CHECKING
 
-from keepsake import commands, home_files
+from keepsake import autostart, commands, file_types, home_files
 from keepsake.kconfig import KConfigFile
 from keepsake.manifest import BUILTIN, DEFAULT_PLASMA, ConfigEntry, Manifest, load_builtin
 from keepsake.selection import filter_document
@@ -61,6 +61,10 @@ def data(members: Sequence["DataMember"], manifest: Manifest) -> tuple[list, lis
     for category in manifest.categories:
         if category.commands:
             places |= dict.fromkeys(commands.FOLDERS, category.id)
+        if category.autostart:
+            places |= dict.fromkeys(autostart.FOLDERS, category.id)
+        if category.file_types:
+            places[file_types.FOLDER] = category.id
     known: dict[str, str | None] = {}
 
     def place(path: str) -> str | None:
