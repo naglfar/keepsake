@@ -34,6 +34,7 @@ Kirigami.ApplicationWindow {
     property var takenFiles: ({})
     // Categories whose settings for another system are restored as well.
     property var takenSpecific: ({})
+    property var foldersMade: ({})
     property var restored: ({})
 
     readonly property bool backupMode: plan !== null
@@ -87,6 +88,7 @@ Kirigami.ApplicationWindow {
     readonly property bool layoutRestored: !plan
         || plan.config.filter(c => c.layout).every(c => isRestored(c.category))
     readonly property var notes: plan ? plan.notes.filter(n => n.category ? isRestored(n.category) : layoutRestored || n.about === "migrations" || n.about === "unreadable")
+        .filter(n => n.about !== "folder" || leftFolders(n.category).length > 0)
         .filter((n, i, all) => all.findIndex(o => o.text === n.text) === i) : []  // two categories may use a wallpaper
     readonly property var missingApps: plan ? plan.missing_apps.filter(a => a.command ? isRestored(a.command) && (!a.system_specific || takenSpecific[a.command]) : layoutRestored || a.favorite) : []
 
@@ -149,6 +151,7 @@ Kirigami.ApplicationWindow {
         const kept = keptFiles(id).length
         const left = leftSpecific(id)
         const added = fileEntries(id) - kept
+        const folders = leftFolders(id).length
         const layout = plan ? null : layoutOf(id)
         const n = shownCount(id) || (plan ? changeCount(id) : 0)
         const open = decisionsIn(id)
@@ -159,7 +162,8 @@ Kirigami.ApplicationWindow {
             added > 0 ? i18np("%1 additional file or folder", "%1 additional files or folders", added) : "",
             open > 0 ? i18ncp("settings", "%1 to decide", "%1 to decide", open) : "",
             kept > 0 ? i18np("%1 file left out", "%1 files left out", kept) : "",
-            left > 0 ? i18np("%1 system-specific left out", "%1 system-specific left out", left) : ""
+            left > 0 ? i18np("%1 system-specific left out", "%1 system-specific left out", left) : "",
+            folders > 0 ? i18np("%1 folder missing", "%1 folders missing", folders) : ""
         ].filter(s => s)
         return parts.length > 0 ? parts.join(", ")
             : plan ? i18n("Nothing changes")
@@ -211,10 +215,11 @@ Kirigami.ApplicationWindow {
     readonly property var noChanges: ({ rows: [], changes: 0, files: 0, quiet: 0 })
     function changesIn(id) {
         const found = (plan && plan.by_category[id]) || noChanges
-        if (!found.system_specific) {
+        if (!found.system_specific && !(found.folders && found.folders.length > 0)) {
             return found
         }
-        const rows = takenSpecific[id] ? found.rows : found.rows.filter(r => !r.system_specific)
+        const rows = found.rows.filter(r => (takenSpecific[id] || !r.system_specific)
+            && (foldersMade[id] || !r.folder_to_make))
         return { rows: rows, changes: rows.length, files: found.files + (takenSpecific[id] ? found.system_specific_files : 0),
             quiet: rows.filter(r => r.quiet).length }
     }
@@ -235,6 +240,28 @@ Kirigami.ApplicationWindow {
         const next = Object.assign({}, takenSpecific)
         next[id] = on
         takenSpecific = next
+    }
+
+    // Settings that name a folder that is missing here and can be made.
+    function missingFolders(id) {
+        const found = plan && !comparing && plan.by_category[id]
+        return found ? found.folders : []
+    }
+
+    function leftFolders(id) {
+        return foldersMade[id] ? [] : missingFolders(id)
+    }
+
+    // All settings that are only restored if the user turns something on.
+    function leftSettings(id) {
+        return leftSpecific(id) + leftFolders(id).length
+    }
+
+    function setFoldersMade(id, on) {
+        backend.setFoldersMade(id, on)
+        const next = Object.assign({}, foldersMade)
+        next[id] = on
+        foldersMade = next
     }
 
     function changeCount(id) {
@@ -269,7 +296,7 @@ Kirigami.ApplicationWindow {
     // as its entries are mostly numbers that Plasma writes for itself.
     function entryCount(id) {
         const layout = plan ? null : layoutOf(id)
-        return (layout ? layout.panels + layout.widgets : shownCount(id)) + fileEntries(id) + leftSpecific(id)
+        return (layout ? layout.panels + layout.widgets : shownCount(id)) + fileEntries(id) + leftSettings(id)
     }
 
     function setFileTaken(path, on) {
@@ -312,7 +339,7 @@ Kirigami.ApplicationWindow {
     // something to decide, Warning if something is not restored unless asked for.
     function markOf(id) {
         return decisionsIn(id) > 0 ? Kirigami.MessageType.Error
-            : isLeftOut(id) || isRestored(id) && keptFiles(id).length + leftSpecific(id) > 0 ? Kirigami.MessageType.Warning
+            : isLeftOut(id) || isRestored(id) && keptFiles(id).length + leftSettings(id) > 0 ? Kirigami.MessageType.Warning
             : Kirigami.MessageType.Information
     }
 
@@ -402,6 +429,7 @@ Kirigami.ApplicationWindow {
         installs = {}
         takenFiles = {}
         takenSpecific = {}
+        foldersMade = {}
         restored = {}
         show(current)
     }
@@ -441,6 +469,7 @@ Kirigami.ApplicationWindow {
         installs = {}
         takenFiles = {}
         takenSpecific = {}
+        foldersMade = {}
         restored = {}
         current = "general"
         readSystem()
@@ -552,6 +581,7 @@ Kirigami.ApplicationWindow {
             root.installs = {}
             root.takenFiles = {}
             root.takenSpecific = {}
+            root.foldersMade = {}
             const off = {}
             for (const id of Object.keys(view.left_out)) {
                 off[id] = false

@@ -87,6 +87,8 @@ class KeyChange:
     """The default that ``note`` names, as it is in the file."""
     needs: "StoreEntry | None" = None
     """The store entry with the design it names: only written if that is installed, too."""
+    folder: Path | None = None
+    """The folder it names, if that is missing: only written if the user wants it to be made."""
 
 
 @dataclass
@@ -104,11 +106,19 @@ class ConfigPlan:
     system_specific: list[KeyChange] = field(default_factory=list)
     """Changes that only fit the other system the backup is from, see ``take_system_specific``."""
     takes_system_specific: bool = False
+    makes_folders: bool = False
+    """Whether to make the folders that are missing, see ``KeyChange.folder``."""
 
     @property
     def chosen(self) -> list[KeyChange]:
         """The changes to make, unless they wait for something else."""
-        return self.changes + (self.system_specific if self.takes_system_specific else [])
+        chosen = [c for c in self.changes if c.folder is None or self.makes_folders]
+        return chosen + (self.system_specific if self.takes_system_specific else [])
+
+    @property
+    def missing_folders(self) -> list[Path]:
+        """The folders to make, or to ask about."""
+        return list(dict.fromkeys(c.folder for c in self.changes if c.folder is not None))
 
 
 @dataclass
@@ -293,6 +303,17 @@ class Plan:
             if category in (None, data.category):
                 data.take_system_specific(take)
 
+    def make_folders(self, make: bool, category: str | None = None) -> None:
+        """Whether to make the folders that settings name and that are missing here."""
+        for config in self.config:
+            if category in (None, config.category):
+                config.makes_folders = make
+
+    @property
+    def left_folders(self) -> list[Path]:
+        """Those that are not made, so that the settings stay as they are."""
+        return [f for c in self.config if not c.makes_folders for f in c.missing_folders]
+
     @property
     def left_system_specific(self) -> list[tuple[ConfigPlan, KeyChange]]:
         """Those that are not restored."""
@@ -397,7 +418,7 @@ class Plan:
             or self.missing_store
             or self.bundled_store
             or self.kept_files
-            or any(c.system_specific for c in self.config)
+            or any(c.system_specific or c.missing_folders for c in self.config)
             or any(d.only_there for d in self.data)
         )
 
@@ -910,8 +931,12 @@ def _plan_config(
             continue
         saved = backed.get(file)
         if saved is not None and not comparing:
-            for text in this_system.fit(file, saved, current, home):
-                if entry.system_specific and not same_system:  # not asked for yet
+            for text, makes in this_system.fit(file, saved, current, home):
+                if makes is not None:
+                    plan.notes.append(
+                        layout.Note(text, "folder", warning=True, category=category.id)
+                    )
+                elif entry.system_specific and not same_system:  # not asked for yet
                     plan.skipped.append(Skipped(category.id, file, text))
                 else:
                     plan.notes.append(
@@ -953,6 +978,9 @@ def _plan_config(
                     config.changes.append(
                         KeyChange(group, key, locale, now, target, "backup", item.expand)
                     )
+        if not comparing:
+            for change in config.changes:
+                change.folder = this_system.to_make(file, change.target, home)
         if entry.replace:
             config.replacement = saved
         if entry.replace or comparing:
@@ -1096,8 +1124,11 @@ class _Resets:
             return True
         if self._of_new_device(file, group):
             return True
-        # An activity made since, and the tiles that KWin has made for a screen or desktop since.
-        if file == layout.ACTIVITIES or (file == "kwinrc" and group[:1] == ("Tiling",)):
+        # An activity made since, a folder for something that only this system has one for, and
+        # the tiles that KWin has made for a screen or desktop since.
+        if file in (layout.ACTIVITIES, this_system.FOLDERS) or (
+            file == "kwinrc" and group[:1] == ("Tiling",)
+        ):
             return True
         # Dolphin notes which version of its settings it has. Without that it would take its
         # next start for the first one and change its window.

@@ -214,8 +214,11 @@ missing here are named in the plan.
 - **Region and language** (`plasma-localerc`): restored everywhere, but only what is installed. With
   a locale that is missing, programs fall back to plain English, so the one here stays and
   the plan names it. A language without translations here does no harm. It counts at the next login.
-- **Folders** for documents and the like (`user-dirs.dirs`): for one system only, and only folders
-  that exist. At login, `xdg-user-dirs-update` would replace others by the home folder.
+- **Folders** for documents and the like (`user-dirs.dirs`): restored everywhere, but only folders
+  that exist, as `xdg-user-dirs-update` would replace others by the home folder at login. Missing ones
+  in the home folder are created if you want that (a switch on the page of the category "Power and
+  session", or `--create-folders`), and an undo takes them away again if they are still empty.
+  What only this system has a folder for stays as it is.
 - **KWallet** (`kwalletrc`): its settings, for one system only. Neither passwords nor which
   applications may read them.
 - **Proxy** (`kioslaverc`): for one system only. Its address can have a password in plain text.

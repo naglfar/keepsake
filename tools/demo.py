@@ -104,7 +104,12 @@ LANG=en_US.UTF-8
 LC_TIME=C.UTF-8
 LC_PAPER=xx_XX.UTF-8
 """,
-    ".config/user-dirs.dirs": 'XDG_MUSIC_DIR="$HOME/scripts"\n',
+    # One folder that is there, one that can be made, and one on a disk that is not mounted.
+    ".config/user-dirs.dirs": """
+XDG_DOCUMENTS_DIR="$HOME/Papers/Current"
+XDG_MUSIC_DIR="$HOME/scripts"
+XDG_VIDEOS_DIR="/media/example/Videos"
+""",
     ".config/kwalletrc": "[Wallet]\nClose When Idle=true\nIdle Timeout=5\n",
     ".config/kioslaverc": """
 [Proxy Settings]

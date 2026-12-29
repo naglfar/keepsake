@@ -100,7 +100,7 @@ FormCard.FormCardPage {
             Layout.fillWidth: true
             position: Kirigami.InlineMessage.Position.Header
             // Not visible if a file here could not be compared: "Good to know" names it.
-            visible: root.backupMode && root.plan.empty && !root.notes.some(n => n.about === "unreadable" || n.about === "absent")
+            visible: root.backupMode && root.plan.empty && !root.notes.some(n => n.about === "unreadable" || n.about === "absent" || n.about === "folder")
             type: Kirigami.MessageType.Positive
             text: root.comparing ? i18n("The two backups do not differ.")
                 : i18n("This system already matches the backup. There is nothing to restore.")
@@ -323,7 +323,7 @@ FormCard.FormCardPage {
             }
             Repeater {
                 model: root.comparing ? [] : root.categories.filter(c => (c.section || "plasma") === "plasma"
-                    || root.changeCount(c.id) + root.fileCount(c.id) + root.leftSpecific(c.id) > 0)
+                    || root.changeCount(c.id) + root.fileCount(c.id) + root.leftSettings(c.id) > 0)
                 delegate: FormCard.FormSwitchDelegate {
                     required property var modelData
                     readonly property int changes: root.changeCount(modelData.id)

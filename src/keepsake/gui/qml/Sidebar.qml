@@ -35,7 +35,7 @@ Kirigami.GlobalDrawer {
     // Applications that are installed or have settings here; with a backup open, those
     // a restore would change.
     readonly property var apps: root.categories.filter(c => c.section === "applications"
-        && (root.backupMode ? root.changeCount(c.id) + root.fileCount(c.id) + root.leftSpecific(c.id) > 0
+        && (root.backupMode ? root.changeCount(c.id) + root.fileCount(c.id) + root.leftSettings(c.id) > 0
                             : (c.installed || c.keys > 0 || c.files > 0)))
 
     Component {
@@ -48,7 +48,7 @@ Kirigami.GlobalDrawer {
             readonly property int total: root.entryCount(modelData.id)
             // How many of them a restore brings.
             readonly property int taken: root.isRestored(modelData.id) 
-                ? total - root.keptFiles(modelData.id).length - root.leftSpecific(modelData.id) : 0
+                ? total - root.keptFiles(modelData.id).length - root.leftSettings(modelData.id) : 0
 
             Layout.fillWidth: true
             text: modelData.title

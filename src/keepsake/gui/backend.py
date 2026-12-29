@@ -309,6 +309,7 @@ class Backend(QObject):
         for file in plan.kept_files:
             file.take_file(False)
         plan.take_system_specific(False)
+        plan.make_folders(False)
         self._plan, self._comparing, self._excluded = plan, False, set(plan.left_out)
         self.planReady.emit(view)
 
@@ -347,6 +348,12 @@ class Backend(QObject):
         """Whether to restore the settings of a category that only fit another system."""
         if self._plan is not None:
             self._plan.take_system_specific(take, category)
+
+    @Slot(str, bool)
+    def setFoldersMade(self, category: str, make: bool) -> None:
+        """Whether to make the folders that settings of a category name and that are missing."""
+        if self._plan is not None:
+            self._plan.make_folders(make, category)
 
     @Slot(int)
     def showInDiscover(self, index: int) -> None:

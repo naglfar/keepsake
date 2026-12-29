@@ -37,12 +37,20 @@ MissingScreens = Literal["keep", "drop"]
 
 
 About = Literal[
-    "activity", "screen", "screens unknown", "migrations", "unreadable", "copied", "absent"
+    "activity",
+    "screen",
+    "screens unknown",
+    "migrations",
+    "unreadable",
+    "copied",
+    "absent",
+    "folder",
 ]
 ALWAYS = ("migrations", "unreadable")
 """Notes that are not about the layout, so they matter without it, too."""
-INCOMPLETE = ("unreadable", "absent")
-"""Notes on what is not restored, else "already matches" would be wrong."""
+INCOMPLETE = ("unreadable", "absent", "folder")
+"""Notes on what is not restored, else "already matches" would be wrong. ``folder``: unless the
+user wants the missing folder to be made."""
 
 
 @dataclass(frozen=True)

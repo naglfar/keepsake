@@ -269,6 +269,22 @@ Kirigami.ScrollablePage {
                             ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
                     }
                 }
+                FormCard.FormSwitchDelegate {
+                    readonly property var missing: root.missingFolders(page.categoryId)
+                    visible: missing.length > 0
+                    enabled: root.isRestored(page.categoryId)
+                    text: i18n("Create missing folders")
+                    description: i18np("%1 folder does not exist here: %2. Without it, the setting stays as it is.",
+                                       "%1 folders do not exist here: %2. Without them, the settings stay as they are.",
+                                       missing.length, missing.map(r => r.folder_to_make).join(", "))
+                    checked: root.foldersMade[page.categoryId] === true
+                    onToggled: root.setFoldersMade(page.categoryId, checked)
+
+                    Tint {
+                        type: root.isRestored(page.categoryId) && root.leftFolders(page.categoryId).length > 0
+                            ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
+                    }
+                }
             }
 
             // The list below has nothing but numbers and internal names, which does not look as if

@@ -566,7 +566,8 @@ def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """What a restore changes, per category: the rows of its page, how many settings
     (``changes``) and files (``files``) change, and how many rows are ``quiet``. The rows
     with ``system_specific`` count only if the user wants those settings, so the page counts
-    them; here is only how many there are."""
+    them; here is only how many there are. The same goes for ``folders``: the rows of settings
+    that name a folder to be made first."""
     found: dict[str, dict[str, Any]] = {}
 
     def entry(category: str) -> dict[str, Any]:
@@ -579,6 +580,7 @@ def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
                 "quiet": 0,
                 "system_specific": 0,
                 "system_specific_files": 0,
+                "folders": [],
             },
         )
 
@@ -616,6 +618,8 @@ def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
             )
             if id(k) in specific:  # the user decides on them, so none is hidden
                 row["system_specific"], row["quiet"] = True, False
+            if k.get("folder"):  # the same
+                row["folder_to_make"], row["quiet"] = k["folder"], False
             rows.append((origin.is_color(*place) or k.get("last", False), row))
     for category, rows in marked.items():
         entry(category)["rows"] += _marked_last(rows)
@@ -643,9 +647,11 @@ def _by_category(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
         entry(data["category"])["system_specific_files"] += data["system_specific"]
     for item in found.values():
         fitting = [r for r in item["rows"] if not r.get("system_specific")]
+        specific_rows = len(item["rows"]) - len(fitting)
+        item["folders"] = [r for r in fitting if r.get("folder_to_make")]
+        fitting = [r for r in fitting if not r.get("folder_to_make")]
         item["changes"] = len(fitting)
         item["quiet"] = sum(r["quiet"] for r in fitting)
-        specific_rows = len(item["rows"]) - len(fitting)
         item["system_specific"] = specific_rows + item["system_specific_files"]
     return found
 

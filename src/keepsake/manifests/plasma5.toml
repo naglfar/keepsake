@@ -226,7 +226,7 @@ config = [
 [[category]]
 id = "power"
 title = "Power and session"
-description = "Sleep, screen brightness, power button and lid, screen lock, login and logout"
+description = "Sleep, screen brightness, power button and lid, screen lock, login and logout, folders such as Documents"
 config = [
     # A profile's missing group means "never", so they are restored as a whole. Plasma 6 has
     # them in powerdevilrc (see power.py).
@@ -238,6 +238,9 @@ config = [
     { file = "kscreenlockerrc" },
     # The other groups are the applications that were open at the last logout.
     { file = "ksmserverrc", groups = ["General"] },
+    # Where "Documents" and the like are, in System Settings next to the session. One that is
+    # missing is only made if the user wants it (this_system.py).
+    { file = "user-dirs.dirs", keys = ["XDG_*_DIR"] },
 ]
 
 # Without the language, programs would fall back to plain English: what is not installed here is
@@ -273,7 +276,7 @@ config = [
 [[category]]
 id = "other"
 title = "Other"
-description = "Clipboard, volume keys, spell checking, recent files, updates, background services, folders, KWallet, proxy, audio CDs and devices"
+description = "Clipboard, volume keys, spell checking, recent files, updates, background services, KWallet, proxy, audio CDs and devices"
 config = [
     # Settings of the clipboard, not its contents. The keys only note which version wrote the
     # file and whether a hint has been shown.
@@ -317,8 +320,6 @@ config = [
     { file = "kcmaudiocdrc", exclude_keys = ["CDDA/device"] },
     { file = "kcmaudiocd_encoder_*_rc" },
     { file = "kcmcddbrc" },
-    # Where "Documents" and the like are. Only folders that are there (this_system.py).
-    { file = "user-dirs.dirs", keys = ["XDG_*_DIR"], system_specific = ["*/*"] },
     # Settings of KWallet, neither what is in the wallets nor which applications may read them.
     { file = "kwalletrc", groups = [
         "Wallet", "KSecretD", "org.freedesktop.secrets",

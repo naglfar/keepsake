@@ -3,6 +3,7 @@ documents and the like. What does not fit is left as it is here. Also the names 
 and passwords in the address of a proxy."""
 
 import ctypes
+import os
 import re
 from collections.abc import Iterable
 from pathlib import Path
@@ -10,6 +11,7 @@ from pathlib import Path
 from keepsake.i18n import i18n, mark
 from keepsake.kconfig import GroupPath, KConfigFile
 from keepsake.named_files import Shown
+from keepsake.paths import below
 
 REGION = "plasma-localerc"
 FORMATS = ("Formats",)
@@ -64,6 +66,18 @@ def folder(value: str, home: Path) -> Path | None:
     return Path(path) if path.startswith("/") else None
 
 
+def to_make(file: str, value: str | None, home: Path) -> Path | None:
+    """The folder that a value names, if it is missing and can be made: only below the home
+    folder, as one elsewhere is likely on a disk that is not mounted."""
+    place = folder(value, home) if file == FOLDERS and value else None
+    if place is None or ".." in place.parts or not below(place, home):
+        return None
+    if any(c in str(place) for c in '\\"$`') or os.path.lexists(place):
+        return None
+    above = next(p for p in place.parents if os.path.lexists(p))
+    return place if above.is_dir() and os.access(above, os.W_OK) else None
+
+
 def has_password(file: str, group: GroupPath, value: str | None) -> bool:
     """Whether a value is the address of a proxy with a password in it, in plain text as in the
     file. It is saved as it is, but the user should know."""
@@ -84,8 +98,11 @@ def with_passwords(documents: Iterable[tuple[str, str, KConfigFile]]) -> list[tu
     )
 
 
-def fit(file: str, saved: KConfigFile, current: KConfigFile, home: Path) -> list[str]:
-    """Take what this system has where the saved value cannot be used; says so for the user."""
+def fit(
+    file: str, saved: KConfigFile, current: KConfigFile, home: Path
+) -> list[tuple[str, Path | None]]:
+    """Take what this system has where the saved value cannot be used; says so for the user. A
+    folder that can be made comes with the text about it, and its setting is left to the plan."""
 
     def stays(group: GroupPath, key: str) -> None:
         here = current.get(group, key)
@@ -94,7 +111,7 @@ def fit(file: str, saved: KConfigFile, current: KConfigFile, home: Path) -> list
         else:
             saved.set(group, key, here)
 
-    notes: dict[str, None] = {}
+    notes: dict[str, Path | None] = {}
     for group in saved.groups():
         for (key, locale), entry in list(saved.entries(group).items()):
             value = entry.value
@@ -111,15 +128,19 @@ def fit(file: str, saved: KConfigFile, current: KConfigFile, home: Path) -> list
             elif file == FOLDERS:
                 place = folder(value, home)
                 if place is None or not place.is_dir():
-                    stays(group, key)
+                    makes = to_make(file, value, home)
+                    if makes is None:
+                        stays(group, key)
+                    elif current.get(group, key) == value:
+                        continue  # named here as well: nothing to restore
                     text = i18n(
                         "the folder {path} for “{name}” does not exist here, so that stays "
                         "as it is",
                         path=place or value,
                         name=folder_name(key),
                     )
-                    notes[text] = None
-    return list(notes)
+                    notes[text] = makes
+    return list(notes.items())
 
 
 def folder_name(key: str) -> str:

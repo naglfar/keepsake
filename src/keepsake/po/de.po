@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 09:30+0100\n"
+"POT-Creation-Date: 2026-12-29 11:52+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -311,6 +311,10 @@ msgstr "Skripte, Klänge und Hintergrundbilder, von denen es hier eine andere Ve
 #: src/keepsake/cli.py
 msgid "with a backup of another system: also restore settings that are meant only for that one (default: leave them as they are)"
 msgstr "bei einer Sicherung von einem anderen System: auch Einstellungen wiederherstellen, die nur für dieses gedacht sind (Standard: unverändert lassen)"
+
+#: src/keepsake/cli.py
+msgid "create folders for documents and the like that are missing in the home folder (default: leave the setting as it is)"
+msgstr "Ordner für Dokumente und Ähnliches anlegen, die im persönlichen Ordner fehlen (Standard: Einstellung unverändert lassen)"
 
 #: src/keepsake/cli.py
 msgid "also restore programs that have the same name as one of this system and may then run in its place (default: leave them out)"
@@ -889,6 +893,20 @@ msgid "{n} entry is meant for another system and is left out. To restore it anyw
 msgid_plural "{n} entries are meant for another system and are left out. To restore them anyway, use --system-specific:"
 msgstr[0] "{n} Eintrag ist für ein anderes System gedacht und wird ausgelassen. Zum Wiederherstellen --system-specific verwenden:"
 msgstr[1] "{n} Einträge sind für ein anderes System gedacht und werden ausgelassen. Zum Wiederherstellen --system-specific verwenden:"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{n} folder does not exist here, so the setting for it stays as it is. To create it, use --create-folders:"
+msgid_plural "{n} folders do not exist here, so the settings for them stay as they are. To create them, use --create-folders:"
+msgstr[0] "{n} Ordner existiert hier nicht, die Einstellung dafür bleibt unverändert. Zum Anlegen --create-folders verwenden:"
+msgstr[1] "{n} Ordner existieren hier nicht, die Einstellungen dafür bleiben unverändert. Zum Anlegen --create-folders verwenden:"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{n} folder is created:"
+msgid_plural "{n} folders are created:"
+msgstr[0] "{n} Ordner wird angelegt:"
+msgstr[1] "{n} Ordner werden angelegt:"
 
 #: src/keepsake/cli.py
 #, python-brace-format
@@ -2588,6 +2606,16 @@ msgstr[0] "%1 Eintrag ist für das System gedacht, von dem die Sicherung stammt,
 msgstr[1] "%1 Einträge sind für das System gedacht, von dem die Sicherung stammt, und passen hier vielleicht nicht."
 
 #: src/keepsake/gui/qml/CategoryPage.qml
+msgid "Create missing folders"
+msgstr "Fehlende Ordner anlegen"
+
+#: src/keepsake/gui/qml/CategoryPage.qml
+msgid "%1 folder does not exist here: %2. Without it, the setting stays as it is."
+msgid_plural "%1 folders do not exist here: %2. Without them, the settings stay as they are."
+msgstr[0] "%1 Ordner existiert hier nicht: %2. Ohne ihn bleibt die Einstellung unverändert."
+msgstr[1] "%1 Ordner existieren hier nicht: %2. Ohne sie bleiben die Einstellungen unverändert."
+
+#: src/keepsake/gui/qml/CategoryPage.qml
 msgctxt "%1 is a number of panels, %2 of widgets"
 msgid "%1 and %2"
 msgstr "%1 und %2"
@@ -3134,6 +3162,12 @@ msgid "%1 system-specific left out"
 msgid_plural "%1 system-specific left out"
 msgstr[0] "%1 systemspezifische ausgelassen"
 msgstr[1] "%1 systemspezifische ausgelassen"
+
+#: src/keepsake/gui/qml/Main.qml
+msgid "%1 folder missing"
+msgid_plural "%1 folders missing"
+msgstr[0] "%1 Ordner fehlt"
+msgstr[1] "%1 Ordner fehlen"
 
 #: src/keepsake/gui/qml/Main.qml
 msgid "No settings yet"
@@ -3695,8 +3729,8 @@ msgstr "Energie und Sitzung"
 
 #: src/keepsake/manifests
 msgctxt "what a category of settings contains"
-msgid "Sleep, screen brightness, power button and lid, screen lock, login and logout"
-msgstr "Standby, Bildschirmhelligkeit, Einschaltknopf und Laptopdeckel, Bildschirmsperre, An- und Abmelden"
+msgid "Sleep, screen brightness, power button and lid, screen lock, login and logout, folders such as Documents"
+msgstr "Standby, Bildschirmhelligkeit, Einschaltknopf und Laptopdeckel, Bildschirmsperre, An- und Abmelden, Ordner wie Dokumente"
 
 #: src/keepsake/manifests
 msgctxt "a category of settings"
@@ -3725,8 +3759,8 @@ msgstr "Sonstiges"
 
 #: src/keepsake/manifests
 msgctxt "what a category of settings contains"
-msgid "Clipboard, volume keys, spell checking, recent files, updates, background services, folders, KWallet, proxy, audio CDs and devices"
-msgstr "Zwischenablage, Lautstärketasten, Rechtschreibprüfung, zuletzt geöffnete Dateien, Aktualisierungen, Hintergrunddienste, Ordner, KWallet, Proxy, Audio-CDs und Geräte"
+msgid "Clipboard, volume keys, spell checking, recent files, updates, background services, KWallet, proxy, audio CDs and devices"
+msgstr "Zwischenablage, Lautstärketasten, Rechtschreibprüfung, zuletzt geöffnete Dateien, Aktualisierungen, Hintergrunddienste, KWallet, Proxy, Audio-CDs und Geräte"
 
 #: src/keepsake/manifests
 msgctxt "what a category of settings contains"

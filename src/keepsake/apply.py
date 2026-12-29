@@ -95,6 +95,7 @@ def execute(
         # Other files first: the shell does not write them, and it is down for less time.
         backup.copy([w.target for w in data if w.status == "changed"])
         backup.new([w.target for w in data if w.status == "new"])
+        backup.new([c.folder for _, changes in config for c in changes if c.folder])
 
         changes_favorites = plan.changes_favorites()
         shell = session.plasmashell() if reload and (config or changes_favorites) else None
@@ -112,6 +113,7 @@ def execute(
             # Settings once the shell is stopped: it writes its state as it exits.
             backup.prepared([through_links(p) for p in settings], watched),
         ):
+            config = _make_folders(config, result)
             changed_shortcuts = {}
             for index, (item, changes) in enumerate(config):
                 progress(running.Step.SETTINGS, index, len(config))
@@ -211,6 +213,26 @@ def execute(
         raise stopped(result, config, error) from error
     _log(result, config)
     return result
+
+
+def _make_folders(
+    config: list[tuple[ConfigPlan, list[KeyChange]]], result: running.Result
+) -> list[tuple[ConfigPlan, list[KeyChange]]]:
+    """Make the folders that settings need. Those of a folder that cannot be made are left out."""
+    failed: set[Path] = set()
+    for folder in dict.fromkeys(c.folder for _, changes in config for c in changes if c.folder):
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+        except OSError as error:
+            failed.add(folder)
+            reason = error.strerror or error
+            result.warnings.append(
+                i18n("skipped {path}: {reason}", path=paths.short(folder), reason=reason)
+            )
+    if not failed:
+        return config
+    left = [(item, [c for c in changes if c.folder not in failed]) for item, changes in config]
+    return [(item, changes) for item, changes in left if changes]
 
 
 def restart_activities(result: running.Result) -> None:

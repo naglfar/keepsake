@@ -431,6 +431,8 @@ def _change_report(change: planning.KeyChange) -> dict[str, Any]:
         "locale": change.locale,
         "from": change.current,
         "to": change.target,
+        # Only made if the user wants it, and only then the setting is restored.
+        "folder": None if change.folder is None else paths.short(change.folder),
         "reason": change.reason,
         "origin": change.origin,
         "note": change.note,
@@ -463,6 +465,7 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
                 # Only restored if the user wants it, as they are from another system.
                 "system_specific": [_change_report(k) for k in c.system_specific],
                 "takes_system_specific": c.takes_system_specific,
+                "makes_folders": c.makes_folders,
             }
             for c in plan.config
         ],

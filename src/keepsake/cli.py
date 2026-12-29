@@ -296,6 +296,14 @@ def _parser() -> argparse.ArgumentParser:
         ),
     )
     cmd.add_argument(
+        "--create-folders",
+        action="store_true",
+        help=i18n(
+            "create folders for documents and the like that are missing in the home folder "
+            "(default: leave the setting as it is)"
+        ),
+    )
+    cmd.add_argument(
         "--allow-same-name",
         action="store_true",
         help=i18n(
@@ -603,6 +611,7 @@ def _restore(args: argparse.Namespace) -> int:
             differs = file.kept_for == "differs"
             file.take_file(args.replace_files if differs else args.allow_same_name)
         plan.take_system_specific(args.system_specific)
+        plan.make_folders(args.create_folders)
 
         if args.dry_run:
             if args.json:
@@ -617,6 +626,7 @@ def _restore(args: argparse.Namespace) -> int:
             "left_out": plan.left_out,
             "kept_files": _kept(plan),
             "system_specific": _system_specific(plan),
+            "folders": [paths.short(f) for f in plan.left_folders],
             "store_missing": [
                 {"name": i.name, "url": i.url, "web": i.web_url} for i in plan.missing_store
             ],
@@ -628,12 +638,17 @@ def _restore(args: argparse.Namespace) -> int:
             _print_left_out(plan)
             _print_kept(plan)
             _print_system_specific(plan)
-            missed = [note.text for note in plan.notes if note.about in layout.INCOMPLETE]
+            _print_folders(plan)
+            missed = [n.text for n in _notes(plan) if n.about in layout.INCOMPLETE]
             for text in missed:
                 print(_warning(text))
             nothing = (
                 i18n("Nothing else to restore.")
-                if plan.left_out or missed or _kept(plan) or _system_specific(plan)
+                if plan.left_out
+                or missed
+                or _kept(plan)
+                or _system_specific(plan)
+                or plan.left_folders
                 else i18n("Nothing to restore: this system already matches the archive.")
             )
             print(style.headline(nothing))
@@ -1048,6 +1063,7 @@ def _print_plan(
     if base is None:
         _print_kept(plan)
         _print_system_specific(plan)
+        _print_folders(plan)
     _print_changes(plan, detail=detail, comparing=base is not None)
     if plan.decisions and base is not None:
         print(
@@ -1113,10 +1129,10 @@ def _print_plan(
                 )
             )
         print(i18n("Migrations the backup missed, run again: {list}", list=", ".join(parts)))
-    if plan.notes:
+    if notes := _notes(plan):
         print(style.headline(i18n("Good to know:")))
         # A wallpaper may be used by two categories.
-        for note in {n.text: n for n in plan.notes}.values():
+        for note in {n.text: n for n in notes}.values():
             print(f"  {_warning(note.text) if note.warning else note.text}")
     left = {d.category for d in plan.left_system_specific_files}
     missing_apps = [m for m in plan.missing_apps if not (m.system_specific and m.command in left)]
@@ -1216,6 +1232,28 @@ def _print_system_specific(plan: planning.Plan) -> None:
         )
         for setting in left:
             print(f"  {setting}")
+
+
+def _notes(plan: planning.Plan) -> list[layout.Note]:
+    """Those on folders that can be made are said by ``_print_folders``."""
+    return [n for n in plan.notes if n.about != "folder"]
+
+
+def _print_folders(plan: planning.Plan) -> None:
+    if left := plan.left_folders:
+        print(
+            i18np(
+                "{n} folder does not exist here, so the setting for it stays as it is. To create "
+                "it, use --create-folders:",
+                "{n} folders do not exist here, so the settings for them stay as they are. To "
+                "create them, use --create-folders:",
+                len(left),
+            )
+        )
+    elif left := [f for c in plan.config for f in c.missing_folders]:
+        print(i18np("{n} folder is created:", "{n} folders are created:", len(left)))
+    for folder in left:
+        print(f"  {paths.short(folder)}")
 
 
 def _print_changes(plan: planning.Plan, *, detail: bool, comparing: bool) -> None:
