@@ -116,7 +116,7 @@ def execute(
             backup.prepared([through_links(p) for p in settings], watched),
         ):
             config = _make_folders(config, result)
-            changed_shortcuts = {}
+            changed_shortcuts, brought_back = {}, {}
             for index, (item, changes) in enumerate(config):
                 progress(running.Step.SETTINGS, index, len(config))
                 is_shortcuts = item.file == SHORTCUTS
@@ -154,6 +154,8 @@ def execute(
             if missed is not None:
                 # With the shell stopped, so it runs its layout scripts when it starts.
                 progress(running.Step.MIGRATIONS, 0, 0)
+                known = shortcuts.registered() if reload else None
+                wanted = shortcuts.read(paths.config_home())
                 try:
                     result.warnings += backup.before_scripts(watched)
                     result.warnings += migrations.replay(missed)
@@ -163,6 +165,8 @@ def execute(
                     with running.quit_held():
                         backup.keep_changed()
                 result.migrations_run = missed.count
+                if known is not None:
+                    brought_back = shortcuts.bring_back(wanted, known)
             for entry in install:
                 complete = _write_entry(archive, entry, result, home, counter, folders)
                 if complete and entry.command is None:
@@ -171,9 +175,11 @@ def execute(
             # the shell starts: it makes the session write all shortcuts to the file.
             if changed_shortcuts and reload:
                 progress(running.Step.SHORTCUTS, 0, 0)
-                shortcuts.hand_over(changed_shortcuts, result, data_home)
+                shortcuts.hand_over(changed_shortcuts, result, data_home, brought_back)
             elif changed_shortcuts:
                 result.shortcuts = "file"
+            elif brought_back:
+                result.shortcuts = "login"
 
         # Installers run with the session back, as they do from KNewStuff: they may open a
         # terminal or restart services. Only a successful one registers the entry.

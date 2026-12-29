@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from shortcut_service import ShortcutService
 
-from keepsake import cli, session, shortcuts
+from keepsake import cli, migrations, session, shortcuts
 from keepsake.kconfig import KConfigFile
 
 KONSOLE = "org.kde.konsole.desktop"
@@ -38,7 +38,7 @@ _launch=Meta+Y\\tCtrl+Alt+T,Ctrl+Alt+T,Konsole
 def save(tmp_path: Path, activate, text: str = SAVED) -> str:
     old = activate(tmp_path / "old")
     (old / ".config/kglobalshortcutsrc").write_text(text)
-    assert cli.main(["save", "-c", "shortcuts", str(tmp_path / "b")]) == cli.EXIT_OK
+    assert cli.main(["save", "--force", "-c", "shortcuts", str(tmp_path / "b")]) == cli.EXIT_OK
     return str(tmp_path / "b.keepsake.tar.gz")
 
 
@@ -225,3 +225,86 @@ def test_a_shortcut_set_since_goes_back_in_the_session_too(service, tmp_path, ac
         assert service.now("kwin", "Expose") == DEFAULTS["kwin", "Expose"]
         service.write()
         service.log_in()
+
+
+REMOVED = [("kwin", "Expose"), ("kwin", "Overview")]
+
+
+@pytest.fixture
+def scripts(monkeypatch, service):
+    """KWin's update script that takes shortcuts away, for a backup of an older Plasma."""
+
+    def replay(_missed):
+        for action in REMOVED:
+            service.keys.pop(action, None)
+        service.write()
+        return []
+
+    missed = migrations.Missed(kconf_update={"kwin.upd": ["remove-shortcuts"]})
+    monkeypatch.setattr(migrations, "missed", lambda *_: missed)
+    monkeypatch.setattr(migrations, "replay", replay)
+
+
+@pytest.mark.parametrize("keys", ["Meta+X", "", "none"])
+def test_update_scripts_do_not_take_the_users_shortcuts(
+    scripts, service, tmp_path, activate, capsys, keys
+):
+    """Also not "no key", which Plasma 5 may write as an empty text."""
+    config = service.config_home
+    text = f"[kwin]\nExpose={keys},Ctrl+F9,Fenster zeigen\nOverview=Meta+W,Meta+W,Übersicht\n"
+    backup = save(tmp_path, activate, text)
+    activate(config.parent)
+    before = dict(service.keys)
+    capsys.readouterr()
+    assert cli.main(["restore", backup, "--yes"]) == cli.EXIT_OK
+    assert "after logging out" in capsys.readouterr().out
+    service.write()
+    service.log_in()
+    assert service.now("kwin", "Expose") == (keys or "none")
+    assert service.now("kwin", "Overview") == "Meta+W"  # its default, set by KWin at login
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    service.write()
+    service.log_in()
+    assert service.keys == before
+
+
+def test_one_that_is_brought_back_gets_its_key(scripts, service, tmp_path, activate, capsys):
+    """Also if another action has it here by a new default."""
+    config = service.config_home
+    backup = save(tmp_path, activate, "[kwin]\nExpose=Meta+A,Ctrl+F9,Fenster zeigen\n")
+    activate(config.parent)
+    assert cli.main(["restore", backup, "--yes"]) == cli.EXIT_OK
+    assert service.now("kwin", "Expose") == "Meta+A"
+    assert service.now("plasmashell", "next activity") == "none"
+    assert "has lost a key to your shortcut" in capsys.readouterr().out
+
+
+def test_nor_one_that_is_the_same_in_the_backup(scripts, service, tmp_path, activate):
+    config = service.config_home
+    backup = save(tmp_path, activate, "[kwin]\nExpose=Meta+E,Ctrl+F9,Fenster zeigen\n")
+    activate(config.parent)
+    assert cli.main(["restore", backup, "--yes"]) == cli.EXIT_OK
+    service.write()
+    service.log_in()
+    assert service.now("kwin", "Expose") == "Meta+E"
+
+
+def test_an_undo_right_after_brings_them_back(scripts, service, tmp_path, activate):
+    config = service.config_home
+    backup = save(tmp_path, activate, "[kwin]\nExpose=Ctrl+F9,Ctrl+F9,Fenster zeigen\n")
+    activate(config.parent)
+    before = dict(service.keys)
+    assert cli.main(["restore", backup, "--yes"]) == cli.EXIT_OK
+    assert ("kwin", "Expose") not in service.keys  # back with its default at the next login
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    service.write()
+    service.log_in()
+    assert service.keys == before
+
+
+def test_what_this_system_does_not_have_is_not_added(scripts, service, tmp_path, activate):
+    config = service.config_home
+    backup = save(tmp_path, activate, "[kwin]\nShowDesktopGrid=Meta+Z,Meta+F8,Raster\n")
+    activate(config.parent)
+    assert cli.main(["restore", backup, "--yes"]) == cli.EXIT_OK
+    assert ("kwin", "ShowDesktopGrid") not in service.keys

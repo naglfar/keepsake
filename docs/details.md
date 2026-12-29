@@ -67,6 +67,11 @@ key your shortcut needs is taken from another action that has it by a new defaul
 restore says so. With `--no-reload`, or if the service does not answer, only the file is
 written, and Plasma may overwrite it until you log out.
 
+An update script of KWin for backups of Plasma 5 takes the shortcuts of "Present Windows" away as a
+whole, also those you have chosen, although KWin has that effect again. So after the update scripts,
+and after an undo, Keepsake adds shortcuts again that were there and are not at their default.
+They work after the next login.
+
 Only one restore, undo or layout change runs at a time, whether in the window or in a terminal:
 another one is refused until it is done (`~/.local/state/keepsake/lock`).
 

@@ -583,7 +583,7 @@ def stand_ins(here: str) -> None:
         "DELETE FROM ResourceLink WHERE " + " AND ".join(f"{c}=?" for c in columns)
     )
 
-    def set_shortcuts(changed: dict, result: running.Result, _data_home: Path) -> None:
+    def set_shortcuts(changed: dict, result: running.Result, *_: Any) -> None:
         """As a session does that knows all applications: they apply right away."""
         result.shortcuts = "set" if changed else ""
 

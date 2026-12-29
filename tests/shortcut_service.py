@@ -51,6 +51,9 @@ class ShortcutService:
         document = shortcuts.read(self.config_home)
         for names in shortcuts._in_file(document).values():
             self.learn("\t".join(names))  # only to write codes as text again
+        for component, name in shortcuts._in_file(document):
+            if (component, name) not in self.keys and not component.endswith(".desktop"):
+                document.remove((component,), name)  # it writes only what it knows
         for (component, name), keys in self.keys.items():
             default = self.defaults[component, name]
             if component.endswith(".desktop"):
@@ -101,6 +104,9 @@ class ShortcutService:
     def call(self, service, _path, _interface, method, signature, *args) -> bool:
         if method == "doRegister" and args[1] in self.new_commands():
             self.defaults[args[1], "_launch"] = self.keys[args[1], "_launch"] = frozenset()
+            return True
+        if method == "doRegister" and tuple(args[1:3]) in self.defaults:
+            self.keys.setdefault(tuple(args[1:3]), frozenset())
             return True
         if method != "setForeignShortcutKeys":
             return False

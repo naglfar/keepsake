@@ -12,11 +12,12 @@ made known to it, as System Settings does when one is added."""
 
 import json
 import time
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from functools import cache
 from importlib import resources
 from pathlib import Path
+from types import MappingProxyType
 
 from keepsake import commands, running, session
 from keepsake.i18n import i18n
@@ -93,19 +94,23 @@ def _component(group: GroupPath) -> str | None:
 
 
 def hand_over(
-    wanted: dict[Action, frozenset[str] | None], result: running.Result, data_home: Path
+    wanted: dict[Action, frozenset[str] | None],
+    result: running.Result,
+    data_home: Path,
+    brought_back: Mapping[Action, Keys] = MappingProxyType({}),
 ) -> None:
     """After a restore: set the shortcuts it has changed in the running session. ``result``
     gets what became of them. A key the user's own shortcut needs is taken from an action
-    that has it here, such as a newer Plasma's default."""
+    that has it here, such as a newer Plasma's default. ``brought_back``: see there."""
     if not wanted:
         return
-    known = _with_commands(wanted, _registered(), data_home)
+    known = _with_commands(wanted, registered(), data_home)
     if known is None:
         result.shortcuts = "file"
         return
     targets = _targets(wanted, known, result)
     own = {a: keys for a, keys in targets.items() if keys != known[a].default}
+    own |= {a: keys for a, keys in brought_back.items() if a in known}
     for action, shortcut in known.items():
         users = [a for a, keys in own.items() if a != action and keys & shortcut.keys]
         if users and action not in targets:
@@ -119,7 +124,41 @@ def hand_over(
                 )
             )
     _set_all(targets, known, result)
-    result.shortcuts = "login" if any(a not in known for a in wanted) else "set"
+    late = brought_back or any(a not in known for a in wanted)
+    result.shortcuts = "login" if late else "set"
+
+
+def bring_back(
+    document: KConfigFile, actions: Collection[Action] | None = None
+) -> dict[Action, Keys]:
+    """Add those shortcuts of the file again that the service does not know any more, and that are
+    not at their default. KWin's update scripts for a backup of an older Plasma take some away as a
+    whole, although they are in use here, and so also the keys the user has chosen. ``actions``:
+    only these. They work after the next login, when their program finds them. Returns them with
+    their keys."""
+    known = registered()
+    if known is None:
+        return {}
+    found: dict[Action, Keys] = {}
+    for group in document.groups():
+        component = _component(group)
+        if component is None or component.endswith(".desktop"):
+            continue
+        title = document.get(group, "_k_friendly_name") or component
+        for (name, locale), entry in document.entries(group).items():
+            action = (component, name)
+            fields = shortcut_fields(entry.value)
+            if action in known or locale is not None or len(fields) < 3:
+                continue
+            keys, default = (_codes(key_names(field)) for field in fields[:2])
+            if keys is None or keys == default or (actions is not None and action not in actions):
+                continue
+            shortcut = Shortcut(action, (title, fields[2]), keys, default or frozenset())
+            ids = ("4", *action, *shortcut.names)
+            place = (SERVICE, "/kglobalaccel", "org.kde.KGlobalAccel")
+            if session.call(*place, "doRegister", "as", *ids) and _set(shortcut, keys):
+                found[action] = keys
+    return found
 
 
 def put_back(
@@ -129,7 +168,8 @@ def put_back(
     (``after``). All of them are compared, not only those that differ from the file as it
     was: an undo that stopped may have put the file back without coming this far."""
     changed = changes(before, after)
-    known = _with_commands(changed, _registered(), data_home)
+    at_login = bring_back(after)  # the restore may have taken them away
+    known = _with_commands(changed, registered(), data_home)
     if known is None:
         result.shortcuts = "file" if changed else ""
         return
@@ -140,8 +180,8 @@ def put_back(
         if action not in in_file and action[0].endswith(".desktop"):
             wanted[action] = None
     _set_all(_targets(wanted, known, result), known, result)
-    if changed:
-        result.shortcuts = "login" if any(a not in known for a in changed) else "set"
+    if changed or at_login:
+        result.shortcuts = "login" if at_login or any(a not in known for a in changed) else "set"
 
 
 def _targets(
@@ -179,7 +219,7 @@ def _set_all(
             _set(known[action], known[action].keys - others)
     for action, keys in targets.items():
         _set(known[action], keys)
-    now = (_registered() or {}) if targets else {}
+    now = (registered() or {}) if targets else {}
     for action, keys in targets.items():
         if action not in now or _first(now[action].keys) != _first(keys):
             result.warnings.append(
@@ -202,7 +242,7 @@ def _first(keys: Keys) -> frozenset[int]:
 # -- the service --------------------------------------------------------------------------
 
 
-def _registered() -> dict[Action, Shortcut] | None:
+def registered() -> dict[Action, Shortcut] | None:
     """All shortcuts in the service; None if it does not answer."""
     paths = session.query(SERVICE, "/kglobalaccel", "org.kde.KGlobalAccel", "allComponents")
     if paths is None:
@@ -248,7 +288,7 @@ def _with_commands(
                 session.call(
                     SERVICE, path, interface, "unregister", "ss", component, ""
                 ) or session.call(SERVICE, path, interface, "unRegister", "as", *ids)
-        known = _registered() or known
+        known = registered() or known
         new -= known.keys()
         if not new:
             break
