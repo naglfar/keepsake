@@ -160,6 +160,23 @@ def test_the_whole_way(tmp_path, activate, machine, monkeypatch, capsys):
     assert old != new
 
 
+def test_a_file_that_its_program_writes_anew(tmp_path, activate):
+    """Fcitx has another order and quotes, and makes one of its own when it starts."""
+    home = activate(tmp_path / "home")
+    path = home / ".config/fcitx5/profile"
+    path.parent.mkdir(parents=True)
+
+    def fcitx(undone: bool) -> bool | None:
+        return next(f.right for f in vm.check_files(undone) if f.what == "Fcitx 5")
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(vm, "read_setting", lambda _: "")
+        path.write_text("[Groups/0]\n# Group Name\nName=KeepsakeTest\n")
+        assert fcitx(undone=False) and not fcitx(undone=True)
+        path.write_text("[Groups/0]\n# Group Name\nName=Default\n")
+        assert fcitx(undone=True) and not fcitx(undone=False)
+
+
 def test_the_terminal_is_still_seen_after_a_new_activity(tmp_path, activate, monkeypatch):
     """It stays in the activity it was started in, so that has to be the current one again."""
     activate(tmp_path / "home")

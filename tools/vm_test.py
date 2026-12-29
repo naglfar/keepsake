@@ -77,6 +77,8 @@ class File:
     """With ``{home}`` for the home folder, which is another one on the new system."""
     kind: Kind = "everywhere"
     mode: int = 0o644
+    mark: str = ""
+    """What has to be in it, if its program writes it anew in a form of its own."""
 
 
 TRASH = "{home}/.local/share/Trash"
@@ -151,7 +153,8 @@ FILES = (
     File("Fcitx 5", ".config/fcitx5/profile",
          "[Groups/0]\nName=KeepsakeTest\nDefault Layout=us\nDefaultIM=keyboard-de\n\n"
          "[Groups/0/Items/0]\nName=keyboard-us\nLayout=\n\n"
-         "[Groups/0/Items/1]\nName=keyboard-de\nLayout=\n\n[GroupOrder]\n0=KeepsakeTest\n"),
+         "[Groups/0/Items/1]\nName=keyboard-de\nLayout=\n\n[GroupOrder]\n0=KeepsakeTest\n",
+         mark="Name=KeepsakeTest"),
 )  # fmt: skip
 
 WORDS = 'ignore_de_DE=6\\" nail, Müsli'
@@ -497,6 +500,8 @@ def check_files(undone: bool) -> Iterator[Found]:
         yield Found(setting.what, right, "" if right else f"{value!r} instead of {expected!r}")
     for file in FILES:
         there, problem = (home / file.path).is_file(), _problem(file)
+        if file.mark:  # without it, it is what the program has written by itself
+            there = file.mark in _text(home / file.path)
         if file.kind == "here":
             yield chosen(file.what, problem is None, not there, undone, problem or "still there")
         elif undone:
@@ -520,6 +525,8 @@ def _problem(file: File) -> str | None:
     path = Path.home() / file.path
     if not path.is_file():
         return "missing"
+    if file.mark:
+        return None if file.mark in _text(path) else "another content"
     if _text(path) != file.text.replace("{home}", str(Path.home())):
         return "another content"
     if file.mode & 0o100 and not os.access(path, os.X_OK):
