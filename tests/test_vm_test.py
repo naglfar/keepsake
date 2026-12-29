@@ -140,7 +140,7 @@ def test_the_whole_way(tmp_path, activate, machine, monkeypatch, capsys):
     capsys.readouterr()
     vm.main(["check"])
     said = capsys.readouterr().out
-    assert "Keepsake would still change 0" in said and "WRONG  The Plasma shell runs" in said
+    assert "since: 0" in said and "WRONG  The Plasma shell runs" in said
     assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
     assert wrong(undone=True) == []
 

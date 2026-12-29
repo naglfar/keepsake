@@ -355,6 +355,7 @@ def prepare() -> int:
     print("Settings and files…")
     for file in FILES:
         write_file(file.path, file.text, file.mode)
+    run("plasma-apply-colorscheme", "KeepsakeTest")  # before its name is set: then it does nothing
     for setting in SETTINGS:
         write_setting(setting, setting.old)
     write_file(SPELLING, f"[General]\ncheckUppercase=false\n{WORDS}\nskipRunTogether=false\n")
@@ -385,7 +386,6 @@ def prepare() -> int:
 
 def _change_session() -> Iterator[str]:
     """What the running Plasma has to do itself; says what did not work."""
-    run("plasma-apply-colorscheme", "KeepsakeTest")
     if bus(ACTIVITIES, "ListActivities") is None:
         yield "a second activity, as the service does not answer"
     elif ACTIVITY not in activities().values():
@@ -578,15 +578,19 @@ def _print_left() -> None:
     except ValueError:
         print("Keepsake's own comparison did not work.")
         return
-    left = [
-        f"{config['file']} [{']['.join(change['group'])}] {change['key']}"
-        for config in plan["config"]
-        for change in config["changes"]
-    ]
-    left += [d["path"] for d in plan["data"] if d["new"] or d["changed"]]
-    print(f"\nKeepsake would still change {len(left)}, most often as the session writes them:")
-    for entry in left[:40]:
-        print(f"  {entry}")
+    left: dict[str, int] = {}
+    for config in plan["config"]:
+        for change in config["changes"]:
+            place = f"{config['file']} [{change['group'][0] if change['group'] else ''}]"
+            if len(change["group"]) > 1 and change["group"][0] == "Containments":
+                place += f"[{change['group'][1]}]"
+            left[place] = left.get(place, 0) + 1
+    left |= {d["path"]: d["new"] + d["changed"] for d in plan["data"] if d["new"] or d["changed"]}
+    print(f"\nWhat Keepsake would change again, as the session has written it since: {len(left)}")
+    for place, count in left.items():
+        print(f"  {place}: {count}")
+    print("To be expected: Containments, as Plasma 6 moves the system tray of Plasma 5 into its")
+    print("panel, and Colors, as Plasma applies the color scheme again at login.")
 
 
 # -- command line ---------------------------------------------------------------------------
