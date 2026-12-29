@@ -1,0 +1,580 @@
+#!/usr/bin/env python3
+"""Make testing in virtual machines easier (docs/reviews-and-tests.md): set up what is to be
+saved, and check what has come back. On this computer, put all that is needed into a folder that the
+virtual machines share:
+
+    $ python3 tools/vm_test.py pack ~/shared/keepsake-test
+
+In the first VM:
+
+    $ python3 vm_test.py prepare     # change all sorts of settings
+    Then create a backup using Keepsake
+
+In the second VM:
+
+    $ python3 vm_test.py start       # change other settings, to make sure they are getting replaced
+    Restore the Backup from the first VM
+
+    $ python3 vm_test.py check       # after the restore, and again after a new login
+    $ python3 vm_test.py check --undone # after undo
+
+Saving, restoring and undoing is done with the AppImage, this script only sets up and compares.
+
+``prepare`` and ``start`` change the settings of whoever runs them, so all but ``pack`` refuses to
+run outside of a virtual machine; there is no option to get around that. Settings are written and
+read by KDE's own programs, not by Keepsake's code. Only the standard library is used, as Kubuntu's
+live system has nothing else.
+"""
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from collections.abc import Iterator
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal
+
+HERE = Path(__file__).resolve().parent
+BUILT = HERE.parent / "dist"
+"""Where the AppImage is."""
+BACKUP = "*.keepsake.tar.gz"
+IMAGE = "Keepsake-*.AppImage"
+WORK = "keepsake-test"
+"""The folder in the home folder with the program and the backup."""
+
+Kind = Literal["everywhere", "here", "stays"]
+"""``everywhere``: restored on another system. ``here``: only if it is asked for (``--all``).
+``stays``: cannot be used on the new system, so what is there stays."""
+
+
+@dataclass(frozen=True)
+class Setting:
+    what: str
+    file: str
+    groups: tuple[str, ...]
+    key: str
+    old: str
+    new: str
+    """What ``start`` sets on the new system."""
+    kind: Kind = "everywhere"
+
+
+@dataclass(frozen=True)
+class File:
+    what: str
+    path: str
+    """Below the home folder."""
+    text: str
+    """With ``{home}`` for the home folder, which is another one on the new system."""
+    kind: Kind = "everywhere"
+    mode: int = 0o644
+
+
+TRASH = "{home}/.local/share/Trash"
+SETTINGS = (
+    Setting("Focus policy", "kwinrc", ("Windows",), "FocusPolicy", "FocusFollowsMouse",
+            "FocusUnderMouse"),
+    Setting("Color scheme", "kdeglobals", ("General",), "ColorScheme", "KeepsakeTest",
+            "BreezeDark"),
+    Setting("Animation speed", "kdeglobals", ("KDE",), "AnimationDurationFactor", "0.5", "2"),
+    Setting("Unit for file sizes", "kdeglobals", ("Locale",), "BinaryUnitDialect", "2", "1"),
+    Setting("File dialog", "kdeglobals", ("KFileDialog Settings",), "Show hidden files", "true",
+            "false"),
+    Setting("Key repeat", "kcminputrc", ("Keyboard",), "RepeatDelay", "350", "800"),
+    Setting("Clipboard", "klipperrc", ("General",), "MaxClipItems", "37", "11"),
+    Setting("Screen lock", "kscreenlockerrc", ("Daemon",), "Timeout", "17", "33"),
+    Setting("Notifications", "plasmanotifyrc", ("Notifications",), "PopupTimeout", "7777", "3333"),
+    Setting("KRunner", "krunnerrc", ("General",), "FreeFloating", "true", "false"),
+    Setting("Dolphin", "dolphinrc", ("General",), "ShowFullPath", "true", "false"),
+    Setting("Trash", "ktrashrc", (TRASH,), "Days", "23", "5"),
+    Setting("Free space", "freespacenotifierrc", ("General",), "minimumSpace", "1234", "77"),
+    Setting("GTK theme", "gtk-3.0/settings.ini", ("Settings",), "gtk-theme-name", "Adwaita",
+            "Breeze"),
+    Setting("Default application", "mimeapps.list", ("Default Applications",), "text/plain",
+            "keepsake-test.sh.desktop", "org.kde.konsole.desktop"),
+    Setting("KWallet", "kwalletrc", ("Wallet",), "Idle Timeout", "23", "5", "here"),
+    Setting("Proxy exceptions", "kioslaverc", ("Proxy Settings",), "NoProxyFor",
+            "old.example.com", "new.example.com", "here"),
+    Setting("Language that is missing", "plasma-localerc", ("Formats",), "LC_TIME", "xx_XX.UTF-8",
+            "C.UTF-8", "stays"),
+)  # fmt: skip
+
+ENTRY = "[Desktop Entry]\nType=Application\n"
+SCRIPT = "scripts/keepsake-test.sh"
+FONTS = """<?xml version="1.0"?>
+<fontconfig>
+ <match target="font"><edit mode="assign" name="hintstyle"><const>hintslight</const></edit></match>
+{pixels}</fontconfig>
+"""
+PIXELS = (
+    ' <match target="font"><edit mode="assign" name="rgba"><const>vbgr</const></edit></match>\n'
+)
+FILES = (
+    File("Script", SCRIPT, "#!/bin/sh\necho keepsake\n", mode=0o755),
+    File("Script in a hidden folder", ".config/keepsake-test/hidden.sh", "#!/bin/sh\necho hidden\n",
+         "here", 0o755),
+    File("Action for a device", ".local/share/solid/actions/keepsake-test.desktop",
+         "[Desktop Action open]\nExec={home}/.config/keepsake-test/hidden.sh\nName=Keepsake\n\n"
+         "[Desktop Entry]\nActions=open;\nType=Service\nX-KDE-Solid-Predicate=StorageVolume.ignored"
+         " == false\n"),
+    File("Autostart", ".config/autostart/keepsake-test.desktop",
+         ENTRY + "Name=Keepsake test\nExec={home}/" + SCRIPT + "\n", "here"),
+    File('Command from "Open With"', ".local/share/applications/keepsake-test.sh.desktop",
+         ENTRY + "Exec={home}/" + SCRIPT + " %f\nName=keepsake-test.sh\nNoDisplay=true\n"
+         "MimeType=text/plain;\n"),
+    File("Konsole, changed in the menu editor",
+         ".local/share/applications/org.kde.konsole.desktop",
+         ENTRY + "Exec=konsole\nName=Keepsake Konsole\nIcon=utilities-terminal\n"
+         "TerminalOptions=\nX-KDE-SubstituteUID=false\nX-KDE-Username=\n", "here"),
+    File("Color scheme file", ".local/share/color-schemes/KeepsakeTest.colors",
+         "[General]\nColorScheme=KeepsakeTest\nName=Keepsake Test\n\n"
+         "[Colors:Window]\nBackgroundNormal=60,20,60\nForegroundNormal=240,240,240\n\n"
+         "[Colors:View]\nBackgroundNormal=40,10,40\nForegroundNormal=240,240,240\n"),
+    File("File type", ".local/share/mime/packages/application-x-keepsake-test.xml",
+         '<?xml version="1.0"?>\n'
+         '<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">\n'
+         ' <mime-type type="application/x-keepsake-test"><glob pattern="*.keepsaketest"/>'
+         "</mime-type>\n</mime-info>\n"),
+    File("Flatpak permission", ".local/share/flatpak/overrides/org.example.KeepsakeTest",
+         "[Context]\nfilesystems={home}/scripts;\n"),
+    File("KDE Connect", ".config/kdeconnect/keepsake_test/kdeconnect_runcommand/config",
+         '[General]\ncommands="@ByteArray({\\"_1\\":{\\"command\\":\\"{home}/scripts/a\\"}})"\n'),
+    File("Fcitx 5", ".config/fcitx5/profile",
+         "[Groups/0]\nName=KeepsakeTest\nDefault Layout=us\nDefaultIM=keyboard-de\n\n"
+         "[Groups/0/Items/0]\nName=keyboard-us\nLayout=\n\n"
+         "[Groups/0/Items/1]\nName=keyboard-de\nLayout=\n\n[GroupOrder]\n0=KeepsakeTest\n"),
+)  # fmt: skip
+
+WORDS = 'ignore_de_DE=6\\" nail, Müsli'
+SPELLING = ".config/KDE/Sonnet.conf"
+RULES = ".config/fontconfig/fonts.conf"
+FOLDERS = ".config/user-dirs.dirs"
+DOCUMENTS = 'XDG_DOCUMENTS_DIR="$HOME/Papers/Current"'
+FONT = ".local/share/fonts/keepsake-test.ttf"
+COLOR = "200,30,90"
+"""Of the desktop in the second activity."""
+ACTIVITY = "Work"
+WIDGET = "org.kde.plasma.analogclock"
+SHORTCUT = ("kwin", "Expose", "KWin", "Toggle Present Windows")
+META_F8 = 0x10000000 + 0x01000037
+"""As Qt counts keys."""
+ACTIVITIES = (
+    "org.kde.ActivityManager",
+    "/ActivityManager/Activities",
+    "org.kde.ActivityManager.Activities",
+)
+FCITX = ("org.fcitx.Fcitx5", "/controller", "org.fcitx.Fcitx.Controller1")
+
+BY_HAND = """
+By hand, in System Settings, as only then the files are those that Plasma writes:
+  - a command of your own with a global shortcut
+  - an action for the clipboard, in the settings of its widget
+  - another sound for one notification, and a favorite in the launcher
+  - KDE Connect with a real phone, if it is to be tested
+"""
+
+
+# -- running programs -----------------------------------------------------------------------
+
+
+def run(*command: str, timeout: float = 60) -> str | None:
+    """What a program prints; None if it is missing or fails."""
+    if shutil.which(command[0]) is None:
+        return None
+    try:
+        done = subprocess.run(command, capture_output=True, timeout=timeout, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout.decode("utf-8", "replace") if done.returncode == 0 else None
+
+
+def virtual_machine() -> str | None:
+    """Which kind of virtual machine this is; None if it is a real computer, or not known."""
+    kind = (run("systemd-detect-virt", "--vm") or "").strip()
+    return kind if kind not in ("", "none") else None
+
+
+def kde_tool(name: str) -> str:
+    found = next((name + n for n in ("6", "5") if shutil.which(name + n)), None)
+    if found is None:
+        raise SystemExit(f"{name}6 and {name}5 are missing: is this a Plasma system?")
+    return found
+
+
+def _place(setting: Setting) -> list[str]:
+    groups = [g.replace("{home}", str(Path.home())) for g in setting.groups]
+    path = str(Path.home() / ".config" / setting.file)
+    return ["--file", path, *(a for g in groups for a in ("--group", g)), "--key", setting.key]
+
+
+def write_setting(setting: Setting, value: str) -> None:
+    (Path.home() / ".config" / setting.file).parent.mkdir(parents=True, exist_ok=True)
+    if run(kde_tool("kwriteconfig"), *_place(setting), value) is None:
+        print(f"  could not write: {setting.what}")
+
+
+def read_setting(setting: Setting) -> str:
+    return (run(kde_tool("kreadconfig"), *_place(setting)) or "").rstrip("\n")
+
+
+def bus(target: tuple[str, str, str], method: str, *arguments: str) -> object:
+    """The first result of a method on the session bus; None if it fails, or gives none. No service
+    is started for it."""
+    options = ("--user", "--json=short", "--auto-start=no")
+    said = run("busctl", *options, "call", *target, method, *arguments)
+    try:
+        return json.loads(said or "")["data"][0]
+    except (ValueError, LookupError, TypeError):
+        return None
+
+
+def shell(script: str) -> str | None:
+    """What a script prints that the Plasma shell runs."""
+    target = ("org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell")
+    said = bus(target, "evaluateScript", "s", script)
+    return said.strip() if isinstance(said, str) else None
+
+
+def activities() -> dict[str, str]:
+    """Id → name of those the running service knows."""
+    ids = bus(ACTIVITIES, "ListActivities")
+    if not isinstance(ids, list):
+        return {}
+    return {i: str(bus(ACTIVITIES, "ActivityName", "s", i)) for i in ids}
+
+
+# -- pack -------------------------------------------------------------------------------------
+
+
+def newest(folder: Path, pattern: str) -> Path | None:
+    return max(folder.glob(pattern), key=lambda p: p.stat().st_mtime, default=None)
+
+
+def pack(target: Path, anyway: bool) -> int:
+    """Copy this script and the newest AppImage."""
+    source, image = HERE.parent / "src/keepsake", newest(BUILT, IMAGE)
+    if image is None or not source.is_dir():
+        print("Only from Keepsake's repository, with an AppImage in dist (docs/appimage.md).")
+        return 1
+    changed = max(p.stat().st_mtime for p in source.rglob("*") if p.suffix != ".pyc")
+    if image.stat().st_mtime < changed and not anyway:
+        print(f"{image.name} is older than the code. Build a new one, or use --anyway.")
+        return 1
+    target.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(image, target)
+    shutil.copy2(Path(__file__), target / "vm_test.py")
+    print(f"In {target}. There, in the old virtual machine: python3 vm_test.py prepare")
+    return 0
+
+
+# -- both systems -------------------------------------------------------------------------------
+
+
+def install() -> Path:
+    """Put the AppImage into the home folder, under both of its names, as the shared folder may be
+    gone after a new login. Returns the command to run it."""
+    work = Path.home() / WORK
+    work.mkdir(exist_ok=True)
+    if work != HERE:
+        shutil.copy2(Path(__file__), work / "vm_test.py")
+        for found in (newest(HERE, IMAGE), newest(HERE, BACKUP)):
+            if found is not None:
+                shutil.copy2(found, work)
+    image = newest(work, IMAGE)
+    if image is None:
+        raise SystemExit("There is no AppImage next to this script: use pack.")
+    image.chmod(0o755)
+    for name in ("keepsake", "keepsake-gui"):
+        (work / name).unlink(missing_ok=True)
+        (work / name).symlink_to(image)
+    said = run(str(work / "keepsake"), "--version")
+    print(f"{image.name}: {said.strip() if said else 'does not run here'}")
+    return work / "keepsake"
+
+
+def write_file(path: str, text: str, mode: int = 0o644) -> None:
+    place = Path.home() / path
+    place.parent.mkdir(parents=True, exist_ok=True)
+    place.write_text(text.replace("{home}", str(Path.home())))
+    place.chmod(mode)
+
+
+def set_documents(line: str) -> None:
+    """Which folder is "Documents"."""
+    path = Path.home() / FOLDERS
+    lines = path.read_text().splitlines() if path.is_file() else []
+    lines = [entry for entry in lines if not entry.startswith("XDG_DOCUMENTS_DIR=")]
+    write_file(FOLDERS, "\n".join([*lines, line]) + "\n")
+
+
+def agreed(question: str, yes: bool) -> bool:
+    if yes:
+        return True
+    try:
+        return input(f"{question} [y/N] ").strip().lower() in ("y", "yes", "j", "ja")
+    except EOFError:
+        return False
+
+
+# -- prepare ------------------------------------------------------------------------------------
+
+
+def prepare() -> int:
+    home = Path.home()
+    keepsake = install()
+    print("Settings and files…")
+    for file in FILES:
+        write_file(file.path, file.text, file.mode)
+    for setting in SETTINGS:
+        write_setting(setting, setting.old)
+    write_file(SPELLING, f"[General]\ncheckUppercase=false\n{WORDS}\nskipRunTogether=false\n")
+    write_file(RULES, FONTS.replace("{pixels}", PIXELS))
+    (home / "Papers/Current").mkdir(parents=True, exist_ok=True)
+    set_documents(DOCUMENTS)
+    font = next(iter(sorted(Path("/usr/share/fonts").rglob("*.ttf"))), None)
+    if font is not None:
+        (home / FONT).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(font, home / FONT)
+    print("The running session…")
+    for problem in _change_session():
+        print(f"  not done: {problem}")
+    print(BY_HAND)
+    print(
+        "Wait a little, as Plasma writes some of its files late. Then save into the shared folder,"
+    )
+    print(f"next to this script, in the window ({keepsake}-gui) or with:")
+    print(f"  {keepsake} save {HERE / 'old'}")
+    print("In the new virtual machine: python3 vm_test.py start")
+    return 0
+
+
+def _change_session() -> Iterator[str]:
+    """What the running Plasma has to do itself; says what did not work."""
+    run("plasma-apply-colorscheme", "KeepsakeTest")
+    if bus(ACTIVITIES, "ListActivities") is None:
+        yield "a second activity, as the service does not answer"
+    elif ACTIVITY not in activities().values():
+        new = bus(ACTIVITIES, "AddActivity", "s", ACTIVITY)
+        bus(ACTIVITIES, "SetCurrentActivity", "s", str(new))
+        time.sleep(3)  # the shell makes its desktop
+    current = next((i for i, name in activities().items() if name == ACTIVITY), None)
+    if current is not None:
+        shell(
+            f'for (const d of desktopsForActivity("{current}")) {{'
+            ' d.wallpaperPlugin = "org.kde.color";'
+            ' d.currentConfigGroup = ["Wallpaper", "org.kde.color", "General"];'
+            f' d.writeConfig("Color", "{COLOR}") }}'
+        )
+    if shell('const p = panels()[0]; p.location = "left"; print(p.location)') != "left":
+        yield "the panel to the left edge"
+    if WIDGET not in _widgets():
+        shell(f'panels()[0].addWidget("{WIDGET}")')
+        if WIDGET not in _widgets():
+            yield "a clock in the panel"
+    names = ("4", *SHORTCUT, "1", "4", str(META_F8), "0", "0", "0")
+    target = ("org.kde.kglobalaccel", "/kglobalaccel", "org.kde.KGlobalAccel")
+    bus(target, "setForeignShortcutKeys", "asa(ai)", *names)
+    if not _has_shortcut():
+        yield "the shortcut Meta+F8 for Present Windows"
+
+
+def _widgets() -> list[str]:
+    said = shell("print(panels().map(p => p.widgets().map(w => w.type).join(' ')).join(' '))")
+    return (said or "").split()
+
+
+def _has_shortcut() -> bool:
+    target = ("org.kde.kglobalaccel", "/kglobalaccel", "org.kde.KGlobalAccel")
+    return str(META_F8) in json.dumps(bus(target, "shortcutKeys", "as", "4", *SHORTCUT))
+
+
+# -- start ----------------------------------------------------------------------------------------
+
+
+def start() -> int:
+    home = Path.home()
+    keepsake = install()
+    backup = newest(home / WORK, BACKUP)
+    if backup is None:
+        print("There is no backup next to this script: make one in the old system first.")
+        return 1
+    for setting in SETTINGS:
+        write_setting(setting, setting.new)
+    write_file(SPELLING, "[General]\ncheckUppercase=true\nignore_de_DE=KWin\n")
+    print("Other settings are set. Now:")
+    print("  1. Log out and in, and take a snapshot of the machine to return to.")
+    print("  2. Restore, in the window or with:")
+    print(f"       {keepsake} restore --create-folders {backup}")
+    print(f"  3. python3 {home / WORK}/vm_test.py check")
+    print("  4. Log out and in, and check again.")
+    print(f"  5. {keepsake} undo, and check --undone, also after a new login.")
+    print("With --system-specific --allow-hidden in step 2, use check --all.")
+    return 0
+
+
+# -- check ----------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Found:
+    what: str
+    right: bool | None
+    """None if it cannot be told here."""
+    detail: str = ""
+
+
+def check(everything: bool, undone: bool) -> int:
+    found = [*check_files(everything, undone), *check_session(everything, undone)]
+    for item in found:
+        mark = "ok   " if item.right else "WRONG" if item.right is False else "?    "
+        print(f"  {mark}  {item.what}" + (f": {item.detail}" if item.detail else ""))
+    wrong = sum(item.right is False for item in found)
+    unknown = sum(item.right is None for item in found)
+    print(f"\n{len(found) - wrong - unknown} right, {wrong} wrong, {unknown} not known")
+    if not undone:
+        _print_left(everything)
+    print("\nTo look at: panel, colors, fonts and windows; and that Keepsake's window works.")
+    return 1 if wrong else 0
+
+
+def comes_back(kind: Kind, everything: bool, undone: bool) -> bool:
+    return not undone and (kind == "everywhere" or (kind == "here" and everything))
+
+
+def check_files(everything: bool, undone: bool) -> Iterator[Found]:
+    home = Path.home()
+    for setting in SETTINGS:
+        expected = setting.old if comes_back(setting.kind, everything, undone) else setting.new
+        value = read_setting(setting)
+        right = value.rstrip(";") == expected
+        yield Found(setting.what, right, "" if right else f"{value!r} instead of {expected!r}")
+    for file in FILES:
+        yield _check_file(file, comes_back(file.kind, everything, undone))
+    text = _text(home / SPELLING)
+    words, later = (WORDS, "skipRunTogether=false") if not undone else ("ignore_de_DE=KWin", "")
+    yield Found("Words to ignore", words in text.splitlines() and later in text)
+    text = _text(home / RULES)
+    yield Found("How fonts are drawn", ("hintslight" in text) != undone)
+    yield Found("Subpixel order", ("vbgr" in text) == (everything and not undone))
+    yield Found("Font", (home / FONT).is_file() != undone)
+    right = (DOCUMENTS in _text(home / FOLDERS)) != undone
+    yield Found("Folder for documents", right, "" if right else "only with --create-folders")
+    yield Found("The folder itself", (home / "Papers/Current").is_dir() != undone)
+
+
+def _check_file(file: File, wanted: bool) -> Found:
+    path = Path.home() / file.path
+    if not wanted:
+        there = path.is_file() and _text(path) == file.text.replace("{home}", str(Path.home()))
+        return Found(file.what, not there, "should not be there" if there else "")
+    if not path.is_file():
+        return Found(file.what, False, "missing")
+    if _text(path) != file.text.replace("{home}", str(Path.home())):
+        return Found(file.what, False, "another content")
+    if file.mode & 0o100 and not os.access(path, os.X_OK):
+        return Found(file.what, False, "cannot be run")
+    return Found(file.what, True)
+
+
+def _text(path: Path) -> str:
+    try:
+        return path.read_text(errors="replace")
+    except OSError:
+        return ""
+
+
+def check_session(everything: bool, undone: bool) -> Iterator[Found]:
+    """What the running Plasma says, as it may know something else than its files."""
+    running = shell("print('yes')")
+    yield Found("The Plasma shell runs", running == "yes")
+    names = activities()
+    if not names:
+        yield Found("Activities", None, "the service does not answer")
+    else:
+        there = ACTIVITY in names.values()
+        yield Found("Activities", there != undone and len(names) == (1 if undone else 2),
+                    ", ".join(names.values()))  # fmt: skip
+    if running == "yes":
+        edge = shell("print(panels()[0].location)")
+        yield Found("Edge of the panel", (edge == "left") != undone, str(edge))
+        yield Found("Clock in the panel", (WIDGET in _widgets()) != undone)
+    work = next((i for i, name in names.items() if name == ACTIVITY), None)
+    if work is not None and not undone:
+        color = shell(
+            f'const d = desktopsForActivity("{work}")[0];'
+            ' d.currentConfigGroup = ["Wallpaper", "org.kde.color", "General"];'
+            ' print(d.wallpaperPlugin + " " + d.readConfig("Color"))'
+        )
+        yield Found("Desktop of the second activity", color == f"org.kde.color {COLOR}", str(color))
+    yield Found("Shortcut Meta+F8", _has_shortcut() != undone)
+    groups = bus(FCITX, "InputMethodGroups")
+    if groups is None:
+        yield Found("Fcitx takes over the input methods", None, "Fcitx 5 does not run")
+    else:
+        there = "KeepsakeTest" in json.dumps(groups)
+        yield Found("Fcitx takes over the input methods", there != undone)
+    opens = (run("xdg-mime", "query", "default", "text/plain") or "").strip()
+    yield Found("Text files open with it", (opens == "keepsake-test.sh.desktop") != undone, opens)
+
+
+def _print_left(everything: bool) -> None:
+    """What Keepsake itself would still change: also what the session has changed back."""
+    work = Path.home() / WORK
+    backup = newest(work, BACKUP)
+    said = run(str(work / "keepsake"), "restore", "-n", "--json", str(backup)) if backup else None
+    try:
+        plan = json.loads(said or "")
+    except ValueError:
+        print("Keepsake's own comparison did not work.")
+        return
+    left = []
+    for config in plan["config"]:
+        kinds = ("changes", "system_specific") if everything else ("changes",)
+        for change in (c for kind in kinds for c in config[kind]):
+            left.append(f"{config['file']} [{']['.join(change['group'])}] {change['key']}")
+    left += [d["path"] for d in plan["data"] if d["new"] or d["changed"]]
+    print(f"\nKeepsake would still change {len(left)}, most often as the session writes them:")
+    for entry in left[:40]:
+        print(f"  {entry}")
+
+
+# -- command line ---------------------------------------------------------------------------
+
+
+def main(arguments: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("::")[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    packed = commands.add_parser("pack", help="put all that is needed into a folder")
+    packed.add_argument("folder", type=Path)
+    packed.add_argument("--anyway", action="store_true", help="also an AppImage of older code")
+    for name, about in (
+        ("prepare", "in the old system: change settings of many kinds"),
+        ("start", "in the new system: set other settings"),
+    ):
+        commands.add_parser(name, help=about).add_argument(
+            "--yes", action="store_true", help="do not ask"
+        )
+    checked = commands.add_parser("check", help="in the new system: compare with what was set")
+    checked.add_argument("--all", action="store_true", help="restored with all options")
+    checked.add_argument("--undone", action="store_true", help="after an undo")
+    args = parser.parse_args(arguments)
+
+    if args.command == "pack":
+        return pack(args.folder.expanduser().absolute(), args.anyway)
+    machine = virtual_machine()
+    if machine is None:
+        print("This is not a virtual machine. It would change your settings, so it stops here.")
+        return 2
+    if args.command == "check":
+        return check(args.all, args.undone)
+    if not agreed(f"Change the settings of {Path.home()} in this {machine} machine?", args.yes):
+        return 1
+    return prepare() if args.command == "prepare" else start()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

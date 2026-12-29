@@ -22,7 +22,7 @@ different in Plasma 5, whether it works at once or after the next login.
 
 ### Before the release
 
-- **Test in virtual machines** what has been added after 1.0.0b2, see step 7 in
+- **Test in virtual machines** what has been added after 1.0.0b2, with `tools/vm_test.py`, see
   [reviews-and-tests.md](reviews-and-tests.md).
 - **With each release that changes what is saved:** make the pictures in `docs/images` anew
   (`tools/demo.py`), and a backup for `tests/backups/` with `tools/make_test_backup.py`.

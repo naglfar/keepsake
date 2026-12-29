@@ -357,22 +357,47 @@ handling of the session. **Only in virtual machines, never on a system in use.**
 
 ### Preparation
 
-Two machines, each with Plasma and a test user: an *old* one, where the backup is made, and a
-*new* one with a newer Plasma, where it is restored. Build the AppImage
-([appimage.md](appimage.md)), copy it to both and link it as `keepsake` and `keepsake-gui`
-into a folder of the `PATH`.
-
-On the **old** one, change something of each kind that is easy to recognize: the panel's edge
-and widgets, a color scheme saved under a name of its own, the focus policy, a global
-shortcut, one for a command of your own, the launcher's favorites, a setting each in Dolphin and
-Konsole. Then:
+Two machines, each with Plasma: an *old* one, where the backup is made, and a *new* one with a newer
+Plasma, where it is restored. A live system does for the old one. `tools/vm_test.py` does most of
+the work. Build the AppImage ([appimage.md](appimage.md)), and put all that is needed into a folder
+that the machines share:
 
 ```bash
-keepsake save ~/old
+python3 tools/vm_test.py pack ~/shared/keepsake-test
 ```
 
-On the **new** one, log in, choose *other* settings, log out and in again, and take a snapshot
-of the machine to return to. Keep a copy to compare with:
+It refuses an AppImage that is older than the code. Saving, restoring and undoing is done with that
+AppImage, in the window or on the command line: the script only sets up and compares.
+
+On the **old** one, in that folder:
+
+```bash
+python3 vm_test.py prepare
+```
+
+It changes settings of all kinds, adds an activity, and names the few things that are to be done by
+hand, as only then the files are those that Plasma writes. Then save into the shared folder, for example
+with `~/keepsake-test/keepsake-gui`. As long as nothing changes in what is saved, that backup can be used
+again, without the old machine.
+
+On the **new** one, it sets *other* settings and says what to do next: log out and in, take a snapshot
+to return to, restore. Fcitx 5 should run, if that is to be tested:
+
+```bash
+python3 vm_test.py start
+```
+
+After the restore, after a new login, and after an undo with `--undone`, it compares the files and
+what the running session says with what was set. It also lists what Keepsake would still change:
+
+```bash
+python3 ~/keepsake-test/vm_test.py check
+```
+
+It only works in virtual machines. `~/keepsake-test` has the AppImage as `keepsake` and
+`keepsake-gui`. The steps
+below are for what it cannot tell: how all of it looks, and special cases. To compare all files,
+keep a copy before the restore:
 
 ```bash
 mkdir ~/before && cp -a ~/.config ~/.local ~/before/
@@ -534,32 +559,17 @@ the window while a backup is written says that it is not finished.
 
 ### 7. What has been added after 1.0.0b2
 
-Not tried yet. On the **old** machine, before saving:
-
-- activities: a second one, "Work", with a wallpaper of its own; save while it is the current one
-- region: a language for dates that the new system does not have, and another unit for file sizes
-- folders: "Documents" in a folder that is missing on the new system
-- programs: another default application, a script as autostart, a command typed into "Open With",
-  and Konsole renamed in the menu editor
-- a font of your own, another hinting, and another theme for GTK applications
-- spell checking: a word to ignore with a quotation mark, such as `6" nail`
-- KWallet: another time until it closes; a proxy; the trash deletes files after some days
-- KDE Connect: a command for a paired phone; Fcitx 5: a second input method
-- a permission for a Flatpak application
-
-On the **new** one, with Fcitx running and only the activity "Default". Then:
+Not tried yet. `vm_test.py` sets up and checks most of it. To look at besides:
 
 - What is system-specific is marked and left out: autostart, Konsole's changed entry, KWallet and
-  the proxy. With the switches it is restored.
-- Both activities are there with their own desktops, at once and after a new login. The Plasma shell
-  runs, and undo brings back the one there was.
+  the proxy. With the switches it is restored (`check --all`).
+- Both activities have their own desktops, at once and after a new login: the one of "Work" is red.
 - The switch "Create missing folders" makes the folder. After a new login it still is "Documents".
-- Default applications, the command from "Open With" and the entries of the menu work at once.
-- Fcitx has the second input method at once, and still after a new login. After an undo it has not.
+- The command from "Open With" is offered for text files, at once.
+- Typing with the second input method still works after a new login.
 - GTK applications have the theme at once, and all applications the font.
-- The dates stay as they are if their language is missing, and the plan says so. The unit for file
-  sizes applies to programs started later.
-- After pairing the phone again and a new login, its command is there.
+- The plan says that a language is missing, and the dates stay as they are.
+- With a real phone: after pairing it again and a new login, its command for KDE Connect is there.
 
 ### If something is wrong
 

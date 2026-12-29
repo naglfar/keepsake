@@ -1,0 +1,170 @@
+"""The script for testing in virtual machines (tools/vm_test.py): the whole way with it, with a
+stand-in for KDE's programs. It never runs anything of this computer."""
+
+import contextlib
+import importlib.util
+import io
+import json
+import os
+import sys
+from pathlib import Path
+
+import pytest
+
+from keepsake import cli, host
+from keepsake.kconfig import KConfigFile
+
+PATH = Path(__file__).parent.parent / "tools/vm_test.py"
+spec = importlib.util.spec_from_file_location("keepsake_vm_test", PATH)
+vm = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = vm  # for its dataclasses
+spec.loader.exec_module(vm)
+
+
+def config(command: tuple[str, ...]) -> str | None:
+    """kreadconfig6 and kwriteconfig6."""
+    options, rest = {"--group": []}, list(command[1:])
+    while rest and rest[0].startswith("--"):
+        name, value, *rest = rest
+        if name == "--group":
+            options[name].append(value)
+        else:
+            options[name] = value
+    path, group = Path(options["--file"]), tuple(options["--group"])
+    document = KConfigFile.read_or_empty(path)
+    if "read" in command[0]:
+        return (document.get(group, options["--key"]) or "") + "\n"
+    document.set(group, options["--key"], rest[0])
+    path.write_bytes(document.dump())
+    return ""
+
+
+@pytest.fixture
+def machine(monkeypatch):
+    """A virtual machine without a session: only settings, files and Keepsake itself."""
+    asked: list[str] = []
+
+    def run(*command: str, timeout: float = 60) -> str | None:
+        asked.append(command[0])
+        if command[0] == "systemd-detect-virt":
+            return "kvm\n"
+        if "config" in command[0]:
+            return config(command)
+        if command[-1] == "--version":
+            return "keepsake 1\n"
+        if command[0].endswith("/keepsake"):
+            said = io.StringIO()
+            with contextlib.redirect_stdout(said):
+                code = cli.main(list(command[1:]))
+            return said.getvalue() if code == cli.EXIT_OK else None
+        return None
+
+    monkeypatch.setattr(vm, "run", run)
+    monkeypatch.setattr(vm, "kde_tool", lambda name: name + "6")
+    monkeypatch.setattr(vm.time, "sleep", lambda _: None)
+    monkeypatch.setattr(vm.subprocess, "run", lambda *_, **__: pytest.fail("runs a program"))
+    return asked
+
+
+def wrong(everything: bool = False, undone: bool = False) -> list[str]:
+    return [f.what for f in vm.check_files(everything, undone) if not f.right]
+
+
+@pytest.mark.parametrize("command", ["prepare", "start", "check"])
+@pytest.mark.parametrize("said", ["none\n", None])
+def test_only_in_a_virtual_machine(tmp_path, activate, monkeypatch, capsys, command, said):
+    home = activate(tmp_path / "home")
+    asked = []
+    monkeypatch.setattr(vm, "run", lambda *c, **_: asked.append(c) or said)
+    before = sorted(home.rglob("*"))
+    assert vm.main([command, *(["--yes"] if command != "check" else [])]) == 2
+    assert asked == [("systemd-detect-virt", "--vm")] and sorted(home.rglob("*")) == before
+    assert "not a virtual machine" in capsys.readouterr().out
+
+
+def test_it_asks_first(tmp_path, activate, machine, monkeypatch):
+    home = activate(tmp_path / "home")
+    monkeypatch.setattr("builtins.input", lambda _: "")
+    assert vm.main(["prepare"]) == 1
+    assert not (home / vm.WORK).exists()
+
+
+def test_the_whole_way(tmp_path, activate, machine, monkeypatch, capsys):
+    shared = tmp_path / "shared"
+    monkeypatch.setattr(vm, "BUILT", tmp_path / "dist")  # the real one is large
+    assert vm.main(["pack", str(shared)]) == 1  # none is built
+    (tmp_path / "dist").mkdir()
+    image = tmp_path / "dist/Keepsake-1-x86_64.AppImage"
+    image.write_text("made up")
+    os.utime(image, (1, 1))
+    assert vm.main(["pack", str(shared)]) == 1 and not shared.exists()  # not of this code
+    assert vm.main(["pack", "--anyway", str(shared)]) == 0
+    os.utime(image)
+    assert vm.main(["pack", str(shared)]) == 0
+    assert {p.name for p in shared.iterdir()} == {"vm_test.py", image.name}
+    monkeypatch.setattr(vm, "HERE", shared)
+
+    monkeypatch.setattr(host, "identity", lambda: "old-system")
+    old = activate(tmp_path / "old")
+    konsole = "system/applications/org.kde.konsole.desktop"
+    for home in ("old", "new"):
+        place = tmp_path / home / konsole
+        place.parent.mkdir(parents=True)
+        place.write_text("[Desktop Entry]\nType=Application\nName=Konsole\nExec=sh\n")
+    assert vm.main(["start", "--yes"]) == 1  # there is no backup yet
+    assert vm.main(["prepare", "--yes"]) == 0
+    assert set(wrong(everything=True)) <= {"Font", "Language that is missing"}
+    assert cli.main(["save", str(shared / "any name")]) == cli.EXIT_OK
+
+    monkeypatch.setattr(host, "identity", lambda: "new-system")
+    new = activate(tmp_path / "new")
+    assert vm.main(["start", "--yes"]) == 0
+    assert wrong(undone=True) == []
+    assert len(wrong()) > 20  # it notices that nothing has been restored
+    backup = str(new / vm.WORK / "any name.keepsake.tar.gz")
+    assert cli.main(["restore", "--yes", "--create-folders", backup]) == cli.EXIT_OK
+    assert wrong() == []
+    assert set(wrong(everything=True)) >= {"KWallet", "Autostart", "Subpixel order"}
+    capsys.readouterr()
+    vm.main(["check"])
+    said = capsys.readouterr().out
+    assert "Keepsake would still change 0" in said and "WRONG  The Plasma shell runs" in said
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    assert wrong(undone=True) == []
+
+    assert (new / vm.WORK / "keepsake-gui").is_symlink()
+
+    options = ["--create-folders", "--system-specific", "--allow-hidden"]
+    assert cli.main(["restore", "--yes", *options, backup]) == cli.EXIT_OK
+    assert wrong(everything=True) == []
+    assert old != new
+
+
+def test_what_the_session_says(tmp_path, activate, monkeypatch):
+    activate(tmp_path / "home")
+    answers = {
+        "ListActivities": ["a", "b"],
+        "InputMethodGroups": ["KeepsakeTest"],
+        "shortcutKeys": [[[vm.META_F8, 0, 0, 0]]],
+    }
+
+    def run(*command: str, timeout: float = 60) -> str | None:
+        if command[0] == "xdg-mime":
+            return "keepsake-test.sh.desktop\n"
+        method, last = command[8], command[-1]
+        if method == "ActivityName":
+            said = {"a": "Default", "b": "Work"}[last]
+        elif method == "evaluateScript":
+            said = (
+                "yes" if "yes" in last
+                else f"org.kde.color {vm.COLOR}" if "readConfig" in last
+                else "left" if "location" in last
+                else vm.WIDGET
+            )  # fmt: skip
+        else:
+            said = answers[method]
+        return json.dumps({"type": "s", "data": [said]})
+
+    monkeypatch.setattr(vm, "run", run)
+    assert [f.what for f in vm.check_session(False, False) if not f.right] == []
+    assert not any(f.right for f in vm.check_session(False, True) if "shell" not in f.what)
