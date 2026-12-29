@@ -341,6 +341,21 @@ def test_a_running_fcitx_takes_them_over(old, monkeypatch):
     ]
 
 
+def test_an_undo_that_takes_the_folder_away_resets_fcitx(old, tmp_path, activate, monkeypatch):
+    write(old, ".config/fcitx5/profile", PROFILE)
+    backup = save(old)
+    new = activate(tmp_path / "new")
+    told = []
+    monkeypatch.setattr(session, "query", lambda *_: ["Default"])
+    monkeypatch.setattr(session, "call", lambda *args: bool(told.append(args[3])) or True)
+    restore(backup)
+    assert "SetInputMethodGroupInfo" in told
+    told.clear()
+    undo()
+    assert not (new / ".config/fcitx5").exists()
+    assert told == ["ResetIMList", "ReloadConfig"]
+
+
 def test_fcitx_is_only_told_what_concerns_it(old, monkeypatch):
     def refuse(*_):
         raise AssertionError

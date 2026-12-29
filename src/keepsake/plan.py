@@ -195,8 +195,8 @@ class DataPlan:
 
     @property
     def only_there(self) -> int:
-        """How many files are not written at all without those settings."""
-        return sum(fitting is None and whole is not None for fitting, whole in self.adapted)
+        """How many files are not written without those settings, or only without a part."""
+        return sum(whole is not None for _, whole in self.adapted)
 
     def take_system_specific(self, take: bool) -> None:
         self.takes_system_specific = take
@@ -1997,7 +1997,9 @@ def _plan_member(
         return None
 
     if info.isdir():
-        if found is not None and stat.S_ISDIR(found.st_mode):
+        # The folder itself may be a link, such as into a repository of dotfiles.
+        is_root = target == root and target.is_dir()
+        if found is not None and (stat.S_ISDIR(found.st_mode) or is_root):
             data.unchanged += 1
         elif found is not None:
             return skip(i18n("exists and is not a directory"))

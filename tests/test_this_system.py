@@ -325,6 +325,18 @@ def test_has_locale():
     assert not REAL_LOCALES("../../etc") and not REAL_LOCALES("") and not REAL_LOCALES("a\0b")
 
 
+def test_only_languages_are_languages(home, tmp_path, elsewhere, capsys):
+    """Old versions have written more to the file."""
+    write(home, {here.REGION: "[Formats]\nLC_TIME=C.UTF-8\nuseDetailed=true\n"})
+    backup = save(tmp_path)
+    (home / ".config" / here.REGION).unlink()
+    elsewhere()
+    capsys.readouterr()
+    restore(backup)
+    assert "true" not in capsys.readouterr().out
+    assert (home / ".config" / here.REGION).read_text().split() == ["[Formats]", "LC_TIME=C.UTF-8"]
+
+
 # -- activities ---------------------------------------------------------------------------
 
 ACTIVITIES = (

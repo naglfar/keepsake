@@ -209,6 +209,54 @@ def test_another_screen_keeps_its_pixels(home, tmp_path, monkeypatch):
     assert path.read_text() == rules(SLIGHT, OWN_RULE)
 
 
+def test_a_part_that_is_left_out_is_named(home, tmp_path, monkeypatch, capsys):
+    path = write(home, RULES, rules(SLIGHT, RGB))
+    backup = save(tmp_path / "one.keepsake.tar.gz")
+    monkeypatch.setattr(host, "identity", lambda: "another-system")
+    path.unlink()
+    with archive.Archive(backup) as opened:
+        plan, here_ = operations.compute_plan(opened)
+        view = views.plan_view(operations.plan_report(plan, opened, here_), plan, backup, None)
+    (data,) = view["data"]
+    assert (data["new"], data["system_specific"]) == (1, 1)
+    assert view["by_category"]["appearance"]["system_specific"] == 1
+    for _ in range(2):  # also if nothing else is left to restore
+        capsys.readouterr()
+        restore(backup)
+        assert "--system-specific" in capsys.readouterr().out
+        assert path.read_text() == rules(SLIGHT)
+    restore(backup, "--system-specific")
+    assert path.read_text() == rules(SLIGHT, RGB)
+
+
+def test_the_same_pixels_are_no_change(home, tmp_path, monkeypatch, capsys):
+    """Also if they are not at the end of the file, where those that are kept go."""
+    path = write(home, RULES, rules(RGB, SLIGHT))
+    backup = save(tmp_path / "one.keepsake.tar.gz")
+    monkeypatch.setattr(host, "identity", lambda: "another-system")
+    capsys.readouterr()
+    restore(backup)
+    assert "already matches" in capsys.readouterr().out
+    assert path.read_text() == rules(RGB, SLIGHT)
+
+
+def test_a_linked_folder_is_not_named_as_skipped(home, tmp_path, capsys):
+    path = write(home, RULES, rules(SLIGHT))
+    backup = save(tmp_path / "one.keepsake.tar.gz")
+    path.unlink()
+    path.parent.rmdir()
+    (home / "dotfiles").mkdir()
+    path.parent.symlink_to(home / "dotfiles")
+    capsys.readouterr()
+    restore(backup)
+    assert "kipped" not in capsys.readouterr().out
+    assert (home / "dotfiles/fonts.conf").read_text() == rules(SLIGHT)
+    path.parent.unlink()
+    path.parent.symlink_to(home / "nowhere")
+    restore(backup)
+    assert "kipped" in capsys.readouterr().out
+
+
 def test_the_switch_works_both_ways(home, tmp_path, monkeypatch):
     path = write(home, RULES, rules(RGB))
     backup = save(tmp_path / "one.keepsake.tar.gz")

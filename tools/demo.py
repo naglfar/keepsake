@@ -106,6 +106,13 @@ Name=light.py
 NoDisplay=true
 Type=Application
 """,
+    # The order of the red, green and blue parts of a pixel only fits the old screen.
+    ".config/fontconfig/fonts.conf": """<?xml version="1.0"?>
+<fontconfig>
+ <match target="font"><edit mode="assign" name="hintstyle"><const>hintslight</const></edit></match>
+ <match target="font"><edit mode="assign" name="rgba"><const>vbgr</const></edit></match>
+</fontconfig>
+""",
     # Changed in the menu editor; the system here has it as well.
     ".local/share/applications/org.kde.konsole.desktop": """
 [Desktop Entry]

@@ -113,6 +113,8 @@ def is_rules(path: str) -> bool:
 
 def with_pixels_of(saved: str, here: str) -> str:
     """The saved rules, but for the order of a pixel's parts, which is as in ``here``."""
+    if _for_pixels(saved) == _for_pixels(here):
+        return saved
     text = _BLOCKS.sub(lambda found: "" if _is_for_pixels(found[0]) else found[0], saved)
     own = "".join(
         block if block.endswith("\n") else block + "\n"
@@ -123,6 +125,10 @@ def with_pixels_of(saved: str, here: str) -> str:
     if not own or not end:
         return text
     return (head if head.endswith("\n") else head + "\n") + own + end + rest
+
+
+def _for_pixels(text: str) -> list[str]:
+    return [" ".join(b.split()) for b in _BLOCKS.findall(text) if _is_for_pixels(b)]
 
 
 def has_rules(text: str) -> bool:

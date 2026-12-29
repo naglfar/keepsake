@@ -30,6 +30,8 @@ Kirigami.ScrollablePage {
                         "Only in this backup: %1, changed: %2, only in %4: %3",
                         d.new, d.changed, d.removed, root.plan.base.file)
                 : i18nc("%1 and %2 are numbers of files", "New files: %1, changed: %2", d.new, d.changed)
+                    + (d.system_specific > 0 && !root.takenSpecific[categoryId]
+                        ? ", " + i18np("%1 system-specific left out", "%1 system-specific left out", d.system_specific) : "")
         }))
         : systemData.data.map(d => ({ about: d.about, where: d.where, kept: "", url: d.url,
             files: d.files > 0 ? root.files(d.files) + ", " + d.size : "" }))

@@ -308,10 +308,12 @@ Kirigami.ApplicationWindow {
         return plan && !comparing ? plan.data.filter(d => asks(d) && d.category === id && !takenFiles[d.path]) : []
     }
 
-    // A folder counts once, not each of its files, as a theme may have thousands.
+    // A folder counts once, not each of its files, as a theme may have thousands. What is
+    // system-specific in it counts as it does while it is left out.
     function fileEntries(id) {
-        return plan ? plan.data.filter(d => d.category === id && (asks(d) || d.new + d.changed + d.removed > 0
-                || (d.system_specific > 0 && takenSpecific[id]))).length
+        return plan ? plan.data.filter(d => d.category === id).reduce((n, d) => n
+                + (asks(d) || d.new + d.changed + d.removed > 0 ? 1 : 0)
+                + (takenSpecific[id] ? d.system_specific : 0), 0)
             : categories.find(c => c.id === id).files || 0
     }
 

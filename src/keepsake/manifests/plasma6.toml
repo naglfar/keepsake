@@ -249,7 +249,10 @@ id = "region"
 title = "Region and language"
 description = "Language, and formats of numbers, dates and currencies"
 config = [
-    { file = "plasma-localerc", groups = ["Formats", "Translations"] },
+    # Older versions have written more to it, which nothing reads any more.
+    { file = "plasma-localerc", groups = ["Formats", "Translations"], keys = [
+        "LANG", "LC_*", "LANGUAGE",
+    ] },
 ]
 
 [[category]]

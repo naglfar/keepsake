@@ -17,11 +17,16 @@ def update(home: Path, changed: Iterable[str | Path]) -> bool:
     """Have a running Fcitx take over the files in ``changed``; it is not started for it."""
     folder = home / FOLDER[2:]
     names = {str(Path(p).relative_to(folder)) for p in changed if inside(p, folder)}
+    if any(inside(folder, p) for p in changed):  # an undo that takes away the whole folder
+        names |= {"profile", "config"}
     here = session.query(*CONTROLLER, "InputMethodGroups") if names else None
     if here is None:
         return False
     if "profile" in names:
-        _set_groups(KConfigFile.read_or_empty(folder / "profile"), here)
+        if (folder / "profile").exists():
+            _set_groups(KConfigFile.read_or_empty(folder / "profile"), here)
+        else:  # as Fcitx begins without one
+            session.call(*CONTROLLER, "ResetIMList", "")
     if "config" in names:
         session.call(*CONTROLLER, "ReloadConfig", "")
     for name in sorted(names):
