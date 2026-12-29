@@ -268,6 +268,24 @@ def test_activity_map(old, new, expected):
     assert layout.activity_map(old, new) == expected
 
 
+@pytest.mark.parametrize(
+    ("ids", "current", "here", "expected"),
+    [
+        # The current one is not here, and the one here is that of another.
+        ({"a": "Default", "b": "Work"}, "b", {"n": "Default"}, {"a": "n"}),
+        ({"n": "Home", "b": "Work"}, "b", {"n": "Home"}, {}),
+        # One here has the name of a second one, but the id of the first.
+        ({"n": "Home", "b": "Work"}, "n", {"n": "Work"}, {}),
+        ({"a": "Same", "b": "Same"}, "b", {"n": "Same"}, {"b": "n"}),
+        # Still free, so that the desktop in use is the one that is seen.
+        ({"a": "Home", "b": "Work"}, "b", {"n": "Default"}, {"b": "n"}),
+    ],
+)
+def test_no_two_activities_become_one(ids, current, here, expected):
+    old, new = {"ids": ids, "current": current}, {"ids": here, "current": "n"}
+    assert layout.activity_map(old, new) == expected
+
+
 # -- which monitor is which ---------------------------------------------------------------
 
 BENQ = {"name": "DP-1", "model": "BNQ 32740", "label": "BenQ EX321UX"}

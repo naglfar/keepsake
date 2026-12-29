@@ -366,6 +366,22 @@ def test_missing_activities_are_made(home, tmp_path, elsewhere, restarted, capsy
     assert restarted[1:] == [{"new"}]
 
 
+def test_no_activity_takes_the_place_of_another(home, tmp_path, elsewhere, restarted):
+    in_work = ACTIVITIES.replace("currentActivity=id-home", "currentActivity=id-work")
+    write(home, {layout.ACTIVITIES: in_work, layout.LAYOUT: DESKTOPS})
+    backup = save(tmp_path)
+    here = "[activities]\nnew=Home\n\n[main]\ncurrentActivity=new\n"
+    write(home, {layout.ACTIVITIES: here, layout.LAYOUT: ""})
+    elsewhere()
+    restore(backup)
+    now = read(home, layout.ACTIVITIES)
+    names = {k: e.value for (k, _), e in now.entries(("activities",)).items()}
+    assert names == {"new": "Home", "id-work": "Work"}
+    desktops = read(home, layout.LAYOUT)
+    assert desktops.get(("Containments", "1"), "activityId") == "new"
+    assert desktops.get(("Containments", "2"), "activityId") == "id-work"
+
+
 def test_an_activity_made_since_stays(home, tmp_path, restarted):
     write(home, {layout.ACTIVITIES: ACTIVITIES})
     backup = save(tmp_path)

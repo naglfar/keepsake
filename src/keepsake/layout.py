@@ -169,7 +169,8 @@ def adjust(
 
 def activity_map(old: dict[str, Any], new: dict[str, Any]) -> dict[str, str]:
     """Old activity id → current id, matched by id, then name, then "the only one", then the
-    current activity of each side."""
+    current activity of each side. No two get the same one, or their desktops would be put
+    together."""
     old_ids: dict[str, str] = old.get("ids") or {}
     new_ids: dict[str, str] = new.get("ids") or {}
     if not new_ids:
@@ -178,15 +179,17 @@ def activity_map(old: dict[str, Any], new: dict[str, Any]) -> dict[str, str]:
     by_name: dict[str, list[str]] = {}
     for new_id, name in new_ids.items():
         by_name.setdefault(name, []).append(new_id)
-    for old_id, name in old_ids.items():
-        if old_id in new_ids:
-            continue
-        if len(by_name.get(name, [])) == 1:
-            mapping[old_id] = by_name[name][0]
+    taken = {i for i in old_ids if i in new_ids}
+    # Of two with the same name, the current one goes first.
+    for old_id in sorted(old_ids, key=lambda i: i != old.get("current")):
+        found = by_name.get(old_ids[old_id], [])
+        if old_id not in new_ids and len(found) == 1 and found[0] not in taken:
+            mapping[old_id] = found[0]
+            taken.add(found[0])
     unmapped = [i for i in old_ids if i not in new_ids and i not in mapping]
     if len(unmapped) == 1 and len(old_ids) == 1 and len(new_ids) == 1:
         mapping[unmapped[0]] = next(iter(new_ids))
-    elif old.get("current") in unmapped and new.get("current") in new_ids:
+    elif old.get("current") in unmapped and new.get("current") in new_ids.keys() - taken:
         mapping[old["current"]] = new["current"]
     return mapping
 
