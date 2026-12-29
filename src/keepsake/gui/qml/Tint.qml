@@ -15,8 +15,8 @@ Item {
 
     readonly property Item area: wholeCard ? row.parent : row
     // At the ends of the card, to follow its round corners.
-    readonly property bool first: wholeCard || row.y === 0
-    readonly property bool last: wholeCard || row.y + row.height >= row.parent.height - 1
+    property bool first: wholeCard || row.y === 0
+    property bool last: wholeCard || row.y + row.height >= row.parent.height - 1
 
     visible: type !== Kirigami.MessageType.Information
     z: -2  // behind the background of the row, which shows hovering and pressing

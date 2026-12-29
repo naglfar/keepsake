@@ -11,6 +11,8 @@ Item {
     property bool first: false
     property bool last: false
     property alias limit: card.limit
+    // How the row is marked, as the type of a Tint.
+    property alias mark: tint.type
     default property alias content: inside.data
 
     Kirigami.Theme.colorSet: Kirigami.Theme.View
@@ -35,10 +37,27 @@ Item {
             }
         }
     }
+    // Where the card is, without its border.
+    Item {
+        id: area
+        readonly property real side: Math.round((slice.width - card.maximumWidth) / 2) + 1
+        anchors {
+            fill: parent
+            leftMargin: side
+            rightMargin: side
+            topMargin: slice.first ? 1 : 0
+            bottomMargin: slice.last ? 1 : 0
+        }
+
+        Tint {
+            id: tint
+            first: slice.first
+            last: slice.last
+        }
+    }
     Item {
         id: inside
-        readonly property real margin: Math.round((slice.width - card.maximumWidth) / 2)
-            + Sizes.cardPadding + 1  // 1: the border
+        readonly property real margin: area.side + Sizes.cardPadding
         anchors {
             fill: parent
             leftMargin: margin

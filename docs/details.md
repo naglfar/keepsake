@@ -100,8 +100,8 @@ Plasma has no way back from 6 to 5 and the layout would have to be converted.
 Some settings only fit the system they were made on, such as those for its graphics card, for
 one of its screens, or for a program it has. They are saved like all others, and restored on the
 same system. With a backup from another one they stay as they are here, unless you want them (a
-switch on the page of the category, or `--system-specific`). Which ones these are is in the
-manifests (`system_specific`).
+switch on the page of the category, which lists them below it, or `--system-specific`). Which ones
+these are is in the manifests (`system_specific`).
 
 A backup notes which system it is from: a hash made from `/etc/machine-id`, not that id itself.
 A new installation is another system, also on the same computer, as programs and folders may be

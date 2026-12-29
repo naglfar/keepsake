@@ -19,10 +19,11 @@ Kirigami.ScrollablePage {
             about: d.about,
             where: d.where,
             path: d.path,
+            left: !root.comparing && (d.system_specific > 0 || d.only_started && !!d.kept) && !root.takenSpecific[categoryId],
             kept: !root.comparing && root.asks(d) ? d.kept : "",
             files: root.asks(d) && !root.comparing ? ""
                 : (d.system_specific > 0 || d.only_started && d.kept) && d.new + d.changed === 0
-                ? (root.takenSpecific[categoryId] ? i18nc("a file is", "Will be restored") : i18nc("a file is", "Will not be restored"))
+                ? (root.takenSpecific[categoryId] ? i18nc("a file is", "Will be restored") : i18nc("a file is", "System-specific, will not be restored"))
                 : (d.kind || d.title) && d.new + d.changed + d.removed === 0 ? i18nc("a file is", "Unchanged")
                 : root.comparing
                 ? i18nc("%1 to %3 are numbers of files, %4 a file name",
@@ -42,10 +43,18 @@ Kirigami.ScrollablePage {
     readonly property bool anyQuiet: root.backupMode ? root.changesIn(categoryId).quiet > 0
         : systemData.rows.some(r => r.quiet)
 
-    // Rows of the list, with a header row whenever the file or group changes. The rows of a
-    // group are drawn as a card: ``first`` and ``last`` are where it starts and ends.
-    readonly property var rows: {
-        const items = root.rowsFor(categoryId)
+    // The settings to show: those that the user decides on have sections of their own, which show
+    // them whether they are turned on or not. Turning them on must not change any of these, as
+    // that would make the rows anew.
+    readonly property var shownRows: root.rowsFor(categoryId)
+    readonly property var specificRows: grouped(shownRows.filter(r => r.system_specific))
+    readonly property var folderRows: grouped(shownRows.filter(r => !r.system_specific && r.folder_to_make))
+    // Those of the list.
+    readonly property var rows: grouped(shownRows.filter(r => !root.isAsked(r)))
+
+    // Adds a header row whenever the file or group changes. The rows of a group are drawn as a
+    // card: ``first`` and ``last`` are where it starts and ends.
+    function grouped(items) {
         let result = []
         let last = null
         items.forEach((item, i) => {
@@ -59,6 +68,10 @@ Kirigami.ScrollablePage {
             result.push(Object.assign({}, item, { first: first, last: !next || next.section !== item.section }))
         })
         return result
+    }
+
+    function settingsIn(rows) {
+        return rows.filter(r => !r.header).length
     }
 
     // What is known of a setting's default. Every row says something, so that nobody has to
@@ -126,7 +139,7 @@ Kirigami.ScrollablePage {
     readonly property var textWidths: {
         // Read here to measure again with another font; advanceWidth() alone does not do that.
         const fonts = [normal.font, small.font]
-        const all = (root.backupMode ? root.changesIn(categoryId).rows : systemData.rows)
+        const all = (root.backupMode ? root.allRows(categoryId) : systemData.rows)
             .filter(r => !onlyName(r))
         const usual = all.filter(r => !r.quiet)
         const square = Kirigami.Units.iconSizes.small
@@ -208,17 +221,38 @@ Kirigami.ScrollablePage {
         // A list keeps its rows in place when what is above them grows, which happens as the
         // page is laid out: the page would start scrolled down.
         property bool atTop: true
-        onContentYChanged: atTop = contentY <= originY + 1
-        onOriginYChanged: if (atTop) Qt.callLater(stayAtTop)
+        // Whether it moves by itself, as what is above the rows has another height. Its start also
+        // moves on a long way down, once it knows the height of more rows: that is the user's.
+        property bool settling: false
+        property real heightAbove: 0
+        onContentYChanged: if (!settling) atTop = contentY <= originY + 1
+        onOriginYChanged: {
+            const changed = headerItem.height !== heightAbove
+            heightAbove = headerItem.height
+            if (atTop && changed) {
+                settling = true
+                Qt.callLater(stayAtTop)
+            }
+        }
         // Asked again, as the page may have been scrolled since, such as by showFiles().
         function stayAtTop() {
             if (atTop) {
                 positionViewAtBeginning()
             }
+            settling = false
+        }
+
+        // Other rows would start at the top, away from the switch that brought them.
+        function keepPlace(change) {
+            const place = contentY - originY
+            change()
+            forceLayout()
+            contentY = originY + Math.max(0, Math.min(place, contentHeight - height))
         }
 
         // The heading of the files to the top, or as far as the page goes.
         function showFiles() {
+            atTop = false  // as in showRow(), or it would go back there
             positionViewAtEnd()  // also lays out the rows before it, so that the place is known
             contentY = Math.min(contentY, footerItem.y)
         }
@@ -252,37 +286,6 @@ Kirigami.ScrollablePage {
 
                     Tint {
                         type: root.isLeftOut(page.categoryId) ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
-                    }
-                }
-                FormCard.FormSwitchDelegate {
-                    readonly property int count: root.systemSpecific(page.categoryId)
-                    visible: count > 0
-                    enabled: root.isRestored(page.categoryId)
-                    text: i18n("Also restore system-specific settings")
-                    description: i18np("%1 entry is meant for the system the backup is from and may not fit here.",
-                                       "%1 entries are meant for the system the backup is from and may not fit here.", count)
-                    checked: root.takenSpecific[page.categoryId] === true
-                    onToggled: root.setSystemSpecific(page.categoryId, checked)
-
-                    Tint {
-                        type: root.isRestored(page.categoryId) && root.leftSpecific(page.categoryId) > 0
-                            ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
-                    }
-                }
-                FormCard.FormSwitchDelegate {
-                    readonly property var missing: root.missingFolders(page.categoryId)
-                    visible: missing.length > 0
-                    enabled: root.isRestored(page.categoryId)
-                    text: i18n("Create missing folders")
-                    description: i18np("%1 folder does not exist here: %2. Without it, the setting stays as it is.",
-                                       "%1 folders do not exist here: %2. Without them, the settings stay as they are.",
-                                       missing.length, missing.map(r => r.folder_to_make).join(", "))
-                    checked: root.foldersMade[page.categoryId] === true
-                    onToggled: root.setFoldersMade(page.categoryId, checked)
-
-                    Tint {
-                        type: root.isRestored(page.categoryId) && root.leftFolders(page.categoryId).length > 0
-                            ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
                     }
                 }
             }
@@ -400,13 +403,44 @@ Kirigami.ScrollablePage {
                 }
             }
 
+            AskedSettings {
+                // Files have no rows here; the search only finds rows.
+                readonly property int files: root.specificFiles(page.categoryId)
+                visible: rows.length > 0 || files > 0 && !root.searchText
+                title: rows.length > 0 ? i18nc("%1 is how many there are", "System-specific settings (%1)", page.settingsIn(rows))
+                    : i18nc("%1 is how many there are", "System-specific files (%1)", files)
+                text: rows.length > 0 ? i18n("Also restore system-specific settings") : i18n("Also restore system-specific files")
+                description: i18n("Meant for the system the backup is from, they may not fit here.")
+                    + (files === 0 ? "" : " " + (rows.length === 0 ? i18n("They are listed under “Additional files”.")
+                        : i18np("This also applies to %1 file under “Additional files”.",
+                                "This also applies to %1 files under “Additional files”.", files)))
+                rows: page.specificRows
+                rowDelegate: anyRow
+                canChange: root.isRestored(page.categoryId)
+                checked: root.takenSpecific[page.categoryId] === true
+                onToggled: on => root.setSystemSpecific(page.categoryId, on)
+            }
+            AskedSettings {
+                visible: rows.length > 0
+                title: i18nc("%1 is how many there are", "Missing folders (%1)", page.settingsIn(rows))
+                text: i18n("Create missing folders")
+                description: i18n("Without its folder, a setting stays as it is.")
+                rows: page.folderRows
+                rowDelegate: anyRow
+                canChange: root.isRestored(page.categoryId)
+                checked: root.foldersMade[page.categoryId] === true
+                onToggled: on => root.setFoldersMade(page.categoryId, on)
+            }
+
             CardHeader {
                 limit: Sizes.settingsWidth
                 visible: page.anyQuiet || (list.count > 0 && !page.category.favorites)
                 topPadding: Sizes.sectionTop
                 title: {
                     // Without a number if it is not what the sidebar counts.
-                    const n = root.searchText ? page.rows.filter(r => !r.header).length : root.shownCount(page.categoryId)
+                    const n = root.searchText ? page.settingsIn(page.rows)
+                        : root.backupMode ? root.allRows(page.categoryId).filter(r => !r.quiet && !root.isAsked(r)).length
+                        : root.shownCount(page.categoryId)
                     if (page.layout) {
                         return root.backupMode ? i18nc("%1 is how many there are", "Entries of the layout (%1)", n)
                             : i18n("Entries of the layout")
@@ -423,7 +457,7 @@ Kirigami.ScrollablePage {
                                        "%1 additional settings at default value.",
                                        root.quietCount(page.categoryId))
                     checked: root.showAll
-                    onToggled: root.showAll = checked
+                    onToggled: list.keepPlace(() => root.showAll = checked)
                 }
             }
 
@@ -432,7 +466,7 @@ Kirigami.ScrollablePage {
                 Layout.topMargin: Kirigami.Units.gridUnit * 3
                 Layout.leftMargin: Kirigami.Units.gridUnit * 2
                 Layout.rightMargin: Kirigami.Units.gridUnit * 2
-                visible: list.count === 0 && page.dataRows.length === 0 && page.decisions.length === 0
+                visible: page.shownRows.length === 0 && page.dataRows.length === 0 && page.decisions.length === 0
                 icon.name: root.searchText && !root.backupMode ? "edit-find" : "checkmark"
                 text: root.searchText ? i18n("No settings match “%1”", root.searchText)
                     : (root.comparing ? i18n("No differences here")
@@ -471,6 +505,12 @@ Kirigami.ScrollablePage {
                             visible: dataRow.modelData.kept === "" && !dataRow.modelData.url
                             text: dataRow.modelData.about
                             description: [dataRow.modelData.where, dataRow.modelData.files].filter(s => s).join("\n")
+
+                            Tint {
+                                row: dataRow
+                                type: dataRow.modelData.left === true && root.isRestored(page.categoryId)
+                                    ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
+                            }
                         }
                         ExternalRow {
                             visible: !!dataRow.modelData.url
@@ -500,9 +540,16 @@ Kirigami.ScrollablePage {
             Item { Layout.preferredHeight: Kirigami.Units.gridUnit }
         }
 
-        delegate: Loader {
+        delegate: anyRow
+    }
+
+    // A row of ``grouped``, for the list and for the sections above it.
+    Component {
+        id: anyRow
+
+        Loader {
             required property var modelData
-            width: ListView.view.width
+            width: ListView.view ? ListView.view.width : parent ? parent.width : 0
             sourceComponent: modelData.header ? headerRow : keyRow
 
             // The file and group, lighter than the headings of the page.
@@ -521,13 +568,18 @@ Kirigami.ScrollablePage {
             Component {
                 id: keyRow
                 CardSlice {
+                    id: slice
                     first: modelData.first === true
                     last: modelData.last === true
                     limit: Sizes.settingsWidth
+                    // Not restored, as it is not turned on.
+                    readonly property bool leftOut: root.isLeft(modelData, page.categoryId)
+                    mark: leftOut && root.isRestored(page.categoryId) ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
                     implicitHeight: parts.implicitHeight + Kirigami.Units.largeSpacing * 2
 
                     RowLayout {
                         id: parts
+                        opacity: slice.leftOut ? 0.7 : 1
                         anchors {
                             left: parent.left
                             right: parent.right
@@ -590,7 +642,7 @@ Kirigami.ScrollablePage {
                                     QQC2.ToolTip.visible: oldHover.hovered && truncated
                                     QQC2.ToolTip.text: text
                                     QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
-                                    font.strikeout: true
+                                    font.strikeout: !slice.leftOut
                                     opacity: 0.6
                                 }
                                 Kirigami.Icon {

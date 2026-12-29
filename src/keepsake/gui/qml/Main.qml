@@ -227,7 +227,20 @@ Kirigami.ApplicationWindow {
     // Settings that only fit the system the backup is from, if that is another one: how many
     // there are, and whether the user wants them.
     function systemSpecific(id) {
-        return (plan && plan.by_category[id] && plan.by_category[id].system_specific) || 0
+        const found = plan && plan.by_category[id]
+        return found ? found.system_specific + startedScripts(id) : 0
+    }
+
+    // How many files are among them; they are not in the rows.
+    function specificFiles(id) {
+        const found = plan && plan.by_category[id]
+        return found ? found.system_specific_files + startedScripts(id) : 0
+    }
+
+    // Scripts that only the autostart uses and that are different here: left out with it, and
+    // to decide on once it is turned on.
+    function startedScripts(id) {
+        return comparing ? 0 : plan.data.filter(d => d.category === id && d.only_started && d.kept && !d.system_specific).length
     }
 
     // How many of them are not restored, as the user has not turned them on.
@@ -255,6 +268,16 @@ Kirigami.ApplicationWindow {
     // All settings that are only restored if the user turns something on.
     function leftSettings(id) {
         return leftSpecific(id) + leftFolders(id).length
+    }
+
+    // Whether a setting is one of those, turned on or not.
+    function isAsked(row) {
+        return row.system_specific === true || !!row.folder_to_make
+    }
+
+    // Whether that is still off, so that the setting stays as it is.
+    function isLeft(row, id) {
+        return row.system_specific ? takenSpecific[id] !== true : row.folder_to_make ? foldersMade[id] !== true : false
     }
 
     function setFoldersMade(id, on) {
@@ -317,12 +340,16 @@ Kirigami.ApplicationWindow {
         return plan ? changesIn(id).quiet : categories.find(c => c.id === id).quiet || 0
     }
 
-    // The rows of a category, as on this system or as a restore would change them, as
-    // "Show all settings" and the search leave them.
-    function rowsFor(id, ignoreSearch) {
-        const needle = ignoreSearch ? "" : searchText.toLowerCase()
-        const rows = plan ? changesIn(id).rows : system ? backend.systemEntries(id).rows : []
-        return rows.filter(r => (showAll || !r.quiet) && (!needle || r.search.indexOf(needle) >= 0))
+    // All rows of a category, as on this system or as a restore would change them, also those
+    // that are only restored if the user turns something on.
+    function allRows(id) {
+        return plan ? (plan.by_category[id] || noChanges).rows : system ? backend.systemEntries(id).rows : []
+    }
+
+    // Those that "Show all settings" and the search leave.
+    function rowsFor(id) {
+        const needle = searchText.toLowerCase()
+        return allRows(id).filter(r => (showAll || !r.quiet) && (!needle || r.search.indexOf(needle) >= 0))
     }
 
     function decisionsIn(id) {
