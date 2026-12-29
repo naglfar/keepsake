@@ -13,6 +13,9 @@ FOLDER = "~/.config/fcitx5"
 CONTROLLER = ("org.fcitx.Fcitx5", "/controller", "org.fcitx.Fcitx.Controller1")
 
 
+Groups = dict[str, tuple[str, list[tuple[str, str]]]]
+
+
 def update(home: Path, changed: Iterable[str | Path]) -> bool:
     """Have a running Fcitx take over the files in ``changed``; it is not started for it."""
     folder = home / FOLDER[2:]
@@ -23,10 +26,10 @@ def update(home: Path, changed: Iterable[str | Path]) -> bool:
     if here is None:
         return False
     if "profile" in names:
-        if (folder / "profile").exists():
-            _set_groups(KConfigFile.read_or_empty(folder / "profile"), here)
-        else:  # as Fcitx begins without one
-            session.call(*CONTROLLER, "ResetIMList", "")
+        profile = KConfigFile.read_or_empty(folder / "profile")
+        _set_groups(
+            groups(profile) or _first_groups(home), here, _text(profile, ("GroupOrder",), "0")
+        )
     if "config" in names:
         session.call(*CONTROLLER, "ReloadConfig", "")
     for name in sorted(names):
@@ -35,8 +38,7 @@ def update(home: Path, changed: Iterable[str | Path]) -> bool:
     return True
 
 
-def _set_groups(profile: KConfigFile, here: list[str]) -> None:
-    wanted = groups(profile)
+def _set_groups(wanted: Groups, here: list[str], current: str) -> None:
     if not wanted:
         return
     for name, (layout, methods) in wanted.items():
@@ -45,16 +47,41 @@ def _set_groups(profile: KConfigFile, here: list[str]) -> None:
         items = [text for method in methods for text in method]
         info = (name, layout, str(len(methods)), *items)
         session.call(*CONTROLLER, "SetInputMethodGroupInfo", "ssa(ss)", *info)
-    order = _text(profile, ("GroupOrder",), "0")
     session.call(
-        *CONTROLLER, "SwitchInputMethodGroup", "s", order if order in wanted else next(iter(wanted))
+        *CONTROLLER,
+        "SwitchInputMethodGroup",
+        "s",
+        current if current in wanted else next(iter(wanted)),
     )
     for name in here:
         if name not in wanted:
             session.call(*CONTROLLER, "RemoveInputMethodGroup", "s", name)
 
 
-def groups(profile: KConfigFile) -> dict[str, tuple[str, list[tuple[str, str]]]]:
+def _first_groups(home: Path) -> Groups:
+    """What Fcitx begins with if it has no profile: the keyboard layouts. Its own way to go back to
+    them (``ResetIMList``) crashes 5.1.25 with more than one layout, as it looks for a group that
+    it has just deleted."""
+    known = session.query(*CONTROLLER, "AvailableInputMethods")
+    if not isinstance(known, list):
+        return {}
+    names = {method[0] for method in known if method}
+    settings = KConfigFile.read_or_empty(home / ".config/kxkbrc")
+    layouts, variants = (
+        (settings.get(("Layout",), key) or "").split(",") for key in ("LayoutList", "VariantList")
+    )
+    found = []
+    for number, layout in enumerate(layouts):
+        variant = variants[number] if number < len(variants) else ""
+        for name in (f"{layout}-{variant}", layout):
+            if f"keyboard-{name}" in names:
+                found.append(name)
+                break
+    found = list(dict.fromkeys(found)) or ["us"]
+    return {"Default": (found[0], [(f"keyboard-{name}", "") for name in found])}
+
+
+def groups(profile: KConfigFile) -> Groups:
     """Name → keyboard layout, and each input method with a layout of its own or an empty one."""
     found = {}
     there = set(profile.groups())

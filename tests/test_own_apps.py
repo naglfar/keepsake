@@ -341,19 +341,43 @@ def test_a_running_fcitx_takes_them_over(old, monkeypatch):
     ]
 
 
-def test_an_undo_that_takes_the_folder_away_resets_fcitx(old, tmp_path, activate, monkeypatch):
+def test_an_undo_that_takes_the_folder_away_gives_fcitx_the_layouts(
+    old, tmp_path, activate, monkeypatch
+):
     write(old, ".config/fcitx5/profile", PROFILE)
     backup = save(old)
     new = activate(tmp_path / "new")
     told = []
-    monkeypatch.setattr(session, "query", lambda *_: ["Default"])
-    monkeypatch.setattr(session, "call", lambda *args: bool(told.append(args[3])) or True)
+    write(new, ".config/kxkbrc", "[Layout]\nLayoutList=us,de,xx\nVariantList=,nodeadkeys\n")
+    here = ["Default"]
+    methods = [[f"keyboard-{name}", ""] for name in ("us", "de", "de-nodeadkeys")]
+
+    def query(*args):
+        return {"InputMethodGroups": here, "AvailableInputMethods": methods}.get(args[3])
+
+    monkeypatch.setattr(session, "query", query)
+    monkeypatch.setattr(session, "call", lambda *args: bool(told.append(args[3:])) or True)
     restore(backup)
-    assert "SetInputMethodGroupInfo" in told
+    assert "SetInputMethodGroupInfo" in {method for method, *_ in told}
     told.clear()
+    here[:] = ['My "own"']
     undo()
     assert not (new / ".config/fcitx5").exists()
-    assert told == ["ResetIMList", "ReloadConfig"]
+    info = ("Default", "us", "2", "keyboard-us", "", "keyboard-de-nodeadkeys", "")
+    assert told == [  # never ResetIMList, which can crash it
+        ("AddInputMethodGroup", "s", "Default"),
+        ("SetInputMethodGroupInfo", "ssa(ss)", *info),
+        ("SwitchInputMethodGroup", "s", "Default"),
+        ("RemoveInputMethodGroup", "s", 'My "own"'),
+        ("ReloadConfig", ""),
+    ]
+
+
+def test_without_known_layouts_fcitx_gets_that_of_the_us(old, monkeypatch):
+    monkeypatch.setattr(session, "query", lambda *_: [["keyboard-us", ""]])
+    assert input_methods._first_groups(old) == {"Default": ("us", [("keyboard-us", "")])}
+    monkeypatch.setattr(session, "query", lambda *_: None)
+    assert input_methods._first_groups(old) == {}
 
 
 def test_fcitx_is_only_told_what_concerns_it(old, monkeypatch):

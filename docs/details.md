@@ -255,7 +255,8 @@ missing here are named in the plan.
   the certificate, and without the switch for starting it at login, which systemd has.
 - **Input methods** (Fcitx 5, `~/.config/fcitx5`): what you type with, shortcuts and settings, but
   not what the input methods have learned. Fcitx writes its list anew when it ends, so a running one
-  is told of a restore and an undo. If an undo takes away the files, it begins anew. Fcitx leaves out input methods that are not installed here.
+  is told of a restore and an undo. If an undo takes away the files, it gets
+  your keyboard layouts, as it begins with. Its own reset can crash it, so that is not used. Fcitx leaves out input methods that are not installed here.
 - **Legacy X11 applications:** what they may read (`[Xwayland]` in `kwinrc`). KWin itself writes
   the scale next to it, so that is not saved.
 
