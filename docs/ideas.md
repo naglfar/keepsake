@@ -10,20 +10,29 @@ release.
 
 ### What is saved
 
-- **Left out on purpose,** as the README says: region and language (a language missing
-  on the new system leaves the session with an invalid one), network, Bluetooth and
-  KWallet (credentials, or tied to the device), file indexing, autostart and default
-  applications (name folders and programs that may be missing), the arrangement of screens
-  and background services.
+- **Left out on purpose:** passwords and accounts (networks, the contents of KWallet, online accounts,
+  the key of KDE Connect), Bluetooth, as the system pairs the devices, and what needs root (login
+  screen, printers, date and time, users, firewall). The arrangement of screens is saved, but only
+  shown.
+- **All pages of System Settings** on Plasma 6.8 were compared with what is saved on 28 December 2026,
+  and what was missing has been added. To repeat with a new version of Plasma.
 
 For each new file: which entries are only state, which update scripts belong to it, what is
 different in Plasma 5, whether it works at once or after the next login.
 
 ### Before the release
 
+- **Test in virtual machines** what has been added after 1.0.0b2, see step 7 in
+  [reviews-and-tests.md](reviews-and-tests.md).
+- **With each release that changes what is saved:** make the pictures in `docs/images` anew
+  (`tools/demo.py`), and a backup for `tests/backups/` with `tools/make_test_backup.py`.
 - **Two betas**, 1.0.0b1 of 2026-12-25 and 1.0.0b2, are for others to try. For 1.0.0: the version in
   `pyproject.toml`, the version and date in `data/org.amilias.keepsake.metainfo.xml`, release notes,
   and the AppImage with its `.zsync` file.
+- **Tidy up the dialog for saving.** It has grown long: a row for each category, and the switches
+  at the end are out of sight. To think about: how to make it shorter. The switch "Include fonts,
+  scripts, sounds and wallpapers" is to become one for each of these, as they have too little in
+  common by now. The same goes for `save --no-files` on the command line.
 - **Look for a new version.** A button in "About Keepsake", for those who use the AppImage
   without a program that updates it. Only on a click, as Keepsake does not go online by itself,
   and only in the AppImage: packages are updated with the system.
@@ -196,12 +205,11 @@ Requests to take other settings along are likely: shell rc files, `~/.gitconfig`
 application folders in `~/.config` that are not KConfig. Not planned yet, but the design
 should not block it:
 
-- **File formats.** Config entries are KConfig files today. A manifest entry should be
-  able to name its format (`kconfig`, or `file` for a whole file copied as it is), so
-  other formats can come later (JSON, INI dialects) without a new manifest version.
-- **Roots.** Targets are relative to `$XDG_CONFIG_HOME` or `$XDG_DATA_HOME`; dotfiles need
-  a third root, the home directory. The archive layout (`categories/<id>/config|data/`)
-  would get a matching `home/`.
+- **File formats.** What is restored by setting are KConfig files, and one of Qt's
+  (`kconfig/by_qt.py`). Others are copied as a whole (`data`, with patterns if only some files of
+  a folder count). For more formats by setting (JSON, INI dialects), an entry should be able to name its.
+- **Roots.** Settings are relative to `$XDG_CONFIG_HOME`. Files that are copied as they are can also
+  be named from the home folder (`~/` in `data`), which would do for dotfiles.
 - **Manifests from several places.** Built in: the Plasma manifest per major version and
   application manifests (`manifests/applications/*.toml`, each with its own shared
   excludes), loaded together. Still to come: manifests for other desktops, and the
