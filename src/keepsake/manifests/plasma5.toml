@@ -253,12 +253,14 @@ config = [
 [[category]]
 id = "region"
 title = "Region and language"
-description = "Language, and formats of numbers, dates and currencies"
+description = "Language, and formats of numbers, dates, currencies and file sizes"
 config = [
     # Older versions have written more to it, which nothing reads any more.
     { file = "plasma-localerc", groups = ["Formats", "Translations"], keys = [
         "LANG", "LC_*", "LANGUAGE",
     ] },
+    # Whether sizes of files are in KiB or kB.
+    { file = "kdeglobals", groups = ["Locale"], keys = ["BinaryUnitDialect"] },
 ]
 
 [[category]]

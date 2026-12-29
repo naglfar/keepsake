@@ -1307,8 +1307,8 @@ def _print_changes(plan: planning.Plan, *, detail: bool, comparing: bool) -> Non
                         f"{_show(change.current)} -> {_show(change.target)}{note}"
                     )
         for data in (d for d in plan.data if d.category == category):
-            new = sum(w.status == "new" for w in data.writes)
-            changed = len(data.writes) - new
+            new = planning.count_files(data.writes, "new")
+            changed = planning.count_files(data.writes, "changed")
             summary = [
                 i18ncp("files", "{n} new", "{n} new", new),
                 i18ncp("files", "{n} changed", "{n} changed", changed),

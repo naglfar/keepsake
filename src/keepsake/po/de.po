@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:41+0100\n"
+"POT-Creation-Date: 2026-12-29 18:35+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -3846,8 +3846,8 @@ msgstr "Region und Sprache"
 
 #: src/keepsake/manifests
 msgctxt "what a category of settings contains"
-msgid "Language, and formats of numbers, dates and currencies"
-msgstr "Sprache sowie Formate für Zahlen, Datum und Währung"
+msgid "Language, and formats of numbers, dates, currencies and file sizes"
+msgstr "Sprache sowie Formate für Zahlen, Datum, Währung und Dateigrößen"
 
 #: src/keepsake/manifests
 msgctxt "a category of settings"
@@ -6091,6 +6091,30 @@ msgstr "Telefonnummern"
 msgctxt "the name of a setting"
 msgid "Characters"
 msgstr "Zeichen"
+
+#. kdeglobals: BinaryUnitDialect
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Unit for file sizes"
+msgstr "Einheit für Dateigrößen"
+
+#. kdeglobals: BinaryUnitDialect = 0
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "KiB, MiB, GiB"
+msgstr "KiB, MiB, GiB"
+
+#. kdeglobals: BinaryUnitDialect = 1
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "KB, MB, GB (1 KB = 1024 bytes)"
+msgstr "KB, MB, GB (1 KB = 1024 Byte)"
+
+#. kdeglobals: BinaryUnitDialect = 2
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "kB, MB, GB (1 kB = 1000 bytes)"
+msgstr "kB, MB, GB (1 kB = 1000 Byte)"
 
 #. plasma-localerc: LANGUAGE
 #: src/keepsake/known/setting_names.toml

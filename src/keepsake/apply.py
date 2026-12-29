@@ -43,7 +43,7 @@ from keepsake.kconfig import KConfigFile, Line, LineKind, by_qt
 from keepsake.manifest import ConfigEntry
 from keepsake.origin import SHORTCUTS
 from keepsake.paths import inside, through_links
-from keepsake.plan import ConfigPlan, DataFile, DataPlan, KeyChange, Plan, StoreEntry
+from keepsake.plan import ConfigPlan, DataFile, DataPlan, KeyChange, Plan, StoreEntry, count_files
 from keepsake.selection import wants_group
 
 
@@ -85,7 +85,7 @@ def execute(
     result.warnings += warnings
     result.planned_config_files, result.planned_data_files = (
         len({c.path for c, _ in config}),  # categories may share a file, such as kdeglobals
-        len(data),
+        count_files(data),
     )
     try:
         progress(running.Step.BACK_UP, 0, 0)
@@ -147,7 +147,7 @@ def execute(
                             i18n("skipped {path}: {reason}", path=write.member.path, reason=error)
                         )
                         continue
-                    result.data_files += 1
+                    result.data_files += write.is_file
             if changes_favorites:
                 progress(running.Step.FAVORITES, 0, 0)
                 _apply_favorites(plan, result, data_home)
@@ -398,7 +398,7 @@ def _write_entry(
                 )
             )
             continue
-        result.data_files += 1
+        result.data_files += write.is_file
     if all(os.path.lexists(home / p) for p in entry.item.installed):
         return True
     result.incomplete.append(entry.item.name)

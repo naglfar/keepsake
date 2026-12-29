@@ -1295,6 +1295,19 @@ LC_CTYPE = "Characters"
 
 [[page]]
 module = "kcm_regionandlang"
+file = "kdeglobals"
+groups = ["Locale"]
+
+[page.own]
+BinaryUnitDialect = "Unit for file sizes"
+
+[page.values.BinaryUnitDialect]
+0 = "KiB, MiB, GiB"
+1 = "KB, MB, GB (1 KB = 1024 bytes)"
+2 = "kB, MB, GB (1 kB = 1000 bytes)"
+
+[[page]]
+module = "kcm_regionandlang"
 file = "plasma-localerc"
 groups = ["Translations"]
 

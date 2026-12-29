@@ -491,8 +491,8 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
             {
                 "category": d.category,
                 "path": d.path,
-                "new": sum(w.status == "new" for w in d.writes),
-                "changed": sum(w.status == "changed" for w in d.writes),
+                "new": planning.count_files(d.writes, "new"),
+                "changed": planning.count_files(d.writes, "changed"),
                 "unchanged": d.unchanged,
                 "removed": len(d.removed),
                 # Only written if the user wants it, as they are from another system.
@@ -548,7 +548,7 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
                 "web": e.item.web_url,
                 "status": e.status,
                 "reason": e.reason,
-                "files": len(e.writes),
+                "files": planning.count_files(e.writes),
                 "installer": e.command,
                 "executables": e.executables,
                 "install": e.install,

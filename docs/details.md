@@ -215,7 +215,7 @@ missing here are named in the plan.
   A service that is switched on starts at once (Plasma 6), one that is switched off ends with
   the session. What services keep in `kded5rc` besides that is state.
 - **Audio CDs:** all but the drive.
-- **Region and language** (`plasma-localerc`): restored everywhere, but only what is installed. With
+- **Region and language** (`plasma-localerc`, and the unit for file sizes in `kdeglobals`): restored everywhere, but only what is installed. With
   a locale that is missing, programs fall back to plain English, so the one here stays and
   the plan names it. A language without translations here does no harm. It counts at the next login.
 - **Folders** for documents and the like (`user-dirs.dirs`): restored everywhere, but only folders

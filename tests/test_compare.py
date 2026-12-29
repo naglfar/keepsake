@@ -146,7 +146,7 @@ def test_cli_diff_with_a_base(backups, capsys):
     out = capsys.readouterr().out
     assert "base: archive from" in out
     assert "[Windows] FocusPolicy: 'ClickToFocus' -> 'FocusFollowsMouse'" in out
-    assert "1 new, 1 changed, 2 unchanged, 1 only in the base" in out
+    assert "1 new, 1 changed, 1 unchanged, 1 only in the base" in out
     assert "Only in the base backup" not in out
     assert cli.main(["diff", str(second), "--base", str(first), "--json"]) == cli.EXIT_OK
     report = json.loads(capsys.readouterr().out)

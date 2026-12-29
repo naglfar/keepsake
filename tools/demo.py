@@ -70,6 +70,9 @@ fixed=Fira Code,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 [Icons]
 Theme=Tela
 
+[Locale]
+BinaryUnitDialect=2
+
 [KDE]
 AnimationDurationFactor=0.5
 LookAndFeelPackage=org.kde.breezedark.desktop

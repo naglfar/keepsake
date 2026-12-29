@@ -72,6 +72,9 @@ FILE_DIALOG = {
 }
 """Of ``[KFileDialog Settings]`` in ``kdeglobals``, compiled into KIO, which writes all of them."""
 
+FILE_SIZES = ("0", "Int")
+"""``BinaryUnitDialect`` of ``[Locale]`` in ``kdeglobals``, from ``KFormat``."""
+
 GTK_THEME = ("Breeze", "String")
 """``gtk-theme-name`` in ``gtk-3.0/settings.ini``, which kde-gtk-config sets at first."""
 
@@ -118,6 +121,7 @@ def load(data_dirs: list[Path]) -> Index:
         index.setdefault("kdeglobals", {})["KFileDialog Settings"] = {
             key: Default(*default) for key, default in FILE_DIALOG.items()
         }
+        index["kdeglobals"]["Locale"] = {"BinaryUnitDialect": Default(*FILE_SIZES)}
     return index
 
 

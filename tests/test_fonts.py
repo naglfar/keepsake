@@ -1,10 +1,11 @@
 """The user's own fonts, how fonts are drawn, missing fonts, and the theme of GTK applications."""
 
+import shutil
 from pathlib import Path
 
 import pytest
 
-from keepsake import archive, cli, fonts, host, operations, session, store, views
+from keepsake import apply, archive, cli, fonts, host, operations, session, store, views
 from keepsake.kconfig import KConfigFile
 
 RULE = ' <match target="font">\n  <edit mode="assign" name="{}">\n   {}\n  </edit>\n </match>\n'
@@ -227,6 +228,23 @@ def test_a_part_that_is_left_out_is_named(home, tmp_path, monkeypatch, capsys):
         assert path.read_text() == rules(SLIGHT)
     restore(backup, "--system-specific")
     assert path.read_text() == rules(SLIGHT, RGB)
+
+
+def test_a_new_folder_is_not_counted_as_a_file(home, tmp_path, capsys):
+    """Neither in the plan, nor in what a restore says."""
+    path = write(home, RULES, rules(SLIGHT))
+    write(home, ".config/fontconfig/conf.d/10-mine.conf", rules(SLIGHT))
+    backup = save(tmp_path / "one.keepsake.tar.gz")
+    shutil.rmtree(path.parent)
+    with archive.Archive(backup) as opened:
+        plan, here_ = operations.compute_plan(opened)
+        (data,) = operations.plan_report(plan, opened, here_)["data"]
+        assert (data["new"], data["changed"], data["unchanged"]) == (2, 0, 0)
+        result = apply.execute(plan, opened, tmp_path / "state", reload=False)
+        assert (result.data_files, result.planned_data_files) == (2, 2)
+        plan, here_ = operations.compute_plan(opened)
+        (data,) = operations.plan_report(plan, opened, here_)["data"]
+        assert (data["new"], data["changed"], data["unchanged"]) == (0, 0, 2)
 
 
 def test_the_same_pixels_are_no_change(home, tmp_path, monkeypatch, capsys):

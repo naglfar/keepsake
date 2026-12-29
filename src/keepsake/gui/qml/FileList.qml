@@ -20,8 +20,12 @@ Rectangle {
         Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)
 
     QQC2.ScrollView {
-        anchors.fill: parent
-        anchors.margins: list.border.width
+        // Not by anchors: those only count once all is made. Until then it would be as high as its
+        // content, and change while Qt makes the header and footer, which Qt complains about.
+        x: list.border.width
+        y: x
+        width: Math.max(0, list.width - x * 2)
+        height: Math.max(0, list.height - y * 2)
 
         ListView {
             id: view

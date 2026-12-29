@@ -43,12 +43,12 @@ def backups() -> list[Path]:
 
 
 def test_a_failure_part_way_tells_what_was_written(backup, shell, monkeypatch, capsys):
-    full_disk_after(monkeypatch, 1)
+    full_disk_after(monkeypatch, 2)  # the folder and one of its two schemes
     capsys.readouterr()
     assert cli.main(["restore", str(backup), "--yes"]) == cli.EXIT_ERROR
     err = capsys.readouterr().err
     assert "the restore stopped: No space left on device" in err
-    assert "Of the other files: 1 of 3" in err  # the folder and its two schemes
+    assert "Of the other files: 1 of 2" in err
     [folder] = backups()
     assert f"Their previous versions: {folder}" in err
     assert shell == ["stop", "start"]
@@ -56,7 +56,7 @@ def test_a_failure_part_way_tells_what_was_written(backup, shell, monkeypatch, c
     # The log holds what was written, for undoing it by hand.
     stopped = json.loads((folder / "stopped.json").read_text())
     assert stopped["error"] == "No space left on device"
-    assert (stopped["data_files_written"], stopped["data_files_planned"]) == (1, 3)
+    assert (stopped["data_files_written"], stopped["data_files_planned"]) == (1, 2)
     assert "kwinrc" in stopped["config_files_written"]
     logged = {f["file"] for f in json.loads((folder / "restore.json").read_text())}
     assert logged == set(stopped["config_files_written"])
@@ -83,7 +83,7 @@ def test_json_reports_the_stopped_restore(backup, monkeypatch, capsys):
     assert cli.main(["restore", str(backup), "--yes", "--json"]) == cli.EXIT_ERROR
     report = json.loads(capsys.readouterr().out)
     assert report["error"] == "No space left on device"
-    assert (report["data_files"], report["planned_data_files"]) == (0, 3)
+    assert (report["data_files"], report["planned_data_files"]) == (0, 2)
 
 
 def test_a_complete_restore_has_no_error(backup, capsys):

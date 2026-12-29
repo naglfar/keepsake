@@ -9,7 +9,7 @@ import os
 import re
 import stat
 import tarfile
-from collections.abc import Collection, Iterator, Mapping
+from collections.abc import Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path, PurePosixPath
 from typing import Literal
@@ -162,6 +162,15 @@ class DataFile:
     status: Literal["new", "changed"]
     content: bytes | None = None
     """What to write if it is not just what the archive has: with the home folder adjusted."""
+
+    @property
+    def is_file(self) -> bool:
+        """Not a folder, which is made as well but means nothing to the user."""
+        return not self.member.info.isdir()
+
+
+def count_files(writes: Iterable[DataFile], status: str | None = None) -> int:
+    return sum(w.is_file and status in (None, w.status) for w in writes)
 
 
 @dataclass
@@ -1324,7 +1333,9 @@ def _plan_data(
                     _adjust_home(archive, data, member, system)
         if theirs is not None:
             present = {m.path for m in mine}
-            data.removed = sorted(m.path for m in others if m.path not in present)
+            data.removed = sorted(
+                m.path for m in others if m.path not in present and not m.info.isdir()
+            )
         plan.data.append(data)
 
     for member in ours.by_category.get(category.id, []):
@@ -2000,7 +2011,7 @@ def _plan_member(
         # The folder itself may be a link, such as into a repository of dotfiles.
         is_root = target == root and target.is_dir()
         if found is not None and (stat.S_ISDIR(found.st_mode) or is_root):
-            data.unchanged += 1
+            pass  # it is there, and only files are counted
         elif found is not None:
             return skip(i18n("exists and is not a directory"))
         else:
@@ -2064,6 +2075,6 @@ def _compare_member(
     else:
         same = False
     if same:
-        data.unchanged += 1
+        data.unchanged += not info.isdir()
     else:
         data.writes.append(DataFile(member, target, "changed"))
