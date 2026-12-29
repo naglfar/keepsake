@@ -46,7 +46,9 @@ def config(members: Sequence["ConfigMember"], manifest: Manifest) -> list["Confi
             continue
         whole = parts[0].document
         if len(parts) > 1:
-            whole = KConfigFile.parse(b"\n".join(part.document.dump() for part in parts))
+            whole = KConfigFile.parse(
+                b"\n".join(part.document.dump() for part in parts), verbatim=whole.verbatim
+            )
         for category_id, entry in wanted:
             document = filter_document(whole, entry, manifest.never_groups)
             if document.groups():

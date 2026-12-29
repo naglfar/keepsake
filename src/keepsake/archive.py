@@ -45,7 +45,7 @@ from typing import IO, TYPE_CHECKING, Any
 
 from keepsake import __version__, grouping
 from keepsake.i18n import i18n
-from keepsake.kconfig import KConfigFile
+from keepsake.kconfig import KConfigFile, by_qt
 from keepsake.paths import to_disk
 from keepsake.selection import (
     DataSelection,
@@ -439,7 +439,7 @@ class Archive:
                 continue
             if kind == "config":
                 if info.isfile():
-                    document = KConfigFile.parse(self._settings(info))
+                    document = KConfigFile.parse(self._settings(info), verbatim=by_qt.is_one(rest))
                     self.config.append(ConfigMember(category, rest, document))
                 else:
                     self.ignored.append(info.name)

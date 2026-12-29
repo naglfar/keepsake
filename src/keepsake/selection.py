@@ -207,7 +207,7 @@ def filter_document(
     # Drop groups that lost all their entries, together with their headers and blank lines.
     filled = {line.group for line in lines if line.kind is LineKind.ENTRY}
     lines = [line for line in lines if line.group in filled]
-    return KConfigFile(lines=lines, immutable=document.immutable)
+    return replace(document, lines=lines)
 
 
 def _categories(manifest: Manifest, wanted: list[str] | None) -> list[Category]:

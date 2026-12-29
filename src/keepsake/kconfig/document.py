@@ -12,6 +12,7 @@ from dataclasses import dataclass, field, replace
 from enum import Enum, auto
 from pathlib import Path
 
+from keepsake.kconfig import by_qt
 from keepsake.kconfig.escape import Kind, escape, to_bytes, to_text, unescape
 
 GroupPath = tuple[str, ...]
@@ -70,16 +71,18 @@ class KConfigFile:
     lines: list[Line] = field(default_factory=list)
     immutable: bool = False
     """The whole file is marked immutable by a leading ``[$i]`` line."""
+    verbatim: bool = False
+    """Values are as in the file, as it is one of Qt's (by_qt.py)."""
 
     # -- reading and writing ------------------------------------------------------------
 
     @classmethod
-    def parse(cls, data: bytes) -> KConfigFile:
-        document = cls()
+    def parse(cls, data: bytes, *, verbatim: bool = False) -> KConfigFile:
+        document = cls(verbatim=verbatim)
         group: GroupPath = DEFAULT_GROUP
         group_immutable = False
         for raw in _split_lines(data):
-            line = _parse_line(raw, group)
+            line = _parse_line(raw, group, verbatim)
             if line.kind is LineKind.GROUP:
                 if line.group == DEFAULT_GROUP and line.group_immutable:
                     document.immutable = True
@@ -92,7 +95,7 @@ class KConfigFile:
 
     @classmethod
     def read(cls, path: Path) -> KConfigFile:
-        return cls.parse(path.read_bytes())
+        return cls.parse(path.read_bytes(), verbatim=by_qt.is_one(path))
 
     @classmethod
     def read_or_empty(cls, path: Path) -> KConfigFile:
@@ -145,7 +148,7 @@ class KConfigFile:
         index = self._last_entry_index(group, key, locale)
         if index is not None:
             old = self.lines[index]
-            raw = format_entry(entry) + (old.ending or b"")
+            raw = format_entry(entry, verbatim=self.verbatim) + (old.ending or b"")
             self.lines[index] = Line(raw, LineKind.ENTRY, group, entry)
             return
         self._insert_entry(group, entry)
@@ -207,7 +210,8 @@ class KConfigFile:
 
     def _insert_entry(self, group: GroupPath, entry: Entry) -> None:
         newline = self._newline()
-        new = Line(format_entry(entry) + newline, LineKind.ENTRY, group, entry)
+        raw = format_entry(entry, verbatim=self.verbatim) + newline
+        new = Line(raw, LineKind.ENTRY, group, entry)
 
         # After the last header or entry of the group's last section, before blank lines.
         anchor = None
@@ -256,7 +260,7 @@ def format_group(group: GroupPath, *, immutable: bool = False) -> bytes:
     return bytes(out)
 
 
-def format_entry(entry: Entry) -> bytes:
+def format_entry(entry: Entry, *, verbatim: bool = False) -> bytes:
     out = bytearray(escape(entry.key, Kind.KEY))
     if entry.locale is not None and entry.locale != "C":
         out += b"[" + to_bytes(entry.locale) + b"]"
@@ -265,7 +269,8 @@ def format_entry(entry: Entry) -> bytes:
         return bytes(out)
     if entry.immutable or entry.expand:
         out += b"[$" + (b"i" if entry.immutable else b"") + (b"e" if entry.expand else b"") + b"]"
-    out += b"=" + escape(entry.value or "", Kind.VALUE)
+    value = entry.value or ""
+    out += b"=" + (to_bytes(value) if verbatim else escape(value, Kind.VALUE))
     return bytes(out)
 
 
@@ -280,7 +285,7 @@ def _split_lines(data: bytes) -> list[bytes]:
     return lines if lines[-1] else lines[:-1]
 
 
-def _parse_line(raw: bytes, current: GroupPath) -> Line:
+def _parse_line(raw: bytes, current: GroupPath, verbatim: bool = False) -> Line:
     line = raw.strip(_WHITESPACE)
     if not line:
         return Line(raw, LineKind.BLANK, current)
@@ -288,7 +293,7 @@ def _parse_line(raw: bytes, current: GroupPath) -> Line:
         return Line(raw, LineKind.COMMENT, current)
     if line[0:1] == b"[":
         return _parse_group(raw, line, current)
-    return _parse_entry(raw, line, current)
+    return _parse_entry(raw, line, current, verbatim)
 
 
 def _parse_group(raw: bytes, line: bytes, current: GroupPath) -> Line:
@@ -311,7 +316,7 @@ def _parse_group(raw: bytes, line: bytes, current: GroupPath) -> Line:
     return Line(raw, LineKind.GROUP, tuple(parts), group_immutable=immutable)
 
 
-def _parse_entry(raw: bytes, line: bytes, group: GroupPath) -> Line:
+def _parse_entry(raw: bytes, line: bytes, group: GroupPath, verbatim: bool = False) -> Line:
     invalid = Line(raw, LineKind.INVALID, group)
 
     equals = line.find(b"=")
@@ -351,7 +356,7 @@ def _parse_entry(raw: bytes, line: bytes, group: GroupPath) -> Line:
         return invalid
 
     name, key_valid = unescape(key)
-    text, value_valid = unescape(value)
+    text, value_valid = (to_text(value), True) if verbatim else unescape(value)
     entry = Entry(
         key=name,
         value=text,

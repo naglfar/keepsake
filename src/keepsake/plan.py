@@ -46,7 +46,7 @@ from keepsake.archive import (
     DataMember,
 )
 from keepsake.i18n import i18n, i18nc
-from keepsake.kconfig import GroupPath, KConfigFile
+from keepsake.kconfig import GroupPath, KConfigFile, by_qt
 from keepsake.known import changed_defaults
 from keepsake.manifest import Category, ConfigEntry, Manifest
 from keepsake.migrations import Missed
@@ -983,7 +983,10 @@ def _plan_config(
                 target = None if item.deleted else item.value
                 if file == origin.SHORTCUTS and target is not None:
                     target = origin.restored_shortcut(group, key, now, target)
-                if now in (target, item.value):  # also a deleted entry that is not set here
+                same = now in (target, item.value)  # also a deleted entry that is not set here
+                if saved.verbatim and now and target:  # Plasma 5 writes it in another way
+                    same = by_qt.items(now) == by_qt.items(target)
+                if same:
                     config.unchanged += 1
                 else:
                     config.changes.append(

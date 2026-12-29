@@ -205,7 +205,8 @@ missing here are named in the plan.
   those of one system. Not saved are the lists of files that are never indexed, as Baloo brings
   them up to date by itself. Without file search here, it starts with the next login.
 - **Spell checking** (`KDE/Sonnet.conf`): the languages, and the words the user has added. Qt
-  writes this file and not KConfig. Applications read it when they start.
+  writes this file and not KConfig, and escapes values in another way. So they are saved and
+  restored just as they are in the file. Applications read it when they start.
 - **Recent files:** of which applications they are remembered, and for how long, not the files.
 - **Software updates, background services, user feedback** are for one system only.
   A service that is switched on starts at once (Plasma 6), one that is switched off ends with

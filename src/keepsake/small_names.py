@@ -6,6 +6,7 @@ from pathlib import Path
 
 from keepsake import kcm_sources
 from keepsake.i18n import i18n, i18nc, i18np, languages, mark
+from keepsake.kconfig import by_qt
 from keepsake.named_files import Shown
 from keepsake.this_system import TRASH
 
@@ -36,7 +37,7 @@ class SmallNames:
             language = key.removeprefix(IGNORED) if key.startswith(IGNORED) else ""
             return Shown(
                 key=i18n("Words to ignore ({language})", language=language) if language else None,
-                value=i18nc("a list is", "empty") if value == EMPTY else None,
+                value=i18nc("a list is", "empty") if value == EMPTY else _words(value),
             )
         if file == TRASH and group:
             if group[0].endswith("/.local/share/Trash"):
@@ -62,6 +63,12 @@ class SmallNames:
                         self._services[name] = next(found, None)
                         break
         return self._services[name]
+
+
+def _words(value: str | None) -> str | None:
+    """A value of Qt's in plain text; None if it already is."""
+    text = ", ".join(by_qt.items(value or ""))
+    return text if text != value else None
 
 
 def _tiles(value: str | None) -> str | None:

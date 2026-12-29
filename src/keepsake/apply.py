@@ -19,6 +19,7 @@ import json
 import os
 import time
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from pathlib import Path
 
 from keepsake import (
@@ -38,7 +39,7 @@ from keepsake import (
 )
 from keepsake.archive import Archive
 from keepsake.i18n import i18n, i18np
-from keepsake.kconfig import KConfigFile, Line, LineKind
+from keepsake.kconfig import KConfigFile, Line, LineKind, by_qt
 from keepsake.manifest import ConfigEntry
 from keepsake.origin import SHORTCUTS
 from keepsake.paths import inside, through_links
@@ -491,7 +492,8 @@ def _watched(missed: migrations.Missed, state_home: Path) -> list[Path]:
 def _write_config(item: ConfigPlan, changes: list[KeyChange], never: tuple[str, ...]) -> None:
     path = through_links(item.path)
     # Read again: the shell may have written the file while it was stopped.
-    document = KConfigFile.read(path) if path.is_file() else KConfigFile()
+    new = KConfigFile(verbatim=by_qt.is_one(path))
+    document = KConfigFile.read(path) if path.is_file() else new
     if item.replacement is not None:
         document = _replace_scope(document, item.replacement, item.entry, never)
         changes = [c for c in changes if c.reason != "backup"]
@@ -516,7 +518,7 @@ def _replace_scope(
         kept[-1].raw += b"\n"
     if kept and replacement.lines and kept[-1].kind is not LineKind.BLANK:
         kept.append(Line(b"\n", LineKind.BLANK, kept[-1].group))
-    return KConfigFile(lines=kept + list(replacement.lines), immutable=current.immutable)
+    return replace(current, lines=kept + list(replacement.lines))
 
 
 class UnsafeMemberError(Exception):
