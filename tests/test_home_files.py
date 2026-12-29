@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import apply, archive, cli, commands, home_files, operations, paths, views
+from keepsake import apply, archive, cli, commands, home_files, host, operations, paths, views
 from keepsake.kconfig import KConfigFile
 
 COMMAND = f"[Desktop Entry]\nExec={{}}\nName=Light\nType=Application\n{commands.MARK}=true\n"
@@ -316,6 +316,59 @@ def test_a_program_of_the_same_name_is_only_restored_on_request(
     write(new / program, "another version\n")
     row = next(d for d in plan(path, capsys)["data"] if d["path"] == "~/" + program)
     assert row["kept"] == "differs"
+
+
+HIDDEN = (".bashrc.d/a.sh", ".config/mpv/scripts/a.lua", "project/.tools/a.sh")
+
+
+def commands_for(old: Path, paths) -> None:
+    text = "".join(f"[Action_0/Command_{n}]\nCommandline={old}/{p}\n" for n, p in enumerate(paths))
+    write(old / ".config/plasmashellrc", text)
+    for path in paths:
+        write(old / path, "#!/bin/sh\n", 0o755)
+
+
+@pytest.mark.parametrize("system", ["another-system", None])
+def test_a_script_in_a_hidden_folder_is_only_restored_on_request(
+    old, tmp_path, activate, monkeypatch, capsys, system
+):
+    """Such as one that the shell or an editor runs when it starts."""
+    fine = (".local/bin/keepsake-a", "bin/keepsake-b", "scripts/a.sh")
+    commands_for(old, (*HIDDEN, *fine))
+    path = tmp_path / f"b{archive.SUFFIX}"
+    assert cli.main(["save", str(path)]) == cli.EXIT_OK
+    monkeypatch.setattr(host, "identity", lambda: system)
+    new = activate(tmp_path / "new")
+    report = plan(path, capsys)
+    kept = {d["path"]: d["kept"] for d in report["data"] if d.get("kept")}
+    assert kept == {f"~/{p}": "hidden" for p in HIDDEN} and not report["missing_apps"]
+    options = ["--replace-files", "--allow-same-name"]  # these are other questions
+    assert cli.main(["restore", "--yes", *options, str(path)]) == cli.EXIT_OK
+    assert not any((new / p).exists() for p in HIDDEN) and all((new / p).exists() for p in fine)
+    assert "--allow-hidden" in capsys.readouterr().out
+    assert cli.main(["restore", "--yes", "--allow-hidden", str(path)]) == cli.EXIT_OK
+    assert all(os.access(new / p, os.X_OK) for p in HIDDEN)
+
+
+def test_on_the_same_system_nobody_is_asked(old, tmp_path):
+    commands_for(old, HIDDEN)
+    path = tmp_path / f"b{archive.SUFFIX}"
+    assert cli.main(["save", str(path)]) == cli.EXIT_OK
+    for name in HIDDEN:
+        (old / name).unlink()
+    assert cli.main(["restore", "--yes", str(path)]) == cli.EXIT_OK
+    assert all((old / p).is_file() for p in HIDDEN)
+
+
+def test_a_link_into_a_hidden_folder_counts(tmp_path):
+    home = tmp_path / ".home"  # the folders above do not count
+    (home / ".hidden").mkdir(parents=True)
+    (home / "scripts").symlink_to(home / ".hidden")
+    (tmp_path / ".elsewhere").mkdir()
+    (home / "outside").symlink_to(tmp_path / ".elsewhere")
+    assert home_files.in_hidden_folder(home / "scripts/a.sh", home)
+    for name in ("a.sh", "bin/a.sh", ".local/bin/a/b.sh", "outside/a.sh"):
+        assert not home_files.in_hidden_folder(home / name, home)
 
 
 def test_a_sound_is_a_sound(old, tmp_path, activate):

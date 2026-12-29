@@ -278,6 +278,23 @@ def _is_file(path: Path) -> bool:
         return False
 
 
+def in_hidden_folder(place: Path, home: Path) -> bool:
+    """Whether a file is in a hidden folder, itself or where links on the way to it lead. Many
+    programs run or read what is in one of theirs, and there are too many to know them all. Not
+    ``~/.local/bin``, which is meant for scripts."""
+    for path, root in (
+        (place, home),
+        (Path(os.path.realpath(place)), Path(os.path.realpath(home))),
+    ):
+        folder = os.path.relpath(path.parent, root)
+        parts = folder.split("/")
+        if parts[0] == "..":
+            continue
+        if not _below(folder, PROGRAMS) and any(p.startswith(".") and p != "." for p in parts):
+            return True
+    return False
+
+
 def hides_program(place: Path) -> bool:
     """Whether a file in a folder for programs has the name of another one that is found."""
     if place.parent.name != "bin":

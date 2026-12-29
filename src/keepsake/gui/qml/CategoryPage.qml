@@ -524,6 +524,8 @@ Kirigami.ScrollablePage {
                             description: dataRow.modelData.where + "\n"
                                 + (dataRow.modelData.kept === "differs"
                                     ? i18n("Another version is on this system. Turn on to replace it with the one from the backup.")
+                                    : dataRow.modelData.kept === "hidden"
+                                    ? i18n("In a hidden folder, where some programs run files by themselves. Turn on if you know this script.")
                                     : i18n("This system has a program of the same name. Turn on to restore this one anyway. It may then run in its place."))
                             checked: root.takenFiles[dataRow.modelData.path] === true
                             onToggled: root.setFileTaken(dataRow.modelData.path, checked)

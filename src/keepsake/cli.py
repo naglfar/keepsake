@@ -312,6 +312,14 @@ def _parser() -> argparse.ArgumentParser:
         ),
     )
     cmd.add_argument(
+        "--allow-hidden",
+        action="store_true",
+        help=i18n(
+            "with a backup of another system: also restore scripts in hidden folders, where some "
+            "programs run files by themselves (default: leave them out)"
+        ),
+    )
+    cmd.add_argument(
         "--store",
         choices=["ask", "install", "list", "skip"],
         help=i18n(
@@ -607,9 +615,13 @@ def _restore(args: argparse.Namespace) -> int:
         if args.changed_defaults != "ask":
             for decision in plan.decisions:
                 decision.choice = args.changed_defaults
+        wanted = {
+            "differs": args.replace_files,
+            "same-name": args.allow_same_name,
+            "hidden": args.allow_hidden,
+        }
         for file in plan.kept_files:
-            differs = file.kept_for == "differs"
-            file.take_file(args.replace_files if differs else args.allow_same_name)
+            file.take_file(wanted[file.kept_for])
         plan.take_system_specific(args.system_specific)
         plan.make_folders(args.create_folders)
 
@@ -1199,6 +1211,17 @@ def _print_kept(plan: planning.Plan) -> None:
         print(said)
         for path in same_name:
             print(f"  {path}")
+    if hidden := _kept(plan, "hidden"):
+        said = i18np(
+            "{n} script is in a hidden folder, where some programs run files by themselves, and "
+            "is left out. To restore it anyway, use --allow-hidden:",
+            "{n} scripts are in hidden folders, where some programs run files by themselves, and "
+            "are left out. To restore them anyway, use --allow-hidden:",
+            len(hidden),
+        )
+        print(said)
+        for path in hidden:
+            print(f"  {path}")
     kept = _kept(plan, "differs")
     if kept:
         said = i18np(
@@ -1297,11 +1320,12 @@ def _print_changes(plan: planning.Plan, *, detail: bool, comparing: bool) -> Non
                     i18ncp("files", "{n} only in the base", "{n} only in the base", removed)
                 )
             if data.kept is not None and not data.writes:
-                summary = [
-                    i18nc("a file", "another version here, stays")
-                    if data.kept_for == "differs"
-                    else i18nc("a file", "same name as a program here, left out")
-                ]
+                reasons = {
+                    "differs": i18nc("a file", "another version here, stays"),
+                    "same-name": i18nc("a file", "same name as a program here, left out"),
+                    "hidden": i18nc("a file", "in a hidden folder, left out"),
+                }
+                summary = [reasons[data.kept_for]]
             line = f"  {data_kind:<{width}}  {data.path}: {', '.join(summary)}"
             print(line if data.writes or data.removed else style.faint(line))
 

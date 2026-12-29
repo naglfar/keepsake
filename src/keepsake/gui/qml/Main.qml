@@ -303,7 +303,7 @@ Kirigami.ApplicationWindow {
     }
 
     // Files that are not restored unless the user wants it: there is another version here, or a
-    // program of the same name.
+    // program of the same name, or it is a script in a hidden folder.
     function keptFiles(id) {
         return plan && !comparing ? plan.data.filter(d => asks(d) && d.category === id && !takenFiles[d.path]) : []
     }

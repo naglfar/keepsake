@@ -274,6 +274,7 @@ Image=file://{home}/Pictures/mountains.jpg
 """,
     "Pictures/mountains.jpg": "a picture\n",
     "scripts/light.py": "print('on')\n",
+    ".config/example/play.sh": '#!/bin/sh\nmpv "$1"\n',  # in a hidden folder
     ".config/krunnerrc": """
 [General]
 HistoryEnabled=false
@@ -297,7 +298,7 @@ Number of commands=1
 Regexp=^https?://
 
 [Action_0/Command_0]
-Commandline=mpv %s
+Commandline={home}/.config/example/play.sh %s
 Description=Play
 Enabled=true
 Output=0

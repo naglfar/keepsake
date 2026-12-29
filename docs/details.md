@@ -363,11 +363,16 @@ Wallpapers and sounds that are missing after a restore are named with the missin
 This is the only case in which a path comes from the backup, and in a made-up one the settings
 that name it are made up as well. So besides being named by a setting that is restored too, a
 file has to be in a harmless place: only below the home folder, not through a link that leads out
-of it, and no script where the session or a program would run or read it by itself, such as in
-autostart, directly in `~/.config`, as `~/.bashrc` or among the applications. A program with
-the name of one the system has might run in its place, so it is only restored on request
-(`--allow-same-name`, or a switch on the page of the category). Sounds and pictures need a matching ending and are never
-executable. What a restore leaves out for such a reason is named under "Good to know".
+of it, and no script where the session would run or read it by itself, such as in autostart,
+directly in `~/.config`, as `~/.bashrc` or among the applications. Some are only restored on request,
+by an option or a switch on the page of the category:
+
+- a program with the name of one the system has, as it might run in its place (`--allow-same-name`),
+- from another system, a script in a hidden folder, such as `~/.bashrc.d` or `~/.config/mpv`
+  (`--allow-hidden`): many programs run what is in theirs, and Keepsake cannot know them all. Not in
+  `~/.local/bin`, which is meant for scripts.
+
+Sounds and pictures need a matching ending and are never executable. What a restore leaves out for such a reason is named under "Good to know".
 
 ## Launchers and applications
 

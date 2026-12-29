@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:16+0100\n"
+"POT-Creation-Date: 2026-12-29 17:19+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -319,6 +319,10 @@ msgstr "Ordner für Dokumente und Ähnliches anlegen, die im persönlichen Ordne
 #: src/keepsake/cli.py
 msgid "also restore programs that have the same name as one of this system and may then run in its place (default: leave them out)"
 msgstr "auch Programme wiederherstellen, die denselben Namen wie eines dieses Systems haben und dann an dessen Stelle starten können (Standard: weglassen)"
+
+#: src/keepsake/cli.py
+msgid "with a backup of another system: also restore scripts in hidden folders, where some programs run files by themselves (default: leave them out)"
+msgstr "bei einer Sicherung eines anderen Systems: auch Skripte in versteckten Ordnern wiederherstellen, in denen manche Programme Dateien von selbst ausführen (Standard: auslassen)"
 
 #: src/keepsake/cli.py
 msgid "things from the KDE Store this system lacks: ask whether to install those bundled in the archive and to open the others in Discover (default in a terminal), install the bundled ones without asking, only list them (default otherwise), or leave them out"
@@ -882,6 +886,13 @@ msgstr[1] "{n} Programme haben dieselben Namen wie einige dieses Systems und wer
 
 #: src/keepsake/cli.py
 #, python-brace-format
+msgid "{n} script is in a hidden folder, where some programs run files by themselves, and is left out. To restore it anyway, use --allow-hidden:"
+msgid_plural "{n} scripts are in hidden folders, where some programs run files by themselves, and are left out. To restore them anyway, use --allow-hidden:"
+msgstr[0] "{n} Skript liegt in einem versteckten Ordner, in dem manche Programme Dateien von selbst ausführen, und wird ausgelassen. Um es trotzdem wiederherzustellen, --allow-hidden verwenden:"
+msgstr[1] "{n} Skripte liegen in versteckten Ordnern, in denen manche Programme Dateien von selbst ausführen, und werden ausgelassen. Um sie trotzdem wiederherzustellen, --allow-hidden verwenden:"
+
+#: src/keepsake/cli.py
+#, python-brace-format
 msgid "{n} file has another version here and stays as it is. To replace it, use --replace-files:"
 msgid_plural "{n} files have another version here and stay as they are. To replace them, use --replace-files:"
 msgstr[0] "Von {n} Datei gibt es hier eine andere Version, sie bleibt unverändert. Zum Ersetzen --replace-files verwenden:"
@@ -967,6 +978,11 @@ msgstr "hier andere Version, bleibt"
 msgctxt "a file"
 msgid "same name as a program here, left out"
 msgstr "gleicher Name wie ein Programm hier, ausgelassen"
+
+#: src/keepsake/cli.py
+msgctxt "a file"
+msgid "in a hidden folder, left out"
+msgstr "in einem versteckten Ordner, ausgelassen"
 
 #: src/keepsake/cli.py
 msgid "in both"
@@ -2834,6 +2850,10 @@ msgstr "Nicht alles ist eine Einstellung. Diese Dateien werden als Ganzes kopier
 #: src/keepsake/gui/qml/CategoryPage.qml
 msgid "Another version is on this system. Turn on to replace it with the one from the backup."
 msgstr "Auf diesem System ist eine andere Version. Einschalten, um sie durch die aus der Sicherung zu ersetzen."
+
+#: src/keepsake/gui/qml/CategoryPage.qml
+msgid "In a hidden folder, where some programs run files by themselves. Turn on if you know this script."
+msgstr "In einem versteckten Ordner, in dem manche Programme Dateien von selbst ausführen. Einschalten, wenn Sie dieses Skript kennen."
 
 #: src/keepsake/gui/qml/CategoryPage.qml
 msgid "This system has a program of the same name. Turn on to restore this one anyway. It may then run in its place."

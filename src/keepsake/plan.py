@@ -62,7 +62,7 @@ from keepsake.selection import (
 from keepsake.store import StoreItem
 
 Choice = Literal["keep", "adopt"]
-KeptFor = Literal["differs", "same-name"]
+KeptFor = Literal["differs", "same-name", "hidden"]
 """Why a file that a setting names is not written unless the user wants it: there is another
 version of it here, or a program of the system has its name and might no longer be found."""
 LeftOut = Literal["newer-plasma", "no-settings-then"]
@@ -1687,7 +1687,7 @@ def _plan_files(
             if baseline is not None:
                 _compare_member(archive, baseline, data, member, others.get(member.path))
             else:
-                _plan_file(plan, archive, data, member, what, system)
+                _plan_file(plan, archive, data, member, what, system, same_system)
                 if not same_system and (category, member.path) not in used:
                     data.only_started = True
                     data.adapted, data.writes = [(None, w) for w in data.writes], []
@@ -1710,6 +1710,7 @@ def _plan_file(
     member: DataMember,
     what: home_files.Named,
     system: Target,
+    same_system: bool,
 ) -> None:
     target = system.home / member.path
     skipped = len(plan.skipped)
@@ -1728,6 +1729,14 @@ def _plan_file(
             data.kept_for = "differs"
         elif data.writes and what.kind == "command" and home_files.hides_program(target):
             data.kept_for = "same-name"
+        elif (
+            data.writes
+            and what.kind == "command"
+            # One that only claims to be from this system would have to know its id.
+            and not same_system
+            and home_files.in_hidden_folder(target, system.home)
+        ):
+            data.kept_for = "hidden"
         if data.kept_for is not None:
             data.kept, data.writes = data.writes[0], []
     if len(plan.skipped) > skipped:
