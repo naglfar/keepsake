@@ -12,6 +12,7 @@ minor points marked as open; ideas are in [ideas.md](ideas.md).
 - [Test in virtual machines](#test-in-virtual-machines)
 - [Fifth and sixth review: before 1.0.0](#fifth-and-sixth-review-before-100)
 - [Seventh review: what has been added since](#seventh-review-what-has-been-added-since)
+- [Third test in virtual machines](#third-test-in-virtual-machines)
 - [Known limits and what was not tested](#known-limits-and-what-was-not-tested)
 - [Repeating the test in virtual machines](#repeating-the-test-in-virtual-machines)
 
@@ -27,15 +28,16 @@ minor points marked as open; ideas are in [ideas.md](ideas.md).
 | 24 December | Fifth review: everything, before 1.0.0 (B, S, M) | 20 |
 | 24 December | Sixth review: restoring the complete state (T) | 12 |
 | 29 December | Seventh review: all changes since the sixth (X) | 10 |
+| 29 December | Third test in virtual machines: all that is new since 1.0.0b2 (Y) | 3 |
 
 The reviews were done by AI agents (Claude) that were given the code but not the reasoning
 behind it; the more serious findings were reproduced before they were fixed. Where it was
 possible, a fix came with a test that fails without it. The window itself has no
 automated tests: it was driven offscreen by scripts, and by hand in the virtual machines.
 
-The most valuable lesson: the five problems found in the virtual machines did not show in any of the
-automated tests, as these replace the Plasma session. Two of the five were serious and easy
-to run into.
+The most valuable lesson: the problems found in the virtual machines, five at first and three more
+in the third test, did not show in any of the automated tests, as these replace the Plasma session.
+Several were easy to run into.
 
 ## First review: restore, speed, code
 
@@ -333,6 +335,42 @@ The keys of KDE Connect are never saved.
 
 Not read: the modules for the names of settings, most of the window, translations and tools.
 
+## Third test in virtual machines
+
+On 29 December, from the live system of Kubuntu 24.04 (Plasma 5.27.12) on Fedora KDE, with an
+AppImage of the code after the seventh review. `tools/vm_test.py` was written for it: it sets up
+settings of about 30 kinds, two activities, the panel and a shortcut, and compares files and the
+running session afterward.
+
+### Found and fixed (Y)
+
+- **Y1 The user's shortcut for "Present Windows" was lost** with a backup of Plasma 5, and the default
+  came back at the next login. One of KWin's update scripts takes these shortcuts away as a whole,
+  although KWin has that effect again. They are added again after the scripts, and after an undo.
+  *Confirmed.*
+- **Y2 An undo left the restored color scheme in use** after a new login. Plasma applies a scheme
+  again if its checksum has changed, and moves its name to `kdedefaults/kdeglobals`, which an undo
+  did not change. A scheme moved like that was also missing in a new backup. *The undo is confirmed,
+  saving only in automated tests.*
+- **Y3 Fcitx crashed when a restore was undone.** Its command to reset the input methods, which
+  Keepsake used, looks for a group that it has just deleted if there is more than one keyboard layout.
+  It gets the layouts in another way now. *Tried with a real Fcitx in a session of its own, not yet
+  in a virtual machine.*
+
+By their code, 1.0.0b1 and 1.0.0b2 have Y1 and Y2 as well.
+
+### Confirmed
+
+- All 41 checks after a restore with what is system-specific left out, and all 40 after its undo.
+  Fcitx did not run then.
+- All 42 after a restore with everything turned on, with a running Fcitx, which still had the restored
+  input methods after a new login. After its undo, all was back, but Fcitx had crashed (Y3).
+- Two activities with their own desktops, although the current one was missing on the new system.
+- A missing folder for documents that is created, and a language that is missing and stays out.
+
+What Keepsake would change again after a restore is written by Plasma itself: Plasma 6 moves the
+system tray of Plasma 5 into its panel, and the colors are applied again at login.
+
 ## Known limits and what was not tested
 
 - **SIGKILL or a power cut** during a restore. Settings files are synced and replaced as a
@@ -346,8 +384,9 @@ Not read: the modules for the names of settings, most of the window, translation
 - **Archives have no checksum** for each entry; a damaged one is noticed when it is read.
 - Only in automated tests: undo with the backups on another disk, more than one screen, store
   entries with installers, archives that are damaged or made to harm.
-- Also only in automated tests so far: the fixes of the fifth to seventh review, and all that
-  has been added after 1.0.0b2. The steps below cover the most important ones.
+- Also only in automated tests so far: some fixes of the fifth to seventh review, and of what has been
+  added after 1.0.0b2, KDE Connect with a real phone and typing with a restored input method. The
+  steps below cover the most important ones.
 - Only one pair of versions (5.27 to 6.8) and of distributions was tested.
 
 ## Repeating the test in virtual machines
@@ -561,7 +600,8 @@ the window while a backup is written says that it is not finished.
 
 ### 7. What has been added after 1.0.0b2
 
-Not tried yet. `vm_test.py` sets up and checks most of it. To look at besides:
+`vm_test.py` sets up and checks most of it, see [Third test](#third-test-in-virtual-machines). To
+look at besides, which has not been noted for that test:
 
 - What is system-specific is marked and left out: autostart, Konsole's changed entry, KWallet and
   the proxy. With the switches it is restored.
