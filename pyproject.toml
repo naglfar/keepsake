@@ -1,6 +1,6 @@
 [project]
 name = "keepsake"
-version = "1.0.0b2"
+version = "1.0.0b3"
 description = "Back up, compare and restore KDE Plasma settings, or move them to a new system"
 readme = "README.md"
 license = "GPL-3.0-or-later"

@@ -112,8 +112,9 @@ def main(target: Path) -> int:
             DBUS_SESSION_BUS_ADDRESS=f"unix:path={nothing}/bus",
         )
         # Only now: some modules look at these when they are loaded.
-        from keepsake import cli, plasma
+        from keepsake import cli, host, plasma
 
+        host.identity = lambda: "made-up"  # the backup is public
         plasma.version = lambda: "6.8.4"
         plasma.screens = lambda: None
         plasma.input_devices = lambda: None

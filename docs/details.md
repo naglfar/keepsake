@@ -170,9 +170,9 @@ there are three kinds:
 - **What KDE changes** depends on the version of Plasma, not of Keepsake, and is translated with
   the restore (`power.py`, `search.py`, `migrations.py`).
 
-`tests/backups/` has backups made by 1.0.0b1 and 1.0.0b2, and gets one of each release that changed the
-format or the categories (`tools/make_test_backup.py`). Each must be restored in full by all later
-versions (`tests/test_old_backups.py`).
+`tests/backups/` has backups made by 1.0.0b1, 1.0.0b2 and 1.0.0b3, and gets one of each release that
+changed the format or the categories (`tools/make_test_backup.py`). Each must be restored in full by
+all later versions (`tests/test_old_backups.py`).
 
 ## Files that cannot be read
 

@@ -27,9 +27,9 @@ different in Plasma 5, whether it works at once or after the next login.
   [reviews-and-tests.md](reviews-and-tests.md).
 - **With each release that changes what is saved:** make the pictures in `docs/images` anew
   (`tools/demo.py`), and a backup for `tests/backups/` with `tools/make_test_backup.py`.
-- **Two betas**, 1.0.0b1 of 2026-12-25 and 1.0.0b2, are for others to try. For 1.0.0: the version in
-  `pyproject.toml`, the version and date in `data/org.amilias.keepsake.metainfo.xml`, release notes,
-  and the AppImage with its `.zsync` file.
+- **Three betas**, 1.0.0b1 of 2026-12-25 to 1.0.0b3 of 2026-12-30, are for others to try. For
+  1.0.0: the version in `pyproject.toml`, the version and date in
+  `data/org.amilias.keepsake.metainfo.xml`, release notes, and the AppImage with its `.zsync` file.
 - **Look for a new version.** A button in "About Keepsake", for those who use the AppImage
   without a program that updates it. Only on a click, as Keepsake does not go online by itself,
   and only in the AppImage: packages are updated with the system.

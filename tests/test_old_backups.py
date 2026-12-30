@@ -70,12 +70,17 @@ def values(text: str) -> dict:
 
 
 def test_there_is_one_of_each_release_that_changed_something():
-    assert [path.name.removesuffix(archive.SUFFIX) for path in RELEASES] == ["1.0.0b1", "1.0.0b2"]
+    assert [path.name.removesuffix(archive.SUFFIX) for path in RELEASES] == [
+        "1.0.0b1",
+        "1.0.0b2",
+        "1.0.0b3",
+    ]
 
 
 @pytest.mark.parametrize("backup", RELEASES, ids=lambda path: path.name)
 def test_all_of_it_comes_back(home, backup, capsys):
-    restore(backup)
+    options = ("--system-specific", "--create-folders")
+    restore(backup, *options)
     left_out = NOT_YET.get(backup.name.removesuffix(archive.SUFFIX), ())
     for folder, files in ((".config", MADE["CONFIG"]), (".local/share", MADE["DATA"])):
         for name, text in files.items():
@@ -87,7 +92,7 @@ def test_all_of_it_comes_back(home, backup, capsys):
     for name in set(MADE["SCRIPTS"]) - set(left_out):
         assert (home / name).stat().st_mode & 0o100, name
     capsys.readouterr()
-    restore(backup)
+    restore(backup, *options)
     assert "already matches" in capsys.readouterr().out
 
 
@@ -98,8 +103,9 @@ def test_every_category_is_one_of_today(backup):
         ids = [c.id for c in manifest.categories]
         members = [*opened.config, *opened.data, *opened.files]
         assert {m.category for m in members} <= set(ids)
-        # All were looked at, as the backup was made without a choice; one is newer than both.
-        looked_at = [c.id for c in manifest.categories if c.config and c.id != "region"]
+        # All were looked at, as the backup was made without a choice; one is newer than two betas.
+        newer = {"region"} if backup.name.startswith(("1.0.0b1", "1.0.0b2")) else set()
+        looked_at = [c.id for c in manifest.categories if c.config and c.id not in newer]
         assert opened.looked_at == looked_at
         assert opened.ignored == []
 
