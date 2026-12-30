@@ -288,7 +288,7 @@ If it does not find the command within a few seconds, it works after the next lo
 ## Fonts and GTK applications
 
 - **Your own fonts** in `~/.local/share/fonts` and `~/.fonts` are saved as they are and restored
-  to the same place. `save --no-files`, or a switch when saving, leaves them out.
+  to the same place. `save --leave-out fonts`, or a switch when saving, leaves them out.
 - **Missing fonts:** the plan names the fonts that restored settings ask for and that are neither
   here nor in the backup, also those in Konsole's profiles, and `save` names the ones in use that
   come from a package. The setting is restored all the same. Until the font is installed, another
@@ -343,7 +343,11 @@ These folders are always looked for in `~`, also if `XDG_CONFIG_HOME` leads else
 Some settings are only the path of a file: a script with a global shortcut, one that the power
 management or the clipboard runs, the sound of a notification, the wallpaper of the desktop or
 the lock screen. Such files are saved with the category of the setting (`home_files.py`) if
-they are in the home folder. `save --no-files`, or a switch when saving, leaves them out.
+they are in the home folder.
+
+When saving, there is a switch for each sort of file, and on the command line `save --leave-out`
+with `fonts`, `scripts`, `sounds` or `wallpapers`, which can be repeated. That also leaves out
+your own folders for them, such as `~/.local/share/wallpapers`. `--no-files` is all four.
 
 - Of a command, it is the program, and after an interpreter such as `python3` the script. What
   else a command names stays out, as it may be anything. What a script itself needs cannot be

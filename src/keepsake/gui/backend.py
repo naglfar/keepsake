@@ -221,13 +221,18 @@ class Backend(QObject):
         found = operations.unasked_target(_local(target))
         return views.shown(found.name) if found else ""
 
-    @Slot(str, "QVariant", bool, bool)
-    def save(self, target: str, categories: list[str], bundle: bool, include_files: bool) -> None:
-        chosen = _ids(categories)
+    @Slot("double", result=str)
+    def sizeText(self, size: float) -> str:
+        return operations.size_text(int(size))
+
+    @Slot(str, "QVariant", bool, "QVariant")
+    def save(self, target: str, categories: list[str], bundle: bool, leave_out: list[str]) -> None:
+        """``leave_out``: which of ``operations.FILE_SORTS``."""
+        chosen, without = _ids(categories), _ids(leave_out) or []
         path = operations.archive_path(_local(target))
 
         def work() -> int:
-            job = operations.prepare_save(chosen, bundle_store=bundle, include_files=include_files)
+            job = operations.prepare_save(chosen, bundle_store=bundle, leave_out=without)
             if job.empty:
                 raise Refused(i18n("Nothing to save in the chosen categories."))
             self._progress.emit(i18n("Writing the backup"), 0, 0)

@@ -471,7 +471,11 @@ def test_no_files_without_a_known_home():
 def test_the_pages(old, backup, tmp_path, activate):
     job = operations.prepare_save(None)
     view = views.system_view(job, views.classifier())
-    assert {f["path"] for f in view["home_files"]} == {"~/" + path for path in SAVED}
+    assert {(f["sort"], f["path"]) for f in view["home_files"]} == {
+        ("scripts", "~/scripts/light.py"), ("scripts", "~/.local/bin/keepsake-idle"),
+        ("sounds", "~/Music/ding dong.ogg"), ("wallpapers", "~/Pictures/lock.png"),
+        ("wallpapers", "~/.local/share/wallpapers"),
+    }  # fmt: skip
     entries = views.system_entries(job, None, None, "power")["data"]
     assert [(d["about"], d["where"]) for d in entries] == [
         ("~/.local/bin/keepsake-idle", "Script or program"), ("~/Pictures/lock.png", "Wallpaper"),
@@ -489,3 +493,40 @@ def test_the_pages(old, backup, tmp_path, activate):
         assert len(file.writes) == 1
         file.take_file(False)
         assert not file.writes
+
+
+SORTS = {
+    "fonts": {"fonts/a.ttf"},
+    "scripts": {"scripts/light.py", ".local/bin/keepsake-idle"},
+    "sounds": {"sounds/ding.oga", "Music/ding dong.ogg"},
+    "wallpapers": {"wallpapers/own.png", "Pictures/lock.png"},
+}
+
+
+@pytest.mark.parametrize(
+    ("options", "missing"),
+    [
+        ([], []),
+        *((["--leave-out", sort], [sort]) for sort in SORTS),
+        (["--leave-out", "fonts", "--leave-out", "sounds"], ["fonts", "sounds"]),
+        (["--no-files"], list(SORTS)),
+    ],
+)
+def test_each_sort_of_files_can_be_left_out(old, tmp_path, options, missing):
+    assert set(SORTS) == set(operations.FILE_SORTS)
+    write(old / ".local/share/fonts/a.ttf")
+    write(old / ".local/share/sounds/ding.oga")
+    path = tmp_path / f"a{archive.SUFFIX}"
+    assert cli.main(["save", *options, str(path)]) == cli.EXIT_OK
+    with archive.Archive(path) as opened:
+        saved = {m.path for m in [*opened.files, *opened.data]}
+    everything = set().union(*SORTS.values())
+    assert saved & everything == everything.difference(*(SORTS[sort] for sort in missing))
+
+
+def test_a_file_that_cannot_be_saved_is_not_named_if_its_sort_is_left_out(old, monkeypatch):
+    monkeypatch.setattr(home_files, "MAX_SIZE", 7)
+    assert {f.kind for f in operations.prepare_save().home_files_left_out} >= {"command", "sound"}
+    job = operations.prepare_save(leave_out=["scripts"])
+    assert "command" not in {f.kind for f in job.home_files_left_out}
+    assert "sound" in {f.kind for f in job.home_files_left_out}

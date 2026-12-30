@@ -388,18 +388,35 @@ def system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict[
             )
             for category in {d.category for d in job.designs_outside}
         },
-        # What can be left out, the user's own fonts first.
-        "home_files": [
-            {"categories": [d.category], "path": copied_folder(d.path)["where"]}
-            for d in job.selection.data
-            if d.path in fonts.FOLDERS
-        ]
-        + [{"categories": list(f.categories), "path": f.shown} for f in job.home_files],
+        # What can be left out, by its sort (operations.FILE_SORTS).
+        "home_files": _optional_files(job),
+        "fonts": job.fonts,
         "unreadable": [paths.short(p) for p in job.selection.unreadable],
         "screens": screen_rows(screens),
         "passwords": list(dict.fromkeys(c for c, _file in operations.passwords(job))),
         "activities": list((activities.get("ids") or {}).values()),
     }
+
+
+def _optional_files(job: operations.SaveJob) -> list[dict[str, Any]]:
+    found = []
+    for name, sort in operations.FILE_SORTS.items():
+        found += [
+            {
+                "sort": name,
+                "categories": [d.category],
+                "path": copied_folder(d.path)["where"],
+                "bytes": d.size,
+            }
+            for d in job.selection.data
+            if d.path in sort.folders and d.files
+        ]
+        found += [
+            {"sort": name, "categories": list(f.categories), "path": f.shown, "bytes": f.size}
+            for f in job.home_files
+            if f.kind in sort.kinds
+        ]
+    return found
 
 
 TURNED = {

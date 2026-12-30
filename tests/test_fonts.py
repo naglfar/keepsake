@@ -121,7 +121,7 @@ def test_without_files_there_are_no_fonts(home, tmp_path, families):
     families["one"] = [str(path)]
     with archive.Archive(save(tmp_path / "a.keepsake.tar.gz", "--no-files")) as opened:
         assert not opened.data and opened.meta["fonts"] == []
-    job = operations.prepare_save(include_files=False)
+    job = operations.prepare_save(leave_out=["fonts"])
     assert [(d.kind, d.name) for d in job.designs_outside] == [("Font", "One")]
 
 
@@ -130,7 +130,9 @@ def test_the_page_names_the_folders(home, families):
     write(home, RULES, rules(SLIGHT))
     job = operations.prepare_save()
     view = views.system_view(job, None)
-    assert view["home_files"] == [{"categories": ["appearance"], "path": "~/.fonts"}]
+    assert view["home_files"] == [
+        {"sort": "fonts", "categories": ["appearance"], "path": "~/.fonts", "bytes": 3}
+    ]
     data = views.system_entries(job, None, None, "appearance")["data"]
     assert {(row["about"], row["where"]) for row in data} == {
         ("Your own fonts", "~/.fonts"),

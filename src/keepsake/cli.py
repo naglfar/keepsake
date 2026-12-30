@@ -228,8 +228,16 @@ def _parser() -> argparse.ArgumentParser:
         "--no-files",
         action="store_true",
         help=i18n(
-            "leave out your own fonts, and the scripts, sounds and wallpapers that the settings use"
+            "leave out your own fonts, sounds and wallpapers, and the scripts, sounds and "
+            "wallpapers that the settings use"
         ),
+    )
+    cmd.add_argument(
+        "--leave-out",
+        action="append",
+        default=[],
+        choices=list(operations.FILE_SORTS),
+        help=i18n("leave out only this kind of file (repeatable)"),
     )
     cmd.add_argument(
         "--bundle-store",
@@ -441,7 +449,7 @@ def _save(args: argparse.Namespace) -> int:
     job = operations.prepare_save(
         args.category,
         bundle_store=args.bundle_store,
-        include_files=not args.no_files,
+        leave_out=list(operations.FILE_SORTS) if args.no_files else args.leave_out,
         plasma_major=args.plasma,
     )
     target = operations.archive_path(args.archive)

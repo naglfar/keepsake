@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 18:35+0100\n"
+"POT-Creation-Date: 2026-12-30 09:50+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -269,8 +269,12 @@ msgid "overwrite an existing archive"
 msgstr "ein vorhandenes Archiv überschreiben"
 
 #: src/keepsake/cli.py
-msgid "leave out your own fonts, and the scripts, sounds and wallpapers that the settings use"
-msgstr "eigene Schriftarten sowie die Skripte, Klänge und Hintergrundbilder weglassen, die die Einstellungen verwenden"
+msgid "leave out your own fonts, sounds and wallpapers, and the scripts, sounds and wallpapers that the settings use"
+msgstr "eigene Schriftarten, Klänge und Hintergrundbilder sowie die Skripte, Klänge und Hintergrundbilder weglassen, die die Einstellungen verwenden"
+
+#: src/keepsake/cli.py
+msgid "leave out only this kind of file (repeatable)"
+msgstr "nur diese Art von Dateien weglassen (mehrfach möglich)"
 
 #: src/keepsake/cli.py
 msgid "also store the files of things installed from the KDE Store, so a restore can install them without the store (by default they are saved as references)"
@@ -2387,7 +2391,7 @@ msgstr "Farbschemata"
 msgid "Icon and cursor themes"
 msgstr "Symbol- und Mauszeigerdesigns"
 
-#: src/keepsake/views.py
+#: src/keepsake/views.py src/keepsake/gui/qml/SaveDialog.qml
 msgid "Your own fonts"
 msgstr "Eigene Schriftarten"
 
@@ -3245,13 +3249,6 @@ msgstr[0] "%1 Miniprogramm"
 msgstr[1] "%1 Miniprogramme"
 
 #: src/keepsake/gui/qml/Main.qml
-msgctxt "settings"
-msgid "%1 at default value"
-msgid_plural "%1 at default value"
-msgstr[0] "%1 auf Standardwert"
-msgstr[1] "%1 auf Standardwert"
-
-#: src/keepsake/gui/qml/Main.qml
 msgid "%1 additional file or folder"
 msgid_plural "%1 additional files or folders"
 msgstr[0] "%1 zusätzliche Datei oder Ordner"
@@ -3626,33 +3623,78 @@ msgid "Save backup"
 msgstr "Sicherung erstellen"
 
 #: src/keepsake/gui/qml/SaveDialog.qml
+msgid "Scripts and programs"
+msgstr "Skripte und Programme"
+
+#: src/keepsake/gui/qml/SaveDialog.qml
+msgid "Wallpapers"
+msgstr "Hintergrundbilder"
+
+#: src/keepsake/gui/qml/SaveDialog.qml
+msgid "Sounds"
+msgstr "Klänge"
+
+#: src/keepsake/gui/qml/SaveDialog.qml
+msgctxt "%1 are names of files or fonts, %2 their size"
+msgid "%1 (%2)"
+msgstr "%1 (%2)"
+
+#: src/keepsake/gui/qml/SaveDialog.qml
+msgid "If a script needs other files, those are not included."
+msgstr "Braucht ein Skript weitere Dateien, sind diese nicht enthalten."
+
+#: src/keepsake/gui/qml/SaveDialog.qml
 msgctxt "%1 are file names, %2 a number"
 msgid "%1 and %2 more"
 msgstr "%1 und %2 weitere"
-
-#: src/keepsake/gui/qml/SaveDialog.qml
-msgid "Not included: %1. Install them on the new system before restoring."
-msgstr "Nicht enthalten: %1. Installieren Sie dies auf dem neuen System, bevor Sie wiederherstellen."
 
 #: src/keepsake/gui/qml/SaveDialog.qml
 msgid "Your proxy settings contain a password in plain text. It will be included in the backup, so keep it private."
 msgstr "Ihre Proxy-Einstellungen enthalten ein Passwort im Klartext. Es wird in der Sicherung enthalten sein, geben Sie diese daher nicht weiter."
 
 #: src/keepsake/gui/qml/SaveDialog.qml
-msgid "Include fonts, scripts, sounds and wallpapers"
-msgstr "Schriftarten, Skripte, Klänge und Hintergrundbilder mitsichern"
+msgid "Categories"
+msgstr "Kategorien"
 
 #: src/keepsake/gui/qml/SaveDialog.qml
-msgid "This adds: %1. If a script needs other files, those are not included."
-msgstr "Das kommt dazu: %1. Braucht ein Skript weitere Dateien, sind diese nicht enthalten."
+msgctxt "categories"
+msgid "All selected"
+msgstr "Alle ausgewählt"
 
 #: src/keepsake/gui/qml/SaveDialog.qml
-msgid "Include files from the KDE Store"
-msgstr "Dateien aus dem KDE Store einschließen"
+msgctxt "categories"
+msgid "0 of %1 selected, choose at least one"
+msgstr "0 von %1 ausgewählt, bitte mindestens eine auswählen"
+
+#: src/keepsake/gui/qml/SaveDialog.qml
+msgctxt "categories"
+msgid "%1 of %2 selected"
+msgstr "%1 von %2 ausgewählt"
+
+#: src/keepsake/gui/qml/SaveDialog.qml
+msgctxt "a button that shows a list"
+msgid "Choose"
+msgstr "Auswählen"
+
+#: src/keepsake/gui/qml/SaveDialog.qml
+msgid "Select all"
+msgstr "Alle auswählen"
+
+#: src/keepsake/gui/qml/SaveDialog.qml
+msgid "Include files"
+msgstr "Dateien mitsichern"
+
+#: src/keepsake/gui/qml/SaveDialog.qml
+msgid "Files from the KDE Store"
+msgstr "Dateien aus dem KDE Store"
 
 #: src/keepsake/gui/qml/SaveDialog.qml
 msgid "This way, they can be installed during the restore. Increases backup size."
 msgstr "Dadurch lassen sie sich beim Wiederherstellen direkt installieren. Die Sicherung wird größer."
+
+#: src/keepsake/gui/qml/SaveDialog.qml
+msgid "Not included: %1. Install them on the new system before restoring."
+msgstr "Nicht enthalten: %1. Installieren Sie dies auf dem neuen System, bevor Sie wiederherstellen."
 
 #: src/keepsake/gui/qml/SaveDialog.qml
 msgid "Replace the existing backup?"

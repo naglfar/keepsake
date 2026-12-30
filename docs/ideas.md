@@ -30,10 +30,6 @@ different in Plasma 5, whether it works at once or after the next login.
 - **Two betas**, 1.0.0b1 of 2026-12-25 and 1.0.0b2, are for others to try. For 1.0.0: the version in
   `pyproject.toml`, the version and date in `data/org.amilias.keepsake.metainfo.xml`, release notes,
   and the AppImage with its `.zsync` file.
-- **Tidy up the dialog for saving.** It has grown long: a row for each category, and the switches
-  at the end are out of sight. To think about: how to make it shorter. The switch "Include fonts,
-  scripts, sounds and wallpapers" is to become one for each of these, as they have too little in
-  common by now. The same goes for `save --no-files` on the command line.
 - **Look for a new version.** A button in "About Keepsake", for those who use the AppImage
   without a program that updates it. Only on a click, as Keepsake does not go online by itself,
   and only in the AppImage: packages are updated with the system.

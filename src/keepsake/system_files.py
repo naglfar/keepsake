@@ -205,11 +205,11 @@ def find(
             reason = i18n("too large")
         elif (folder, place.name) in names:
             reason = i18n("another one has the same name")
+        kind = sort.package if package else sort.kind
         if reason is not None:
-            left_out.append(LeftOut(categories[0], str(place), reason))
+            left_out.append(LeftOut(categories[0], str(place), reason, kind))
             continue
         names.add((folder, place.name))
-        kind = sort.package if package else sort.kind
         found.append(
             HomeFile(
                 categories[0], str(place), kind, place, size, categories,

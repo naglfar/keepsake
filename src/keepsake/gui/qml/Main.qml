@@ -142,8 +142,7 @@ Kirigami.ApplicationWindow {
     }
 
     // What the number of a category in the sidebar is made of, in the same words everywhere.
-    // ``all``: also the settings it leaves out, for a backup, which contains them as well.
-    function summary(id, all) {
+    function summary(id) {
         if (!plan && !system) {
             return ""  // still being read
         }
@@ -155,10 +154,8 @@ Kirigami.ApplicationWindow {
         const layout = plan ? null : layoutOf(id)
         const n = shownCount(id) || (plan ? changeCount(id) : 0)
         const open = decisionsIn(id)
-        const quiet = all ? quietCount(id) : 0
         const parts = [
             ...(layout ? layoutParts(layout) : n === 0 ? [] : [!plan && category.favorites ? favorites(n) : settings(n)]),
-            quiet > 0 ? i18ncp("settings", "%1 at default value", "%1 at default value", quiet) : "",
             added > 0 ? i18np("%1 additional file or folder", "%1 additional files or folders", added) : "",
             open > 0 ? i18ncp("settings", "%1 to decide", "%1 to decide", open) : "",
             kept > 0 ? i18np("%1 file left out", "%1 files left out", kept) : "",
@@ -424,13 +421,13 @@ Kirigami.ApplicationWindow {
         backend.openArchive(file)
     }
 
-    function save(file, chosen, bundle, includeFiles) {
+    function save(file, chosen, bundle, leaveOut) {
         if (!idle()) {
             return
         }
         saving = true
         wait()
-        backend.save(file, chosen, bundle, includeFiles)
+        backend.save(file, chosen, bundle, leaveOut)
     }
 
     function compareWith(file) {

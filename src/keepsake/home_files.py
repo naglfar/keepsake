@@ -87,6 +87,7 @@ class LeftOut:
     category: str
     path: str
     reason: str
+    kind: Kind
 
     @property
     def shown(self) -> str:
@@ -264,7 +265,7 @@ def find(
         if reason is None and size > MAX_SIZE:
             reason = i18n("too large")
         if reason is not None:
-            left_out.append(LeftOut(category, path, reason))
+            left_out.append(LeftOut(category, path, reason, kind))
         else:
             categories = tuple(dict.fromkeys(category for category, _ in uses))
             found.append(HomeFile(category, path, kind, source, size, categories))

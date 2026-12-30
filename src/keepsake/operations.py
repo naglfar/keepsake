@@ -3,7 +3,7 @@
 import contextlib
 import json
 import os
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -63,6 +63,25 @@ def load_manifest(override: int | None = None) -> manifest.Manifest:
 # -- save -------------------------------------------------------------------------------
 
 
+@dataclass(frozen=True)
+class FileSort:
+    """Files that a save can leave out."""
+
+    folders: tuple[str, ...] = ()
+    """The user's own, as the manifest has them."""
+    kinds: tuple[home_files.Kind, ...] = ()
+    """Those that settings name."""
+
+
+FILE_SORTS = {
+    "fonts": FileSort(folders=fonts.FOLDERS),
+    "scripts": FileSort(kinds=("command",)),
+    "sounds": FileSort((system_files.SOUNDS.folder,), ("sound", "sound-theme")),
+    "wallpapers": FileSort((system_files.WALLPAPERS.folder,), ("wallpaper",)),
+}
+"""By their name on the command line."""
+
+
 @dataclass
 class SaveJob:
     """Everything a save would write, computed without writing anything."""
@@ -98,11 +117,12 @@ def prepare_save(
     categories: list[str] | None = None,
     *,
     bundle_store: bool = False,
-    include_files: bool = True,
+    leave_out: Collection[str] = (),
     plasma_major: int | None = None,
 ) -> SaveJob:
-    """``include_files``: also the files that the settings use, such as scripts, and the user's own
-    fonts."""
+    """``leave_out``: which of ``FILE_SORTS`` not to save."""
+    sorts = [FILE_SORTS[name] for name in leave_out]
+    kinds = {kind for sort in sorts for kind in sort.kinds}
     detected = plasma.version()
     version = manifest_version(plasma_major, detected)
     loaded = manifest.load_builtin(version)
@@ -111,8 +131,7 @@ def prepare_save(
     selection = select(
         loaded, paths.config_home(), paths.data_home(), categories, store_paths, Path.home()
     )
-    if not include_files:
-        _leave_out_fonts(selection)
+    _leave_out(selection, {folder for sort in sorts for folder in sort.folders})
     job = SaveJob(detected, version, selection, from_store, bundle_store)
     if bundle_store:
         job.bundles, job.unbundled = bundles(from_store)
@@ -125,26 +144,23 @@ def prepare_save(
     job.global_themes = designs.global_themes(named, folders)
     job.designs_outside = designs.outside_backup(named, folders)
     _look_at_fonts(job, loaded)
-    if include_files:
-        copied = [paths.place(d.path, paths.data_home(), Path.home()) for d in selection.data]
-        job.home_files, job.home_files_left_out = home_files.find(
-            _with_commands(selection), Path.home(), copied
-        )
-        others, left_out = system_files.find(
-            [(c.category, c.file, c.document) for c in selection.config],
-            Path.home(),
-            paths.data_dirs(),
-            copied,
-        )
-        job.home_files += others
-        themes = {f.source for f in others if f.kind == "sound-theme"}
-        job.designs_outside = [d for d in job.designs_outside if Path(d.path) not in themes]
-        job.home_files_left_out += left_out
+    copied = [paths.place(d.path, paths.data_home(), Path.home()) for d in selection.data]
+    found, left_out = home_files.find(_with_commands(selection), Path.home(), copied)
+    others, others_left_out = system_files.find(
+        [(c.category, c.file, c.document) for c in selection.config],
+        Path.home(),
+        paths.data_dirs(),
+        copied,
+    )
+    job.home_files = [f for f in found + others if f.kind not in kinds]
+    job.home_files_left_out = [f for f in left_out + others_left_out if f.kind not in kinds]
+    themes = {f.source for f in job.home_files if f.kind == "sound-theme"}
+    job.designs_outside = [d for d in job.designs_outside if Path(d.path) not in themes]
     return job
 
 
-def _leave_out_fonts(selection: Selection) -> None:
-    for item in [d for d in selection.data if d.path in fonts.FOLDERS]:
+def _leave_out(selection: Selection, folders: Collection[str]) -> None:
+    for item in [d for d in selection.data if d.path in folders]:
         selection.data.remove(item)
         selection.skipped.append(Skipped(item.category, item.path, i18n("left out as requested")))
 
