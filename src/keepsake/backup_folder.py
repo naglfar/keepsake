@@ -6,6 +6,7 @@ One is made for each run, ``~/.local/state/keepsake/backups/<time>/``, and holds
 - ``files/``: a copy of every file the run changed or took away, as it was before;
 - ``absent.json``: the paths it created;
 - ``favorites.json``: the launcher favorites it changed, if any;
+- ``listed.json``: what it changed in the list of files the user has added, if anything;
 - ``restore.json``: each settings key a restore changed, to tell applications;
 - ``source.json``: which backup a restore was from, and what of it was restored;
 - ``edit.json`` or ``undo.json``: marks the folder as a layout change's or an undo's;

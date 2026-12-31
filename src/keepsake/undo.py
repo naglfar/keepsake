@@ -6,8 +6,10 @@ import os
 import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from keepsake import (
+    added_files,
     apply,
     backup_folder,
     disk,
@@ -44,6 +46,8 @@ class UndoPlan:
     folders."""
     favorites: dict[str, list[dict[str, str]]] | None = None
     """``favorites.json``: the launcher favorites it removed and added."""
+    listed: dict[str, list[str]] | None = None
+    """``listed.json``: the same of the list of files the user has added."""
     outside: list[Path] = field(default_factory=list)
     """Files that cannot be put back: they are outside the home folder, reached through a
     link in it, and their folder is gone (a disk that is not mounted, say). Undo makes no
@@ -145,6 +149,7 @@ def plan_undo(folder: Path, home: Path) -> UndoPlan:
     created: set[str] = set()
     seen: set[str] = set()
     changed_favorites = []
+    changed_list = []
     # The oldest first: it has a file as it was before all of them.
     for part in (*_finished(folder), folder):
         plan.links_made |= {Path(p) for p in backup_folder.undo_log(part).get("links", [])}
@@ -153,6 +158,7 @@ def plan_undo(folder: Path, home: Path) -> UndoPlan:
         created |= listed - seen
         seen |= listed | {str(p) for p in backup_folder.copied(part)}
         changed_favorites.append(_changed_favorites(part, plan))
+        changed_list.append(_changed_list(part, plan))
     plan.put_back.sort(key=lambda pair: pair[1])
     for path in sorted(created):
         if os.path.dirname(path) in created or not os.path.lexists(path):
@@ -161,6 +167,7 @@ def plan_undo(folder: Path, home: Path) -> UndoPlan:
         plan.remove += remove
         plan.left += left
     plan.favorites = _together([f for f in changed_favorites if f is not None])
+    plan.listed = _together([c for c in changed_list if c is not None])
     return plan
 
 
@@ -219,20 +226,19 @@ def _add_copies(folder: Path, seen: set[str], home: Path, plan: UndoPlan) -> Non
             plan.put_back.append((copy, place))
 
 
-def _together(
-    recorded: list[dict[str, list[dict[str, str]]]],
-) -> dict[str, list[dict[str, str]]] | None:
-    """The favorites several runs have changed, one after the other, as one change."""
+def _together(recorded: list[dict[str, list[Any]]]) -> dict[str, list[Any]] | None:
+    """The favorites, or added files, that several runs have changed, one after the other, as one
+    change."""
     if not recorded:
         return None
-    total: dict[str, list[dict[str, str]]] = {"removed": [], "added": []}
+    total: dict[str, list[Any]] = {"removed": [], "added": []}
     for changes in recorded:
         for kind, other in (("removed", "added"), ("added", "removed")):
-            for link in changes[kind]:
-                if link in total[other]:  # back as it was
-                    total[other].remove(link)
+            for item in changes[kind]:
+                if item in total[other]:  # back as it was
+                    total[other].remove(item)
                 else:
-                    total[kind].append(link)
+                    total[kind].append(item)
     return total
 
 
@@ -268,6 +274,24 @@ def _changed_favorites(folder: Path, plan: UndoPlan) -> dict[str, list[dict[str,
             i18n("{path} is damaged: launcher favorites stay as they are", path=path)
         )
         return None
+
+
+def _changed_list(folder: Path, plan: UndoPlan) -> dict[str, list[str]] | None:
+    """What a restore changed in the list of added files, from ``listed.json``."""
+    path = folder / "listed.json"
+    if not path.exists():
+        return None
+    try:
+        recorded = json.loads(path.read_text())
+        found = {kind: list(recorded[kind]) for kind in ("removed", "added")}
+        if all(isinstance(p, str) and added_files.is_path(p) for k in found for p in found[k]):
+            return found
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    plan.warnings.append(
+        i18n("{path} is damaged: the list of added files stays as it is", path=path)
+    )
+    return None
 
 
 def _sort_created(path: str, created: set[str]) -> tuple[list[Path], list[Path]]:
@@ -334,6 +358,8 @@ def undo(
             for target in plan.remove:
                 _move_into(target, result.backup)
                 result.removed.append(str(target))
+            if plan.listed is not None:
+                apply.change_list(plan.listed["removed"], plan.listed["added"], result)
             activities = through_links(config_home() / layout.ACTIVITIES)
             if reload and activities in (*(where for _, _, where in put_back), *plan.remove):
                 apply.restart_activities(result)

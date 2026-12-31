@@ -541,6 +541,80 @@ def test_what_is_only_here_stays_and_undo_takes_all_back(old, save, new):
     assert (home / ".config/runner/config").read_text() == "limit = 5\n"
 
 
+def listed(home: Path) -> list[str]:
+    return added_files.listed(home / ".config")
+
+
+def test_what_is_the_same_here_is_put_on_the_list(old, save, new):
+    """The next backup would lack it otherwise. Keys only if they are named."""
+    write(old / "same.txt")
+    write(old / ".ssh/work.conf", mode=0o600)
+    add("~/same.txt", "~/.ssh/work.conf")
+    backup = save()
+    home = new()
+    write(home / "same.txt")
+    write(home / ".ssh/work.conf", mode=0o600)
+    run("restore", "--yes", "--no-added", str(backup))
+    assert listed(home) == []
+    run("undo", "--yes")
+    run("restore", "--yes", str(backup))
+    assert listed(home) == ["same.txt"]
+    run("undo", "--yes")
+    assert (home / "same.txt").exists() and not (home / ".config/keepsake").exists()
+    run("restore", "--yes", "--added", "~/.ssh/work.conf", str(backup))
+    assert listed(home) == [".ssh/work.conf", "same.txt"]
+
+
+def test_an_undo_only_takes_off_the_list_what_the_restore_put_there(old, save, new):
+    write(old / "docs/a/x")
+    add("~/.config/runner", "~/docs/a")
+    backup = save()
+    home = new(same=True)
+    for name in ("mine", "docs/a/y", "later"):
+        write(home / name)
+    add("~/mine", "~/docs/a/y")
+    run("restore", "--yes", str(backup))
+    assert listed(home) == [".config/runner", "docs/a", "mine"]  # one stands for those in it
+    add("~/later")
+    run("undo", "--yes")
+    assert listed(home) == ["docs/a/y", "later", "mine"]
+    run("files", "remove", "~/mine")
+    run("undo", "--yes")  # the restore is back
+    assert listed(home) == [".config/runner", "docs/a", "later"]
+    run("undo", "--yes")
+    assert listed(home) == ["docs/a/y", "later"]
+
+
+def test_a_folder_added_since_the_restore_stays_on_the_list(old, save, new):
+    write(old / "docs/a/x")
+    add("~/docs/a")
+    backup = save()
+    home = new(same=True)
+    run("restore", "--yes", str(backup))
+    write(home / "docs/z")
+    add("~/docs")
+    run("undo", "--yes")
+    assert listed(home) == ["docs"] and not (home / "docs/a").exists()
+
+
+@pytest.mark.parametrize("damaged", ["list", "record"])
+def test_undo_with_a_damaged_list(old, save, new, capsys, damaged):
+    add("~/.config/runner")
+    backup = save()
+    home = new(same=True)
+    run("restore", "--yes", str(backup))
+    (folder,) = backup_folder.backups(paths.state_home())
+    file = home / ".config/keepsake/files.json" if damaged == "list" else folder / "listed.json"
+    file.write_text('{"added": [3]')
+    before = (home / ".config/keepsake/files.json").read_text()
+    capsys.readouterr()
+    run("undo", "--yes")
+    said = capsys.readouterr()
+    assert "the list of added files stays as it is" in said.out + said.err
+    assert not (home / ".config/runner").exists()
+    assert (home / ".config/keepsake/files.json").read_text() == before
+
+
 def test_the_old_home_folder_in_files_is_counted_but_not_changed(old, save, new, capsys):
     text = f"run {old}/bin/x\n"
     write(old / ".config/runner/config", text)

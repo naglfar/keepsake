@@ -258,8 +258,11 @@ class AddedPlan:
     @property
     def asks(self) -> bool:
         """Not to be restored unasked: it is from another system, would replace files, runs by
-        itself or holds keys. Always as a whole, so that no folder is a mix of old and new."""
-        return self.other_system or self.changed > 0 or self.sort != "plain"
+        itself or holds keys. Always as a whole, so that no folder is a mix of old and new.
+        With nothing to write, it is only about the list of added files."""
+        if self.sort != "plain":
+            return True
+        return bool(self.data.writes) and (self.other_system or self.changed > 0)
 
     @property
     def shown(self) -> str:
@@ -449,6 +452,12 @@ class Plan:
     def taken(self) -> list[AddedPlan]:
         """What the user had added and that is to be written."""
         return [a for a in self.added if a.take and a.data.writes]
+
+    @property
+    def to_list(self) -> list[str]:
+        """What is on the list of added files after the restore: also what is the same here
+        already, as the next backup would lack it otherwise."""
+        return [a.path for a in self.added if a.take]
 
     def take_added(self) -> None:
         """Take those that need no question, and no others."""

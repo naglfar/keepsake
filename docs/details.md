@@ -440,7 +440,10 @@ or cannot be read.
 Files that only this system has in such a folder stay. The home folder of the old system is not
 replaced in them, as their form is not known, but the plan says how many files name it. A link may
 lead anywhere, but nothing is written through one that leads out of its folder. Programs are not
-restarted. What was restored is on the list here as well from then on, and an undo takes back both.
+restarted. What was restored is on the list here as well from then on, and so is what was the same
+here already, but for what may run by itself or holds keys: that has to be named with `--added`. If
+there is nothing at all to restore, the list stays as it is. What is on the list already stays there.
+An undo takes back the files, and from the list only what the restore had put there.
 So the list itself is not in a backup, and need not be: it would also name what was not restored.
 
 If the backup has the same file in a category, that comes first. If only a later version of Keepsake

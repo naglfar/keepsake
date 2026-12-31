@@ -15,6 +15,7 @@ Symbolic links are treated in three ways, each for a reason:
   since. Only a link an undo has made itself is replaced again (``undo._where_to_put``).
 """
 
+import contextlib
 import json
 import os
 import time
@@ -109,8 +110,6 @@ def execute(
         folders = _Folders()
         installed_later = registries if any(e.command for e in install) else []
         settings = [c.path for c, _ in config] + registries + records
-        if added:
-            settings.append(added_files.list_file(paths.config_home()))
         watched = []
         if missed is not None:
             settings += migrations.targets(missed)
@@ -160,8 +159,7 @@ def execute(
                 if complete and entry.command is None:
                     _register(entry, result, data_home, home)
             _write_planned(archive, added, result, counter, folders)
-            if added:
-                _remember_added([a.path for a in plan.taken], result)
+            change_list(plan.to_list, [], result)
             # After the update scripts, which take away shortcuts that are gone, and before
             # the shell starts: it makes the session write all shortcuts to the file.
             if changed_shortcuts and reload:
@@ -244,16 +242,35 @@ def _write_planned(
             result.data_files += write.is_file
 
 
-def _remember_added(files: list[str], result: running.Result) -> None:
-    """What was added on the old system is so on this one as well, once it is restored."""
+def change_list(add: list[str], remove: list[str], result: running.Result) -> None:
+    """What was added on the old system is so on this one as well, once it is restored, and an
+    undo takes it off again. Recorded in the backup folder is only what this changes, not the
+    whole list: the user may add others before the undo."""
+    if not (add or remove):
+        return
     config_home = paths.config_home()
     try:
-        known = added_files.listed(config_home)
-        new = [f for f in files if added_files.around(f, known) is None]
-        if new:
-            # One that is within a new one goes with it.
-            known = [f for f in known if added_files.around(f, new) is None]
-            added_files.write_list(config_home, known + new)
+        before = added_files.listed(config_home)
+        left = [f for f in before if f not in remove]
+        new = [f for f in add if added_files.around(f, left) is None]
+        # One that is within a new one goes with it.
+        after = added_files.outermost(new + left)
+        if set(after) == set(before):
+            return
+        backup_folder.write_log(
+            result.backup / "listed.json",
+            {
+                "removed": [f for f in before if f not in after],
+                "added": [f for f in after if f not in before],
+            },
+        )
+        file = added_files.list_file(config_home)
+        if after or file.is_symlink():
+            added_files.write_list(config_home, after)
+        else:  # an undo leaves no empty list behind
+            file.unlink()
+            with contextlib.suppress(OSError):
+                file.parent.rmdir()
     except (added_files.AddedFilesError, OSError) as error:
         result.warnings.append(
             i18n("the list of added files stays as it is: {reason}", reason=error)
