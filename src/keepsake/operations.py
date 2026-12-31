@@ -30,6 +30,7 @@ from keepsake import (
     plasma,
     running,
     store,
+    suggestions,
     system_files,
     this_system,
     undo,
@@ -190,6 +191,15 @@ def look_at_added(files: Iterable[str], loaded: manifest.Manifest) -> list[added
         else:
             found.append(added_files.look_at(path, home, covered))
     return found
+
+
+def suggested(loaded: manifest.Manifest) -> list[tuple[suggestions.Suggestion, added_files.Found]]:
+    """What the user may want to add, also what is on the list already. Without what Keepsake
+    saves anyway."""
+    from_store = store.installed(paths.data_home(), Path.home())
+    found = suggestions.find(paths.config_home(), Path.home(), from_store)
+    files = look_at_added((s.path for s in found), loaded)
+    return [(s, f) for s, f in zip(found, files, strict=True) if not f.problem]
 
 
 def look_at_new(
@@ -431,6 +441,7 @@ def added_report(found: added_files.Found) -> dict[str, Any]:
         "covered": [{"path": path, "by": by} for path, by in found.covered],
         "unreadable": [str(p) for p in found.unreadable],
         "problem": found.problem,
+        "missing_program": suggestions.missing_program(found.path),
     }
 
 
@@ -638,6 +649,7 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
                 "newer_here": a.newer,
                 "unchanged": a.data.unchanged,
                 "removed": len(a.data.removed),
+                "missing_program": suggestions.missing_program(a.path),
                 "old_home": a.old_home,
             }
             for a in plan.added

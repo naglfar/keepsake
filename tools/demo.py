@@ -345,6 +345,7 @@ HERE = {  # on the demo's system
 """,
     ".config/inputactions/config.yaml": "mouse:\n  gestures:\n    - type: swipe\n",
     ".config/launcher-notes/notes.json": '{"notes": ["Call the dentist", "Buy bread"]}\n',
+    ".config/input-remapper-2/config.json": '{"version": "2.0.1", "autoload": {}}\n',
     ".config/kdeglobals": """
 [General]
 ColorScheme=BreezeLight
@@ -571,7 +572,17 @@ def use(home: Path) -> None:
 
 def stand_ins(here: str) -> None:
     """Replace everything that starts a program or talks to the session."""
-    from keepsake import favorites, fonts, migrations, plasma, running, session, shortcuts, store
+    from keepsake import (
+        favorites,
+        fonts,
+        migrations,
+        plasma,
+        running,
+        session,
+        shortcuts,
+        store,
+        suggestions,
+    )
 
     def refuse(*command: Any, **_options: Any) -> None:
         raise OSError(f"the demo starts no programs: {command}")
@@ -615,6 +626,7 @@ def stand_ins(here: str) -> None:
     session.call = lambda *_: True
     session.query = lambda *_: None
     migrations.binary = lambda: None
+    suggestions.is_installed = lambda _known: True
     store.run_installer = lambda _command: True
     store.open_in_discover = lambda item: print(f"would show {item.name} in Discover") or True
 

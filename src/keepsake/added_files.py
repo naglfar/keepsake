@@ -162,6 +162,10 @@ def warning(sort: Sort) -> str:
     return i18n("May be run by itself, such as when you log in") if sort == "runs" else ""
 
 
+def not_installed(program: str) -> str:
+    return i18n("{program} is not installed here", program=program) if program else ""
+
+
 class Covered:
     """The files that Keepsake looks after itself, whichever categories are chosen."""
 

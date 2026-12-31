@@ -28,6 +28,7 @@ from keepsake import (
     labels,
     launchers,
     layout,
+    manifest,
     operations,
     origin,
     own_apps,
@@ -37,6 +38,7 @@ from keepsake import (
     search,
     shortcuts,
     small_names,
+    suggestions,
     this_system,
     undo,
 )
@@ -393,6 +395,8 @@ def system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict[
         "home_files": _optional_files(job),
         "fonts": job.fonts,
         "added": added_rows(job.added),
+        # What to add as well. The page leaves out what is added by now.
+        "suggested": suggested_rows(loaded),
         "unreadable": [paths.short(p) for p in job.selection.unreadable],
         "screens": screen_rows(screens),
         "passwords": list(dict.fromkeys(c for c, _file in operations.passwords(job))),
@@ -413,11 +417,18 @@ def added_rows(added: list[added_files.Found]) -> list[dict[str, Any]]:
             "large": file.large,
             "asks": file.asks,
             "problem": file.problem,
+            "note": added_files.not_installed(suggestions.missing_program(file.path)),
             "covered": len(file.covered),
             "unreadable": len(file.unreadable),
         }
         for file in added
     ]
+
+
+def suggested_rows(loaded: manifest.Manifest) -> list[dict[str, Any]]:
+    found = operations.suggested(loaded)
+    rows = added_rows([file for _, file in found])
+    return [row | {"reason": s.reason} for row, (s, _) in zip(rows, found, strict=True)]
 
 
 def _optional_files(job: operations.SaveJob) -> list[dict[str, Any]]:
@@ -525,6 +536,7 @@ def plan_view(
     for added in report["added"]:
         added["shown"] = "~/" + added["path"]
         added["warning"] = added_files.warning(added["sort"])
+        added["note"] = added_files.not_installed(added["missing_program"])
     # What of the added files is not restored in any case. Others have a note of their own.
     report["added_skipped"] = [
         s for s in report["skipped"] if s["path"].startswith("~/") and not s["category"]

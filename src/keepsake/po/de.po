@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 09:46+0100\n"
+"POT-Creation-Date: 2026-12-31 12:43+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -40,6 +40,11 @@ msgstr "Enthält Schlüssel oder Passwörter, Sicherungen sind nicht verschlüss
 #: src/keepsake/added_files.py
 msgid "May be run by itself, such as when you log in"
 msgstr "Wird möglicherweise von selbst ausgeführt, etwa beim Anmelden"
+
+#: src/keepsake/added_files.py
+#, python-brace-format
+msgid "{program} is not installed here"
+msgstr "{program} ist hier nicht installiert"
 
 #: src/keepsake/added_files.py src/keepsake/views.py
 #: src/keepsake/gui/qml/GeneralPage.qml src/keepsake/gui/qml/Sidebar.qml
@@ -630,6 +635,10 @@ msgstr "Diese haben Sie hinzugefügt, sie sind aber nicht in der Sicherung:"
 #: src/keepsake/cli.py
 msgid "You have not added any files. To do so, use keepsake files add."
 msgstr "Sie haben keine Dateien hinzugefügt. Das geht mit keepsake files add."
+
+#: src/keepsake/cli.py
+msgid "Not saved, but you may want to add:"
+msgstr "Nicht gesichert, aber vielleicht interessant:"
 
 #: src/keepsake/cli.py
 #, python-brace-format
@@ -2552,6 +2561,21 @@ msgstr "Keepsake weiß nicht, wo Einträge dieser Art installiert werden"
 msgid "{file} names an unusual install path"
 msgstr "{file} nennt einen ungewöhnlichen Installationsort"
 
+#: src/keepsake/suggestions.py
+#, python-brace-format
+msgid "Settings of {program}"
+msgstr "Einstellungen von {program}"
+
+#: src/keepsake/suggestions.py
+#, python-brace-format
+msgid "Has the name of a plugin: {plugin}"
+msgstr "Heißt wie ein Plugin: {plugin}"
+
+#: src/keepsake/suggestions.py
+#, python-brace-format
+msgid "Used by {name} from the KDE Store"
+msgstr "Wird von {name} aus dem KDE Store verwendet"
+
 #: src/keepsake/system_files.py
 msgid "another one has the same name"
 msgstr "ein anderes heißt genauso"
@@ -2971,12 +2995,29 @@ msgid "No longer save it"
 msgstr "Nicht mehr sichern"
 
 #: src/keepsake/gui/qml/AddedPage.qml
+msgid "Add files…"
+msgstr "Dateien hinzufügen …"
+
+#: src/keepsake/gui/qml/AddedPage.qml
 msgid "Add folder…"
 msgstr "Ordner hinzufügen …"
 
 #: src/keepsake/gui/qml/AddedPage.qml
-msgid "Add files…"
-msgstr "Dateien hinzufügen …"
+msgid "Suggestions"
+msgstr "Vorschläge"
+
+#: src/keepsake/gui/qml/AddedPage.qml
+msgid "Keepsake does not save these, but they seem to belong to something you have installed."
+msgstr "Keepsake sichert diese nicht, sie gehören aber offenbar zu etwas, das Sie installiert haben."
+
+#: src/keepsake/gui/qml/AddedPage.qml
+msgctxt "%1 is a file or folder"
+msgid "Save %1 as well"
+msgstr "%1 auch sichern"
+
+#: src/keepsake/gui/qml/AddedPage.qml
+msgid "Save it as well"
+msgstr "Auch sichern"
 
 #: src/keepsake/gui/qml/AddedPage.qml
 msgid "No added files in either backup"
@@ -3334,7 +3375,7 @@ msgstr[1] "%1 Dateien oder Ordner sind nicht lesbar und werden in einer Sicherun
 
 #: src/keepsake/gui/qml/GeneralPage.qml
 msgid "%1 file or folder you have added does not exist anymore:"
-msgid_plural "%1 files or folders you have added don not exist anymore:"
+msgid_plural "%1 files or folders you have added do not exist anymore:"
 msgstr[0] "%1 hinzugefügte Datei oder Ordner existiert nicht mehr:"
 msgstr[1] "%1 hinzugefügte Dateien oder Ordner existieren nicht mehr:"
 

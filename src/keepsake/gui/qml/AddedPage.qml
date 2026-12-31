@@ -16,6 +16,9 @@ FormCard.FormCardPage {
     actions: root.pageActions
 
     readonly property var here: root.system && !root.backupMode ? root.system.added : []
+    // Without what has been added by now, also with a folder around it.
+    readonly property var suggested: root.system && !root.backupMode
+        ? root.system.suggested.filter(s => !here.some(a => s.path === a.path || s.path.startsWith(a.path + "/"))) : []
     readonly property var changed: root.plan ? root.plan.added.filter(a => root.addedChanges(a)) : []
     readonly property var same: root.plan ? root.plan.added.filter(a => !root.addedChanges(a)) : []
     readonly property var skipped: root.plan && !root.comparing ? root.plan.added_skipped : []
@@ -30,6 +33,7 @@ FormCard.FormCardPage {
         return [
             file.problem ? i18nc("%1 is a reason", "Missing in a backup: %1", file.problem) : root.files(file.files) + " · " + file.size,
             file.warning,
+            file.note,
             file.covered > 0 && !file.problem
                 ? i18np("%1 file is left out, as Keepsake saves it anyway or it is a backup.",
                         "%1 files are left out, as Keepsake saves them anyway or they are backups.", file.covered) : "",
@@ -53,6 +57,7 @@ FormCard.FormCardPage {
         return [
             counts,
             added.warning,
+            added.note,
             added.changed > 0 ? i18n("Replaces what is different here.") : "",
             added.old_home > 0
                 ? i18np("%1 file names the home folder of the old system, and stays as it is.",
@@ -95,7 +100,7 @@ FormCard.FormCardPage {
                     }
                 }
 
-                Tint { type: entry.modelData.problem ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information }
+                Tint { type: entry.modelData.problem || entry.modelData.note ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information }
             }
         }
     }
@@ -118,6 +123,40 @@ FormCard.FormCardPage {
             text: i18n("Add folder…")
             enabled: !backend.busy
             onClicked: folderDialog.open()
+        }
+    }
+
+    CardHeader {
+        visible: page.suggested.length > 0
+        title: i18n("Suggestions")
+        Layout.topMargin: Kirigami.Units.largeSpacing
+    }
+    CardText {
+        visible: page.suggested.length > 0
+        text: i18n("Keepsake does not save these, but they seem to belong to something you have installed.")
+    }
+    Card {
+        visible: page.suggested.length > 0
+        Repeater {
+            model: page.suggested
+            delegate: FormCard.FormTextDelegate {
+                id: suggestion
+                required property var modelData
+                icon.name: modelData.folder ? "folder" : "text-x-generic"
+                text: modelData.path
+                description: modelData.reason + "\n" + page.about(modelData)
+                descriptionItem.wrapMode: Text.Wrap
+                trailing: QQC2.ToolButton {
+                    icon.name: "list-add"
+                    display: QQC2.AbstractButton.IconOnly
+                    text: i18nc("%1 is a file or folder", "Save %1 as well", suggestion.modelData.path)
+                    enabled: !backend.busy
+                    QQC2.ToolTip.text: i18n("Save it as well")
+                    QQC2.ToolTip.visible: hovered
+                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    onClicked: page.add([suggestion.modelData.path])
+                }
+            }
         }
     }
 

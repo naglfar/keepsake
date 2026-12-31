@@ -64,7 +64,7 @@ FormCard.FormCardPage {
             visible: page.addedMissing.length > 0
             type: Kirigami.MessageType.Warning
             text: i18np("%1 file or folder you have added does not exist anymore:",
-                        "%1 files or folders you have added don not exist anymore:", page.addedMissing.length)
+                        "%1 files or folders you have added do not exist anymore:", page.addedMissing.length)
                 + "\n" + page.addedMissing.slice(0, 3).map(a => i18nc("a file and a reason", "%1: %2", a.path, a.problem))
                     .concat(page.addedMissing.length > 3 ? ["…"] : []).join("\n")
             actions: Kirigami.Action {

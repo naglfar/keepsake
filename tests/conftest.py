@@ -13,6 +13,7 @@ from keepsake import (
     search_plugins,
     session,
     store,
+    suggestions,
     this_system,
 )
 
@@ -61,6 +62,8 @@ def no_real_session(monkeypatch):
     monkeypatch.setattr(kcm_sources, "read", lambda: {})
     monkeypatch.setattr(kwin_addons, "read", lambda: {})
     monkeypatch.setattr(search_plugins, "read", lambda: {})
+    # Nor must what is suggested.
+    monkeypatch.setattr(suggestions, "is_installed", lambda _known: True)
 
 
 @pytest.fixture(autouse=True)

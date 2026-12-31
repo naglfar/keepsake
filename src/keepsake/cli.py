@@ -29,6 +29,7 @@ from keepsake import (
     running,
     store,
     style,
+    suggestions,
     undo,
 )
 from keepsake import compare as comparing
@@ -629,13 +630,26 @@ def _manifest(args: argparse.Namespace) -> manifest.Manifest:
 
 def _files_list(args: argparse.Namespace) -> int:
     found = operations.look_at_added(added_files.listed(paths.config_home()), _manifest(args))
+    listed = [f.path for f in found]
+    suggested = [
+        (s, f)
+        for s, f in operations.suggested(_manifest(args))
+        if added_files.around(f.path, listed) is None
+    ]
     if args.json:
-        _print_json("files", {"files": [operations.added_report(f) for f in found]})
+        more = [operations.added_report(f) | {"reason": s.reason} for s, f in suggested]
+        report = [operations.added_report(f) for f in found]
+        _print_json("files", {"files": report, "suggested": more})
         return EXIT_OK
     if not found:
         print(i18n("You have not added any files. To do so, use keepsake files add."))
     for file in found:
         _print_added_file(file)
+    if suggested:
+        print(style.headline(i18n("Not saved, but you may want to add:")))
+        for suggestion, file in suggested:
+            size = operations.size_text(file.size)
+            print(f"  {file.shown}: {_files(file.files)}, {size}. {suggestion.reason}")
     return EXIT_OK
 
 
@@ -645,6 +659,8 @@ def _print_added_file(file: added_files.Found) -> None:
     else:
         print(f"{file.shown}: {_files(file.files)}, {operations.size_text(file.size)}")
     if text := added_files.warning(file.sort):
+        print("  " + _warning(text))
+    if text := added_files.not_installed(suggestions.missing_program(file.path)):
         print("  " + _warning(text))
     if file.covered and file.folder:
         count = len(file.covered)
@@ -870,6 +886,9 @@ def _print_added(plan: planning.Plan, *, comparing: bool, asks: bool) -> None:
     for added in plan.added:
         line = f"  {_added_row(added, comparing=comparing)}"
         print(line if added.data.writes or added.data.removed else style.faint(line))
+        missing = "" if comparing else suggestions.missing_program(added.path)
+        if text := added_files.not_installed(missing):
+            print("    " + _warning(text))
     if not (comparing or asks):
         _print_left_added(plan)
 
