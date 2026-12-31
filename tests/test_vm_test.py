@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import cli, host
+from keepsake import cli, host, kcm_sources, kwin_addons
 from keepsake.kconfig import KConfigFile
 
 PATH = Path(__file__).parent.parent / "tools/vm_test.py"
@@ -68,9 +68,14 @@ def machine(monkeypatch):
 
 
 CHOICES = {
-    "KWallet", "Proxy exceptions", "Script in a hidden folder", "Autostart",
-    "Konsole, changed in the menu editor", "Subpixel order",
-}  # fmt: skip
+    "KWallet",
+    "Proxy exceptions",
+    "Script in a hidden folder",
+    "Autostart",
+    "Konsole, changed in the menu editor",
+    "Subpixel order",
+}
+ADDED = {"Added folder", "Added file in ~/.ssh"}
 
 
 def wrong(undone: bool = False) -> list[str]:
@@ -124,8 +129,14 @@ def test_the_whole_way(tmp_path, activate, machine, monkeypatch, capsys):
         place.parent.mkdir(parents=True)
         place.write_text("[Desktop Entry]\nType=Application\nName=Konsole\nExec=sh\n")
     assert vm.main(["start", "--yes"]) == 1  # there is no backup yet
+    script = kwin_addons.Addon(kcm_sources.Module(names={"": "Keepsake test"}), "page")
+    monkeypatch.setattr(kwin_addons, "read", lambda: {"keepsake_suggested": script})
+    capsys.readouterr()
     assert vm.main(["prepare", "--yes"]) == 0
-    assert set(wrong()) <= {"Font", "Language that is missing"}
+    said = capsys.readouterr().out
+    assert "on the list" not in said and "among the suggestions" not in said
+    here = "File that is only here, in the added folder"
+    assert set(wrong()) <= {"Font", "Language that is missing", here}
     assert "By hand" in (old / vm.WORK / vm.LOG).read_text()
     assert cli.main(["save", str(shared / "any name")]) == cli.EXIT_OK
 
@@ -153,6 +164,17 @@ def test_the_whole_way(tmp_path, activate, machine, monkeypatch, capsys):
     assert cli.main(["restore", "--yes", *options, backup]) == cli.EXIT_OK
     assert wrong() == [] and restored() == {"Missing folder", *CHOICES}
     assert set(wrong(undone=True)) >= CHOICES
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    options += ["--all-added", "--added", str(new / vm.KEYS)]
+    assert cli.main(["restore", "--yes", *options, backup]) == cli.EXIT_OK
+    assert wrong() == [] and restored() == {"Missing folder", *CHOICES, *ADDED}
+    assert set(wrong(undone=True)) >= ADDED
+    (new / vm.NOTES / "current").unlink()
+    (new / vm.KEYS).chmod(0o644)
+    assert set(wrong()) == ADDED
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    assert not ADDED & set(wrong(undone=True))
+    assert cli.main(["restore", "--yes", *options, backup]) == cli.EXIT_OK
     kwallet = next(s for s in vm.SETTINGS if s.what == "KWallet")
     vm.write_setting(kwallet, "99")  # neither of the two
     (new / "Papers/Current").rmdir()

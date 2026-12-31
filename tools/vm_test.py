@@ -179,6 +179,22 @@ ACTIVITIES = (
 )
 FCITX = ("org.fcitx.Fcitx5", "/controller", "org.fcitx.Fcitx.Controller1")
 
+NOTES = ".config/keepsake-notes"
+"""A folder that the user adds to the backup, of a program that Keepsake does not know."""
+NOTES_FILES = {
+    "notes.conf": "color=blue\nfolder={home}/scripts\n",
+    "sub folder/deep.json": '{"deep": true}\n',
+}
+NOTES_LINK = ("current", "notes.conf")
+NOTES_HERE = {"notes.conf": "color=red\n", "mine.conf": "only on the new system\n"}
+"""What ``start`` puts into the same folder: one file is different, one is only there."""
+KEYS = ".ssh/keepsake-test.conf"
+"""Another one that is added. All in this folder is only restored if it is asked for by name."""
+KEYS_TEXT = "Host keepsake-test\n  Port 2222\n"
+SUGGESTED = ".config/keepsake-suggestedrc"
+"""Named like a script for KWin, so Keepsake should suggest to add it. It is not added."""
+KWIN_SCRIPT = ".local/share/kwin/scripts/keepsake_suggested/metadata.json"
+
 BY_HAND = """
 By hand, in System Settings, as only then the files are those that Plasma writes:
   - a command of your own with a global shortcut
@@ -369,6 +385,8 @@ def prepare() -> int:
     if font is not None:
         (home / FONT).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(font, home / FONT)
+    for problem in _add_files(keepsake):
+        print(f"  not done: {problem}")
     print("The running session…")
     for problem in _change_session():
         print(f"  not done: {problem}")
@@ -385,6 +403,37 @@ def prepare() -> int:
     print("current one is missing on the new system. This window stays in the other activity.")
     print("In the new virtual machine: python3 vm_test.py start")
     return 0
+
+
+def _add_files(keepsake: Path) -> Iterator[str]:
+    """Files of programs that Keepsake does not know; says what did not work."""
+    for name, text in NOTES_FILES.items():
+        write_file(f"{NOTES}/{name}", text, 0o600)
+    name, target = NOTES_LINK
+    link = Path.home() / NOTES / name
+    link.unlink(missing_ok=True)
+    link.symlink_to(target)
+    write_file(KEYS, KEYS_TEXT, 0o600)
+    script = {"KPlugin": {"Id": "keepsake_suggested", "Name": "Keepsake test"}}
+    write_file(KWIN_SCRIPT, json.dumps({**script, "KPackageStructure": "KWin/Script"}))
+    write_file(SUGGESTED, "[General]\nsuggested=true\n")
+    for path in (NOTES, KEYS):
+        if path not in _listed("files"):
+            run(str(keepsake), "files", "add", "--yes", str(Path.home() / path))
+        if path not in _listed("files"):
+            yield f"{path} on the list of files that are added"
+    if SUGGESTED not in _listed("suggested"):
+        yield f"{SUGGESTED} among the suggestions"
+
+
+def _listed(which: str) -> list[str]:
+    """The paths that Keepsake has on its list (``files``), or suggests to add
+    (``suggested``)."""
+    said = run(str(Path.home() / WORK / "keepsake"), "files", "list", "--json")
+    try:
+        return [entry["path"] for entry in json.loads(said or "")[which]]
+    except (ValueError, LookupError, TypeError):
+        return []
 
 
 def _change_session() -> Iterator[str]:
@@ -442,6 +491,8 @@ def start() -> int:
     for setting in SETTINGS:
         write_setting(setting, setting.new)
     write_file(SPELLING, "[General]\ncheckUppercase=true\nignore_de_DE=KWin\n")
+    for name, text in NOTES_HERE.items():
+        write_file(f"{NOTES}/{name}", text)
     print("Other settings are set. Now:")
     print("  1. Log out and in, and take a snapshot of the machine to return to.")
     print("  2. Restore, in the window or with:")
@@ -518,6 +569,42 @@ def check_files(undone: bool) -> Iterator[Found]:
     named, made = DOCUMENTS in _text(home / FOLDERS), (home / "Papers/Current").is_dir()
     detail = f"set: {named}, folder there: {made}"
     yield chosen("Missing folder", named and made, not (named or made), undone, detail)
+    yield from _check_added(undone)
+
+
+def _check_added(undone: bool) -> Iterator[Found]:
+    """What the user had added to the backup: whole or not at all, and on the list here only if
+    it was restored."""
+    folder, listed = Path.home() / NOTES, _listed("files")
+    name, target = NOTES_LINK
+    # The home folder of the old system is not replaced, so what it was is not known here.
+    first = _text(folder / "notes.conf").splitlines()[:1]
+    others = [folder / n for n in NOTES_FILES if n not in NOTES_HERE] + [folder / name]
+    there = [os.path.lexists(p) for p in others]
+    right = {
+        "notes.conf": first == ["color=blue"],
+        "its permissions": _mode(folder / "notes.conf") == 0o600,
+        "the file in a folder": _text(others[0]) == NOTES_FILES["sub folder/deep.json"],
+        "the link": others[-1].is_symlink() and os.readlink(others[-1]) == target,
+        "the list": NOTES in listed,
+    }
+    as_before = _text(folder / "notes.conf") == NOTES_HERE["notes.conf"]
+    left_out = as_before and not any(there) and NOTES not in listed
+    detail = "not as in the backup: " + ", ".join(k for k, ok in right.items() if not ok)
+    yield chosen("Added folder", all(right.values()), left_out, undone, detail)
+    here = _text(folder / "mine.conf") == NOTES_HERE["mine.conf"]
+    yield Found("File that is only here, in the added folder", here)
+    place = Path.home() / KEYS
+    restored = _text(place) == KEYS_TEXT and _mode(place) == 0o600 and KEYS in listed
+    gone = not place.exists() and KEYS not in listed
+    yield chosen("Added file in ~/.ssh", restored, gone, undone)
+
+
+def _mode(path: Path) -> int:
+    try:
+        return path.stat().st_mode & 0o777
+    except OSError:
+        return 0
 
 
 def _problem(file: File) -> str | None:
