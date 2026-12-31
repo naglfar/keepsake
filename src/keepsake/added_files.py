@@ -158,7 +158,7 @@ def _sort(path: str, folder: bool) -> Sort:
 def warning(sort: Sort) -> str:
     """What the user should know before such files are saved or restored."""
     if sort == "keys":
-        return i18n("Holds keys or passwords, and a backup is not encrypted")
+        return i18n("Holds keys or passwords, backups are not encrypted")
     return i18n("May be run by itself, such as when you log in") if sort == "runs" else ""
 
 
@@ -305,6 +305,15 @@ class Found:
     @property
     def shown(self) -> str:
         return "~/" + self.path
+
+    @property
+    def large(self) -> bool:
+        return self.size > LARGE
+
+    @property
+    def asks(self) -> bool:
+        """Whether it is only added with the user's consent."""
+        return self.sort != "plain" or self.large
 
 
 def look_at(path: str, home: Path, covered: Covered) -> Found:

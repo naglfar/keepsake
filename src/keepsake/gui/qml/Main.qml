@@ -35,6 +35,8 @@ Kirigami.ApplicationWindow {
     // Categories whose settings for another system are restored as well.
     property var takenSpecific: ({})
     property var foldersMade: ({})
+    // Whether to restore what the user had added, by path, where that is not as at first.
+    property var takenAdded: ({})
     property var restored: ({})
 
     readonly property bool backupMode: plan !== null
@@ -78,7 +80,7 @@ Kirigami.ApplicationWindow {
     readonly property bool settingsChange: defaultsChange
         || categories.some(c => isRestored(c.id) && changeCount(c.id) > 0)
     readonly property bool anythingToRestore: plan !== null && !plan.empty
-        && (chosenInstalls > 0 || settingsChange || categories.some(c => isRestored(c.id) && fileCount(c.id) > 0))
+        && (chosenInstalls > 0 || settingsChange || plan.added.some(a => addedChanges(a) && isAddedTaken(a)) || categories.some(c => isRestored(c.id) && fileCount(c.id) > 0))
 
     // Themes the restored settings name that are not here, without categories left out.
     readonly property var missingDesigns: plan
@@ -165,6 +167,52 @@ Kirigami.ApplicationWindow {
         return parts.length > 0 ? parts.join(", ")
             : plan ? i18n("Nothing changes")
             : category.keys > 0 ? i18n("Nothing changed by you here") : i18n("No settings yet")
+    }
+
+    // -- files the user has added ---------------------------------------------------------
+
+    // Whether a restore would change something of it, or it differs between two backups.
+    function addedChanges(added) {
+        return added["new"] + added.changed + added.removed > 0
+    }
+
+    function isAddedTaken(added) {
+        const chosen = takenAdded[added.shown]
+        return chosen === undefined ? added.take : chosen
+    }
+
+    function setAddedTaken(path, on) {
+        backend.setAddedTaken(path, on)
+        const next = Object.assign({}, takenAdded)
+        next[path] = on
+        takenAdded = next
+    }
+
+    // How many there are, and how many of them are saved or restored.
+    readonly property var added: {
+        const all = plan ? plan.added.filter(a => addedChanges(a)) : system ? system.added : []
+        const taken = all.filter(a => plan ? comparing || isAddedTaken(a) : !a.problem)
+        return { total: all.length, taken: taken.length }
+    }
+
+    readonly property string addedSummary: {
+        const left = added.total - added.taken
+        if (added.total === 0) {
+            return plan ? i18n("Nothing changes") : i18n("Settings of other programs, if you add them")
+        }
+        return [i18np("%1 file or folder", "%1 files or folders", added.total),
+                left === 0 ? "" : plan ? i18ncp("files or folders", "%1 left out", "%1 left out", left)
+                    : i18ncp("files or folders", "%1 cannot be saved", "%1 cannot be saved", left)].filter(s => s).join(", ")
+    }
+
+    function forgetChoices() {
+        choices = {}
+        installs = {}
+        takenFiles = {}
+        takenSpecific = {}
+        foldersMade = {}
+        takenAdded = {}
+        restored = {}
     }
 
     function isRestored(id) {
@@ -388,6 +436,8 @@ Kirigami.ApplicationWindow {
             page = generalPage
         } else if (id === "store") {
             page = storePage
+        } else if (id === "added") {
+            page = addedPage
         } else if (id === "restores") {
             page = restoresPage
         } else if (id === "about") {
@@ -451,12 +501,7 @@ Kirigami.ApplicationWindow {
     function closeBackup() {
         backend.closeArchive()
         plan = null
-        choices = {}
-        installs = {}
-        takenFiles = {}
-        takenSpecific = {}
-        foldersMade = {}
-        restored = {}
+        forgetChoices()
         show(current)
     }
 
@@ -491,12 +536,7 @@ Kirigami.ApplicationWindow {
         backend.closeArchive()
         shownResult = null
         plan = null
-        choices = {}
-        installs = {}
-        takenFiles = {}
-        takenSpecific = {}
-        foldersMade = {}
-        restored = {}
+        forgetChoices()
         current = "general"
         readSystem()
     }
@@ -603,11 +643,7 @@ Kirigami.ApplicationWindow {
         function onPlanReady(view) {
             root.opening = false
             root.plan = view
-            root.choices = {}
-            root.installs = {}
-            root.takenFiles = {}
-            root.takenSpecific = {}
-            root.foldersMade = {}
+            root.forgetChoices()
             const off = {}
             for (const id of Object.keys(view.left_out)) {
                 off[id] = false
@@ -628,6 +664,14 @@ Kirigami.ApplicationWindow {
             root.restoring = root.undoing = false
             root.showResult({ result: report, plan: null, undo: true,
                 broughtBack: !!root.undoTarget && root.undoTarget.brings_back })
+        }
+        function onAddedChanged(rows, message) {
+            root.system = Object.assign({}, root.system, { added: rows })
+            root.showPassiveNotification(message, "long")
+        }
+        function onAddingAsks(rows) {
+            addConfirm.files = rows
+            addConfirm.open()
         }
         function onFailed(message) {
             if (root.stopWaiting(message)) {
@@ -671,6 +715,11 @@ Kirigami.ApplicationWindow {
     Component {
         id: storePage
         StorePage {}
+    }
+
+    Component {
+        id: addedPage
+        AddedPage {}
     }
 
     Component {
@@ -782,6 +831,22 @@ Kirigami.ApplicationWindow {
 
     FaultDialog {
         id: faultDialog
+    }
+
+    Question {
+        id: addConfirm
+        property var files: []
+        title: i18n("Add to your backups?")
+        acceptText: i18nc("a button", "Add")
+        paragraphs: files.map(f => f.path + "\n" + [
+            f.warning ? f.warning + "." : "",
+            f.large ? i18nc("%1 is a size, such as 2 GiB", "Large (%1), and saved anew with each backup.", f.size) : ""
+        ].filter(s => s).join("\n"))
+        onAccepted: {
+            if (root.idle()) {
+                backend.confirmAdding()
+            }
+        }
     }
 
     Question {

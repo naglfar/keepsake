@@ -35,11 +35,15 @@ Kirigami.Dialog {
         { id: "fonts", title: i18n("Your own fonts") },
         { id: "scripts", title: i18n("Scripts and programs") },
         { id: "wallpapers", title: i18n("Wallpapers") },
-        { id: "sounds", title: i18n("Sounds") }
+        { id: "sounds", title: i18n("Sounds") },
+        { id: "added", title: i18n("Added files") }
     ].filter(sort => filesOf(sort.id).length > 0)
 
-    // What the chosen categories have of a sort of files.
+    // What the chosen categories have of a sort of files. What the user has added belongs to none.
     function filesOf(sort) {
+        if (sort === "added") {
+            return root.system ? root.system.added.filter(f => !f.problem) : []
+        }
         return root.system
             ? root.system.home_files.filter(f => f.sort === sort && f.categories.some(c => chosen.indexOf(c) >= 0)) : []
     }
@@ -49,6 +53,9 @@ Kirigami.Dialog {
         const names = sort === "fonts" && root.system.fonts.length > 0 ? root.system.fonts : files.map(f => f.path)
         const size = backend.sizeText(files.reduce((sum, f) => sum + f.bytes, 0)).replace(" ", "\u00a0")
         const text = i18nc("%1 are names of files or fonts, %2 their size", "%1 (%2)", namesOf(names), size)
+        if (sort === "added" && files.some(f => f.warning)) {
+            return text + "\n" + files.map(f => f.warning).filter((w, i, all) => w && all.indexOf(w) === i).join("\n")
+        }
         return sort === "scripts" ? text + "\n" + i18n("If a script needs other files, those are not included.") : text
     }
 

@@ -192,6 +192,54 @@ def look_at_added(files: Iterable[str], loaded: manifest.Manifest) -> list[added
     return found
 
 
+def look_at_new(
+    given: Iterable[str], loaded: manifest.Manifest
+) -> tuple[list[added_files.Found], list[str], list[str]]:
+    """What the user wants to add and can, to be written with ``add_files``. Also what to say
+    about the rest: what is on the list already, and what cannot be added."""
+    known = added_files.listed(paths.config_home())
+    wanted: list[str] = []
+    already, refused = [], []
+
+    def refuse(path: str, reason: str) -> None:
+        refused.append(i18n("{path} cannot be added: {reason}", path=path, reason=reason))
+
+    for typed in given:
+        try:
+            path = added_files.relative(typed, Path.home())
+        except added_files.AddedFilesError as error:
+            refused.append(str(error))
+            continue
+        if path != "." and (there := added_files.around(path, [*known, *wanted])) is not None:
+            already.append(
+                i18n("{path} is added already", path=typed)
+                if path == there
+                else i18n("{path} is added already, with ~/{there}", path=typed, there=there)
+            )
+        elif reason := refusal(path):
+            refuse(typed, reason)
+        else:
+            wanted = added_files.outermost([*wanted, path])
+    found = look_at_added(wanted, loaded)
+    for file in found:
+        if file.problem:
+            refuse(file.shown, file.problem)
+    return [f for f in found if not f.problem], already, refused
+
+
+def add_files(files: Iterable[added_files.Found]) -> None:
+    config_home = paths.config_home()
+    known = added_files.listed(config_home)
+    added_files.write_list(config_home, added_files.outermost([*known, *(f.path for f in files)]))
+
+
+def drop_files(files: Collection[str]) -> None:
+    """Take them off the list, by their paths as they are there."""
+    config_home = paths.config_home()
+    known = added_files.listed(config_home)
+    added_files.write_list(config_home, [k for k in known if k not in files])
+
+
 def refusal(path: str) -> str | None:
     """Why a path below the home folder cannot be added here; None if it can."""
     folders = (paths.config_home(), paths.data_home(), paths.state_home())
@@ -583,6 +631,7 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
                 "path": a.path,
                 "sort": a.sort,
                 "asks": a.asks,
+                "other_system": a.other_system,
                 "take": a.take,
                 "new": planning.count_files(a.data.writes, "new"),
                 "changed": planning.count_files(a.data.writes, "changed"),

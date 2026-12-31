@@ -623,13 +623,12 @@ def _print_saved_added(added: list[added_files.Found]) -> None:
 # -- files the user has added ---------------------------------------------------------------
 
 
-def _look_at_added(args: argparse.Namespace, files: list[str]) -> list[added_files.Found]:
-    loaded = manifest.load_builtin(operations.manifest_version(args.plasma, plasma.version()))
-    return operations.look_at_added(files, loaded)
+def _manifest(args: argparse.Namespace) -> manifest.Manifest:
+    return operations.load_manifest(args.plasma)
 
 
 def _files_list(args: argparse.Namespace) -> int:
-    found = _look_at_added(args, added_files.listed(paths.config_home()))
+    found = operations.look_at_added(added_files.listed(paths.config_home()), _manifest(args))
     if args.json:
         _print_json("files", {"files": [operations.added_report(f) for f in found]})
         return EXIT_OK
@@ -672,25 +671,14 @@ def _print_some(lines: list[str]) -> None:
 
 
 def _files_add(args: argparse.Namespace) -> int:
-    config_home = paths.config_home()
-    known = added_files.listed(config_home)
-    wanted: list[str] = []
-    for typed in args.path:
-        path = added_files.relative(typed, Path.home())
-        if path != "." and (there := added_files.around(path, [*known, *wanted])) is not None:
-            if not args.json:
-                print(i18n("{path} is added already, with ~/{there}", path=typed, there=there))
-        elif reason := operations.refusal(path):
-            return _fail(args, i18n("{path} cannot be added: {reason}", path=typed, reason=reason))
-        else:
-            wanted = added_files.outermost([*wanted, path])
-    found = _look_at_added(args, wanted)
-    for file in found:
-        if file.problem:
-            return _fail(
-                args,
-                i18n("{path} cannot be added: {reason}", path=file.shown, reason=file.problem),
-            )
+    found, already, refused = operations.look_at_new(args.path, _manifest(args))
+    if refused and not found:
+        return _fail(args, "\n".join(refused))
+    for text in refused:  # the others are added all the same
+        _error(text)
+    if not args.json:
+        for text in already:
+            print(text)
     accepted = []
     for file in found:
         if not args.json:
@@ -699,7 +687,7 @@ def _files_add(args: argparse.Namespace) -> int:
             i18n("Add it anyway?")
             if file.sort != "plain"
             else i18n("It is large, and saved anew with each backup. Add it?")
-            if file.size > added_files.LARGE
+            if file.large
             else ""
         )
         if question and not args.yes:
@@ -708,18 +696,18 @@ def _files_add(args: argparse.Namespace) -> int:
             if not _agreed(question):
                 continue
         accepted.append(file)
-    new = [f.path for f in accepted]
-    if new:
-        added_files.write_list(config_home, added_files.outermost(known + new))
+    if accepted:
+        operations.add_files(accepted)
     if args.json:
-        _print_json("files", {"files": [operations.added_report(f) for f in accepted]})
-    elif new:
+        report = [operations.added_report(f) for f in accepted]
+        _print_json("files", {"files": report, "refused": refused})
+    elif accepted:
         print(
             style.headline(
                 i18np(
                     "Added. It is part of each backup from now on.",
                     "Added. They are part of each backup from now on.",
-                    len(new),
+                    len(accepted),
                 )
             )
         )
@@ -727,19 +715,18 @@ def _files_add(args: argparse.Namespace) -> int:
             print(i18n("Such files can hold passwords as well, so keep your backups private."))
     else:
         print(style.headline(i18n("Nothing was changed.")))
-    return EXIT_OK
+    return EXIT_ERROR if refused else EXIT_OK
 
 
 def _files_remove(args: argparse.Namespace) -> int:
-    config_home = paths.config_home()
-    known = added_files.listed(config_home)
+    known = added_files.listed(paths.config_home())
     gone = []
     for typed in args.path:
         path = added_files.relative(typed, Path.home())
         if path not in known:
             return _fail(args, i18n("{path} is not among the files you have added", path=typed))
         gone.append(path)
-    added_files.write_list(config_home, [k for k in known if k not in gone])
+    operations.drop_files(gone)
     if args.json:
         _print_json("files", {"removed": gone})
     else:
@@ -914,8 +901,7 @@ def _diff(args: argparse.Namespace) -> int:
         return _diff_archives(args)
     with archive.Archive(Path(args.archive)) as source:
         plan, here = _compute_plan(args, source)
-        for added in plan.added:
-            added.take = not added.asks  # as a restore does without further options
+        plan.take_added()
         if args.json:
             _print_json("plan", operations.plan_report(plan, source, here))
         else:

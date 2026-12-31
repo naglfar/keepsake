@@ -60,6 +60,12 @@ SCREENS = [
 # -- the settings -------------------------------------------------------------------------
 
 BEFORE = {  # on the system the backup is from
+    ".config/keepsake/files.json": """
+{"files": [".config/inputactions", ".config/launcher-notes", ".ssh/config"]}
+""",
+    ".config/inputactions/config.yaml": "mouse:\n  gestures:\n    - type: swipe\n",
+    ".config/launcher-notes/notes.json": '{"notes": ["Water the plants"]}\n',
+    ".ssh/config": "Host backup\n  User alex\n",
     ".config/kdeglobals": """
 [General]
 ColorScheme=BreezeDark
@@ -334,6 +340,11 @@ PopupPosition=TopRight
     ".local/share/kwin/scripts/tiles/metadata.json": '{"KPlugin": {"Id": "tiles"}}',
 }
 HERE = {  # on the demo's system
+    ".config/keepsake/files.json": """
+{"files": [".config/inputactions", ".config/launcher-notes"]}
+""",
+    ".config/inputactions/config.yaml": "mouse:\n  gestures:\n    - type: swipe\n",
+    ".config/launcher-notes/notes.json": '{"notes": ["Call the dentist", "Buy bread"]}\n',
     ".config/kdeglobals": """
 [General]
 ColorScheme=BreezeLight
@@ -726,6 +737,7 @@ VIEWS: dict[str, tuple[str, ...]] = {
     "system": ("show('general')",),
     "category": ("show('window-management')",),
     "store": ("show('store')",),
+    "added": ("show('added')",),
     "save": ("show('general')", "saveDialog.open()"),
     "restores": ("saveDialog.close()", "show('restores')"),
     "undo": ("askUndo('{restore}')",),
@@ -734,6 +746,7 @@ VIEWS: dict[str, tuple[str, ...]] = {
     "decisions": ("show('appearance')",),
     "changes": ("show('window-management')",),
     "backup-store": ("show('store')",),
+    "backup-added": ("show('added')",),
     "confirm": (
         "show('general')",
         "for (const d of openDecisions) choose(d.index, 'keep')",

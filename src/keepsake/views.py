@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from keepsake import (
+    added_files,
     autostart,
     backup_folder,
     commands,
@@ -391,11 +392,32 @@ def system_view(job: operations.SaveJob, classifier: origin.Classifier) -> dict[
         # What can be left out, by its sort (operations.FILE_SORTS).
         "home_files": _optional_files(job),
         "fonts": job.fonts,
+        "added": added_rows(job.added),
         "unreadable": [paths.short(p) for p in job.selection.unreadable],
         "screens": screen_rows(screens),
         "passwords": list(dict.fromkeys(c for c, _file in operations.passwords(job))),
         "activities": list((activities.get("ids") or {}).values()),
     }
+
+
+def added_rows(added: list[added_files.Found]) -> list[dict[str, Any]]:
+    """What the user has added on this system, or wants to."""
+    return [
+        {
+            "path": file.shown,
+            "folder": file.folder,
+            "files": file.files,
+            "bytes": file.size,
+            "size": operations.size_text(file.size),
+            "warning": added_files.warning(file.sort),
+            "large": file.large,
+            "asks": file.asks,
+            "problem": file.problem,
+            "covered": len(file.covered),
+            "unreadable": len(file.unreadable),
+        }
+        for file in added
+    ]
 
 
 def _optional_files(job: operations.SaveJob) -> list[dict[str, Any]]:
@@ -500,6 +522,13 @@ def plan_view(
             data.update(started(copied_folder(data["path"])["where"], data["title"], data["about"]))
         else:
             data.update(home_file(data["path"], kind) if kind else copied_folder(data["path"]))
+    for added in report["added"]:
+        added["shown"] = "~/" + added["path"]
+        added["warning"] = added_files.warning(added["sort"])
+    # What of the added files is not restored in any case. Others have a note of their own.
+    report["added_skipped"] = [
+        s for s in report["skipped"] if s["path"].startswith("~/") and not s["category"]
+    ]
     if names is not None:
         label_plan(report, names)
     name_shortcuts(report, paths.data_dirs())
@@ -968,7 +997,9 @@ def _source(folder: Path) -> dict[str, Any]:
     return {
         "file": source.file,
         "saved": operations.local_time(source.created),
-        "areas": areas + ([i18n("KDE Store")] if source.store else []),
+        "areas": areas
+        + ([i18n("KDE Store")] if source.store else [])
+        + ([i18n("Added files")] if source.added else []),
     }
 
 

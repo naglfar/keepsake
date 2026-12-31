@@ -62,13 +62,14 @@ Keepsake works one level deeper and is tailored to KDE Plasma:
 - **Applications:** Dolphin, Konsole, Kate, KWrite, Okular, Gwenview, Spectacle, Ark
 - **From the KDE Store:** a list of what is installed, optionally including the files for local installation
 - **Files the settings use:** scripts from your home folder, wallpapers and sounds
+- **Files you add yourself:** settings of any other program
 
 **Not restored, or not saved at all,** either on purpose or not yet implemented:
 
 - the arrangement and scaling of screens: contained in the backup, but only for information purposes
 - networks, bluetooth and the contents of KWallet: not saved
 - themes, icons and fonts from distribution packages: Keepsake will show those in use, make sure they exist on the new system
-- settings for applications not listed above
+- settings for applications not listed above, unless you add their files
 
 ## Installation
 

@@ -326,6 +326,18 @@ Kirigami.GlobalDrawer {
             badge: root.backupMode ? (missing > 0 ? String(missing) : "")
                 : (root.system && root.system.store.length > 0 ? String(root.system.store.length) : "")
             onClicked: root.show("store")
+        },
+        Entry {
+            readonly property int leftOut: root.added.total - root.added.taken
+            text: i18n("Added files")
+            icon.name: "document-multiple"
+            highlighted: root.current === "added"
+            badge: root.added.total === 0 ? ""
+                : leftOut > 0 ? i18nc("%1 of %2 changes are restored", "%1/%2", root.added.taken, root.added.total)
+                : String(root.added.total)
+            badgeType: leftOut > 0 ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
+            about: badge !== "" ? root.addedSummary : ""
+            onClicked: root.show("added")
         }
     ]
 }

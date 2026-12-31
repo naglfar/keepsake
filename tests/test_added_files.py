@@ -9,7 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import added_files, archive, backup_folder, cli, host, operations, paths
+from keepsake import added_files, archive, backup_folder, cli, host, operations, paths, views
+from keepsake import compare as comparing
 from keepsake.manifest import load_builtin
 
 
@@ -147,6 +148,19 @@ def test_what_cannot_be_added(old, path, reason, capsys):
     run("files", "add", "--yes", path, code=cli.EXIT_ERROR)
     assert reason in capsys.readouterr().err
     assert added_files.listed(old / ".config") == []
+
+
+def test_what_can_be_added_is_if_others_cannot(old, capsys):
+    write(old / "notes")
+    write(old / "more")
+    add("~/more")
+    given = ("~/.config/klipperrc", "~/notes", "~/.config", "/etc", "~/gone", "~/more")
+    run("files", "add", "--yes", *given, code=cli.EXIT_ERROR)
+    assert added_files.listed(old / ".config") == ["more", "notes"]
+    said = capsys.readouterr()
+    for path in ("~/.config/klipperrc", "~/.config cannot", "/etc", "~/gone"):
+        assert path in said.err
+    assert "~/more is added already\n" in said.out and "Added." in said.out
 
 
 def test_a_file_and_its_folder_at_once(old):
@@ -668,11 +682,62 @@ def test_two_backups(old, save, capsys):
     assert "~/notes: 0 new, 0 changed, 0 unchanged, 1 only in the base" in capsys.readouterr().out
 
 
-def test_the_window_leaves_them_out_for_now(old, save, new):
-    """Until it can ask, nothing may be restored that it does not show."""
+def test_only_removed_files_are_a_difference(old, save, capsys):
+    write(old / ".config/runner/more")
     add("~/.config/runner")
+    first = save("first")
+    (old / ".config/runner/more").unlink()
+    second = save("second")
+    with archive.Archive(first) as before, archive.Archive(second) as after:
+        assert not comparing.compare(after, before).plan.is_empty()
+        assert comparing.compare(after, after).plan.is_empty()
+
+
+def test_the_window_takes_what_needs_no_question(old, save, new):
+    write(old / ".ssh/id", "secret\n", 0o600)
+    add("~/.config/runner", "~/.ssh")
     backup = save()
     new(same=True)
     with archive.Archive(backup) as opened:
-        plan, _ = operations.compute_plan(opened)
-        assert [a.take for a in plan.added] == [False] and not plan.taken
+        plan, detected = operations.compute_plan(opened)
+        assert not plan.taken  # whoever calls it has to say so
+        plan.take_added()
+        report = operations.plan_report(plan, opened, detected)
+        rows = views.plan_view(report, plan, backup, None)["added"]
+    found = {r["shown"]: (r["take"], bool(r["warning"]), r["other_system"]) for r in rows}
+    assert found == {"~/.config/runner": (True, False, False), "~/.ssh": (False, True, False)}
+
+
+def test_what_the_window_says_of_this_system(old):
+    write(old / ".bashrc")
+    write(old / "gone")
+    add("~/.config/runner", "~/.bashrc", "~/gone")
+    (old / "gone").unlink()
+    job = operations.prepare_save()
+    rows = {r["path"]: r for r in views.system_view(job, views.classifier())["added"]}
+    assert rows["~/.config/runner"]["files"] == 2 and rows["~/.config/runner"]["folder"]
+    assert rows["~/.bashrc"]["warning"] and rows["~/.bashrc"]["asks"]
+    assert rows["~/gone"]["problem"] == "does not exist"
+
+
+def test_the_window_names_them_among_the_restores(old, save, new):
+    add("~/.config/runner")
+    backup = save()
+    new(same=True)
+    run("restore", "--yes", str(backup))
+    assert "Added files" in views.restores()[0]["areas"]
+
+
+def test_what_is_never_restored_is_named_in_the_window(tmp_path, new):
+    home = new()
+    backup = made_up(
+        tmp_path / "x.tar.gz",
+        home,
+        [{"path": ".config", "folder": True}],
+        [("files/.config/x", "x")],
+    )
+    with archive.Archive(backup) as opened:
+        plan, detected = operations.compute_plan(opened)
+        report = operations.plan_report(plan, opened, detected)
+        view = views.plan_view(report, plan, backup, None)
+    assert [s["path"] for s in view["added_skipped"]] == ["~/.config"] and not view["added"]

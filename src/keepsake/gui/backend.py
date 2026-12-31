@@ -41,7 +41,7 @@ from keepsake import (
 )
 from keepsake import compare as comparing
 from keepsake import plan as planning
-from keepsake.i18n import i18n, i18nc
+from keepsake.i18n import i18n, i18nc, i18np
 from keepsake.selection import UnknownCategoryError
 
 T = TypeVar("T")
@@ -61,6 +61,10 @@ EXPECTED = (
 )
 """Failures that are about the user's files or choices, not faults of Keepsake: their
 message is shown as it is."""
+
+
+SAID = 4
+"""How many reasons a message names at most."""
 
 
 def _stopped_report(error: running.RestoreError) -> dict[str, Any]:
@@ -86,6 +90,10 @@ class Backend(QObject):
     planReady = Signal("QVariant")
     restored = Signal("QVariant")
     undone = Signal("QVariant")
+    addedChanged = Signal("QVariant", str)
+    """What the user has added by now, and what to say about the change."""
+    addingAsks = Signal("QVariant")
+    """What of the chosen files is only added with the user's consent."""
     failed = Signal(str)
     # A fault of Keepsake's own, with what to report about it.
     faulted = Signal(str)
@@ -110,6 +118,7 @@ class Backend(QObject):
         self._overall = False
         self._writes = False
         self._system: operations.SaveJob | None = None
+        self._to_add: list[added_files.Found] = []
         self._classifier: origin.Classifier | None = None
         self._excluded: set[str] = set()
         self._labels: labels.Labels | None = None
@@ -215,6 +224,79 @@ class Backend(QObject):
             self._entries[category] = views.shown(entries)
         return self._entries[category]
 
+    # -- files the user adds ------------------------------------------------------------
+
+    @Property(str, constant=True)
+    def settingsFolder(self) -> str:
+        """Where to begin choosing them: it is hidden, and has the settings of most programs."""
+        return QUrl.fromLocalFile(str(paths.config_home())).toString()
+
+    @Slot("QVariant")
+    def addFiles(self, locations: list[str]) -> None:
+        """Add those that can be, and ask for consent to the others that need it
+        (``addingAsks``, then ``confirmAdding``)."""
+        given = [paths.short(Path(_local(x))) for x in _ids(locations) or []]
+        plain: list[added_files.Found] = []
+        asks: list[added_files.Found] = []
+
+        def work() -> tuple[list[added_files.Found] | None, str]:
+            found, already, refused = operations.look_at_new(given, operations.load_manifest())
+            left_out = refused + already
+            said = "\n".join(left_out[:SAID])
+            if (more := len(left_out) - SAID) > 0:
+                said += "\n" + i18np("… and {n} more", "… and {n} more", more)
+            for file in found:
+                (asks if file.asks else plain).append(file)
+            return self._add(plain) if plain else None, said
+
+        def then(result: tuple[list[added_files.Found] | None, str]) -> None:
+            now, said = result
+            if now is not None:
+                self._show_added(now, "\n".join(filter(None, (_added_text(plain), said))))
+            elif said:
+                self.failed.emit(views.shown(said))
+            if asks:
+                self._to_add = asks
+                self.addingAsks.emit(views.shown(views.added_rows(asks)))
+
+        self._run(i18n("Looking at the files"), work, then)
+
+    @Slot()
+    def confirmAdding(self) -> None:
+        found, self._to_add = self._to_add, []
+        if found:
+            self._run(
+                i18n("Looking at the files"),
+                lambda: self._add(found),
+                lambda now: self._show_added(now, _added_text(found)),
+            )
+
+    @Slot(str)
+    def dropFile(self, path: str) -> None:
+        """No longer save it. ``path``: as the page has it (``~/…``)."""
+        if self._system is None or self._busy:
+            return
+        gone = {f.path for f in self._system.added if views.shown(f.shown) == path}
+        try:
+            operations.drop_files(gone)
+        except EXPECTED as error:
+            self.failed.emit(running.describe(error))
+            return
+        left = [f for f in self._system.added if f.path not in gone]
+        said = i18n("{path} is no longer saved. The files themselves stay.", path=path)
+        self._show_added(left, said)
+
+    @staticmethod
+    def _add(found: list[added_files.Found]) -> list[added_files.Found]:
+        operations.add_files(found)
+        now = added_files.listed(paths.config_home())
+        return operations.look_at_added(now, operations.load_manifest())
+
+    def _show_added(self, now: list[added_files.Found], said: str) -> None:
+        if self._system is not None:
+            self._system.added = now
+        self.addedChanged.emit(views.shown(views.added_rows(now)), views.shown(said))
+
     # -- save ---------------------------------------------------------------------------
 
     @Slot(str, result=str)
@@ -258,6 +340,7 @@ class Backend(QObject):
             opened = archive.Archive(path)
             try:
                 plan, detected = operations.compute_plan(opened)
+                plan.take_added()
                 report = operations.plan_report(plan, opened, detected)
                 view = views.plan_view(report, plan, path, self._load_labels())
             except BaseException:
@@ -317,6 +400,7 @@ class Backend(QObject):
             file.take_file(False)
         plan.take_system_specific(False)
         plan.make_folders(False)
+        plan.take_added()
         self._plan, self._comparing, self._excluded = plan, False, set(plan.left_out)
         self.planReady.emit(view)
 
@@ -349,6 +433,13 @@ class Backend(QObject):
         for file in self._plan.kept_files if self._plan is not None else []:
             if views.shown(file.path) == path:
                 file.take_file(take)
+
+    @Slot(str, bool)
+    def setAddedTaken(self, path: str, take: bool) -> None:
+        """Whether to restore something the user had added; ``path`` as the page has it."""
+        for added in self._plan.added if self._plan is not None else []:
+            if views.shown(added.shown) == path:
+                added.take = take
 
     @Slot(str, bool)
     def setSystemSpecific(self, category: str, take: bool) -> None:
@@ -563,6 +654,14 @@ class Backend(QObject):
         self._archive = self._plan = self._own = None
         self._comparing = False
         self._excluded = set()
+
+
+def _added_text(found: list[added_files.Found]) -> str:
+    return i18np(
+        "Added. It is part of each backup from now on.",
+        "Added. They are part of each backup from now on.",
+        len(found),
+    )
 
 
 def _ids(value: Any) -> list[str] | None:

@@ -450,6 +450,11 @@ class Plan:
         """What the user had added and that is to be written."""
         return [a for a in self.added if a.take and a.data.writes]
 
+    def take_added(self) -> None:
+        """Take those that need no question, and no others."""
+        for added in self.added:
+            added.take = not added.asks
+
     @property
     def left_added(self) -> list[AddedPlan]:
         """The same that is left out."""
@@ -479,6 +484,8 @@ class Plan:
             or self.bundled_store
             or self.kept_files
             or self.left_added
+            or any(d.removed for d in self.data)  # comparing only, as the next one
+            or any(a.data.removed for a in self.added)
             or any(c.system_specific or c.missing_folders for c in self.config)
             or any(d.only_there for d in self.data)
         )
