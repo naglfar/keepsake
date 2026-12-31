@@ -41,21 +41,23 @@ def update(home: Path, changed: Iterable[str | Path]) -> bool:
 def _set_groups(wanted: Groups, here: list[str], current: str) -> None:
     if not wanted:
         return
-    for name, (layout, methods) in wanted.items():
+    current = current if current in wanted else next(iter(wanted))
+    for name, group in wanted.items():
         if name not in here:
             session.call(*CONTROLLER, "AddInputMethodGroup", "s", name)
-        items = [text for method in methods for text in method]
-        info = (name, layout, str(len(methods)), *items)
-        session.call(*CONTROLLER, "SetInputMethodGroupInfo", "ssa(ss)", *info)
-    session.call(
-        *CONTROLLER,
-        "SwitchInputMethodGroup",
-        "s",
-        current if current in wanted else next(iter(wanted)),
-    )
+        _set_group(name, *group)
+    session.call(*CONTROLLER, "SwitchInputMethodGroup", "s", current)
     for name in here:
         if name not in wanted:
             session.call(*CONTROLLER, "RemoveInputMethodGroup", "s", name)
+    # Only this writes ``profile`` at once: not the order, nor that a group is gone.
+    _set_group(current, *wanted[current])
+
+
+def _set_group(name: str, layout: str, methods: list[tuple[str, str]]) -> None:
+    items = [text for method in methods for text in method]
+    info = (name, layout, str(len(methods)), *items)
+    session.call(*CONTROLLER, "SetInputMethodGroupInfo", "ssa(ss)", *info)
 
 
 def _first_groups(home: Path) -> Groups:

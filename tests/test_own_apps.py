@@ -331,11 +331,13 @@ def test_a_running_fcitx_takes_them_over(old, monkeypatch):
     changed = [folder / "profile", folder / "config", folder / "conf/mozc.conf", old / "x"]
     assert input_methods.update(old, changed)
     name = 'My "own"'
+    info = (name, "de", "2", "keyboard-de", "", "mozc", "us")
     assert told == [
         ("AddInputMethodGroup", "s", name),
-        ("SetInputMethodGroupInfo", "ssa(ss)", name, "de", "2", "keyboard-de", "", "mozc", "us"),
+        ("SetInputMethodGroupInfo", "ssa(ss)", *info),
         ("SwitchInputMethodGroup", "s", name),
         ("RemoveInputMethodGroup", "s", "Default"),
+        ("SetInputMethodGroupInfo", "ssa(ss)", *info),  # only this writes that it is gone
         ("ReloadConfig", ""),
         ("ReloadAddonConfig", "s", "mozc"),
     ]
@@ -369,6 +371,7 @@ def test_an_undo_that_takes_the_folder_away_gives_fcitx_the_layouts(
         ("SetInputMethodGroupInfo", "ssa(ss)", *info),
         ("SwitchInputMethodGroup", "s", "Default"),
         ("RemoveInputMethodGroup", "s", 'My "own"'),
+        ("SetInputMethodGroupInfo", "ssa(ss)", *info),
         ("ReloadConfig", ""),
     ]
 
