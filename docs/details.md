@@ -347,7 +347,8 @@ they are in the home folder.
 
 When saving, there is a switch for each sort of file, and on the command line `save --leave-out`
 with `fonts`, `scripts`, `sounds` or `wallpapers`, which can be repeated. That also leaves out
-your own folders for them, such as `~/.local/share/wallpapers`. `--no-files` is all four.
+your own folders for them, such as `~/.local/share/wallpapers`. `--no-files` is all four, and the
+files you have added.
 
 - Of a command, it is the program, and after an interpreter such as `python3` the script. What
   else a command names stays out, as it may be anything. What a script itself needs cannot be
@@ -389,6 +390,61 @@ by an option or a switch on the page of the category:
   `~/.local/bin`, which is meant for scripts.
 
 Sounds and pictures need a matching ending and are never executable. What a restore leaves out for such a reason is named under "Good to know".
+
+## Files you add yourself
+
+Programs that Keepsake does not know can matter as much for how your desktop works: the settings of
+a KRunner plugin, of a KWin effect, of a tool for mouse buttons. `keepsake files add` puts files and
+folders of the home folder on a list (`~/.config/keepsake/files.json`), and each backup has them from
+then on. `files list` says what they hold, `files remove` takes one off the list
+(`added_files.py`). They are saved whole and as they are, with links and permissions. The
+page "Added files" of the window does the same.
+
+**Nearly anything can be added,** as it is your choice, with these limits:
+
+- Not the home folder, `~/.config`, `~/.local` and the like: they hold the files of all programs. Nor
+  what belongs to Keepsake, and backups, as each would hold all those before it.
+- Files that Keepsake looks after itself are left out of a folder, whichever categories you choose:
+  no file is written by two parts of a restore. `files add` names them. Links are followed for that,
+  as for a repository with dotfiles. A script that a setting uses may be in both.
+- Of several files given at once, those that cannot be added are named, and the others are added.
+- Asked about first are folders over 100 MB, files that may run by themselves (`~/.bashrc`,
+  `~/.config/systemd`) and those with keys (`~/.ssh`): **a backup is not encrypted.**
+
+**Suggestions:** `files list` and the page name what you may want to add, and leave the choice to you
+(`suggestions.py`). That is what belongs to a program from a short list if it is installed
+(InputActions, Input Remapper, Touchégg, libinput-gestures), what is in `~/.config` with the name of
+a search plugin or of an effect or script of KWin, and what the installer of something from the KDE
+Store names there. The installers are only read, not run. For a program from the list, Keepsake also
+says if it is not installed here, such as after a restore on a new system.
+
+`save -c` leaves all of them out, as does `save --leave-out added`. In the window, a switch in the
+dialog for saving does, whichever categories are chosen. The overview names those that are missing
+or cannot be read.
+
+**When restoring,** the paths come from the backup, and the files can hold commands. So:
+
+- On the same system, what is missing comes back without a question.
+- If files of an entry are different here, you are asked for each entry, and told how many are newer
+  here than in the backup: you may have worked on them since. An entry is restored as a whole or not
+  at all, so that a folder is no mix of old and new files.
+- From another system, you are always asked.
+- With `--yes`, entries that need a question are left out and named, unless you choose them with
+  `--added <path>` or `--all-added`.
+- What may run by itself or holds keys is always asked about one by one, and has to be named
+  with `--added`. A link here that leads to such a place counts as well.
+- In the window, each has a switch. It is on where the command line would not ask.
+- `--no-added` leaves out all. So does `restore -c`, but for those chosen with `--added` or
+  `--all-added`.
+
+Files that only this system has in such a folder stay. The home folder of the old system is not
+replaced in them, as their form is not known, but the plan says how many files name it. A link may
+lead anywhere, but nothing is written through one that leads out of its folder. Programs are not
+restarted. What was restored is on the list here as well from then on, and an undo takes back both.
+So the list itself is not in a backup, and need not be: it would also name what was not restored.
+
+If the backup has the same file in a category, that comes first. If only a later version of Keepsake
+looks after it, it is restored as an added one. 1.0.0b3 and earlier pass over them.
 
 ## Launchers and applications
 
@@ -542,11 +598,13 @@ With `--json`, a command prints exactly one JSON object, in English, whatever co
 | `comparison` | `diff --base` | what differs between two backups |
 | `result` | `restore`, `undo`, `layout restore` | what was done; `changed` is false if there was nothing to do, and `error` says why it stopped part-way |
 | `undo-plan` | `undo -n` | what undoing would change |
+| `files` | `files list`, `files add`, `files remove` | the files you have added, or removed from the list, and what is suggested |
 | `layout`, `layout-plan` | `layout show`, `layout restore -n` | desktops and panels, and what would be added |
 | `error` | all | why nothing was done |
 
-The result of a restore also names what is left for you: `store_missing`, and in `left_out` the
-categories it left alone and why. Fields may be added later, so ignore those you do not know.
+The result of a restore also names what is left for you: `store_missing`, in `added` the files you
+had added that it did not restore, and in `left_out` the categories it left alone and why. Fields may
+be added later, so ignore those you do not know.
 
 The exit code is 0 if all went well (also if there was nothing to do), 1 after an error, 2 for
 wrong arguments and 130 when interrupted. Errors are printed to stderr as well.

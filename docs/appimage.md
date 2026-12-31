@@ -18,7 +18,8 @@ Launching via symlinks named `keepsake` or `keepsake-gui` works accordingly.
 
 ## Updates
 
-Keepsake does not look for new versions itself. The AppImage says where they are (`UPDATES` in
+Keepsake does not look for new versions itself, on purpose: hardly anyone would click a button for
+it, and it does not go online by itself. The AppImage says where they are (`UPDATES` in
 `build.sh`, shown by `--appimage-updateinformation`), which programs such as Gear Lever,
 AppImageLauncher and AppImageUpdate read. This is in all versions after 1.0.0b2.
 

@@ -2,7 +2,7 @@
 
 In December 2026, Keepsake was reviewed four times, tried in virtual machines with a real
 Plasma session, and reviewed twice more before the first beta. A seventh review followed after
-1.0.0b2, of all that had been added since. This documents what was found and what became of it,
+1.0.0b2, of all that had been added since, and an eighth of the files the user can add. This documents what was found and what became of it,
 what was tested and how, and what was not. Everything listed here is closed, except for a few
 minor points marked as open; ideas are in [ideas.md](ideas.md).
 
@@ -13,6 +13,8 @@ minor points marked as open; ideas are in [ideas.md](ideas.md).
 - [Fifth and sixth review: before 1.0.0](#fifth-and-sixth-review-before-100)
 - [Seventh review: what has been added since](#seventh-review-what-has-been-added-since)
 - [Third test in virtual machines](#third-test-in-virtual-machines)
+- [Eighth review: files the user adds](#eighth-review-files-the-user-adds)
+- [Fourth test in virtual machines](#fourth-test-in-virtual-machines)
 - [Known limits and what was not tested](#known-limits-and-what-was-not-tested)
 - [Repeating the test in virtual machines](#repeating-the-test-in-virtual-machines)
 
@@ -29,14 +31,16 @@ minor points marked as open; ideas are in [ideas.md](ideas.md).
 | 24 December | Sixth review: restoring the complete state (T) | 12 |
 | 29 December | Seventh review: all changes since the sixth (X) | 10 |
 | 29 December | Third test in virtual machines: all that is new since 1.0.0b2 (Y) | 3 |
+| 31 December | Eighth review: files the user adds (Z) | 6 |
+| 31 December | Fourth test in virtual machines: files the user adds (AA) | 1 |
 
 The reviews were done by AI agents (Claude) that were given the code but not the reasoning
 behind it; the more serious findings were reproduced before they were fixed. Where it was
 possible, a fix came with a test that fails without it. The window itself has no
 automated tests: it was driven offscreen by scripts, and by hand in the virtual machines.
 
-The most valuable lesson: the problems found in the virtual machines, five at first and three more
-in the third test, did not show in any of the automated tests, as these replace the Plasma session.
+The most valuable lesson: the problems found in the virtual machines, five at first, three more
+in the third test and one in the fourth, did not show in any of the automated tests, as these replace the Plasma session.
 Several were easy to run into.
 
 ## First review: restore, speed, code
@@ -354,8 +358,7 @@ running session afterward.
   saving only in automated tests.*
 - **Y3 Fcitx crashed when a restore was undone.** Its command to reset the input methods, which
   Keepsake used, looks for a group that it has just deleted if there is more than one keyboard layout.
-  It gets the layouts in another way now. *Tried with a real Fcitx in a session of its own, not yet
-  in a virtual machine.*
+  It gets the layouts in another way now. *Confirmed in the fourth test.*
 
 By their code, 1.0.0b1 and 1.0.0b2 have Y1 and Y2 as well.
 
@@ -370,6 +373,38 @@ By their code, 1.0.0b1 and 1.0.0b2 have Y1 and Y2 as well.
 
 What Keepsake would change again after a restore is written by Plasma itself: Plasma 6 moves the
 system tray of Plasma 5 into its panel, and the colors are applied again at login.
+
+## Eighth review: files the user adds
+
+Of saving and restoring files that the user has added ([details.md](details.md)), before the window
+had them. No way was found to lose data or to write outside of the added folder. All six are fixed,
+each with a test that fails without the fix.
+
+- **Z1 Every plan became slower,** as links were followed for each saved file.
+- **Z2 `diff` said the opposite of `restore`** about what would be restored.
+- **Z3 Keys and files that run by themselves were not recognized** if the folders for settings and
+  data are in other places than usual.
+- **Z4 A file name that is not UTF-8 broke the list.**
+- **Z5 A link to a file that Keepsake looks after** was saved a second time.
+- **Z6 A folder and a file in it,** added with one command, were both on the list.
+
+Left as they are: a link may lead out of the home folder, and a file of more than 16 MB that gets
+shorter while it is saved stops the backup.
+
+## Fourth test in virtual machines
+
+On 31 December, again from Kubuntu 24.04 (Plasma 5.27) on Fedora KDE, with files the user adds and
+everything that `tools/vm_test.py` sets up.
+
+- **AA1 Fcitx kept the restored input methods in its file after an undo.** It had taken them out, but
+  does not write `profile` when a group is removed, only when it ends. After a crash they would have
+  been back. After a restore, the old group stayed in the file in the same way. *Fixed, and tried
+  with a real Fcitx in a session of its own, not yet in a virtual machine.*
+
+Confirmed: all 45 checks after a restore, with the added folder and the file in `~/.ssh` restored and
+what else is system-specific left out, and 43 of 44 after its undo, all but AA1. The added files were
+gone from the list again. A file that was only on the new system stayed. Fcitx no longer crashes at
+an undo (Y3).
 
 ## Known limits and what was not tested
 
@@ -612,6 +647,21 @@ look at besides, which has not been noted for that test:
 - GTK applications have the theme at once, and all applications the font.
 - The plan says that a language is missing, and the dates stay as they are.
 - With a real phone: after pairing it again and a new login, its command for KDE Connect is there.
+
+### 8. Files you add
+
+`vm_test.py` adds a folder and a file in `~/.ssh` on the old system, and `check` says whether each
+was restored or left out. On the new system the folder has another version of one file, and one of
+its own, which has to stay. To look at besides:
+
+- On the old system, "Added files" lists both, the one in `~/.ssh` with a warning, and suggests
+  `~/.config/keepsake-suggestedrc`. The plus adds it, the cross takes it off again.
+- "Add files" and "Add folder" open the dialog of the desktop in `~/.config`, with hidden files within
+  reach. Choosing several files at once works, also with one that Keepsake saves anyway.
+- On the new system, both have a switch that is off, as the backup is from another system. The folder
+  says that a file is different here, and that one names the home folder of the old system.
+- Without the switches, nothing of them changes. With them, both are on the list there from then on.
+- An undo brings back the other version, and takes both off the list.
 
 ### If something is wrong
 

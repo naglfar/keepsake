@@ -99,6 +99,8 @@ keepsake diff backup.keepsake.tar.gz            # what a restore would change, k
 keepsake diff new.keepsake.tar.gz --base old.keepsake.tar.gz   # compare two backups
 keepsake restore -n backup.keepsake.tar.gz      # the restore plan, nothing is changed
 keepsake restore backup.keepsake.tar.gz         # restore, asking before it writes
+keepsake files add ~/.config/some-program       # save this with each backup as well
+keepsake files list                             # what you have added, and suggestions
 keepsake undo                                   # take the last restore back
 keepsake-gui                                    # the graphical interface
 ```
@@ -107,7 +109,8 @@ keepsake-gui                                    # the graphical interface
 can contain scripts.
 
 **Keep your backups private.** They are not encrypted and hold personal data: paths, names of
-devices and activities, scripts, and the location for night light if you have it set.
+devices and activities, scripts, the location for night light if you have it set, and whatever is in
+the files you add.
 
 Restoring single panels and widgets, stuff from the KDE Store, undoing a restore and the
 GUI are described in [docs/details.md](docs/details.md).

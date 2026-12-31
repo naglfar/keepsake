@@ -22,17 +22,14 @@ different in Plasma 5, whether it works at once or after the next login.
 
 ### Before the release
 
-- **Virtual machines:** the test of 29 December found three problems, which are fixed. Left are Fcitx
-  after an undo, and what `tools/vm_test.py` cannot see, step 7 in
+- **Virtual machines:** the test of 31 December found one problem, with Fcitx after an undo, which is fixed
+  but not tried there again. Left is what `tools/vm_test.py` cannot see, steps 7 and 8 in
   [reviews-and-tests.md](reviews-and-tests.md).
 - **With each release that changes what is saved:** make the pictures in `docs/images` anew
   (`tools/demo.py`), and a backup for `tests/backups/` with `tools/make_test_backup.py`.
 - **Three betas**, 1.0.0b1 of 2026-12-25 to 1.0.0b3 of 2026-12-30, are for others to try. For
   1.0.0: the version in `pyproject.toml`, the version and date in
   `data/org.amilias.keepsake.metainfo.xml`, release notes, and the AppImage with its `.zsync` file.
-- **Look for a new version.** A button in "About Keepsake", for those who use the AppImage
-  without a program that updates it. Only on a click, as Keepsake does not go online by itself,
-  and only in the AppImage: packages are updated with the system.
 
 ## To keep up to date
 
@@ -53,17 +50,8 @@ different in Plasma 5, whether it works at once or after the next login.
   a connected one of the same kind: only real devices, mouse to mouse, touchpad to
   touchpad; virtual copies (input-remapper) and a keyboard's pointer interface shown as
   such. Identical devices share one group: there is no serial number in it.
-- **Settings of store entries.** Some entries write a config of their own outside the
-  manifests (krunner-keepassxc: `~/.config/krunner-keepassxc/config`). No metadata names
-  it, and taking all of `~/.config` would also take caches, machine-specific files and
-  secrets. Instead, offer files found per entry on the store page, to tick:
-  - A folder or `…rc` named like the entry's plugin file or program
-    (`de.naglfar.krunner-keepassxc.desktop` → `krunner-keepassxc/`): a candidate.
-  - `.config/` and `$XDG_CONFIG_HOME` paths in a bundled entry's install scripts: a
-    candidate, except what the installer creates itself again (systemd units,
-    autostart entries).
-  Restored after the entry is installed. As a fallback, single files from `~/.config`
-  added by hand, which also serves the "other Linux settings" later.
+- **Encrypted backups.** With files you add yourself, a backup can hold keys (`~/.ssh`). It is only
+  protected by its permissions so far.
 - **Flatpak applications.** Each has a config folder of its own
   (`~/.var/app/<app id>/config`), so KDE applications installed that way are not covered;
   KConfigEditor lists them separately for that reason. See also the test case without
