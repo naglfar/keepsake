@@ -17,7 +17,7 @@ import json
 import os
 import shutil
 from collections.abc import Generator, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -144,6 +144,8 @@ class Source:
     """Whether it was to install entries of the KDE Store."""
     color_scheme: str | None = None
     """The one that applied before, as Plasma may move its name (moved_scheme.py)."""
+    added: list[str] = field(default_factory=list)
+    """Files and folders the user had added to the backup (added_files.py)."""
 
 
 def write_source(folder: Path, source: Source) -> None:
@@ -164,7 +166,9 @@ def source(folder: Path) -> Source | None:
         ):
             scheme = log.get("color_scheme")  # not before 1.0.0
             scheme = scheme if isinstance(scheme, str) else None
-            return Source(file, created, categories, bool(log["store"]), scheme)
+            added = log.get("added")  # not before 1.0.0
+            added = [p for p in added if isinstance(p, str)] if isinstance(added, list) else []
+            return Source(file, created, categories, bool(log["store"]), scheme, added)
     except (OSError, ValueError, KeyError, TypeError):
         pass
     return None

@@ -23,6 +23,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from keepsake import (
+    added_files,
     backup_folder,
     disk,
     favorites,
@@ -73,7 +74,9 @@ def execute(
     config = [(c, plan.resolved_changes(c)) for c in plan.config]
     config = [(c, changes) for c, changes in config if changes]
     planned = _file_writes(plan, warnings := [])
-    data = [w for _, writes in planned for w in writes]
+    # Last: a link in one of these may lead into a folder that something else is written to.
+    added = [(a.data, a.data.writes) for a in plan.taken]
+    data = [w for _, writes in planned + added for w in writes]
     data += [w for e in install for w in e.writes]
     home = home or Path.home()
     data_home = data_home or home / ".local/share"
@@ -106,6 +109,8 @@ def execute(
         folders = _Folders()
         installed_later = registries if any(e.command for e in install) else []
         settings = [c.path for c, _ in config] + registries + records
+        if added:
+            settings.append(added_files.list_file(paths.config_home()))
         watched = []
         if missed is not None:
             settings += migrations.targets(missed)
@@ -130,25 +135,7 @@ def execute(
                     changed_shortcuts = shortcuts.changes(before, shortcuts.read(item.path.parent))
             if reload and layout.ACTIVITIES in result.config_files:
                 restart_activities(result)
-            for data_plan, writes in planned:
-                if writes:
-                    try:
-                        folders.make(data_plan.root, data_plan.root)
-                    except UnsafeMemberError as error:  # once, not for each file in it
-                        result.warnings.append(
-                            i18n("skipped {path}: {reason}", path=data_plan.path, reason=error)
-                        )
-                        continue
-                for write in writes:
-                    counter.tick()
-                    try:
-                        _write_data(archive, write, data_plan.root, folders)
-                    except UnsafeMemberError as error:
-                        result.warnings.append(
-                            i18n("skipped {path}: {reason}", path=write.member.path, reason=error)
-                        )
-                        continue
-                    result.data_files += write.is_file
+            _write_planned(archive, planned, result, counter, folders)
             if changes_favorites:
                 progress(running.Step.FAVORITES, 0, 0)
                 _apply_favorites(plan, result, data_home)
@@ -172,6 +159,9 @@ def execute(
                 complete = _write_entry(archive, entry, result, home, counter, folders)
                 if complete and entry.command is None:
                     _register(entry, result, data_home, home)
+            _write_planned(archive, added, result, counter, folders)
+            if added:
+                _remember_added([a.path for a in plan.taken], result)
             # After the update scripts, which take away shortcuts that are gone, and before
             # the shell starts: it makes the session write all shortcuts to the file.
             if changed_shortcuts and reload:
@@ -224,6 +214,50 @@ def execute(
         raise stopped(result, config, error) from error
     _log(result, config)
     return result
+
+
+def _write_planned(
+    archive: Archive,
+    planned: list[tuple[DataPlan, list[DataFile]]],
+    result: running.Result,
+    counter: "_Counter",
+    folders: "_Folders",
+) -> None:
+    for data_plan, writes in planned:
+        if writes:
+            try:
+                folders.make(data_plan.root, data_plan.root)
+            except UnsafeMemberError as error:  # once, not for each file in it
+                result.warnings.append(
+                    i18n("skipped {path}: {reason}", path=data_plan.path, reason=error)
+                )
+                continue
+        for write in writes:
+            counter.tick()
+            try:
+                _write_data(archive, write, data_plan.root, folders)
+            except UnsafeMemberError as error:
+                result.warnings.append(
+                    i18n("skipped {path}: {reason}", path=write.member.path, reason=error)
+                )
+                continue
+            result.data_files += write.is_file
+
+
+def _remember_added(files: list[str], result: running.Result) -> None:
+    """What was added on the old system is so on this one as well, once it is restored."""
+    config_home = paths.config_home()
+    try:
+        known = added_files.listed(config_home)
+        new = [f for f in files if added_files.around(f, known) is None]
+        if new:
+            # One that is within a new one goes with it.
+            known = [f for f in known if added_files.around(f, new) is None]
+            added_files.write_list(config_home, known + new)
+    except (added_files.AddedFilesError, OSError) as error:
+        result.warnings.append(
+            i18n("the list of added files stays as it is: {reason}", reason=error)
+        )
 
 
 def _make_folders(
@@ -291,6 +325,7 @@ def _source(
         created=archive.meta.get("created"),
         categories=list(dict.fromkeys(categories)),
         store=bool(install),
+        added=[a.path for a in plan.taken],
         color_scheme=moved_scheme.in_use(paths.config_home()),
     )
 
@@ -540,12 +575,16 @@ def _write_data(archive: Archive, write: DataFile, root: Path, folders: "_Folder
     target = write.target
     if info.isdir():
         folders.make(target, root)
+        if write.as_it_is and write.status == "new":
+            # Such as ~/.gnupg, which only its owner may read. Always open to the user.
+            os.chmod(target, (info.mode & 0o755) | 0o700)
         return
     folders.make(target.parent, root)
     if info.issym():
         # Resolve against what is on disk now, including symlinks restored just before:
         # a lexical check alone lets a chain such as "up -> ." plus "up/x -> .." escape.
-        folders.check_inside(Path(os.path.join(target.parent, info.linkname)), root)
+        if not write.as_it_is:
+            folders.check_inside(Path(os.path.join(target.parent, info.linkname)), root)
         if target.is_symlink():
             target.unlink()
             folders.forget()  # what was checked through the old link may lead elsewhere

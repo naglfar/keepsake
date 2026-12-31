@@ -15,6 +15,7 @@ from typing import Any, TextIO
 
 from keepsake import (
     __version__,
+    added_files,
     apply,
     archive,
     designs,
@@ -62,6 +63,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         manifest.ManifestError,
         archive.ArchiveError,
         layout_edit.LayoutEditError,
+        added_files.AddedFilesError,
         UnknownCategoryError,
         OSError,
     ) as error:
@@ -228,15 +230,15 @@ def _parser() -> argparse.ArgumentParser:
         "--no-files",
         action="store_true",
         help=i18n(
-            "leave out your own fonts, sounds and wallpapers, and the scripts, sounds and "
-            "wallpapers that the settings use"
+            "leave out your own fonts, sounds and wallpapers, the scripts, sounds and wallpapers "
+            "that the settings use, and the files you have added"
         ),
     )
     cmd.add_argument(
         "--leave-out",
         action="append",
         default=[],
-        choices=list(operations.FILE_SORTS),
+        choices=[*operations.FILE_SORTS, operations.ADDED],
         help=i18n("leave out only this kind of file (repeatable)"),
     )
     cmd.add_argument(
@@ -248,6 +250,35 @@ def _parser() -> argparse.ArgumentParser:
         ),
     )
     cmd.set_defaults(handler=_save)
+
+    cmd = commands.add_parser(
+        "files", help=i18n("choose further files and folders to save, of any program")
+    )
+    actions = cmd.add_subparsers(title=i18n("actions"), metavar="<action>", required=True)
+    listing = actions.add_parser(
+        "list", parents=[common], help=i18n("list what you have added, and what it holds")
+    )
+    listing.set_defaults(handler=_files_list)
+    add = actions.add_parser(
+        "add",
+        parents=[common],
+        help=i18n("add files or folders of your home folder, to be saved with each backup"),
+    )
+    add.add_argument("path", nargs="+", help=i18n("a file or folder"))
+    add.add_argument(
+        "-y",
+        "--yes",
+        action="store_true",
+        help=i18n("do not ask, also for keys, passwords and large folders"),
+    )
+    add.set_defaults(handler=_files_add)
+    remove = actions.add_parser(
+        "remove",
+        parents=[common],
+        help=i18n("no longer save these. The files themselves stay"),
+    )
+    remove.add_argument("path", nargs="+", help=i18n("a file or folder"))
+    remove.set_defaults(handler=_files_remove)
 
     cmd = commands.add_parser(
         "diff", parents=[common], help=i18n("show key by key what a restore would change")
@@ -326,6 +357,28 @@ def _parser() -> argparse.ArgumentParser:
             "with a backup of another system: also restore scripts in hidden folders, where some "
             "programs run files by themselves (default: leave them out)"
         ),
+    )
+    cmd.add_argument(
+        "--added",
+        action="append",
+        default=[],
+        metavar="PATH",
+        help=i18n(
+            "restore this file or folder that you had added to the backup (repeatable). Needed "
+            "with --yes for a backup of another system, if files are different here, and for "
+            "files that hold keys or are run by themselves"
+        ),
+    )
+    cmd.add_argument(
+        "--all-added",
+        action="store_true",
+        help=i18n(
+            "restore all you had added, also in place of files that are different here, but not "
+            "files that hold keys or are run by themselves"
+        ),
+    )
+    cmd.add_argument(
+        "--no-added", action="store_true", help=i18n("restore nothing of what you had added")
     )
     cmd.add_argument(
         "--store",
@@ -446,10 +499,13 @@ def _categories(args: argparse.Namespace) -> int:
 
 
 def _save(args: argparse.Namespace) -> int:
+    leave_out = [*operations.FILE_SORTS, operations.ADDED] if args.no_files else args.leave_out
+    if args.category:  # only these
+        leave_out = [*leave_out, operations.ADDED]
     job = operations.prepare_save(
         args.category,
         bundle_store=args.bundle_store,
-        leave_out=list(operations.FILE_SORTS) if args.no_files else args.leave_out,
+        leave_out=leave_out,
         plasma_major=args.plasma,
     )
     target = operations.archive_path(args.archive)
@@ -504,6 +560,7 @@ def _save(args: argparse.Namespace) -> int:
         print(_warning(i18n("The settings use these files, but they are not in the backup:")))
         for left in job.home_files_left_out:
             print(f"  {left.shown}: {left.reason}")
+    _print_saved_added(job.added)
     if job.designs_outside:
         print(
             style.headline(
@@ -529,7 +586,9 @@ def _save(args: argparse.Namespace) -> int:
                 )
             )
         )
-    if unreadable := job.selection.unreadable:
+    if unreadable := job.selection.unreadable + [
+        p for f in job.added if not f.problem for p in f.unreadable
+    ]:
         said = i18np(
             "{n} file or folder cannot be read and is not in the backup:",
             "{n} files or folders cannot be read and are not in the backup:",
@@ -545,6 +604,146 @@ def _save(args: argparse.Namespace) -> int:
     else:
         size = operations.size_text(target.stat().st_size)
         print(style.headline(i18n("Saved to {path} ({size}).", path=target, size=size)))
+    return EXIT_OK
+
+
+def _print_saved_added(added: list[added_files.Found]) -> None:
+    if saved := [f for f in added if not f.problem]:
+        print(style.headline(i18n("Files you have added:")))
+        for file in saved:
+            print(f"  {file.shown} ({_files(file.files)}, {operations.size_text(file.size)})")
+            if file.sort == "keys":
+                print("    " + _warning(added_files.warning(file.sort)))
+    if missing := [f for f in added if f.problem]:
+        print(_warning(i18n("You have added these, but they are not in the backup:")))
+        for file in missing:
+            print(f"  {file.shown}: {file.problem}")
+
+
+# -- files the user has added ---------------------------------------------------------------
+
+
+def _look_at_added(args: argparse.Namespace, files: list[str]) -> list[added_files.Found]:
+    loaded = manifest.load_builtin(operations.manifest_version(args.plasma, plasma.version()))
+    return operations.look_at_added(files, loaded)
+
+
+def _files_list(args: argparse.Namespace) -> int:
+    found = _look_at_added(args, added_files.listed(paths.config_home()))
+    if args.json:
+        _print_json("files", {"files": [operations.added_report(f) for f in found]})
+        return EXIT_OK
+    if not found:
+        print(i18n("You have not added any files. To do so, use keepsake files add."))
+    for file in found:
+        _print_added_file(file)
+    return EXIT_OK
+
+
+def _print_added_file(file: added_files.Found) -> None:
+    if file.problem:
+        print(f"{file.shown}: {file.problem}")
+    else:
+        print(f"{file.shown}: {_files(file.files)}, {operations.size_text(file.size)}")
+    if text := added_files.warning(file.sort):
+        print("  " + _warning(text))
+    if file.covered and file.folder:
+        count = len(file.covered)
+        print(
+            "  "
+            + i18np(
+                "{n} file is left out, as Keepsake saves it anyway or it is a backup:",
+                "{n} files are left out, as Keepsake saves them anyway or they are backups:",
+                count,
+            )
+        )
+        _print_some([f"{path} ({by})" for path, by in file.covered])
+    if file.unreadable and not file.problem:
+        count = len(file.unreadable)
+        print("  " + _warning(i18np("{n} cannot be read:", "{n} cannot be read:", count)))
+        _print_some([paths.short(p) for p in file.unreadable])
+
+
+def _print_some(lines: list[str]) -> None:
+    for line in lines[:LISTED]:
+        print(f"    {line}")
+    if (more := len(lines) - LISTED) > 0:
+        print("    " + i18np("… and {n} more", "… and {n} more", more))
+
+
+def _files_add(args: argparse.Namespace) -> int:
+    config_home = paths.config_home()
+    known = added_files.listed(config_home)
+    wanted: list[str] = []
+    for typed in args.path:
+        path = added_files.relative(typed, Path.home())
+        if path != "." and (there := added_files.around(path, [*known, *wanted])) is not None:
+            if not args.json:
+                print(i18n("{path} is added already, with ~/{there}", path=typed, there=there))
+        elif reason := operations.refusal(path):
+            return _fail(args, i18n("{path} cannot be added: {reason}", path=typed, reason=reason))
+        else:
+            wanted = added_files.outermost([*wanted, path])
+    found = _look_at_added(args, wanted)
+    for file in found:
+        if file.problem:
+            return _fail(
+                args,
+                i18n("{path} cannot be added: {reason}", path=file.shown, reason=file.problem),
+            )
+    accepted = []
+    for file in found:
+        if not args.json:
+            _print_added_file(file)
+        question = (
+            i18n("Add it anyway?")
+            if file.sort != "plain"
+            else i18n("It is large, and saved anew with each backup. Add it?")
+            if file.size > added_files.LARGE
+            else ""
+        )
+        if question and not args.yes:
+            if args.json or not sys.stdin.isatty():
+                return _fail(args, i18n("use --yes to add it without confirmation"))
+            if not _agreed(question):
+                continue
+        accepted.append(file)
+    new = [f.path for f in accepted]
+    if new:
+        added_files.write_list(config_home, added_files.outermost(known + new))
+    if args.json:
+        _print_json("files", {"files": [operations.added_report(f) for f in accepted]})
+    elif new:
+        print(
+            style.headline(
+                i18np(
+                    "Added. It is part of each backup from now on.",
+                    "Added. They are part of each backup from now on.",
+                    len(new),
+                )
+            )
+        )
+        if any(f.sort == "plain" for f in accepted):
+            print(i18n("Such files can hold passwords as well, so keep your backups private."))
+    else:
+        print(style.headline(i18n("Nothing was changed.")))
+    return EXIT_OK
+
+
+def _files_remove(args: argparse.Namespace) -> int:
+    config_home = paths.config_home()
+    known = added_files.listed(config_home)
+    gone = []
+    for typed in args.path:
+        path = added_files.relative(typed, Path.home())
+        if path not in known:
+            return _fail(args, i18n("{path} is not among the files you have added", path=typed))
+        gone.append(path)
+    added_files.write_list(config_home, [k for k in known if k not in gone])
+    if args.json:
+        _print_json("files", {"removed": gone})
+    else:
+        print(style.headline(i18n("Removed from the list. The files themselves stay.")))
     return EXIT_OK
 
 
@@ -586,7 +785,128 @@ def _compute_plan(
         missing_screens=args.missing_screens,
         plasma_major=args.plasma,
     )
+    if args.category and not getattr(args, "all_added", False):  # only these, and what is named
+        named = _named_added(args, plan)
+        plan.added = [a for a in plan.added if a.path in named]
     return plan.without(plan.left_out) if plan.left_out else plan, here
+
+
+def _named_added(args: argparse.Namespace, plan: planning.Plan) -> set[str]:
+    """The files and folders named with ``--added``."""
+    named = {added_files.relative(p, Path.home()) for p in getattr(args, "added", ())}
+    if missing := named - {a.path for a in plan.added}:
+        raise added_files.AddedFilesError(
+            i18n(
+                "not among the added files in the backup: {paths}",
+                paths=", ".join(f"~/{p}" for p in sorted(missing)),
+            )
+        )
+    return named
+
+
+def _take_added(args: argparse.Namespace, plan: planning.Plan) -> None:
+    named = _named_added(args, plan)
+    for added in plan.added:
+        added.take = added.path in named or (
+            not args.no_added and added.sort == "plain" and (args.all_added or not added.asks)
+        )
+
+
+def _ask_added(plan: planning.Plan) -> None:
+    """Those that are only from another system in one question, but each that would replace
+    files, holds keys or is run by itself in one of its own."""
+    left = plan.left_added
+    if plain := [a for a in left if a.sort == "plain" and not a.changed]:
+        print()
+        print(style.headline(i18n("You had added these files to the backup of another system:")))
+        for added in plain:
+            print(f"  {_added_row(added)}")
+        print("  " + i18n("Settings of programs can hold commands that these then run."))
+        if _agreed(i18n("Restore them as well?")):
+            for added in plain:
+                added.take = True
+    for added in left:
+        if added in plain:
+            continue
+        print()
+        if added.other_system:
+            print(style.headline(i18n("You had added this to the backup of another system:")))
+        else:
+            print(style.headline(i18n("You had added this to the backup:")))
+        print(f"  {_added_row(added)}")
+        if text := added_files.warning(added.sort):
+            print("  " + _warning(text))
+        elif added.other_system:
+            print("  " + i18n("Settings of programs can hold commands that these then run."))
+        if added.changed:
+            added.take = _agreed(i18n("Restore it, and replace what is different here?"))
+        else:
+            added.take = _agreed(i18n("Restore it as well?"))
+
+
+def _added_row(added: planning.AddedPlan, *, comparing: bool = False) -> str:
+    parts = _file_counts(added.data, comparing=comparing)
+    if added.newer:
+        parts.insert(2, _newer_here(added))
+    if added.old_home:
+        parts.append(
+            i18np(
+                "{n} names the home folder of the old system",
+                "{n} name the home folder of the old system",
+                added.old_home,
+            )
+        )
+    return f"{added.shown}: {', '.join(parts)}"
+
+
+def _newer_here(added: planning.AddedPlan) -> str:
+    return i18np("{n} of them newer here", "{n} of them newer here", added.newer)
+
+
+def _why_left(added: planning.AddedPlan) -> str:
+    reasons = [added_files.warning(added.sort)]
+    if added.other_system:
+        reasons.append(i18n("from another system"))
+    if added.changed:
+        reasons.append(
+            i18np("{n} file is different here", "{n} files are different here", added.changed)
+        )
+    if added.newer:
+        reasons.append(_newer_here(added))
+    return ", ".join(r for r in reasons if r)
+
+
+def _print_added(plan: planning.Plan, *, comparing: bool, asks: bool) -> None:
+    if not plan.added:
+        return
+    print(style.headline(i18n("Added files:")))
+    for added in plan.added:
+        line = f"  {_added_row(added, comparing=comparing)}"
+        print(line if added.data.writes or added.data.removed else style.faint(line))
+    if not (comparing or asks):
+        _print_left_added(plan)
+
+
+def _print_left_added(plan: planning.Plan) -> None:
+    if left := plan.left_added:
+        print(
+            i18np(
+                "{n} of what you had added is only restored if you want it. Use --added with its "
+                "path:",
+                "{n} of what you had added are only restored if you want them. Use --added with "
+                "the path of each:",
+                len(left),
+            )
+        )
+        for added in left:
+            print(f"  {added.shown} ({_why_left(added)})")
+        if sum(a.sort == "plain" for a in left) > 1:
+            print(
+                "  "
+                + i18n(
+                    "--all-added restores all but those that hold keys or are run by themselves."
+                )
+            )
 
 
 def _diff(args: argparse.Namespace) -> int:
@@ -594,6 +914,8 @@ def _diff(args: argparse.Namespace) -> int:
         return _diff_archives(args)
     with archive.Archive(Path(args.archive)) as source:
         plan, here = _compute_plan(args, source)
+        for added in plan.added:
+            added.take = not added.asks  # as a restore does without further options
         if args.json:
             _print_json("plan", operations.plan_report(plan, source, here))
         else:
@@ -632,6 +954,7 @@ def _restore(args: argparse.Namespace) -> int:
             file.take_file(wanted[file.kept_for])
         plan.take_system_specific(args.system_specific)
         plan.make_folders(args.create_folders)
+        _take_added(args, plan)
 
         if args.dry_run:
             if args.json:
@@ -647,11 +970,13 @@ def _restore(args: argparse.Namespace) -> int:
             "kept_files": _kept(plan),
             "system_specific": _system_specific(plan),
             "folders": [paths.short(f) for f in plan.left_folders],
+            "added": [a.path for a in plan.left_added],
             "store_missing": [
                 {"name": i.name, "url": i.url, "web": i.web_url} for i in plan.missing_store
             ],
         }
-        if not (plan.writes_files() or plan.missing_store or plan.bundled_store):
+        asks = interactive and not args.yes and not args.no_added and bool(plan.left_added)
+        if not (plan.writes_files() or plan.missing_store or plan.bundled_store or asks):
             if args.json:
                 _print_result_json(args, None)
                 return EXIT_OK
@@ -659,6 +984,7 @@ def _restore(args: argparse.Namespace) -> int:
             _print_kept(plan)
             _print_system_specific(plan)
             _print_folders(plan)
+            _print_left_added(plan)
             missed = [n.text for n in _notes(plan) if n.about in layout.INCOMPLETE]
             for text in missed:
                 print(_warning(text))
@@ -669,13 +995,14 @@ def _restore(args: argparse.Namespace) -> int:
                 or _kept(plan)
                 or _system_specific(plan)
                 or plan.left_folders
+                or plan.left_added
                 else i18n("Nothing to restore: this system already matches the archive.")
             )
             print(style.headline(nothing))
             return EXIT_OK
 
         if not args.json:
-            _print_plan(plan, source, detail=False, here=here)
+            _print_plan(plan, source, detail=False, here=here, asks=asks)
         newer = plasma.relation(source.meta.get("plasma"), here) == "newer"
         if newer and args.yes and not args.allow_newer:
             return _fail(
@@ -698,6 +1025,8 @@ def _restore(args: argparse.Namespace) -> int:
                     ),
                 )
             _ask_decisions(plan)
+        if asks:
+            _ask_added(plan)
         mode = args.store or ("ask" if interactive else "list")
         install, declined = _store_install(plan, mode, as_json=args.json)
         for entry in install:
@@ -726,6 +1055,8 @@ def _restore(args: argparse.Namespace) -> int:
         _print_result_json(args, result)
     elif result is not None:
         _print_result(result)
+    elif asks and not (plan.missing_store or plan.bundled_store):
+        print(style.headline(i18n("Nothing was changed.")))
     _store_step(plan, mode, args.json, declined)
     return EXIT_OK
 
@@ -1040,10 +1371,12 @@ def _print_plan(
     detail: bool,
     here: str | None = None,
     base: archive.Archive | None = None,
+    asks: bool = False,
 ) -> None:
     """Print a restore plan, or with ``base`` the comparison of two backups.
 
-    ``here`` is the Plasma version of this system; it is not needed when comparing.
+    ``here`` is the Plasma version of this system; it is not needed when comparing. ``asks``:
+    the user is asked about added files right after this.
     """
     unknown = i18nc("a version is", "unknown")
     created, saved = (
@@ -1085,6 +1418,7 @@ def _print_plan(
         _print_system_specific(plan)
         _print_folders(plan)
     _print_changes(plan, detail=detail, comparing=base is not None)
+    _print_added(plan, comparing=base is not None, asks=asks)
     if plan.decisions and base is not None:
         print(
             style.headline(
@@ -1182,7 +1516,8 @@ def _print_plan(
         print(style.headline(i18n("Skipped:")))
         for s in plan.skipped:
             path = s.path or i18nc("everything in a category", "(all)")
-            print(style.faint(f"  {s.category}: {path}: {s.reason}"))
+            where = f"{s.category}: {path}" if s.category else path  # added by the user
+            print(style.faint(f"  {where}: {s.reason}"))
 
 
 def _print_left_out(plan: planning.Plan) -> None:
@@ -1315,18 +1650,7 @@ def _print_changes(plan: planning.Plan, *, detail: bool, comparing: bool) -> Non
                         f"{_show(change.current)} -> {_show(change.target)}{note}"
                     )
         for data in (d for d in plan.data if d.category == category):
-            new = planning.count_files(data.writes, "new")
-            changed = planning.count_files(data.writes, "changed")
-            summary = [
-                i18ncp("files", "{n} new", "{n} new", new),
-                i18ncp("files", "{n} changed", "{n} changed", changed),
-                i18np("{n} unchanged", "{n} unchanged", data.unchanged),
-            ]
-            if comparing:
-                removed = len(data.removed)
-                summary.append(
-                    i18ncp("files", "{n} only in the base", "{n} only in the base", removed)
-                )
+            summary = _file_counts(data, comparing=comparing)
             if data.kept is not None and not data.writes:
                 reasons = {
                     "differs": i18nc("a file", "another version here, stays"),
@@ -1336,6 +1660,20 @@ def _print_changes(plan: planning.Plan, *, detail: bool, comparing: bool) -> Non
                 summary = [reasons[data.kept_for]]
             line = f"  {data_kind:<{width}}  {data.path}: {', '.join(summary)}"
             print(line if data.writes or data.removed else style.faint(line))
+
+
+def _file_counts(data: planning.DataPlan, *, comparing: bool) -> list[str]:
+    new = planning.count_files(data.writes, "new")
+    changed = planning.count_files(data.writes, "changed")
+    parts = [
+        i18ncp("files", "{n} new", "{n} new", new),
+        i18ncp("files", "{n} changed", "{n} changed", changed),
+        i18np("{n} unchanged", "{n} unchanged", data.unchanged),
+    ]
+    if comparing:
+        removed = len(data.removed)
+        parts.append(i18ncp("files", "{n} only in the base", "{n} only in the base", removed))
+    return parts
 
 
 def _store_state(entry: planning.StoreEntry, *, comparing: bool) -> str:

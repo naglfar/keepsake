@@ -19,11 +19,14 @@ Layout::
     categories/<id>/system/<folder>/<name>
                                         wallpapers and sounds of the system in use, <folder> is
                                         ``wallpapers`` or ``sounds`` (system_files.py)
+    files/<path>                        files and folders the user has added, <path> relative to
+                                        the home directory; which ones is in the metadata
+                                        (added_files.py). Not known to 1.0.0b3 and earlier
 
 Paths inside the archive only identify what an item is. Which category it belongs to and where
 it is restored to is decided by the manifest of the Keepsake that reads it, never by the archive
-(grouping.py). The exception are the files that settings name: see home_files.py for what is
-accepted.
+(grouping.py). The exceptions are the files that settings name and those the user has added: see
+home_files.py and added_files.py for what is accepted.
 
 ``FORMAT`` goes up only if earlier versions would misread a backup. What a new version adds is
 optional when read. After such a step, ``Archive`` translates the older format when it opens
@@ -38,15 +41,15 @@ import tarfile
 import tempfile
 import zlib
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import IO, TYPE_CHECKING, Any
 
-from keepsake import __version__, grouping
+from keepsake import __version__, added_files, grouping
 from keepsake.i18n import i18n
 from keepsake.kconfig import KConfigFile, by_qt
-from keepsake.paths import to_disk
+from keepsake.paths import inside, to_disk
 from keepsake.selection import (
     DataSelection,
     Selection,
@@ -57,6 +60,7 @@ from keepsake.selection import (
 from keepsake.store import StoreItem
 
 if TYPE_CHECKING:
+    from keepsake.added_files import Found
     from keepsake.home_files import HomeFile
 
 FORMAT = 1
@@ -64,6 +68,7 @@ METADATA_NAME = "keepsake.json"
 DEFAULTS_NAME = "defaults.json"
 STORE_NAME = "store.json"
 FAVORITES_NAME = "favorites.json"
+ADDED = "files"
 SUFFIX = ".keepsake.tar.gz"
 
 
@@ -81,6 +86,7 @@ def metadata(
     global_themes: dict[str, dict[str, str]] | None = None,
     system_files: dict[str, str] | None = None,
     fonts: list[str] | None = None,
+    added: Sequence["Found"] = (),
 ) -> dict[str, Any]:
     categories: dict[str, dict[str, Any]] = {}
     for item in selection.config:
@@ -118,6 +124,8 @@ def metadata(
         "system_files": system_files or {},
         # The names of the user's own fonts in the backup: their files are not read again.
         "fonts": fonts or [],
+        # What the user has added: a file, or a folder with all that is in it.
+        "added": [{"path": f.path, "folder": f.folder} for f in added],
         "categories": categories,
         # What was looked at: a setting missing in the backup was at its default then.
         "scope": scope_to_json(selection),
@@ -135,6 +143,7 @@ def write(
     home: Path | None = None,
     home_files: Sequence["HomeFile"] = (),
     favorites: list[dict[str, str]] | None = None,
+    added: Sequence["Found"] = (),
     force: bool = False,
 ) -> None:
     """``bundles`` pairs a store entry with its installed files (see store.py)."""
@@ -176,6 +185,10 @@ def write(
                     relative = source.relative_to(base).as_posix()
                     name = f"store/{entry.knsrc}/{entry.id}/{relative}"
                     tar.add(source, arcname=name, filter=_anonymize)
+            for entry in added:
+                for rest, source in entry.members:
+                    name = f"{ADDED}/{entry.path}"
+                    _add_file(tar, f"{name}/{rest}" if rest else name, source)
         os.chmod(temporary, 0o600)  # settings can be personal
         to_disk(temporary)
         os.replace(temporary, path)
@@ -192,6 +205,27 @@ class _Writer(tarfile.TarFile):
     def gettarinfo(self, *args: Any, **kwargs: Any) -> tarfile.TarInfo:
         self.inodes.clear()  # the files seen so far
         return super().gettarinfo(*args, **kwargs)
+
+
+def _add_file(tar: tarfile.TarFile, name: str, source: Path) -> None:
+    """A file, folder or link that any program may be changing just now. One that is gone is left
+    out, as if it had been before."""
+    try:
+        info = _anonymize(tar.gettarinfo(source, arcname=name))
+        if not info.isfile():
+            tar.addfile(info)
+            return
+        handle = source.open("rb")
+    except FileNotFoundError:
+        return
+    with handle:
+        if info.size > MAX_SETTINGS_FILE:
+            tar.addfile(info, handle)
+            return
+        # In one go, so that the size fits also if the program writes to it meanwhile.
+        content = handle.read()
+        info.size = len(content)
+        tar.addfile(info, io.BytesIO(content))
 
 
 def _add_bytes(tar: tarfile.TarFile, name: str, data: bytes) -> None:
@@ -265,6 +299,18 @@ class DataMember:
     info: tarfile.TarInfo
 
 
+@dataclass
+class AddedMember:
+    """A file or folder the user had added. That the path is a proper one is checked, but not
+    what is there."""
+
+    path: str
+    """Relative to the home folder."""
+    folder: bool
+    members: list[DataMember] = field(default_factory=list)
+    """Those of a folder begin with itself; their paths are relative to the home folder, too."""
+
+
 class Archive:
     """Read access to an archive. Member names are only used to identify items."""
 
@@ -316,6 +362,8 @@ class Archive:
             folder with the path below it."""
             self.bundled: dict[tuple[str, str], list[DataMember]] = {}
             """Files of bundled store entries by (knsrc, id); paths relative to home."""
+            self.added: list[AddedMember] = self._added()
+            """What the user had added, none of it within another."""
             self.ignored: list[str] = []
             self._digests: dict[str, str] | None = None
             self._index()
@@ -379,7 +427,16 @@ class Archive:
         if self._digests is None:
             self._digests = {}
             files = sorted(
-                (m.info for m in [*self.data, *self.files, *self.system_files] if m.info.isfile()),
+                (
+                    m.info
+                    for m in [
+                        *self.data,
+                        *self.files,
+                        *self.system_files,
+                        *(m for entry in self.added for m in entry.members),
+                    ]
+                    if m.info.isfile()
+                ),
                 key=_offset,
             )
             for member in files:
@@ -404,6 +461,30 @@ class Archive:
         except ValueError as error:  # not JSON, or not UTF-8
             raise ArchiveError(f"{name}: {error}") from error
 
+    def _added(self) -> list[AddedMember]:
+        found: list[AddedMember] = []
+        for raw in self.meta.get("added") or []:
+            path = raw["path"]
+            # One within another would be written twice, or through a link in the other.
+            if added_files.is_path(path) and not any(
+                inside(path, f.path) or inside(f.path, path) for f in found
+            ):
+                found.append(AddedMember(path, raw["folder"]))
+        return found
+
+    def _index_added(self, info: tarfile.TarInfo, path: str) -> None:
+        entry = next((f for f in self.added if inside(path, f.path)), None)
+        if entry is None or not (
+            (info.isfile() or info.isdir() or info.issym())
+            if entry.folder and path != entry.path
+            else info.isdir()
+            if entry.folder
+            else info.isfile() and path == entry.path
+        ):
+            self.ignored.append(info.name)
+            return
+        entry.members.append(DataMember("", path, info))
+
     def _index(self) -> None:
         # Keepsake stores each path once. A second member of the same path (in a made-up
         # archive) is ignored: planned twice, the second would fail mid-restore.
@@ -424,6 +505,12 @@ class Archive:
             if parts and parts[0] == "store":
                 if not again(*parts):
                     self._index_bundled(info, parts)
+                continue
+            if len(parts) > 1 and parts[0] == ADDED and ".." not in parts:
+                if info.name.startswith("/"):
+                    self.ignored.append(info.name)
+                elif not again(*parts):
+                    self._index_added(info, "/".join(parts[1:]))
                 continue
             if (
                 len(parts) < 4
@@ -461,6 +548,7 @@ class Archive:
         self.config = grouping.config(self.config, manifest)
         self.data, again = grouping.data(self.data, manifest)
         self.ignored += [member.info.name for member in again]
+        self.added = [entry for entry in self.added if entry.members]
         self.files = grouping.files(self.files, self.config, self.meta.get("home") or "")
         self.scope = scope_from_json(self.meta.get("scope") or {})
         """What was looked at when the backup was made, by file."""
@@ -540,6 +628,10 @@ _migrations = _optional(
     )
 )
 
+_added = lambda v: (  # noqa: E731
+    _list_of(dict)(v) and all(_text(e.get("path")) and isinstance(e.get("folder"), bool) for e in v)
+)
+
 METADATA: Check = lambda meta: all(  # noqa: E731 - reads as the table it is
     check(meta.get(key))
     for key, check in {
@@ -557,6 +649,7 @@ METADATA: Check = lambda meta: all(  # noqa: E731 - reads as the table it is
         "global_themes": _optional(_map_of(_map_of(_text))),
         "system_files": _optional(_map_of(_text)),
         "fonts": _optional(_list_of(str)),
+        "added": _optional(_added),
         "categories": _optional(lambda v: isinstance(v, dict)),
         "scope": _optional(_map_of(_map_of(_map_of(_list_of(str))))),
     }.items()

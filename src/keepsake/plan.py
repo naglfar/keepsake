@@ -9,12 +9,13 @@ import os
 import re
 import stat
 import tarfile
-from collections.abc import Collection, Iterable, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path, PurePosixPath
 from typing import Literal
 
 from keepsake import (
+    added_files,
     autostart,
     commands,
     default_apps,
@@ -163,6 +164,8 @@ class DataFile:
     status: Literal["new", "changed"]
     content: bytes | None = None
     """What to write if it is not just what the archive has: with the home folder adjusted."""
+    as_it_is: bool = False
+    """What the user had added: a link may lead anywhere, and a folder keeps its permissions."""
 
     @property
     def is_file(self) -> bool:
@@ -233,6 +236,37 @@ class DataPlan:
 
 
 @dataclass
+class AddedPlan:
+    """A file or folder the user had added to the backup (added_files.py). It comes with its path
+    and may hold anything, so ``take`` is for the caller to set, with the user's consent where
+    ``asks`` says so."""
+
+    path: str
+    """Relative to the home folder."""
+    data: DataPlan
+    sort: added_files.Sort
+    other_system: bool = False
+    changed: int = 0
+    """How many of its files have another version here, such as one worked on since."""
+    newer: int = 0
+    """How many of those were changed here after the saved version."""
+    take: bool = False
+    old_home: int = 0
+    """How many of its files name the home folder of the old system, which is another one here.
+    They are not changed, as nothing is known of their form."""
+
+    @property
+    def asks(self) -> bool:
+        """Not to be restored unasked: it is from another system, would replace files, runs by
+        itself or holds keys. Always as a whole, so that no folder is a mix of old and new."""
+        return self.other_system or self.changed > 0 or self.sort != "plain"
+
+    @property
+    def shown(self) -> str:
+        return "~/" + self.path
+
+
+@dataclass
 class StoreEntry:
     item: StoreItem
     status: Literal["installed", "bundled", "missing"]
@@ -271,6 +305,8 @@ class Skipped:
 class Plan:
     config: list[ConfigPlan] = field(default_factory=list)
     data: list[DataPlan] = field(default_factory=list)
+    added: list[AddedPlan] = field(default_factory=list)
+    """What the user had added. In no category, so ``without()`` keeps it."""
     decisions: list[DefaultDecision] = field(default_factory=list)
     skipped: list[Skipped] = field(default_factory=list)
     notes: list[layout.Note] = field(default_factory=list)
@@ -410,6 +446,16 @@ class Plan:
         return self.favorites is not None and bool(self.favorites.add or self.favorites.remove)
 
     @property
+    def taken(self) -> list[AddedPlan]:
+        """What the user had added and that is to be written."""
+        return [a for a in self.added if a.take and a.data.writes]
+
+    @property
+    def left_added(self) -> list[AddedPlan]:
+        """The same that is left out."""
+        return [a for a in self.added if a.data.writes and not a.take]
+
+    @property
     def kept_files(self) -> list[DataPlan]:
         """Files that settings name and that are only written if the user wants it."""
         return [d for d in self.data if d.kept is not None]
@@ -419,17 +465,20 @@ class Plan:
             self.changes_favorites()
             or any(c.chosen for c in self.config)
             or any(d.writes for d in self.data)
+            or self.taken
             or self.decisions
         )
 
     def is_empty(self) -> bool:
         """True if the plan neither writes files nor has anything to offer: things from the KDE
-        Store, another version of a file, or settings for another system."""
+        Store, another version of a file, files the user had added, or settings for another
+        system."""
         return not (
             self.writes_files()
             or self.missing_store
             or self.bundled_store
             or self.kept_files
+            or self.left_added
             or any(c.system_specific or c.missing_folders for c in self.config)
             or any(d.only_there for d in self.data)
         )
@@ -515,6 +564,8 @@ class Target:
     """Which system it is (``host.identity()``); None if unknown."""
     installed_fonts: fonts.Families | None = None
     """The fonts there; None if unknown."""
+    state_home: Path | None = None
+    """Not needed for comparing two backups."""
     baseline: Archive | None = None
     """The other backup, when comparing. Its settings are in ``config_home``; its
     favorites and data files are read from it; what only concerns this system
@@ -603,6 +654,7 @@ def compute(
         )
         _plan_data(plan, archive, category, target, ours, theirs, coming, same_system)
     plan.data += own_files + others
+    plan.added = _plan_added(plan, archive, target, same_system)
     chosen = [c.id for c in manifest.categories if c.favorites and c.id in wanted]
     if archive.favorites is not None and chosen:
         plan.favorites = _plan_favorites(archive, system, data_home, baseline)
@@ -1762,6 +1814,145 @@ def _plan_file(
         note = layout.Note(text, "unreadable", warning=True)
         if note not in plan.notes:
             plan.notes.append(note)
+
+
+MAX_LOOKED_AT = 1024 * 1024
+"""Larger files are ignored."""
+
+
+def _plan_added(plan: Plan, archive: Archive, system: Target, same_system: bool) -> list[AddedPlan]:
+    """Manually added by the user. The same file is never written by two parts of a restore: what
+    the backup has in one of its categories is restored with that, or not at all."""
+    baseline = system.baseline
+    if baseline is not None:
+        return _compare_added(archive, baseline, system)
+    if not archive.added:
+        return []
+    assert system.state_home is not None
+    folders = (system.config_home, system.data_home, system.state_home)
+    in_category = {str(system.config_home / m.file) for m in archive.config}
+    in_category |= {str(paths.place(m.path, system.data_home, system.home)) for m in archive.data}
+    in_category |= set(_real(in_category))  # one may be a link here
+    old_home = archive.meta.get("home") or ""
+    moved = bool(old_home.strip("/")) and old_home != str(system.home)
+    found = []
+
+    def skip(path: str, reason: str) -> None:
+        plan.skipped.append(Skipped("", "~/" + path, reason))
+
+    for entry in archive.added:
+        place = system.home / entry.path
+        if reason := added_files.refusal(entry.path, system.home, folders, system.state_home):
+            skip(entry.path, reason)
+            continue
+        if not entry.folder:
+            # Written where a link leads, as with settings; a folder may be one itself.
+            place = paths.through_links(place)
+            if place != system.home / entry.path and not place.parent.is_dir():
+                skip(entry.path, i18n("a link to something missing"))
+                continue
+        root = place if entry.folder else place.parent
+        data = DataPlan("", "~/" + entry.path, root)
+        for member in entry.members:
+            rest = os.path.relpath(member.path, entry.path)
+            target = place if rest == "." else place / rest
+            same = {str(system.home / member.path), str(target), os.path.realpath(target)}
+            if same & in_category and not member.info.isdir():
+                skip(member.path, i18n("is restored with its category"))
+                continue
+            _plan_added_member(archive, data, member, target, root, skip)
+        for write in data.writes:
+            write.as_it_is = True
+        sort = _sort_added(entry.path, system, entry.folder)
+        changed = [w for w in data.writes if w.is_file and w.status == "changed"]
+        added = AddedPlan(
+            entry.path,
+            data,
+            sort,
+            other_system=not same_system,
+            changed=len(changed),
+            newer=sum(_is_newer_here(w) for w in changed),
+        )
+        if moved:
+            added.old_home = sum(
+                old_home.encode() in archive.read(w.member.info)
+                for w in data.writes
+                if w.member.info.isfile() and w.member.info.size <= MAX_LOOKED_AT
+            )
+        if data.writes or data.unchanged:
+            found.append(added)
+    return found
+
+
+def _real(files: Iterable[str]) -> Iterator[str]:
+    """Where they lead. Each folder is only looked up once: an icon theme has a hundred thousand
+    files."""
+    folders: dict[str, str] = {}
+    for file in files:
+        folder, name = os.path.split(file)
+        if folder not in folders:
+            folders[folder] = os.path.realpath(folder)
+        there = os.path.join(folders[folder], name)
+        yield os.path.realpath(there) if os.path.islink(there) else there
+
+
+def _sort_added(path: str, system: Target, folder: bool) -> added_files.Sort:
+    return added_files.sort_of(
+        path, system.home, system.config_home, system.data_home, folder=folder
+    )
+
+
+def _is_newer_here(write: DataFile) -> bool:
+    try:
+        return int(os.lstat(write.target).st_mtime) > int(write.member.info.mtime)
+    except OSError:  # gone in the meantime
+        return False
+
+
+def _plan_added_member(
+    archive: Archive,
+    data: DataPlan,
+    member: DataMember,
+    target: Path,
+    root: Path,
+    skip: Callable[[str, str], None],
+) -> None:
+    """As ``_plan_member``, but a link may lead anywhere, such as one of systemd to a service of
+    the system: the folder is saved as it is. Nothing is ever written through one that leads out
+    of the folder (``apply._write_data``)."""
+    info = member.info
+    if not info.issym():
+        own = Plan()
+        _plan_member(own, archive, data, member, target, root)
+        for skipped in own.skipped:
+            skip(member.path, skipped.reason)
+    elif target.is_symlink():
+        if os.readlink(target) == info.linkname:
+            data.unchanged += 1
+        else:
+            data.writes.append(DataFile(member, target, "changed"))
+    elif os.path.lexists(target):
+        skip(member.path, i18n("exists and is not a symlink"))
+    else:
+        data.writes.append(DataFile(member, target, "new"))
+
+
+def _compare_added(archive: Archive, baseline: Archive, system: Target) -> list[AddedPlan]:
+    ours, theirs = ({a.path: a for a in b.added} for b in (archive, baseline))
+    found = []
+    for path in sorted({*ours, *theirs}):
+        mine, others = (
+            {m.path: m for m in side[path].members} if path in side else {}
+            for side in (ours, theirs)
+        )
+        data = DataPlan("", "~/" + path, system.home)
+        for member in mine.values():
+            _compare_member(archive, baseline, data, member, others.get(member.path))
+        data.removed = sorted(p for p, m in others.items() if p not in mine and not m.info.isdir())
+        folder = (ours.get(path) or theirs[path]).folder
+        sort = _sort_added(path, system, folder)
+        found.append(AddedPlan(path, data, sort))
+    return found
 
 
 def _plan_system_files(

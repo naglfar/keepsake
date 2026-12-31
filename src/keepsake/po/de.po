@@ -4,12 +4,88 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 09:50+0100\n"
+"POT-Creation-Date: 2026-12-31 08:49+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: src/keepsake/added_files.py
+#, python-brace-format
+msgid "{path}: the list of added files is damaged"
+msgstr "{path}: Die Liste der hinzugefügten Dateien ist beschädigt"
+
+#: src/keepsake/added_files.py
+#, python-brace-format
+msgid "{path} is not in your home folder"
+msgstr "{path} liegt nicht in Ihrem persönlichen Ordner"
+
+#: src/keepsake/added_files.py
+msgid "holds the files of all programs. Choose single folders in it"
+msgstr "enthält die Dateien aller Programme. Wählen Sie einzelne Ordner darin"
+
+#: src/keepsake/added_files.py
+msgid "belongs to Keepsake itself"
+msgstr "gehört zu Keepsake selbst"
+
+#: src/keepsake/added_files.py
+msgid "is a backup itself"
+msgstr "ist selbst eine Sicherung"
+
+#: src/keepsake/added_files.py
+msgid "Holds keys or passwords, and a backup is not encrypted"
+msgstr "Enthält Schlüssel oder Passwörter, und eine Sicherung ist nicht verschlüsselt"
+
+#: src/keepsake/added_files.py
+msgid "May be run by itself, such as when you log in"
+msgstr "Wird möglicherweise von selbst ausgeführt, etwa beim Anmelden"
+
+#: src/keepsake/added_files.py src/keepsake/views.py
+#: src/keepsake/gui/qml/GeneralPage.qml src/keepsake/gui/qml/Sidebar.qml
+#: src/keepsake/gui/qml/StorePage.qml
+msgid "KDE Store"
+msgstr "KDE Store"
+
+#: src/keepsake/added_files.py
+msgctxt "what looks after a file"
+msgid "Plasma, only for this system"
+msgstr "Plasma, nur für dieses System"
+
+#: src/keepsake/added_files.py
+msgid "does not exist"
+msgstr "existiert nicht"
+
+#: src/keepsake/added_files.py
+msgid "not a file or folder"
+msgstr "keine Datei und kein Ordner"
+
+#: src/keepsake/added_files.py src/keepsake/home_files.py src/keepsake/plan.py
+#: src/keepsake/selection.py src/keepsake/system_files.py
+msgid "cannot be read"
+msgstr "nicht lesbar"
+
+#: src/keepsake/added_files.py
+msgid "Keepsake already saves all of it"
+msgstr "Keepsake sichert bereits alles davon"
+
+#: src/keepsake/added_files.py src/keepsake/selection.py
+msgctxt "a folder is"
+msgid "empty"
+msgstr "leer"
+
+#: src/keepsake/added_files.py
+msgid "Keepsake already saves it"
+msgstr "Keepsake sichert sie bereits"
+
+#: src/keepsake/added_files.py
+msgid "a backup"
+msgstr "eine Sicherung"
+
+#: src/keepsake/apply.py
+#, python-brace-format
+msgid "{name}: the installer failed ({command})"
+msgstr "{name}: Das Installationsprogramm ist fehlgeschlagen ({command})"
 
 #: src/keepsake/apply.py
 #, python-brace-format
@@ -18,8 +94,8 @@ msgstr "{path} übersprungen: {reason}"
 
 #: src/keepsake/apply.py
 #, python-brace-format
-msgid "{name}: the installer failed ({command})"
-msgstr "{name}: Das Installationsprogramm ist fehlgeschlagen ({command})"
+msgid "the list of added files stays as it is: {reason}"
+msgstr "Die Liste der hinzugefügten Dateien bleibt, wie sie ist: {reason}"
 
 #: src/keepsake/apply.py
 msgid "could not start the activities service again, so desktops of new activities may be missing"
@@ -269,8 +345,8 @@ msgid "overwrite an existing archive"
 msgstr "ein vorhandenes Archiv überschreiben"
 
 #: src/keepsake/cli.py
-msgid "leave out your own fonts, sounds and wallpapers, and the scripts, sounds and wallpapers that the settings use"
-msgstr "eigene Schriftarten, Klänge und Hintergrundbilder sowie die Skripte, Klänge und Hintergrundbilder weglassen, die die Einstellungen verwenden"
+msgid "leave out your own fonts, sounds and wallpapers, the scripts, sounds and wallpapers that the settings use, and the files you have added"
+msgstr "eigene Schriften, Klänge und Hintergrundbilder weglassen, ebenso die Skripte, Klänge und Hintergrundbilder, die die Einstellungen verwenden, und die Dateien, die Sie hinzugefügt haben"
 
 #: src/keepsake/cli.py
 msgid "leave out only this kind of file (repeatable)"
@@ -279,6 +355,34 @@ msgstr "nur diese Art von Dateien weglassen (mehrfach möglich)"
 #: src/keepsake/cli.py
 msgid "also store the files of things installed from the KDE Store, so a restore can install them without the store (by default they are saved as references)"
 msgstr "auch die Dateien von Einträgen aus dem KDE Store sichern, damit sie sich beim Wiederherstellen ohne den Store installieren lassen (sonst werden sie nur als Verweise gesichert)"
+
+#: src/keepsake/cli.py
+msgid "choose further files and folders to save, of any program"
+msgstr "weitere Dateien und Ordner beliebiger Programme zum Sichern auswählen"
+
+#: src/keepsake/cli.py
+msgid "actions"
+msgstr "Aktionen"
+
+#: src/keepsake/cli.py
+msgid "list what you have added, and what it holds"
+msgstr "auflisten, was Sie hinzugefügt haben und was darin ist"
+
+#: src/keepsake/cli.py
+msgid "add files or folders of your home folder, to be saved with each backup"
+msgstr "Dateien oder Ordner aus Ihrem persönlichen Ordner hinzufügen, die mit jeder Sicherung gesichert werden"
+
+#: src/keepsake/cli.py
+msgid "a file or folder"
+msgstr "eine Datei oder ein Ordner"
+
+#: src/keepsake/cli.py
+msgid "do not ask, also for keys, passwords and large folders"
+msgstr "nicht nachfragen, auch nicht bei Schlüsseln, Passwörtern und großen Ordnern"
+
+#: src/keepsake/cli.py
+msgid "no longer save these. The files themselves stay"
+msgstr "nicht mehr sichern. Die Dateien selbst bleiben"
 
 #: src/keepsake/cli.py
 msgid "show key by key what a restore would change"
@@ -329,6 +433,18 @@ msgid "with a backup of another system: also restore scripts in hidden folders, 
 msgstr "bei einer Sicherung eines anderen Systems: auch Skripte in versteckten Ordnern wiederherstellen, in denen manche Programme Dateien von selbst ausführen (Standard: auslassen)"
 
 #: src/keepsake/cli.py
+msgid "restore this file or folder that you had added to the backup (repeatable). Needed with --yes for a backup of another system, if files are different here, and for files that hold keys or are run by themselves"
+msgstr "diese Datei oder diesen Ordner wiederherstellen, die Sie zur Sicherung hinzugefügt hatten (mehrfach möglich). Mit --yes nötig bei der Sicherung eines anderen Systems, wenn Dateien hier anders sind, und bei Dateien, die Schlüssel enthalten oder von selbst ausgeführt werden"
+
+#: src/keepsake/cli.py
+msgid "restore all you had added, also in place of files that are different here, but not files that hold keys or are run by themselves"
+msgstr "alles wiederherstellen, was Sie hinzugefügt hatten, auch anstelle von Dateien, die hier anders sind, aber keine Dateien, die Schlüssel enthalten oder von selbst ausgeführt werden"
+
+#: src/keepsake/cli.py
+msgid "restore nothing of what you had added"
+msgstr "nichts wiederherstellen, was Sie hinzugefügt hatten"
+
+#: src/keepsake/cli.py
 msgid "things from the KDE Store this system lacks: ask whether to install those bundled in the archive and to open the others in Discover (default in a terminal), install the bundled ones without asking, only list them (default otherwise), or leave them out"
 msgstr "Einträge aus dem KDE Store, die diesem System fehlen: nachfragen, ob die im Archiv enthaltenen installiert und die anderen in Discover geöffnet werden sollen (ask, Standard im Terminal), die enthaltenen ohne Rückfrage installieren (install), sie nur auflisten (list, sonst Standard) oder sie weglassen (skip)"
 
@@ -363,10 +479,6 @@ msgstr "ohne Rückfrage rückgängig machen"
 #: src/keepsake/cli.py
 msgid "show desktops and panels, restore single ones"
 msgstr "Arbeitsflächen und Kontrollleisten anzeigen, einzelne wiederherstellen"
-
-#: src/keepsake/cli.py
-msgid "actions"
-msgstr "Aktionen"
 
 #: src/keepsake/cli.py
 msgid "list desktops, panels and their widgets"
@@ -508,6 +620,77 @@ msgid "Saved to {path} ({size})."
 msgstr "Gesichert in {path} ({size})."
 
 #: src/keepsake/cli.py
+msgid "Files you have added:"
+msgstr "Dateien, die Sie hinzugefügt haben:"
+
+#: src/keepsake/cli.py
+msgid "You have added these, but they are not in the backup:"
+msgstr "Diese haben Sie hinzugefügt, sie sind aber nicht in der Sicherung:"
+
+#: src/keepsake/cli.py
+msgid "You have not added any files. To do so, use keepsake files add."
+msgstr "Sie haben keine Dateien hinzugefügt. Das geht mit keepsake files add."
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{n} file is left out, as Keepsake saves it anyway or it is a backup:"
+msgid_plural "{n} files are left out, as Keepsake saves them anyway or they are backups:"
+msgstr[0] "{n} Datei wird weggelassen, da Keepsake sie ohnehin sichert oder sie eine Sicherung ist:"
+msgstr[1] "{n} Dateien werden weggelassen, da Keepsake sie ohnehin sichert oder sie Sicherungen sind:"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{n} cannot be read:"
+msgid_plural "{n} cannot be read:"
+msgstr[0] "{n} ist nicht lesbar:"
+msgstr[1] "{n} sind nicht lesbar:"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{path} is added already, with ~/{there}"
+msgstr "{path} ist bereits hinzugefügt, mit ~/{there}"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{path} cannot be added: {reason}"
+msgstr "{path} kann nicht hinzugefügt werden: {reason}"
+
+#: src/keepsake/cli.py
+msgid "Add it anyway?"
+msgstr "Trotzdem hinzufügen?"
+
+#: src/keepsake/cli.py
+msgid "It is large, and saved anew with each backup. Add it?"
+msgstr "Das ist viel und wird mit jeder Sicherung neu gesichert. Hinzufügen?"
+
+#: src/keepsake/cli.py
+msgid "use --yes to add it without confirmation"
+msgstr "mit --yes wird ohne Rückfrage hinzugefügt"
+
+#: src/keepsake/cli.py
+msgid "Added. It is part of each backup from now on."
+msgid_plural "Added. They are part of each backup from now on."
+msgstr[0] "Hinzugefügt. Der Eintrag ist ab jetzt Teil jeder Sicherung."
+msgstr[1] "Hinzugefügt. Die Einträge sind ab jetzt Teil jeder Sicherung."
+
+#: src/keepsake/cli.py
+msgid "Such files can hold passwords as well, so keep your backups private."
+msgstr "Auch solche Dateien können Passwörter enthalten. Halten Sie Ihre Sicherungen daher privat."
+
+#: src/keepsake/cli.py
+msgid "Nothing was changed."
+msgstr "Es wurde nichts geändert."
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{path} is not among the files you have added"
+msgstr "{path} ist nicht unter den Dateien, die Sie hinzugefügt haben"
+
+#: src/keepsake/cli.py
+msgid "Removed from the list. The files themselves stay."
+msgstr "Aus der Liste entfernt. Die Dateien selbst bleiben."
+
+#: src/keepsake/cli.py
 msgctxt "a settings file, in the first column"
 msgid "config"
 msgstr "Datei"
@@ -535,6 +718,79 @@ msgid "{n} file"
 msgid_plural "{n} files"
 msgstr[0] "{n} Datei"
 msgstr[1] "{n} Dateien"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "not among the added files in the backup: {paths}"
+msgstr "nicht unter den hinzugefügten Dateien in der Sicherung: {paths}"
+
+#: src/keepsake/cli.py
+msgid "You had added these files to the backup of another system:"
+msgstr "Diese Dateien hatten Sie zur Sicherung eines anderen Systems hinzugefügt:"
+
+#: src/keepsake/cli.py
+msgid "Settings of programs can hold commands that these then run."
+msgstr "Einstellungen von Programmen können Befehle enthalten, die diese dann ausführen."
+
+#: src/keepsake/cli.py
+msgid "Restore them as well?"
+msgstr "Ebenfalls wiederherstellen?"
+
+#: src/keepsake/cli.py
+msgid "You had added this to the backup of another system:"
+msgstr "Dies hatten Sie zur Sicherung eines anderen Systems hinzugefügt:"
+
+#: src/keepsake/cli.py
+msgid "You had added this to the backup:"
+msgstr "Dies hatten Sie zur Sicherung hinzugefügt:"
+
+#: src/keepsake/cli.py
+msgid "Restore it, and replace what is different here?"
+msgstr "Wiederherstellen und ersetzen, was hier anders ist?"
+
+#: src/keepsake/cli.py
+msgid "Restore it as well?"
+msgstr "Ebenfalls wiederherstellen?"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{n} names the home folder of the old system"
+msgid_plural "{n} name the home folder of the old system"
+msgstr[0] "{n} nennt den persönlichen Ordner des alten Systems"
+msgstr[1] "{n} nennen den persönlichen Ordner des alten Systems"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{n} of them newer here"
+msgid_plural "{n} of them newer here"
+msgstr[0] "{n} davon hier neuer"
+msgstr[1] "{n} davon hier neuer"
+
+#: src/keepsake/cli.py
+msgid "from another system"
+msgstr "von einem anderen System"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{n} file is different here"
+msgid_plural "{n} files are different here"
+msgstr[0] "{n} Datei ist hier anders"
+msgstr[1] "{n} Dateien sind hier anders"
+
+#: src/keepsake/cli.py
+msgid "Added files:"
+msgstr "Hinzugefügte Dateien:"
+
+#: src/keepsake/cli.py
+#, python-brace-format
+msgid "{n} of what you had added is only restored if you want it. Use --added with its path:"
+msgid_plural "{n} of what you had added are only restored if you want them. Use --added with the path of each:"
+msgstr[0] "{n} hinzugefügter Eintrag wird nur auf Wunsch wiederhergestellt. Verwenden Sie --added mit seinem Pfad:"
+msgstr[1] "{n} hinzugefügte Einträge werden nur auf Wunsch wiederhergestellt. Verwenden Sie --added mit dem jeweiligen Pfad:"
+
+#: src/keepsake/cli.py
+msgid "--all-added restores all but those that hold keys or are run by themselves."
+msgstr "--all-added stellt alle wieder her, außer denen, die Schlüssel enthalten oder von selbst ausgeführt werden."
 
 #: src/keepsake/cli.py
 #, python-brace-format
@@ -576,10 +832,6 @@ msgstr "zum Wiederherstellen ohne Rückfrage verwenden Sie --yes"
 #: src/keepsake/cli.py
 msgid "Apply these changes?"
 msgstr "Diese Änderungen anwenden?"
-
-#: src/keepsake/cli.py
-msgid "Nothing was changed."
-msgstr "Es wurde nichts geändert."
 
 #: src/keepsake/cli.py
 #, python-brace-format
@@ -950,6 +1202,21 @@ msgstr[0] "{n} Pfad zum persönlichen Ordner angepasst"
 msgstr[1] "{n} Pfade zum persönlichen Ordner angepasst"
 
 #: src/keepsake/cli.py
+msgctxt "a file"
+msgid "another version here, stays"
+msgstr "hier andere Version, bleibt"
+
+#: src/keepsake/cli.py
+msgctxt "a file"
+msgid "same name as a program here, left out"
+msgstr "gleicher Name wie ein Programm hier, ausgelassen"
+
+#: src/keepsake/cli.py
+msgctxt "a file"
+msgid "in a hidden folder, left out"
+msgstr "in einem versteckten Ordner, ausgelassen"
+
+#: src/keepsake/cli.py
 #, python-brace-format
 msgctxt "files"
 msgid "{n} new"
@@ -972,21 +1239,6 @@ msgid "{n} only in the base"
 msgid_plural "{n} only in the base"
 msgstr[0] "{n} nur in der Vergleichssicherung"
 msgstr[1] "{n} nur in der Vergleichssicherung"
-
-#: src/keepsake/cli.py
-msgctxt "a file"
-msgid "another version here, stays"
-msgstr "hier andere Version, bleibt"
-
-#: src/keepsake/cli.py
-msgctxt "a file"
-msgid "same name as a program here, left out"
-msgstr "gleicher Name wie ein Programm hier, ausgelassen"
-
-#: src/keepsake/cli.py
-msgctxt "a file"
-msgid "in a hidden folder, left out"
-msgstr "in einem versteckten Ordner, ausgelassen"
 
 #: src/keepsake/cli.py
 msgid "in both"
@@ -1427,11 +1679,6 @@ msgstr "keine Datei dieser Art"
 #: src/keepsake/home_files.py src/keepsake/plan.py
 msgid "not a place for scripts"
 msgstr "kein Ort für Skripte"
-
-#: src/keepsake/home_files.py src/keepsake/plan.py src/keepsake/selection.py
-#: src/keepsake/system_files.py
-msgid "cannot be read"
-msgstr "nicht lesbar"
 
 #: src/keepsake/home_files.py src/keepsake/system_files.py
 msgid "too large"
@@ -1897,6 +2144,14 @@ msgstr "wird von keiner Einstellung verwendet"
 msgid "{path} is not restored: {reason}"
 msgstr "{path} wird nicht wiederhergestellt: {reason}"
 
+#: src/keepsake/plan.py src/keepsake/selection.py
+msgid "a link to something missing"
+msgstr "eine Verknüpfung ins Leere"
+
+#: src/keepsake/plan.py
+msgid "is restored with its category"
+msgstr "wird mit ihrer Kategorie wiederhergestellt"
+
 #: src/keepsake/plan.py
 #, python-brace-format
 msgid "{kind} “{name}”: came with the old system, and is copied to {folder}"
@@ -2148,17 +2403,8 @@ msgid "from the KDE Store, saved as reference"
 msgstr "aus dem KDE Store, als Verweis gesichert"
 
 #: src/keepsake/selection.py
-msgid "a link to something missing"
-msgstr "eine Verknüpfung ins Leere"
-
-#: src/keepsake/selection.py
 msgid "only KDE Store content, saved as references"
 msgstr "nur Inhalte aus dem KDE Store, als Verweise gesichert"
-
-#: src/keepsake/selection.py
-msgctxt "a folder is"
-msgid "empty"
-msgstr "leer"
 
 #: src/keepsake/shortcut_names.py
 msgctxt "what a shortcut does with an application"
@@ -2592,11 +2838,6 @@ msgstr "Vor der Layoutänderung vom {when}"
 #, python-brace-format
 msgid "Before the restore of {when}"
 msgstr "Vor der Wiederherstellung vom {when}"
-
-#: src/keepsake/views.py src/keepsake/gui/qml/GeneralPage.qml
-#: src/keepsake/gui/qml/Sidebar.qml src/keepsake/gui/qml/StorePage.qml
-msgid "KDE Store"
-msgstr "KDE Store"
 
 #: src/keepsake/gui/qml/AboutPage.qml src/keepsake/gui/qml/Sidebar.qml
 msgid "About Keepsake"

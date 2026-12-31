@@ -3,13 +3,14 @@
 import contextlib
 import json
 import os
-from collections.abc import Collection, Iterator
+from collections.abc import Collection, Iterable, Iterator
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
 from keepsake import (
+    added_files,
     apply,
     archive,
     autostart,
@@ -80,6 +81,8 @@ FILE_SORTS = {
     "wallpapers": FileSort((system_files.WALLPAPERS.folder,), ("wallpaper",)),
 }
 """By their name on the command line."""
+ADDED = "added"
+"""The same for what the user has added (added_files.py)."""
 
 
 @dataclass
@@ -103,6 +106,12 @@ class SaveJob:
     home_files_left_out: list[LeftOut] = field(default_factory=list)
     fonts: list[str] = field(default_factory=list)
     """The names of the user's own fonts in the backup."""
+    added: list[added_files.Found] = field(default_factory=list)
+    """What the user has added; one with a ``problem`` is not in the backup."""
+
+    @property
+    def added_here(self) -> list[added_files.Found]:
+        return [f for f in self.added if not f.problem]
 
     @property
     def default_count(self) -> int:
@@ -120,8 +129,8 @@ def prepare_save(
     leave_out: Collection[str] = (),
     plasma_major: int | None = None,
 ) -> SaveJob:
-    """``leave_out``: which of ``FILE_SORTS`` not to save."""
-    sorts = [FILE_SORTS[name] for name in leave_out]
+    """``leave_out``: which of ``FILE_SORTS`` not to save, and ``ADDED``."""
+    sorts = [FILE_SORTS[name] for name in leave_out if name != ADDED]
     kinds = {kind for sort in sorts for kind in sort.kinds}
     detected = plasma.version()
     version = manifest_version(plasma_major, detected)
@@ -156,7 +165,37 @@ def prepare_save(
     job.home_files_left_out = [f for f in left_out + others_left_out if f.kind not in kinds]
     themes = {f.source for f in job.home_files if f.kind == "sound-theme"}
     job.designs_outside = [d for d in job.designs_outside if Path(d.path) not in themes]
+    if ADDED not in leave_out:
+        job.added = look_at_added(added_files.listed(paths.config_home()), loaded)
     return job
+
+
+def look_at_added(files: Iterable[str], loaded: manifest.Manifest) -> list[added_files.Found]:
+    """What the files and folders a user has added, or wants to, hold here."""
+    home, data_home = Path.home(), paths.data_home()
+    from_store = store.installed(data_home, home)
+    covered = added_files.Covered(
+        loaded,
+        paths.config_home(),
+        data_home,
+        home,
+        paths.data_dirs(),
+        frozenset(store.data_paths(from_store, data_home, home)),
+    )
+    found = []
+    for path in files:
+        if reason := refusal(path):  # such as a link that leads somewhere else by now
+            sort = added_files.sort_of(path, home, paths.config_home(), data_home, folder=False)
+            found.append(added_files.Found(path, sort, home / path, problem=reason))
+        else:
+            found.append(added_files.look_at(path, home, covered))
+    return found
+
+
+def refusal(path: str) -> str | None:
+    """Why a path below the home folder cannot be added here; None if it can."""
+    folders = (paths.config_home(), paths.data_home(), paths.state_home())
+    return added_files.refusal(path, Path.home(), folders, paths.state_home())
 
 
 def _leave_out(selection: Selection, folders: Collection[str]) -> None:
@@ -248,6 +287,7 @@ def write_save(job: SaveJob, target: Path, *, force: bool = False) -> None:
         global_themes=job.global_themes,
         system_files={f.name: f.path for f in job.home_files if f.members},
         fonts=job.fonts,
+        added=job.added_here,
     )
     archive.write(
         target,
@@ -258,6 +298,7 @@ def write_save(job: SaveJob, target: Path, *, force: bool = False) -> None:
         bundles=job.bundles,
         home_files=job.home_files,
         favorites=None if job.favorites is None else [x.to_json() for x in job.favorites],
+        added=job.added_here,
         force=force,
     )
     with contextlib.suppress(OSError):  # the backup is complete, only the start page lacks it
@@ -331,6 +372,20 @@ def passwords(job: SaveJob) -> list[tuple[str, str]]:
     )
 
 
+def added_report(found: added_files.Found) -> dict[str, Any]:
+    """What the user has added, or wants to, as JSON-ready data."""
+    return {
+        "path": found.path,
+        "folder": found.folder,
+        "sort": found.sort,
+        "files": found.files,
+        "size": found.size,
+        "covered": [{"path": path, "by": by} for path, by in found.covered],
+        "unreadable": [str(p) for p in found.unreadable],
+        "problem": found.problem,
+    }
+
+
 def save_summary(job: SaveJob) -> dict[str, Any]:
     """The save as JSON-ready data (without the archive path), for ``--json`` and the GUI."""
     return {
@@ -355,6 +410,7 @@ def save_summary(job: SaveJob) -> dict[str, Any]:
             for f in job.home_files
         ],
         "home_files_left_out": [asdict(f) for f in job.home_files_left_out],
+        "added": [added_report(f) for f in job.added],
         "unreadable": [str(p) for p in job.selection.unreadable],
         # In plain text, as in the settings themselves.
         "passwords": [{"category": c, "file": f} for c, f in passwords(job)],
@@ -391,6 +447,7 @@ def compute_plan(
         plasma=detected,
         identity=host.identity(),
         installed_fonts=fonts.installed(),
+        state_home=paths.state_home(),
     )
     plan = planning.compute(source, loaded, here, categories, missing_screens)
     if not categories:  # else the user has chosen
@@ -519,6 +576,22 @@ def plan_report(plan: planning.Plan, source: archive.Archive, detected: str | No
                 **({"kind": d.kind, "kept": d.kept_for} if d.kind else {}),
             }
             for d in plan.data
+        ],
+        # What the user had added: only written if ``take`` is set.
+        "added": [
+            {
+                "path": a.path,
+                "sort": a.sort,
+                "asks": a.asks,
+                "take": a.take,
+                "new": planning.count_files(a.data.writes, "new"),
+                "changed": planning.count_files(a.data.writes, "changed"),
+                "newer_here": a.newer,
+                "unchanged": a.data.unchanged,
+                "removed": len(a.data.removed),
+                "old_home": a.old_home,
+            }
+            for a in plan.added
         ],
         "left_out": plan.left_out,
         "notes": [

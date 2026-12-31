@@ -20,6 +20,7 @@ from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot, qVersion
 from PySide6.QtGui import QDesktopServices, QFont, QGuiApplication
 
 from keepsake import (
+    added_files,
     apply,
     archive,
     backup_folder,
@@ -52,6 +53,7 @@ class Refused(Exception):
 
 EXPECTED = (
     Refused,
+    added_files.AddedFilesError,
     archive.ArchiveError,
     manifest.ManifestError,
     UnknownCategoryError,
