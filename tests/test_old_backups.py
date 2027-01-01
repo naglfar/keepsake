@@ -48,6 +48,7 @@ AFTER_B3 = (
     "kiorc",
     "baloofileinformationrc",
     "systemmonitorrc",
+    "user-places.xbel",
     "plasma-systemmonitor/mine.page",
     "kio/servicemenus/mine.desktop",
     "bin/menu.sh",

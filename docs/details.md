@@ -250,6 +250,11 @@ missing here are named in the plan.
   shown (`kservicemenurc`). Files of an entry from the KDE Store are in both, as its installer puts them
   there. They stay executable, as KDE does not run them otherwise. Nothing is said about a line that
   needs a shell.
+- **Places** in the sidebar of Dolphin and the file dialog (`user-places.xbel`): the order, names, icons
+  and hidden ones are those of the backup. Places that only this system has stay, below the others.
+  From another system, a place on a disk that is missing here is only restored if you want it. One in
+  the home folder always is, as the folder may come later. KDE's own places for documents and the
+  like lead to the folders of this system if they are called something else here.
 - **Questions before deleting** (`[Confirmations]` in `kiorc`, with Dolphin): all KDE applications use
   them. What opening a script does (`[Executable scripts]`) is for one system only, as it may be set to
   run scripts without asking.

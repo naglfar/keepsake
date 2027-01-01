@@ -75,6 +75,16 @@ def folder(value: str, home: Path) -> Path | None:
     return Path(path) if path.startswith("/") else None
 
 
+def folders(config_home: Path, home: Path) -> dict[str, Path]:
+    """The folders for documents and the like by their key, such as ``XDG_MUSIC_DIR``."""
+    document = KConfigFile.read_or_empty(config_home / FOLDERS)
+    return {
+        key: found
+        for (key, _), entry in document.entries(()).items()
+        if (found := folder(entry.value or "", home)) is not None
+    }
+
+
 def to_make(file: str, value: str | None, home: Path) -> Path | None:
     """The folder that a value names, if it is missing and can be made: only below the home
     folder, as one elsewhere is likely on a disk that is not mounted."""

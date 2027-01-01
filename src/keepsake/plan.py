@@ -33,6 +33,7 @@ from keepsake import (
     origin,
     own_apps,
     paths,
+    places,
     plasma,
     power,
     search,
@@ -53,6 +54,7 @@ from keepsake.known import changed_defaults
 from keepsake.manifest import Category, ConfigEntry, Manifest
 from keepsake.migrations import Missed
 from keepsake.origin import Origin
+from keepsake.paths import below
 from keepsake.selection import (
     UnknownCategoryError,
     filter_document,
@@ -1381,6 +1383,10 @@ def _plan_data(
             for member in mine:
                 _plan_own_app(plan, archive, category.id, member, system, coming, same_system)
             continue
+        if path == places.FILE and theirs is None:
+            for member in mine:
+                _plan_places(plan, archive, category.id, member, system, same_system)
+            continue
         data = DataPlan(category.id, path, root)
         for member in mine:
             if baseline is not None and theirs is not None:
@@ -1681,6 +1687,71 @@ def _plan_font_rules(
         data.unchanged += 1
     else:
         data.writes.append(fitting)
+
+
+def _plan_places(
+    plan: Plan,
+    archive: Archive,
+    category: str,
+    member: DataMember,
+    system: Target,
+    same_system: bool,
+) -> None:
+    """The places in Dolphin's sidebar, together with those that only this system has. From
+    another system without those on a disk that is missing here, unless the user wants them."""
+    info, target = member.info, system.data_home / places.FILE
+
+    def skip(reason: str) -> None:
+        plan.skipped.append(Skipped(category, member.path, reason))
+
+    def read() -> places.Places | None:
+        if member.path != places.FILE or not info.isfile() or info.size > places.MAX_SIZE:
+            return None
+        return places.Places.parse(archive.read(info))
+
+    if read() is None:
+        return skip(i18n("not a file of this kind"))
+    here = None
+    if os.path.lexists(target):
+        if target.is_symlink() or not target.is_file():
+            return skip(i18n("exists and is not a regular file"))
+        if not os.access(target, os.R_OK):
+            return skip(i18n("cannot be read"))
+        here = places.Places.parse(target.read_bytes())
+    old_home = archive.meta.get("home")
+    folders = this_system.folders(system.config_home, system.home)
+
+    def missing(path: str) -> bool:
+        return not below(path, system.home) and not os.path.exists(path)
+
+    def write(everything: bool) -> tuple[bool, DataFile | None]:
+        """Whether something is left out, and what to write; None if nothing would change."""
+        saved = read()
+        assert saved is not None
+        if old_home and old_home.strip("/"):
+            saved.move_home(old_home, str(system.home))
+        left_out = False
+        if not same_system:
+            saved.use_folders(folders)
+            left_out = not everything and saved.leave_out(missing, here)
+        if here is not None:
+            saved.add_to(here, same_system)
+            if saved.same_as(here):
+                return left_out, None
+        status: Literal["new", "changed"] = "changed" if target.exists() else "new"
+        return left_out, DataFile(member, target, status, saved.dump())
+
+    data = DataPlan(category, member.path, target.parent)
+    left_out, fitting = write(everything=False)
+    if left_out:
+        whole = write(everything=True)[1]
+        data.adapted.append((fitting, whole))
+    if fitting is None:
+        data.unchanged = 1
+    else:
+        data.writes.append(fitting)
+    plan.data.append(data)
+    return None
 
 
 def _plan_command(

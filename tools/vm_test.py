@@ -139,6 +139,10 @@ FILES = (
     File("Entry of the context menu", ".local/share/kio/servicemenus/keepsake-test.desktop",
          "[Desktop Action test]\nExec={home}/" + SCRIPT + " %F\nName=Keepsake test\n\n"
          "[Desktop Entry]\nActions=test;\nMimeType=text/plain;\nType=Service\n", mode=0o755),
+    File("Place in Dolphin", ".local/share/user-places.xbel",
+         '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xbel>\n<xbel>\n'
+         ' <bookmark href="file://{home}/scripts"><title>Keepsake test</title></bookmark>\n'
+         "</xbel>\n", mark="<title>Keepsake test</title>"),
     File("Page of the System Monitor", ".local/share/plasma-systemmonitor/keepsake-test.page",
          "[page]\nTitle=Keepsake test\nversion=1\n"),
     File("Autostart", ".config/autostart/keepsake-test.desktop",
