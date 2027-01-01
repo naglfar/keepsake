@@ -60,8 +60,9 @@ class Command:
             return None
         if "/" in program:
             there = program in coming or os.access(program, os.X_OK)
-        else:  # one that is coming is in a folder for programs
-            there = program in map(os.path.basename, coming) or bool(shutil.which(program))
+        else:
+            programs = {os.path.basename(c) for c in coming if Path(c).parent.name == "bin"}
+            there = program in programs or bool(shutil.which(program))
         if not there:
             return i18n("its program {program} is missing", program=program)
         script = next((w for w in words[1:2] if w.startswith("/")), None)

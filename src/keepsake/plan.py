@@ -652,6 +652,10 @@ def compute(
                 for m in ours.under(own_apps.APPS, category_id)
                 if _own_app(archive, m, target) is not None
             }
+        # Their scripts are often beside them.
+        for folder in (commands.ACTIONS, commands.MENUS):
+            if category is not None and folder in category.data:
+                coming |= {str(data_home / m.path) for m in ours.under(folder, category_id)}
         if category is None:
             plan.skipped.append(Skipped(category_id, "", i18n("category unknown on this system")))
             continue

@@ -180,6 +180,25 @@ def test_entries_of_the_context_menu(tmp_path, activate, capsys):
     assert "already matches" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize("folder", [commands.MENUS, commands.ACTIONS])
+def test_a_script_beside_its_entry_is_not_missing(tmp_path, activate, capsys, folder):
+    old = activate(tmp_path / "old")
+    place = old / ".local/share" / folder
+    for name, line in (("one", f"{place}/mine.sh"), ("two", "mine.sh"), ("three", f"{place}/x.sh")):
+        text = f"[Desktop Action a]\nExec={line} %F\nName={name}\n\n[Desktop Entry]\nActions=a;\n"
+        write(old, {f"{name}.desktop": text}, f".local/share/{folder}")
+    (place / "mine.sh").write_text("#!/bin/sh\n")
+    (place / "mine.sh").chmod(0o755)
+    backup = save(tmp_path / "one.keepsake.tar.gz")
+    new = activate(tmp_path / "new")
+    capsys.readouterr()
+    restore(backup)
+    missing = [line for line in capsys.readouterr().out.splitlines() if "is missing" in line]
+    # Without its folder, the script is not found: that is none for programs.
+    assert sorted(line.split()[0] for line in missing) == ["three", "two"]
+    assert (new / ".local/share" / folder / "mine.sh").stat().st_mode & 0o100
+
+
 def test_fields_of_the_information_panel(tmp_path, activate):
     """Without the version, Dolphin would set all of them back."""
     fields = "[Misc]\nversion=13\n\n[Show]\nkfileitem#owner=true\nlyrics=false\nwidth=false\n"
