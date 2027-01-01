@@ -128,6 +128,9 @@ FILES = (
          "[Desktop Action open]\nExec={home}/.config/keepsake-test/hidden.sh\nName=Keepsake\n\n"
          "[Desktop Entry]\nActions=open;\nType=Service\nX-KDE-Solid-Predicate=StorageVolume.ignored"
          " == false\n"),
+    File("Entry of the context menu", ".local/share/kio/servicemenus/keepsake-test.desktop",
+         "[Desktop Action test]\nExec={home}/" + SCRIPT + " %F\nName=Keepsake test\n\n"
+         "[Desktop Entry]\nActions=test;\nMimeType=text/plain;\nType=Service\n", mode=0o755),
     File("Autostart", ".config/autostart/keepsake-test.desktop",
          ENTRY + "Name=Keepsake test\nExec={home}/" + SCRIPT + "\n", "here"),
     File('Command from "Open With"', ".local/share/applications/keepsake-test.sh.desktop",

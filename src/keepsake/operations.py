@@ -309,7 +309,7 @@ def _with_commands(selection: Selection) -> Iterator[tuple[str, str, KConfigFile
             yield data.category, name if is_command else data.path, document
         elif autostart.is_entry(data.path):
             yield data.category, data.path, KConfigFile.read(data.source)
-        elif data.path == commands.ACTIONS:
+        elif data.path in (commands.ACTIONS, commands.MENUS):
             for path in sorted(data.source.glob("*.desktop")):
                 if path.is_file() and os.access(path, os.R_OK):
                     yield data.category, f"{data.path}/{path.name}", KConfigFile.read(path)

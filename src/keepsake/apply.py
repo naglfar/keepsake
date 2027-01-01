@@ -615,7 +615,9 @@ def _write_data(archive: Archive, write: DataFile, root: Path, folders: "_Folder
     if target.is_symlink() or (target.exists() and not target.is_file()):
         raise UnsafeMemberError(i18n("exists and is not a regular file"))
     if write.content is not None:
-        disk.atomic_write(target, write.content, 0o644, sync=False)
+        # KDE runs an entry of the context menu only if its file is executable.
+        mode = 0o644 | (info.mode & 0o111)
+        disk.atomic_write(target, write.content, mode, sync=False)
         return
     # Group and world write bits are dropped, special bits are never taken over.
     with archive.open(info) as content:  # streamed: a wallpaper may be big

@@ -246,6 +246,10 @@ missing here are named in the plan.
   tiles at login. Tiles for a screen or virtual desktop that is not in the backup stay.
 - **Actions for devices** (`solid/actions`): files that name a program, as commands with a global
   shortcut do. A script in the home folder comes along, and the plan names what is missing.
+- **Entries of the context menu** (`kio/servicemenus`, with Dolphin): the same. Also which entries are
+  shown (`kservicemenurc`). Files of an entry from the KDE Store are in both, as its installer puts them
+  there. They stay executable, as KDE does not run them otherwise. Nothing is said about a line that
+  needs a shell.
 - **Trash** (`ktrashrc`): how large it gets and how long it keeps files, for each disk. The
   settings are filed under the path of the trash, which is adjusted to the home folder here. Those
   for other disks are for one system only.

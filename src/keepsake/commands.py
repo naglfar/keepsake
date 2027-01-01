@@ -19,12 +19,18 @@ FOLDERS = ("applications", "kglobalaccel")
 """Below ``$XDG_DATA_HOME``. The second one has those Plasma has taken over from KHotkeys."""
 ACTIONS = "solid/actions"
 """Also there: what the user can do with a device that is plugged in, and with which program."""
+MENUS = "kio/servicemenus"
+"""And this: entries of the context menu for files, in the same form."""
 GROUP = ("Desktop Entry",)
 MARK = "X-KDE-GlobalAccel-CommandShortcut"
 MAX_SIZE = 256 * 1024
 """In bytes; real ones have a few hundred."""
 
 VARIABLE = re.compile(r"^(?:~|\$HOME|\$\{HOME\})(?=/)")
+SHELL = re.compile(
+    r"\w+=.*|[^/]*[$`;|&<>(){}][^/]*|if|for|while|until|case|cd|export|\[\[?|!", re.DOTALL
+)
+"""A first word that is no program but for a shell, which KDE's launcher uses for such a line."""
 INTERPRETERS = re.compile(r"(ba|da|z|fi|k)?sh|python[\d.]*|perl|ruby|node|php|lua[\d.]*")
 
 
@@ -47,6 +53,8 @@ class Command:
             return None
         words = [expanded(word, str(Path.home())) for word in words]
         program = words[0]
+        if SHELL.fullmatch(program):
+            return None
         if "/" in program:
             there = program in coming or os.access(program, os.X_OK)
         else:  # one that is coming is in a folder for programs
@@ -75,8 +83,8 @@ def parse(file: str, document: KConfigFile) -> Command | None:
 
 
 def is_action(file: str) -> bool:
-    """Whether a file below ``$XDG_DATA_HOME`` is one with actions for a device."""
-    return file.startswith(ACTIONS + "/") and file.endswith(".desktop")
+    """Whether a file below ``$XDG_DATA_HOME`` is one with actions for a device or files."""
+    return file.startswith((ACTIONS + "/", MENUS + "/")) and file.endswith(".desktop")
 
 
 def actions(file: str, document: KConfigFile) -> list[Command]:
@@ -110,8 +118,10 @@ def here(data_home: Path) -> dict[str, Command]:
     return found
 
 
-def actions_place() -> str:
-    """The same for an action."""
+def actions_place(file: str) -> str:
+    """The same for an action in ``file``."""
+    if file.startswith(MENUS + "/"):
+        return i18nc("a command is used by an", "entry of the context menu")
     return i18nc("a command is used by an", "action for a device")
 
 

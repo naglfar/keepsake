@@ -1614,8 +1614,8 @@ def _plan_action(
     system: Target,
     coming: Collection[str],
 ) -> None:
-    """The commands of an action for a device: with the home folder adjusted, and named if they
-    will not work here."""
+    """The commands of an action for a device or files: with the home folder adjusted, and named
+    if they will not work here."""
     info = member.info
     if not info.isfile() or info.size > commands.MAX_SIZE:
         return
@@ -1629,7 +1629,7 @@ def _plan_action(
             write.content = content
     for action in commands.actions(member.path, document):
         if problem := action.problem(coming):
-            place = commands.actions_place()
+            place = commands.actions_place(member.path)
             plan.missing_apps.append(
                 launchers.MissingApp(action.name, [place], problem, command=data.category)
             )

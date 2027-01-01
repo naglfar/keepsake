@@ -34,8 +34,13 @@ title = "Dolphin"
 description = "File manager: views, context menu, previews, shortcuts and toolbar"
 apps = ["org.kde.dolphin.desktop"]
 migrations = ["dolphin_*.upd"]
-config = [{ file = "dolphinrc", exclude_keys = ["ViewPropsTimestamp"] }]
-data = ["kxmlgui5/dolphin"]
+config = [
+    { file = "dolphinrc", exclude_keys = ["ViewPropsTimestamp"] },
+    # Which entries of the context menu are shown. KIO reads it, for the desktop as well.
+    { file = "kservicemenurc", groups = ["Show"] },
+]
+# The second one has the user's own entries of the context menu.
+data = ["kxmlgui5/dolphin", "kio/servicemenus"]
 
 [[category]]
 id = "konsole"

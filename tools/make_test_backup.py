@@ -55,6 +55,7 @@ CONFIG = {
     "kdeconnect/mine_id/kdeconnect_share/config": "[General]\nincoming_path={home}/bin\n",
     "menus/applications-kmenuedit.menu": "<Menu><Directory>mine.directory</Directory></Menu>\n",
     "dolphinrc": "[General]\nShowFullPath=true\n",
+    "kservicemenurc": "[Show]\nmine=false\n",
 }
 DATA = {
     "mime/packages/application-x-mine.xml": '<mime-info><mime-type type="application/x-mine">'
@@ -64,6 +65,8 @@ DATA = {
     "kf6/searchproviders/mine.desktop": "[Desktop Entry]\nKeys=mine\nName=Mine\n",
     "solid/actions/mine.desktop": "[Desktop Action open]\nExec={home}/bin/device.sh %f\n"
     "Name=Mine\n\n[Desktop Entry]\nActions=open;\n",
+    "kio/servicemenus/mine.desktop": "[Desktop Action mine]\nExec={home}/bin/menu.sh %F\n"
+    "Name=Mine\n\n[Desktop Entry]\nActions=mine;\nMimeType=text/plain;\nType=Service\n",
     "flatpak/overrides/org.mine.App": "[Context]\nfilesystems={home}/bin;\n",
     "desktop-directories/mine.directory": "[Desktop Entry]\nName=Mine\n",
     "applications/run.sh.desktop": "[Desktop Entry]\nExec={home}/bin/run.sh %u\nName=run.sh\n"
@@ -78,6 +81,7 @@ SCRIPTS = (
     "bin/device.sh",
     "bin/start.sh",
     "bin/run.sh",
+    "bin/menu.sh",
 )
 
 

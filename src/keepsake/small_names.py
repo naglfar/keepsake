@@ -1,19 +1,21 @@
 """Names for small settings that no table can have: of background services, of the words that
-spell checking ignores, of activities, and of the tiles for windows."""
+spell checking ignores, of activities, of entries in the context menu, and of the tiles
+for windows."""
 
 import json
 from pathlib import Path
 
-from keepsake import kcm_sources
+from keepsake import commands, kcm_sources, paths
 from keepsake.i18n import i18n, i18nc, i18np, languages, mark
 from keepsake.kconfig import by_qt
-from keepsake.named_files import Shown
+from keepsake.named_files import NamedFiles, Shown, files_in
 from keepsake.this_system import TRASH
 
 SERVICES, SPELLING = "kded5rc", "KDE/Sonnet.conf"
 SERVICE, IGNORED = "Module-", "ignore_"
 ACTIVITIES = "kactivitymanagerdrc"
-FILES = (SERVICES, SPELLING, ACTIVITIES, TRASH)
+MENUS = "kservicemenurc"
+FILES = (SERVICES, SPELLING, ACTIVITIES, TRASH, MENUS)
 ACTIVITY = {
     "activities": mark("Name of an activity"),
     "activities-icons": mark("Icon of an activity"),
@@ -29,6 +31,7 @@ class SmallNames:
     def __init__(self, root: Path = Path("/")) -> None:
         self._root = root
         self._services: dict[str, str | None] = {}
+        self._entries: dict[str, str] | None = None
 
     def find(self, file: str, group: tuple[str, ...], key: str, value: str | None) -> Shown:
         if file == SERVICES and group and group[0].startswith(SERVICE):
@@ -45,9 +48,24 @@ class SmallNames:
             return Shown(group=i18n("Trash in {folder}", folder=group[0].partition("/.Trash")[0]))
         if file == ACTIVITIES and len(group) == 1 and group[0] in ACTIVITY:
             return Shown(i18n("Activities"), i18n(ACTIVITY[group[0]]))
+        if file == MENUS:
+            return Shown(i18n("Entries shown in the context menu"), self._entry(key))
         if group[:1] == (TILES,):
             return Shown(i18n("Tiles for windows"), value=_tiles(value) if key == "tiles" else None)
         return Shown()
+
+    def _entry(self, action: str) -> str | None:
+        """What an entry of the context menu is called; None if it is not here, or a plugin's."""
+        if self._entries is None:
+            files = files_in(commands.MENUS, "*.desktop", paths.data_dirs())
+            names = NamedFiles(files)
+            self._entries = {
+                name: title
+                for file in files
+                for name in names.groups(file, "Desktop Action ")
+                if (title := names.name(file, f"Desktop Action {name}"))
+            }
+        return self._entries.get(action)
 
     def _service(self, name: str) -> str | None:
         """What the service calls itself, in the user's language; None if it is not here."""

@@ -141,7 +141,60 @@ def test_an_action_for_a_device_brings_its_script(tmp_path, activate, capsys):
     assert "already matches" in capsys.readouterr().out
 
 
+MENU = (
+    "[Desktop Entry]\nType=Service\nMimeType=text/plain;\nActions=mine;shell;gone;\n\n"
+    "[Desktop Action mine]\nName=Mine\nName[de]=Meiner\nExec={home}/bin/mine.sh %F\n\n"
+    "[Desktop Action shell]\nName=Shell\nExec=A=$(cat /tmp/x); if [ $A ]; then meld $A %U; fi\n\n"
+    "[Desktop Action gone]\nName=Gone\nExec=no-such-program %F\n"
+)
+
+
+def test_entries_of_the_context_menu(tmp_path, activate, capsys):
+    """KIO has the same form for them as for devices. They have to stay executable."""
+    old = activate(tmp_path / "old")
+    script = old / "bin/mine.sh"
+    script.parent.mkdir(parents=True)
+    script.write_text("#!/bin/sh\n")
+    script.chmod(0o755)
+    write(old, {"mine.desktop": MENU.format(home=old)}, ".local/share/kio/servicemenus")
+    (old / ".local/share/kio/servicemenus/mine.desktop").chmod(0o755)
+    write(old, {"kservicemenurc": "[Show]\nmine=false\n\n[Other]\nx=1\n"})
+    backup = save(tmp_path / "one.keepsake.tar.gz")
+
+    new = activate(tmp_path / "new")
+    capsys.readouterr()
+    restore(backup)
+    said = capsys.readouterr().out
+    assert "no-such-program" in said and "entry of the context menu" in said
+    assert "A=$" not in said and "mine.sh is missing" not in said
+    menu = new / ".local/share/kio/servicemenus/mine.desktop"
+    assert menu.read_text() == MENU.format(home=new)
+    assert menu.stat().st_mode & 0o777 == 0o755
+    assert (new / "bin/mine.sh").exists()
+    assert (new / ".config/kservicemenurc").read_text().split() == ["[Show]", "mine=false"]
+    shown = small_names.SmallNames().find("kservicemenurc", ("Show",), "mine", "false")
+    assert (shown.group, shown.key) == ("Entries shown in the context menu", "Mine")
+    assert small_names.SmallNames().find("kservicemenurc", ("Show",), "x", "false").key is None
+    restore(backup)
+    assert "already matches" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("line", "missing"),
+    [
+        ("no-such-program %f", True),
+        ("'/opt/My (App)/run' %f", True),
+        ("X=$(cat y); z", False),
+        ("if [ x ]; then y; fi", False),
+        ("(a)", False),
+    ],
+)
+def test_lines_for_a_shell_are_not_judged(line, missing):
+    assert (commands.Command("a", "a", line).problem() is not None) == missing
+
+
 def test_only_files_in_the_folder_are_actions():
+    assert commands.is_action("kio/servicemenus/a.desktop")
     assert commands.is_action("solid/actions/a.desktop")
     assert not commands.is_action("solid/actions/a.png")
     assert not commands.is_action("applications/a.desktop")

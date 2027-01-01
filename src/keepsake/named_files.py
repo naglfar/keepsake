@@ -41,14 +41,22 @@ class NamedFiles:
         """``Name`` in a group of the file, in the user's language if it has that."""
         if file not in self._files:
             return None
-        if file not in self._read:
-            self._read[file] = _document(self._files[file])
-        document = self._read[file]
+        document = self._document(file)
         for language in self._languages:
             for locale in (language, language.split("_")[0]):
                 if name := document.get((group,), "Name", locale):
                     return name
         return document.get((group,), "Name") or None
+
+    def groups(self, file: str, prefix: str) -> list[str]:
+        """What follows ``prefix`` in the names of the groups that begin with it."""
+        groups = (g[0] for g in self._document(file).groups() if len(g) == 1)
+        return [g.removeprefix(prefix) for g in groups if g.startswith(prefix)]
+
+    def _document(self, file: str) -> KConfigFile:
+        if file not in self._read:
+            self._read[file] = _document(self._files[file])
+        return self._read[file]
 
 
 def _document(path: Path) -> KConfigFile:

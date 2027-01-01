@@ -119,6 +119,7 @@ FOLDERS = {
     "plasma/look-and-feel": mark("Global themes"),
     "plasma/plasmoids": mark("Installed widgets"),
     commands.ACTIONS: mark("Actions for devices"),
+    commands.MENUS: mark("Your own entries in the context menu"),
     file_types.FOLDER: mark("Your own file types"),
     own_apps.APPS: mark("Your own commands and applications"),
     own_apps.MENUS: mark("Changes to the application menu"),
