@@ -182,6 +182,10 @@ def _processes(program: str, proc: Path = Path("/proc")) -> list[int]:
     return found
 
 
+KWIN = frozenset({"kwinrc", "kwinrulesrc", "breezerc", "auroraerc"})
+"""Settings files that KWin reads again when told to: its own, and those of window decorations."""
+
+
 def reconfigure_kwin() -> bool:
     return _run(
         "dbus-send",

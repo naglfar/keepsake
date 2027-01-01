@@ -200,7 +200,7 @@ def execute(
             input_methods.update(home, [w.target for w in data])
         if reload and config:
             progress(running.Step.NOTIFY, 0, 0)
-            if any(item.file == "kwinrc" for item, _ in config):
+            if any(item.file in session.KWIN for item, _ in config):
                 result.kwin_reconfigured = session.reconfigure_kwin()
             session.reread(item.file for item, _ in config)
             for item, changes in config:

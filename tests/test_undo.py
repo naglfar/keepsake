@@ -115,6 +115,20 @@ def test_a_file_linked_outside_the_home_folder_is_put_back(linked_outside, monke
     assert len(kwin) == 2
 
 
+@pytest.mark.parametrize("name", ["kwinrulesrc", "breezerc", "auroraerc"])
+def test_kwin_is_told_about_its_other_files_too(tmp_path, activate, monkeypatch, name):
+    old = activate(tmp_path / "old")
+    (old / ".config" / name).write_text("[One]\nkey=value\n")
+    assert cli.main(["save", str(tmp_path / "b")]) == cli.EXIT_OK
+    activate(tmp_path / "new")
+    kwin = []
+    monkeypatch.setattr(session, "reconfigure_kwin", lambda: kwin.append(1) or True)
+    assert cli.main(["restore", str(tmp_path / "b.keepsake.tar.gz"), "--yes"]) == cli.EXIT_OK
+    assert len(kwin) == 1
+    assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    assert len(kwin) == 2
+
+
 def test_no_folders_are_made_outside_the_home_folder(linked_outside, capsys):
     file, _home = linked_outside
     file.unlink()

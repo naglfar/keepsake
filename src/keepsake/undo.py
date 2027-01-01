@@ -380,7 +380,7 @@ def undo(
             session.update_file_types(data_home)
         if reload:
             input_methods.update(Path.home(), changed)
-        if reload and result.config_files:
+        if reload and changed:
             progress(running.Step.NOTIFY, 0, 0)
             _notify_undone(plan.folder, result)
     except BaseException as error:
@@ -465,7 +465,7 @@ def _notify_undone(folder: Path, result: running.Result) -> None:
     entries = _restore_log(folder)
     # By the log too: a link may lead to a file of another name.
     files = {Path(p).name for p in result.config_files} | {entry["file"] for entry in entries}
-    if "kwinrc" in files:
+    if files & session.KWIN:
         result.kwin_reconfigured = session.reconfigure_kwin()
     session.reread(sorted(files))
     for entry in entries:
