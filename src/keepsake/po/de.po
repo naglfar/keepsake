@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 18:16+0100\n"
+"POT-Creation-Date: 2027-01-01 18:34+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1450,6 +1450,11 @@ msgstr "Eintrag im Kontextmenü"
 
 #: src/keepsake/commands.py
 msgctxt "a command is used by an"
+msgid "icon on the desktop or in a panel"
+msgstr "Symbol auf der Arbeitsfläche oder in einer Kontrollleiste"
+
+#: src/keepsake/commands.py
+msgctxt "a command is used by an"
 msgid "action for a device"
 msgstr "Aktion für ein Gerät"
 
@@ -1675,6 +1680,11 @@ msgstr "Skript oder Programm"
 msgctxt "a file that a setting uses"
 msgid "Sound"
 msgstr "Klang"
+
+#: src/keepsake/home_files.py
+msgctxt "a file that a setting uses"
+msgid "Picture of an icon"
+msgstr "Bild eines Symbols"
 
 #: src/keepsake/home_files.py
 msgctxt "a file that a setting uses"
@@ -2764,6 +2774,10 @@ msgstr "Installierte Miniprogramme"
 #: src/keepsake/views.py
 msgid "Actions for devices"
 msgstr "Aktionen für Geräte"
+
+#: src/keepsake/views.py
+msgid "Icons on the desktop and in panels"
+msgstr "Symbole auf der Arbeitsfläche und in Kontrollleisten"
 
 #: src/keepsake/views.py
 msgid "Places in the sidebar"

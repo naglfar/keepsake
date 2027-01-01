@@ -51,6 +51,7 @@ AFTER_B3 = (
     "systemmonitorrc",
     "user-places.xbel",
     "dolphin/view_properties/global/.directory",
+    "plasma_icons/mine.desktop",
     "kwin/tabbox/mine/metadata.json",
     "org.kde.syntax-highlighting/themes/mine.theme",
     "plasma-systemmonitor/mine.page",

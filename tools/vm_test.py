@@ -150,6 +150,8 @@ FILES = (
          "[Dolphin]\nSortRole=size\nVersion=4\nViewMode=1\n", mark="SortRole=size"),
     File("Color theme of Kate", ".local/share/org.kde.syntax-highlighting/themes/keepsake.theme",
          '{"metadata": {"name": "Keepsake test", "revision": 1}}\n'),
+    File("Icon on the desktop", ".local/share/plasma_icons/keepsake-test.desktop",
+         ENTRY + "Name=Keepsake test\nExec={home}/" + SCRIPT + "\n", mode=0o755),
     File("Task switcher", ".local/share/kwin/tabbox/keepsake_test/metadata.json",
          '{"KPackageStructure": "KWin/WindowSwitcher", "KPlugin": {"Id": "keepsake_test"}}\n'),
     File("Page of the System Monitor", ".local/share/plasma-systemmonitor/keepsake-test.page",

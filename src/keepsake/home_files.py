@@ -1,4 +1,4 @@
-"""Files in the home folder that settings name: scripts of commands, sounds and wallpapers.
+"""Files in the home folder that settings name: scripts of commands, sounds and pictures.
 
 A setting only has the path, so on a new system it would lead nowhere. Such a file is saved
 with the category of the setting and restored to the same place.
@@ -23,7 +23,7 @@ from keepsake.i18n import i18n, i18nc
 from keepsake.kconfig import KConfigFile
 from keepsake.paths import inside
 
-Kind = Literal["command", "sound", "sound-theme", "wallpaper"]
+Kind = Literal["command", "sound", "sound-theme", "wallpaper", "icon"]
 
 MAX_SIZE = 32 * 1024 * 1024
 """Larger files are only named: scripts, sounds and pictures are smaller."""
@@ -46,6 +46,7 @@ ENDINGS = {
         ".avif", ".bmp", ".gif", ".heic", ".heif", ".jpeg", ".jpg", ".jxl", ".png", ".svg",
         ".svgz", ".tif", ".tiff", ".webp",
     ),
+    "icon": (".gif", ".ico", ".jpeg", ".jpg", ".png", ".svg", ".svgz", ".webp", ".xpm"),
 }  # fmt: skip
 """What a sound or picture has to be called."""
 PROGRAMS = (".local/bin", "bin")
@@ -106,6 +107,8 @@ def about(kind: Kind) -> str:
         return i18nc("a file that a setting uses", "Sound")
     if kind == "sound-theme":
         return i18n("Sound theme")
+    if kind == "icon":
+        return i18nc("a file that a setting uses", "Picture of an icon")
     return i18nc("a file that a setting uses", "Wallpaper")
 
 
@@ -163,6 +166,10 @@ def _in_document(file: str, document: KConfigFile, home: str) -> Iterator[tuple[
     if commands.is_action(file):
         for action in commands.actions(file, document):
             yield from in_command(action.command, home)
+        # Chosen by the user, or that of a website, which Plasma has loaded into its cache.
+        picture = document.get(commands.GROUP, "Icon") if commands.is_icon(file) else None
+        if picture and (path := _relative(picture, home)):
+            yield path, Named("icon")
         return
     if autostart.is_entry(file):
         yield from in_command(autostart.command(file, document).command, home)

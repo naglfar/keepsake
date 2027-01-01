@@ -128,6 +128,7 @@ FOLDERS = {
     "plasma/look-and-feel": mark("Global themes"),
     "plasma/plasmoids": mark("Installed widgets"),
     commands.ACTIONS: mark("Actions for devices"),
+    commands.ICONS: mark("Icons on the desktop and in panels"),
     places.FILE: mark("Places in the sidebar"),
     folder_view.FILE: mark("Display style for all folders"),
     commands.MENUS: mark("Your own entries in the context menu"),

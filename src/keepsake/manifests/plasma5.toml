@@ -153,6 +153,9 @@ data = [
     "plasma/plasmoids",
     "plasma/wallpapers",
     "plasma/layout-templates",
+    # What is behind an icon on the desktop or in a panel: a copy of the application's file, or a
+    # link. Plasma makes a missing one anew, without the name and picture the user has given it.
+    { folder = "plasma_icons", files = ["*.desktop"] },
 ]
 
 [[category]]

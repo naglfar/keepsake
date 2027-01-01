@@ -75,6 +75,8 @@ DATA = {
     ' <bookmark href="file://{home}/bin">\n  <title>Mine</title>\n </bookmark>\n</xbel>\n',
     "dolphin/view_properties/global/.directory": "[Dolphin]\nSortRole=size\nVersion=4\n"
     "ViewMode=1\n\n[Settings]\nHiddenFilesShown=true\n",
+    "plasma_icons/mine.desktop": "[Desktop Entry]\nExec={home}/bin/run.sh\nIcon=mine\nName=Mine\n"
+    "Type=Application\n",
     "kwin/tabbox/mine/metadata.json": '{"KPlugin": {"Id": "mine"}}\n',
     "org.kde.syntax-highlighting/themes/mine.theme": '{"metadata": {"name": "Mine"}}\n',
     "plasma-systemmonitor/mine.page": "[page]\nTitle=Mine\nversion=1\n",

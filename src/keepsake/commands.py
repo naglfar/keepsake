@@ -21,6 +21,9 @@ ACTIONS = "solid/actions"
 """Also there: what the user can do with a device that is plugged in, and with which program."""
 MENUS = "kio/servicemenus"
 """And this: entries of the context menu for files, in the same form."""
+ICONS = "plasma_icons"
+"""And this: Plasma's own copies of the applications and links that the user has put on the desktop
+or in a panel as an icon, with the name and picture given to them there."""
 GROUP = ("Desktop Entry",)
 MARK = "X-KDE-GlobalAccel-CommandShortcut"
 MAX_SIZE = 256 * 1024
@@ -83,14 +86,21 @@ def parse(file: str, document: KConfigFile) -> Command | None:
 
 
 def is_action(file: str) -> bool:
-    """Whether a file below ``$XDG_DATA_HOME`` is one with actions for a device or files."""
-    return file.startswith((ACTIONS + "/", MENUS + "/")) and file.endswith(".desktop")
+    """Whether a file below ``$XDG_DATA_HOME`` is one with actions for a device or files, or an
+    icon."""
+    folders = (ACTIONS + "/", MENUS + "/", ICONS + "/")
+    return file.startswith(folders) and file.endswith(".desktop")
+
+
+def is_icon(file: str) -> bool:
+    return is_action(file) and file.startswith(ICONS + "/")
 
 
 def actions(file: str, document: KConfigFile) -> list[Command]:
-    """What such a file runs: one command for each action, of which there usually is one."""
+    """What such a file runs: one command for each action, of which there usually is one. Of an icon
+    only what a click runs: the actions of an application are for the same program."""
     found = []
-    for group in document.groups():
+    for group in [GROUP] if is_icon(file) else document.groups():
         if line := document.get(group, "Exec"):
             name = document.get(group, "Name") or document.get(GROUP, "Name") or line
             found.append(Command(file, name, line))
@@ -122,6 +132,8 @@ def actions_place(file: str) -> str:
     """The same for an action in ``file``."""
     if file.startswith(MENUS + "/"):
         return i18nc("a command is used by an", "entry of the context menu")
+    if is_icon(file):
+        return i18nc("a command is used by an", "icon on the desktop or in a panel")
     return i18nc("a command is used by an", "action for a device")
 
 

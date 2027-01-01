@@ -133,6 +133,8 @@ def prepare_save(
     """``leave_out``: which of ``FILE_SORTS`` not to save, and ``ADDED``."""
     sorts = [FILE_SORTS[name] for name in leave_out if name != ADDED]
     kinds = {kind for sort in sorts for kind in sort.kinds}
+    if FILE_SORTS.keys() <= set(leave_out):
+        kinds.add("icon")  # small, and part of the icon: only left out if no files are wanted
     detected = plasma.version()
     version = manifest_version(plasma_major, detected)
     loaded = manifest.load_builtin(version)
@@ -309,7 +311,7 @@ def _with_commands(selection: Selection) -> Iterator[tuple[str, str, KConfigFile
             yield data.category, name if is_command else data.path, document
         elif autostart.is_entry(data.path):
             yield data.category, data.path, KConfigFile.read(data.source)
-        elif data.path in (commands.ACTIONS, commands.MENUS):
+        elif data.path in (commands.ACTIONS, commands.MENUS, commands.ICONS):
             for path in sorted(data.source.glob("*.desktop")):
                 if path.is_file() and os.access(path, os.R_OK):
                     yield data.category, f"{data.path}/{path.name}", KConfigFile.read(path)

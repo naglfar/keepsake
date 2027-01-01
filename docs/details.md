@@ -259,6 +259,10 @@ missing here are named in the plan.
   panels, display styles for sensors. Those from the KDE Store are references, as with widgets.
 - **Color themes of Kate** (`org.kde.syntax-highlighting`): those made in Kate, and added languages for
   syntax highlighting. KWrite and other editors of KDE use them too.
+- **Icons on the desktop and in panels** (`plasma_icons`, with the panels): Plasma keeps a file for each,
+  a copy of the application's or a link, with the name and picture you gave it. The picture and a script
+  that it starts are saved as well. If you only restore a single panel or widget, this file is not
+  restored, and Plasma makes it anew from the address.
 - **Options of window decorations** (`auroraerc`, with Appearance): the size of the buttons for each
   decoration from the KDE Store, and what Plastik has. They are kept also for those not in use.
 - **Display style for all folders** in Dolphin (`dolphin/view_properties/global`): icons or a list, the
@@ -370,13 +374,13 @@ These folders are always looked for in `~`, also if `XDG_CONFIG_HOME` leads else
 
 Some settings are only the path of a file: a script with a global shortcut, one that the power
 management or the clipboard runs, the sound of a notification, the wallpaper of the desktop or
-the lock screen. Such files are saved with the category of the setting (`home_files.py`) if
+the lock screen, the picture of an icon in a panel. Such files are saved with the category of the setting (`home_files.py`) if
 they are in the home folder.
 
 When saving, there is a switch for each sort of file, and on the command line `save --leave-out`
 with `fonts`, `scripts`, `sounds` or `wallpapers`, which can be repeated. That also leaves out
-your own folders for them, such as `~/.local/share/wallpapers`. `--no-files` is all four, and the
-files you have added.
+your own folders for them, such as `~/.local/share/wallpapers`. `--no-files` is all four, the
+pictures of icons, and the files you have added.
 
 - Of a command, it is the program, and after an interpreter such as `python3` the script. What
   else a command names stays out, as it may be anything. What a script itself needs cannot be
