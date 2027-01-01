@@ -180,6 +180,24 @@ def test_entries_of_the_context_menu(tmp_path, activate, capsys):
     assert "already matches" in capsys.readouterr().out
 
 
+def test_fields_of_the_information_panel(tmp_path, activate):
+    """Without the version, Dolphin would set all of them back."""
+    fields = "[Misc]\nversion=13\n\n[Show]\nkfileitem#owner=true\nlyrics=false\nwidth=false\n"
+    write(activate(tmp_path / "old"), {"baloofileinformationrc": fields})
+    backup = save(tmp_path / "one.keepsake.tar.gz")
+    new = activate(tmp_path / "new")
+    restore(backup)
+    assert (new / ".config/baloofileinformationrc").read_text() == fields
+    write(new, {"baloofileinformationrc": fields.replace("owner=true", "owner=false")})
+    restore(backup)
+    assert (new / ".config/baloofileinformationrc").read_text() == fields
+
+    shown = small_names.SmallNames().find("baloofileinformationrc", ("Show",), "lyrics", "false")
+    assert (shown.group, shown.key) == ("Fields in the information panel", None)
+    for key, text in (("kfileitem#owner", "Owner"), ("lyrics", "Lyrics"), ("width", "Width")):
+        assert setting_names.find("baloofileinformationrc", "Show", key).text == text
+
+
 def test_running_scripts_without_asking_is_only_restored_if_wanted(
     tmp_path, activate, monkeypatch, capsys
 ):

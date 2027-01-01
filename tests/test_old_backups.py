@@ -43,7 +43,13 @@ AFTER_B2 = (
     "applications/run.sh.desktop",
     "bin/run.sh",
 )
-AFTER_B3 = ("kservicemenurc", "kiorc", "kio/servicemenus/mine.desktop", "bin/menu.sh")
+AFTER_B3 = (
+    "kservicemenurc",
+    "kiorc",
+    "baloofileinformationrc",
+    "kio/servicemenus/mine.desktop",
+    "bin/menu.sh",
+)
 NOT_YET = {
     "1.0.0b1": (
         "krunnerplugins/minerc",

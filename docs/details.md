@@ -253,6 +253,8 @@ missing here are named in the plan.
 - **Questions before deleting** (`[Confirmations]` in `kiorc`, with Dolphin): all KDE applications use
   them. What opening a script does (`[Executable scripts]`) is for one system only, as it may be set to
   run scripts without asking.
+- **Fields in Dolphin's information panel** (`baloofileinformationrc`): with the version that Dolphin
+  notes there, as it sets all fields back without it.
 - **Trash** (`ktrashrc`): how large it gets and how long it keeps files, for each disk. The
   settings are filed under the path of the trash, which is adjusted to the home folder here. Those
   for other disks are for one system only.

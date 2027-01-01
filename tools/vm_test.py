@@ -97,6 +97,8 @@ SETTINGS = (
     Setting("Notifications", "plasmanotifyrc", ("Notifications",), "PopupTimeout", "7777", "3333"),
     Setting("KRunner", "krunnerrc", ("General",), "FreeFloating", "true", "false"),
     Setting("Dolphin", "dolphinrc", ("General",), "ShowFullPath", "true", "false"),
+    Setting("Field in the information panel", "baloofileinformationrc", ("Show",),
+            "kfileitem#owner", "true", "false"),
     Setting("Question before the trash", "kiorc", ("Confirmations",), "ConfirmTrash", "true",
             "false"),
     Setting("Opening a script", "kiorc", ("Executable scripts",), "behaviourOnLaunch", "execute",

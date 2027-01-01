@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 12:23+0100\n"
+"POT-Creation-Date: 2027-01-01 12:58+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2496,6 +2496,10 @@ msgstr "Aktivitäten"
 #: src/keepsake/small_names.py
 msgid "Entries shown in the context menu"
 msgstr "Angezeigte Einträge im Kontextmenü"
+
+#: src/keepsake/small_names.py
+msgid "Fields in the information panel"
+msgstr "Felder in der Informationsanzeige"
 
 #: src/keepsake/small_names.py
 msgid "Tiles for windows"
@@ -7073,6 +7077,12 @@ msgstr "in einer Anwendung öffnen"
 msgctxt "the value of a setting"
 msgid "run it without asking"
 msgstr "ohne Nachfrage ausführen"
+
+#. baloofileinformationrc: version
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Version of the list of fields"
+msgstr "Version der Felderliste"
 
 #. freespacenotifierrc: enableNotification
 #: src/keepsake/known/setting_names.toml

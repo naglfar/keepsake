@@ -302,6 +302,14 @@ def test_the_version_an_application_notes_stays(home):
     assert "Version=202" in text and "ShowFullPath" not in text
 
 
+def test_the_fields_of_the_information_panel_go_back_with_their_version(home):
+    """With the version alone, Dolphin would show all fields."""
+    backup = save(home)
+    write(home, baloofileinformationrc="[Misc]\nversion=13\n\n[Show]\nwidth=false\n")
+    restore(backup, "--category", "dolphin")
+    assert "=" not in read(home, "baloofileinformationrc")
+
+
 def test_the_colors_of_a_scheme_applied_since_are_not_listed_one_by_one(home):
     backup = save(home)
     write(home, kdeglobals="[General]\nColorScheme=Mine\n[Colors:View]\nBackgroundNormal=1,2,3\n")

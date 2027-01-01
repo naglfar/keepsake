@@ -43,6 +43,9 @@ config = [
     { file = "kiorc", groups = [
         "Confirmations", "Executable scripts",
     ], system_specific = ["Executable scripts/*"] },
+    # Which fields the information panel shows, also in tooltips. Without the version in [Misc],
+    # Dolphin takes the file for an old one and sets all of them back.
+    { file = "baloofileinformationrc", groups = ["Show", "Misc"] },
 ]
 # The second one has the user's own entries of the context menu.
 data = ["kxmlgui5/dolphin", "kio/servicemenus"]

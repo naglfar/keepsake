@@ -56,6 +56,7 @@ CONFIG = {
     "menus/applications-kmenuedit.menu": "<Menu><Directory>mine.directory</Directory></Menu>\n",
     "dolphinrc": "[General]\nShowFullPath=true\n",
     "kservicemenurc": "[Show]\nmine=false\n",
+    "baloofileinformationrc": "[Misc]\nversion=13\n\n[Show]\nkfileitem#owner=true\nwidth=false\n",
     "kiorc": "[Confirmations]\nConfirmTrash=true\n\n[Executable scripts]\nbehaviourOnLaunch=open\n",
 }
 DATA = {

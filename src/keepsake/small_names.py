@@ -15,7 +15,8 @@ SERVICES, SPELLING = "kded5rc", "KDE/Sonnet.conf"
 SERVICE, IGNORED = "Module-", "ignore_"
 ACTIVITIES = "kactivitymanagerdrc"
 MENUS = "kservicemenurc"
-FILES = (SERVICES, SPELLING, ACTIVITIES, TRASH, MENUS)
+FIELDS = "baloofileinformationrc"
+FILES = (SERVICES, SPELLING, ACTIVITIES, TRASH, MENUS, FIELDS)
 ACTIVITY = {
     "activities": mark("Name of an activity"),
     "activities-icons": mark("Icon of an activity"),
@@ -50,6 +51,8 @@ class SmallNames:
             return Shown(i18n("Activities"), i18n(ACTIVITY[group[0]]))
         if file == MENUS:
             return Shown(i18n("Entries shown in the context menu"), self._entry(key))
+        if file == FIELDS:
+            return Shown(i18n("Fields in the information panel"))
         if group[:1] == (TILES,):
             return Shown(i18n("Tiles for windows"), value=_tiles(value) if key == "tiles" else None)
         return Shown()
