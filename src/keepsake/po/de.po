@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 10:39+0100\n"
+"POT-Creation-Date: 2027-01-01 12:23+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -7019,6 +7019,60 @@ msgstr "älteste Dateien löschen"
 msgctxt "the value of a setting"
 msgid "delete the largest files"
 msgstr "größte Dateien löschen"
+
+#. kiorc: ConfirmTrash
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Ask before moving files to the trash"
+msgstr "Vor dem Verschieben in den Papierkorb nachfragen"
+
+#. kiorc: ConfirmEmptyTrash
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Ask before emptying the trash"
+msgstr "Vor dem Leeren des Papierkorbs nachfragen"
+
+#. kiorc: ConfirmDelete
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Ask before deleting files"
+msgstr "Vor dem Löschen von Dateien nachfragen"
+
+#. kiorc: ConfirmRenameFileType
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Ask before a new name changes the type of a file"
+msgstr "Nachfragen, wenn ein neuer Name den Dateityp ändert"
+
+#. kiorc: ConfirmHide
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Ask before a new name hides a file"
+msgstr "Nachfragen, wenn ein neuer Name eine Datei versteckt"
+
+#. kiorc: behaviourOnLaunch
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "When opening an executable file"
+msgstr "Beim Öffnen einer ausführbaren Datei"
+
+#. kiorc: behaviourOnLaunch = alwaysAsk
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "ask what to do"
+msgstr "nachfragen"
+
+#. kiorc: behaviourOnLaunch = open
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "open it in an application"
+msgstr "in einer Anwendung öffnen"
+
+#. kiorc: behaviourOnLaunch = execute
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "run it without asking"
+msgstr "ohne Nachfrage ausführen"
 
 #. freespacenotifierrc: enableNotification
 #: src/keepsake/known/setting_names.toml

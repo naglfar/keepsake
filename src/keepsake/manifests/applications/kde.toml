@@ -38,6 +38,11 @@ config = [
     { file = "dolphinrc", exclude_keys = ["ViewPropsTimestamp"] },
     # Which entries of the context menu are shown. KIO reads it, for the desktop as well.
     { file = "kservicemenurc", groups = ["Show"] },
+    # What is asked before files are deleted, and what opening a script does. That may be to run it
+    # without asking, which another system should not get unnoticed.
+    { file = "kiorc", groups = [
+        "Confirmations", "Executable scripts",
+    ], system_specific = ["Executable scripts/*"] },
 ]
 # The second one has the user's own entries of the context menu.
 data = ["kxmlgui5/dolphin", "kio/servicemenus"]

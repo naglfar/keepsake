@@ -8,6 +8,7 @@ import pytest
 from keepsake import archive, cli, commands, host, operations, session, small_names, views
 from keepsake.i18n import i18n
 from keepsake.kconfig import KConfigFile
+from keepsake.known import setting_names
 
 EVERYWHERE = {
     "KDE/Sonnet.conf": "[General]\ncheckUppercase=false\n"
@@ -177,6 +178,35 @@ def test_entries_of_the_context_menu(tmp_path, activate, capsys):
     assert small_names.SmallNames().find("kservicemenurc", ("Show",), "x", "false").key is None
     restore(backup)
     assert "already matches" in capsys.readouterr().out
+
+
+def test_running_scripts_without_asking_is_only_restored_if_wanted(
+    tmp_path, activate, monkeypatch, capsys
+):
+    """The questions before deleting always are, also if they are off."""
+    old = (
+        "[Confirmations]\nConfirmDelete=false\n\n[Executable scripts]\nbehaviourOnLaunch=execute\n"
+    )
+    home = activate(tmp_path / "old")
+    write(home, {"kiorc": old + "\n[Other]\nx=1\n"})
+    backup = save(tmp_path / "one.keepsake.tar.gz")
+    (home / ".config/kiorc").unlink()
+    restore(backup)
+    assert (home / ".config/kiorc").read_text() == old
+
+    home = activate(tmp_path / "new")
+    monkeypatch.setattr(host, "identity", lambda: "another-system")
+    here = "[Confirmations]\nConfirmDelete=true\n\n[Executable scripts]\nbehaviourOnLaunch=open\n"
+    write(home, {"kiorc": here})
+    capsys.readouterr()
+    restore(backup)
+    assert "behaviourOnLaunch" in capsys.readouterr().out
+    assert (home / ".config/kiorc").read_text() == here.replace("true", "false")
+    restore(backup, "--system-specific")
+    assert (home / ".config/kiorc").read_text() == old
+    name = setting_names.find("kiorc", "Executable scripts", "behaviourOnLaunch")
+    assert name.own() == "When opening an executable file"
+    assert name.own_values()["execute"] == "run it without asking"
 
 
 @pytest.mark.parametrize(

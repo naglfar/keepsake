@@ -1447,6 +1447,29 @@ LimitReachedAction = "When the trash is full"
 2 = "delete the largest files"
 
 [[page]]
+file = "kiorc"
+groups = ["Confirmations"]
+
+[page.own]
+ConfirmTrash = "Ask before moving files to the trash"
+ConfirmEmptyTrash = "Ask before emptying the trash"
+ConfirmDelete = "Ask before deleting files"
+ConfirmRenameFileType = "Ask before a new name changes the type of a file"
+ConfirmHide = "Ask before a new name hides a file"
+
+[[page]]
+file = "kiorc"
+groups = ["Executable scripts"]
+
+[page.own]
+behaviourOnLaunch = "When opening an executable file"
+
+[page.values.behaviourOnLaunch]
+alwaysAsk = "ask what to do"
+open = "open it in an application"
+execute = "run it without asking"
+
+[[page]]
 file = "freespacenotifierrc"
 groups = ["General"]
 

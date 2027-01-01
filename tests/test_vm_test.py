@@ -70,6 +70,7 @@ def machine(monkeypatch):
 CHOICES = {
     "KWallet",
     "Proxy exceptions",
+    "Opening a script",
     "Script in a hidden folder",
     "Autostart",
     "Konsole, changed in the menu editor",

@@ -56,6 +56,7 @@ CONFIG = {
     "menus/applications-kmenuedit.menu": "<Menu><Directory>mine.directory</Directory></Menu>\n",
     "dolphinrc": "[General]\nShowFullPath=true\n",
     "kservicemenurc": "[Show]\nmine=false\n",
+    "kiorc": "[Confirmations]\nConfirmTrash=true\n\n[Executable scripts]\nbehaviourOnLaunch=open\n",
 }
 DATA = {
     "mime/packages/application-x-mine.xml": '<mime-info><mime-type type="application/x-mine">'
