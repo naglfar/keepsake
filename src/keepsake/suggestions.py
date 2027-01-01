@@ -1,7 +1,8 @@
 """What the user may want to add to the backup (added_files.py), as Keepsake does not know the
 settings of every program. Only ever suggested: nothing here is added by itself.
 
-There are three signs, all of them of something that is installed here:
+Two are for what the user has made: services and timers of systemd, and scripts in
+``~/.local/bin``. There are three other signs, all of them of something that is installed here:
 
 - a program from a short list (``KNOWN``), whose settings cannot be told from its name,
 - a file or folder in ``~/.config`` named like a search plugin, or an effect or script of KWin,
@@ -46,6 +47,11 @@ AGAIN = ("autostart", "systemd", "environment.d", "menus")
 LARGEST = 256 * 1024
 """No installer script is larger. Some entries bring a program with ``install`` in its name."""
 
+UNITS = (".service", ".timer", ".path", ".socket", ".target", ".mount", ".automount", ".slice")
+SCRIPTS = ".local/bin"
+MADE_BY_PIP = b"sys.argv[0] = "
+"""In the scripts that pip, pipx and uv write to start a program they have installed."""
+
 _CONFIG = r"""
     (?: (?: ~ | \$HOME | \$\{HOME\} ) "? / \.config
       | \$XDG_CONFIG_HOME
@@ -82,8 +88,15 @@ def missing_program(path: str) -> str:
 
 def find(config_home: Path, home: Path, from_store: Iterable[StoreItem]) -> list[Suggestion]:
     """All there are, whether added already or not. Each path once, with the best reason."""
+    made = []
+    if has_scripts(home / SCRIPTS):
+        made.append(Suggestion(SCRIPTS, i18n("Scripts of your own")))
     if not inside(config_home, home):
-        return []
+        return made
+    units = config_home / "systemd/user"
+    if has_units(units, home):
+        reason = i18n("Services and timers of your own")
+        made.append(Suggestion(os.path.relpath(units, home), reason))
     here = _names(config_home)
     found: dict[str, str] = {}
     for known in KNOWN:
@@ -96,7 +109,34 @@ def find(config_home: Path, home: Path, from_store: Iterable[StoreItem]) -> list
             reason = i18n("Used by {name} from the KDE Store", name=item.name)
             found.setdefault(name, reason)
     folder = os.path.relpath(config_home, home)
-    return [Suggestion(f"{folder}/{name}", reason) for name, reason in sorted(found.items())]
+    found_here = [Suggestion(f"{folder}/{name}", reason) for name, reason in found.items()]
+    return sorted([*found_here, *made], key=lambda s: s.path)
+
+
+def has_units(folder: Path, home: Path) -> bool:
+    """Whether the user has made some. Turning one of the system on only makes links to it."""
+    return any(
+        name.endswith(UNITS)
+        and (folder / name).is_file()
+        and inside(os.path.realpath(folder / name), os.path.realpath(home))
+        for name in _names(folder)
+    )
+
+
+def has_scripts(folder: Path) -> bool:
+    """Whether there is one that is not only there to start an installed program."""
+    return any(_is_script(folder / name) for name in _names(folder))
+
+
+def _is_script(path: Path) -> bool:
+    try:
+        if not path.is_file() or not os.access(path, os.X_OK):
+            return False
+        with path.open("rb") as file:
+            start = file.read(2048)
+    except OSError:
+        return False
+    return start.startswith(b"#!") and MADE_BY_PIP not in start
 
 
 def _names(folder: Path) -> set[str]:

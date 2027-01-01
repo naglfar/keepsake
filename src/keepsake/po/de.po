@@ -2571,6 +2571,14 @@ msgid "{file} names an unusual install path"
 msgstr "{file} nennt einen ungewöhnlichen Installationsort"
 
 #: src/keepsake/suggestions.py
+msgid "Scripts of your own"
+msgstr "Eigene Skripte"
+
+#: src/keepsake/suggestions.py
+msgid "Services and timers of your own"
+msgstr "Eigene Dienste und Timer"
+
+#: src/keepsake/suggestions.py
 #, python-brace-format
 msgid "Settings of {program}"
 msgstr "Einstellungen von {program}"

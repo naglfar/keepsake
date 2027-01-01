@@ -419,8 +419,12 @@ page "Added files" of the window does the same.
 (`suggestions.py`). That is what belongs to a program from a short list if it is installed
 (InputActions, Input Remapper, Touchégg, libinput-gestures), what is in `~/.config` with the name of
 a search plugin or of an effect or script of KWin, and what the installer of something from the KDE
-Store names there. The installers are only read, not run. For a program from the list, Keepsake also
-says if it is not installed here, such as after a restore on a new system.
+Store names there. The installers are only read, not run. Also suggested are two folders with what you
+have made yourself: `~/.config/systemd/user`, if it has more than links to services of the system, and
+`~/.local/bin`, if it has scripts other than those that `pip` and the like write to start a program.
+Services that are links into another folder are saved as links, without that folder. For a program
+from the list, Keepsake also says if it is not installed here, such as after a restore on a new
+system.
 
 `save -c` leaves all of them out, as does `save --leave-out added`. In the window, a switch in the
 dialog for saving does, whichever categories are chosen. The overview names those that are missing

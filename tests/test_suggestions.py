@@ -109,7 +109,43 @@ def test_not_what_installers_make_again(home):
     write(home / "src/notes/README.md", "~/.config/notes")
     write(home / "src/notes/sub/install", "\0 ~/.config/notes")
     write(home / "src/notes/big-install", "~/.config/notes" + " " * suggestions.LARGEST)
-    assert find(home, entry("src/notes", "src/gone")) == {}
+    assert find(home, entry("src/notes", "src/gone")) == {
+        ".config/systemd/user": "Services and timers of your own"
+    }
+
+
+def test_units_of_the_users_own(home, tmp_path):
+    """Turning on one of the system makes links, also directly in the folder (``Alias=``)."""
+    units = home / ".config/systemd/user"
+    (units / "default.target.wants").mkdir(parents=True)
+    system = write(tmp_path / "usr/lib/systemd/user/sync.service")
+    for place in ("default.target.wants/sync.service", "alias.service"):
+        (units / place).symlink_to(system)
+    (units / "masked.service").symlink_to("/dev/null")
+    (units / "gone.service").symlink_to(home / "gone.service")
+    write(units / "notes.txt")
+    assert find(home) == {}
+    (units / "mine.timer").symlink_to(write(home / "project/mine.timer"))
+    assert find(home) == {".config/systemd/user": "Services and timers of your own"}
+
+
+def test_scripts_of_the_users_own(home, tmp_path):
+    folder = home / ".local/bin"
+    program = write(folder / "program", "\x7fELF")
+    by_pip = write(
+        folder / "tool",
+        "#!/usr/bin/python3\nimport re\nimport sys\nfrom tool import main\n"
+        "if __name__ == '__main__':\n    sys.argv[0] = re.sub('x', '', sys.argv[0])\n",
+    )
+    script = write(folder / "mine", "#!/bin/sh\n")
+    for path in (program, by_pip):
+        path.chmod(0o755)
+    (folder / "gone").symlink_to("nowhere")
+    (folder / "folder").mkdir()
+    assert find(home) == {}  # it cannot be run
+    script.chmod(0o755)
+    assert find(home) == {".local/bin": "Scripts of your own"}
+    assert [s.path for s in suggestions.find(tmp_path / "elsewhere", home, [])] == [".local/bin"]
 
 
 def test_settings_outside_of_the_home_folder(home, tmp_path):
