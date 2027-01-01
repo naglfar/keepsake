@@ -163,3 +163,20 @@ def test_a_file_that_is_none_is_left_out(old, tmp_path, activate):
     new = activate(tmp_path / "new")
     restore(backup)
     assert not (new / ".local/share/konqueror/bookmarks.xml").exists()
+
+
+def test_files_that_could_do_harm_are_none():
+    def nested(depth: int) -> bytes:
+        return b"<xbel>" + b"<folder>" * depth + b"</folder>" * depth + b"</xbel>"
+
+    assert Bookmarks.parse(nested(50)) is not None
+    assert Bookmarks.parse(nested(3000)) is None
+    entity = '<?xml version="1.0" encoding="{}"?><!DOCTYPE xbel [<!ENTITY a "b">]><xbel>&a;</xbel>'
+    for encoding in ("utf-8", "utf-16"):
+        assert Bookmarks.parse(entity.format(encoding).encode(encoding)) is None
+
+
+def test_a_name_in_several_parts_gets_no_line_breaks():
+    parsed = Bookmarks.parse(b"<xbel><folder><title>a <![CDATA[<b>]]> c</title></folder></xbel>")
+    assert b"<title>a &lt;b&gt; c</title>" in parsed.dump()
+    assert tree(parsed.dump()) == [["a <b> c"]]

@@ -6,23 +6,27 @@ from xml.dom import minidom
 from xml.parsers.expat import ExpatError
 
 MAX_SIZE = 4 * 1024 * 1024
+MAX_DEPTH = 100
+"""Of folders in each other."""
 KDE = "http://www.kde.org"
 LOCAL = "file://"
 AS_QT = "/!$&'()*+,;=:@~"
 """What Qt leaves as it is in an address."""
+_TEXTS = (minidom.Node.TEXT_NODE, minidom.Node.CDATA_SECTION_NODE)
 
 
 def parse(content: bytes) -> minidom.Document | None:
-    """None if it is not such a file."""
-    if len(content) > MAX_SIZE or b"<!ENTITY" in content:
+    """None if it is not such a file. KDE writes UTF-8 and no entities, with which a small
+    file could fill the memory. In UTF-16, which has zeros, they would not be found."""
+    if len(content) > MAX_SIZE or b"<!ENTITY" in content or b"\0" in content:
         return None
     try:
         document = minidom.parseString(content)
+        if document.documentElement.tagName != "xbel":
+            return None
+        _tidy(document.documentElement)
     except (ExpatError, ValueError, LookupError):
         return None
-    if document.documentElement.tagName != "xbel":
-        return None
-    strip(document.documentElement)
     return document
 
 
@@ -40,18 +44,23 @@ def elements(node: minidom.Node) -> list[minidom.Element]:
     return [n for n in node.childNodes if n.nodeType == n.ELEMENT_NODE]
 
 
-def strip(node: minidom.Element) -> None:
-    """Take out the line breaks between elements."""
+def _tidy(node: minidom.Element, depth: int = 0) -> None:
+    """Take out the line breaks between elements, and make one text of several parts: between those,
+    minidom would add line breaks."""
+    if depth > MAX_DEPTH:
+        raise ValueError("too many folders in each other")
     inner = elements(node)
     for child in list(node.childNodes):
         if inner and child.nodeType == child.TEXT_NODE and not child.data.strip():
             node.removeChild(child)
+    if len(node.childNodes) > 1 and all(n.nodeType in _TEXTS for n in node.childNodes):
+        set_text(node.ownerDocument, node, text(node))
     for child in inner:
-        strip(child)
+        _tidy(child, depth + 1)
 
 
 def text(node: minidom.Element) -> str:
-    return "".join(n.data for n in node.childNodes if n.nodeType in (n.TEXT_NODE, 4))
+    return "".join(n.data for n in node.childNodes if n.nodeType in _TEXTS)
 
 
 def title(entry: minidom.Element) -> str:
