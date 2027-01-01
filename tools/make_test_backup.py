@@ -72,6 +72,8 @@ DATA = {
     "Name=Mine\n\n[Desktop Entry]\nActions=mine;\nMimeType=text/plain;\nType=Service\n",
     "user-places.xbel": '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xbel>\n<xbel>\n'
     ' <bookmark href="file://{home}/bin">\n  <title>Mine</title>\n </bookmark>\n</xbel>\n',
+    "dolphin/view_properties/global/.directory": "[Dolphin]\nSortRole=size\nVersion=4\n"
+    "ViewMode=1\n\n[Settings]\nHiddenFilesShown=true\n",
     "plasma-systemmonitor/mine.page": "[page]\nTitle=Mine\nversion=1\n",
     "flatpak/overrides/org.mine.App": "[Context]\nfilesystems={home}/bin;\n",
     "desktop-directories/mine.directory": "[Desktop Entry]\nName=Mine\n",

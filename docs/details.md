@@ -255,6 +255,10 @@ missing here are named in the plan.
   From another system, a place on a disk that is missing here is only restored if you want it. One in
   the home folder always is, as the folder may come later. KDE's own places for documents and the
   like lead to the folders of this system if they are called something else here.
+- **Display style for all folders** in Dolphin (`dolphin/view_properties/global`): icons or a list, the
+  order, hidden files. Newer versions of Dolphin keep it in an extended attribute of that folder. A
+  backup reads that too, and a restore writes the file, which Dolphin reads first. The styles of single
+  folders are not saved, as they belong to folders that may not exist elsewhere.
 - **Questions before deleting** (`[Confirmations]` in `kiorc`, with Dolphin): all KDE applications use
   them. What opening a script does (`[Executable scripts]`) is for one system only, as it may be set to
   run scripts without asking.

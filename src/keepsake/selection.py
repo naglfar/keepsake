@@ -10,7 +10,15 @@ from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
 from pathlib import Path
 
-from keepsake import autostart, commands, file_types, moved_scheme, own_apps, paths
+from keepsake import (
+    autostart,
+    commands,
+    file_types,
+    folder_view,
+    moved_scheme,
+    own_apps,
+    paths,
+)
 from keepsake.i18n import i18n, i18nc
 from keepsake.kconfig import DEFAULT_GROUP, GroupPath, KConfigFile, LineKind, by_qt
 from keepsake.manifest import Category, ConfigEntry, Manifest
@@ -40,6 +48,8 @@ class DataSelection:
     installed from the KDE Store and saved as references, or not readable."""
     referenced: int = 0
     """Files left out for that reason."""
+    content: bytes | None = None
+    """What to save if it is not just what ``source`` has (folder_view.py)."""
 
 
 def excluded(path: str, exclude: frozenset[str]) -> bool:
@@ -269,6 +279,8 @@ def _select_data(
     source: Path,
     store_paths: frozenset[str],
 ) -> None:
+    if path == folder_view.FILE:
+        return _select_view(selection, category, path, source)
     if not os.path.lexists(source):
         selection.skipped.append(Skipped(category.id, path, i18n("not present")))
         return
@@ -332,6 +344,23 @@ def _select_data(
             store_paths | set(unreadable) | others,
             referenced,
         )
+    )
+
+
+def _select_view(selection: Selection, category: Category, path: str, source: Path) -> None:
+    """Dolphin's view for all folders, which need not be in the file."""
+    try:
+        content = folder_view.read(source)
+    except OSError:
+        selection.unreadable.append(source)
+        selection.skipped.append(Skipped(category.id, path, i18n("cannot be read")))
+        return
+    if content is None:
+        selection.skipped.append(Skipped(category.id, path, i18n("not present")))
+        return
+    content = folder_view.to_save(content)
+    selection.data.append(
+        DataSelection(category.id, path, source, 1, len(content), content=content)
     )
 
 

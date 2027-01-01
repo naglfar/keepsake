@@ -49,6 +49,7 @@ AFTER_B3 = (
     "baloofileinformationrc",
     "systemmonitorrc",
     "user-places.xbel",
+    "dolphin/view_properties/global/.directory",
     "plasma-systemmonitor/mine.page",
     "kio/servicemenus/mine.desktop",
     "bin/menu.sh",

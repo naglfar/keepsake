@@ -23,6 +23,7 @@ from keepsake import (
     designs,
     favorites,
     file_types,
+    folder_view,
     fonts,
     home_files,
     known,
@@ -1387,6 +1388,10 @@ def _plan_data(
             for member in mine:
                 _plan_places(plan, archive, category.id, member, system, same_system)
             continue
+        if path == folder_view.FILE and theirs is None:
+            for member in mine:
+                _plan_view(plan, archive, category.id, member, system)
+            continue
         data = DataPlan(category.id, path, root)
         for member in mine:
             if baseline is not None and theirs is not None:
@@ -1750,6 +1755,36 @@ def _plan_places(
         data.unchanged = 1
     else:
         data.writes.append(fitting)
+    plan.data.append(data)
+    return None
+
+
+def _plan_view(
+    plan: Plan, archive: Archive, category: str, member: DataMember, system: Target
+) -> None:
+    """Dolphin's view for all folders. What applies now need not be in the file."""
+    info, target = member.info, system.data_home / folder_view.FILE
+
+    def skip(reason: str) -> None:
+        plan.skipped.append(Skipped(category, member.path, reason))
+
+    if member.path != folder_view.FILE or not info.isfile() or info.size > folder_view.MAX_SIZE:
+        return skip(i18n("not a file of this kind"))
+    content = archive.read(info)
+    if not folder_view.has_view(content):
+        return skip(i18n("not a file of this kind"))
+    if os.path.lexists(target) and (target.is_symlink() or not target.is_file()):
+        return skip(i18n("exists and is not a regular file"))
+    try:
+        here = folder_view.read(target)
+    except OSError:
+        return skip(i18n("cannot be read"))
+    data = DataPlan(category, member.path, target.parent)
+    if here is not None and folder_view.same(content, here):
+        data.unchanged = 1
+    else:
+        status: Literal["new", "changed"] = "new" if here is None else "changed"
+        data.writes.append(DataFile(member, target, status))
     plan.data.append(data)
     return None
 

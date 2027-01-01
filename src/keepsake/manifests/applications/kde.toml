@@ -47,9 +47,13 @@ config = [
     # Dolphin takes the file for an old one and sets all of them back.
     { file = "baloofileinformationrc", groups = ["Show", "Misc"] },
 ]
-# The second one has the user's own entries of the context menu, the last one the places in the
-# sidebar, also those of the file dialog. They are not replaced as a whole (places.py).
-data = ["kxmlgui5/dolphin", "kio/servicemenus", "user-places.xbel"]
+# The second one has the user's own entries of the context menu, the third one the places in the
+# sidebar, also those of the file dialog. They are not replaced as a whole (places.py). The last one
+# is the view for all folders, which may also be in an attribute of its folder (folder_view.py).
+data = [
+    "kxmlgui5/dolphin", "kio/servicemenus", "user-places.xbel",
+    "dolphin/view_properties/global/.directory",
+]
 
 [[category]]
 id = "konsole"

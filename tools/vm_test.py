@@ -81,6 +81,8 @@ class File:
     """What has to be in it, if its program writes it anew in a form of its own."""
 
 
+VIEW = ".local/share/dolphin/view_properties/global/.directory"
+"""Dolphin moves what is in it into an attribute of the folder."""
 TRASH = "{home}/.local/share/Trash"
 SETTINGS = (
     Setting("Focus policy", "kwinrc", ("Windows",), "FocusPolicy", "FocusFollowsMouse",
@@ -143,6 +145,8 @@ FILES = (
          '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xbel>\n<xbel>\n'
          ' <bookmark href="file://{home}/scripts"><title>Keepsake test</title></bookmark>\n'
          "</xbel>\n", mark="<title>Keepsake test</title>"),
+    File("Display style in Dolphin", VIEW,
+         "[Dolphin]\nSortRole=size\nVersion=4\nViewMode=1\n", mark="SortRole=size"),
     File("Page of the System Monitor", ".local/share/plasma-systemmonitor/keepsake-test.page",
          "[page]\nTitle=Keepsake test\nversion=1\n"),
     File("Autostart", ".config/autostart/keepsake-test.desktop",
@@ -627,7 +631,7 @@ def _mode(path: Path) -> int:
 def _problem(file: File) -> str | None:
     """What is wrong with a file; None if it is as it was in the old system."""
     path = Path.home() / file.path
-    if not path.is_file():
+    if not path.is_file() and not (file.path == VIEW and _text(path)):
         return "missing"
     if file.mark:
         return None if file.mark in _text(path) else "another content"
@@ -642,7 +646,11 @@ def _text(path: Path) -> str:
     try:
         return path.read_text(errors="replace")
     except OSError:
-        return ""
+        pass
+    if path == Path.home() / VIEW:
+        with contextlib.suppress(OSError):
+            return os.getxattr(path.parent, "user.kde.fm.viewproperties#1").decode(errors="replace")
+    return ""
 
 
 def check_session(undone: bool) -> Iterator[Found]:

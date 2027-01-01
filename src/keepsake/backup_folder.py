@@ -23,7 +23,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from keepsake import disk, running
+from keepsake import disk, folder_view, running
 from keepsake.i18n import i18n
 from keepsake.paths import inside, is_real_folder, through_links
 
@@ -198,6 +198,8 @@ class Backup:
             if path in self.seen:
                 continue
             self.seen.add(path)
+            if folder_view.is_it(path):
+                folder_view.into_file(path)
             # lexists: a symbolic link is copied as a link, also one that leads nowhere.
             if not os.path.lexists(path):
                 self._add_absent(path)

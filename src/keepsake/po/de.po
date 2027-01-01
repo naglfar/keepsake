@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 13:24+0100\n"
+"POT-Creation-Date: 2027-01-01 15:24+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2744,6 +2744,10 @@ msgstr "Aktionen für Geräte"
 #: src/keepsake/views.py
 msgid "Places in the sidebar"
 msgstr "Orte in der Seitenleiste"
+
+#: src/keepsake/views.py
+msgid "Display style for all folders"
+msgstr "Anzeigestil für alle Ordner"
 
 #: src/keepsake/views.py
 msgid "Your own entries in the context menu"

@@ -170,6 +170,9 @@ def write(
                 _add_bytes(tar, STORE_NAME, json.dumps(store, indent=2).encode() + b"\n")
             for item in selection.data:
                 name = f"categories/{item.category}/data/{item.path}"
+                if item.content is not None:
+                    _add_bytes(tar, name, item.content)
+                    continue
                 tar.add(item.source, arcname=name, filter=_data_filter(item))
             for file in home_files:
                 for rest, source in file.members:
