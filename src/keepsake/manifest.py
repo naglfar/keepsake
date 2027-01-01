@@ -169,7 +169,6 @@ TRANSLATED = frozenset({"System Monitor"})
 """Applications that are called something else in other languages."""
 
 
-@functools.cache
 def texts() -> Iterator[Message]:
     """The texts to be translated, for ``tools/collect_texts.py``: all but the names of most
     applications."""
@@ -180,6 +179,7 @@ def texts() -> Iterator[Message]:
             yield Message(category.description, DESCRIPTION)
 
 
+@functools.cache
 def load_builtin(plasma: int) -> Manifest:
     """The desktop manifest of a Plasma major version, with all application manifests.
     Read once; a manifest cannot be changed (frozen, with tuples throughout)."""
