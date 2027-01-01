@@ -1,0 +1,83 @@
+# What tools/find_unsaved.py does not list, as it is left out on purpose, and why. Names of files and
+# folders in ~/.config (settings) and ~/.local/share (data). With globs only where they cannot hide
+# anything else. What is not decided yet does not belong here: then it would not be seen again.
+
+[[settings]]
+why = "no file, only looks like one in a program"
+names = [
+    "acirc", "Acirc", "Ecirc", "ecirc", "icirc", "Icirc", "Ocirc", "ocirc", "Ucirc", "ucirc",
+    "bigcirc", "circ", "circledcirc", "emptysetocirc", "eqcirc", "amhairc", "amhamharc",
+    "Amharc", "amharc", "uAmharc", "oRadharc", "Darc", "mDarc", "krArc", "ncarc", "marc",
+    "pMarc", "rMarc", "unimarc", "usmarc", "file_import_marc", "llarc", "lrarc", "ularc",
+    "urarc", "rightanglearc", "descarc", "diyirc", "herc", "im-irc", "x-irc", "jcrc", "perc",
+    "scrc", "terc", "utrc", "vzorc", "Ftrc", "bscrc", "kcfg_crc", "text-x-csrc", "pkgsrc",
+    "Searc", "Ckonsolerc", "configrc", "staterc", "notifyrc", "knsrc", "plasma-appletsrc",
+    "sbreezerc",
+]
+
+[[settings]]
+why = "only state"
+names = ["*staterc", "trashrc", "kconf_updaterc", "ktimezonedrc", "kalk/history.json"]
+
+[[settings]]
+why = "the arrangement of the screens, which is only shown"
+names = ["kwinoutputconfig.json"]
+
+[[settings]]
+why = "Plasma writes it from its own settings"
+names = ["gtkrc-2.0"]
+
+[[settings]]
+why = "Bluetooth, as the system pairs the devices"
+names = ["bluedevil*rc"]
+
+[[settings]]
+why = "of a program that is not of KDE, or not of this user"
+names = ["falkon/*", "libreoffice/*", "vimrc", "stokenrc", "sddmthemeinstallerrc"]
+
+[[settings]]
+why = "no longer used by Plasma 6, which takes over the commands in it"
+names = ["khotkeysrc"]
+
+[[data]]
+why = "only the system has files there"
+names = [
+    "kconf_update", "knsrcfiles", "knotifications?", "kcm*", "kstyle*", "solid/devices", "sddm/*",
+    "kio_*", "kwin/builtin-effects", "iso-codes/*", "doc/*", "plasma/avatars", "plasma/shells",
+    "kdeconnect", "okular/pics", "*/syntax-bundled", "konqueror/partsrcfiles", "kpackage*",
+]
+
+[[data]]
+why = "only state, or a cache"
+names = [
+    "baloo", "kactivitymanagerd*", "kded?", "kwalletd", "RecentDocuments", "recently-used.xbel",
+    "stalefiles", "libkunitconversion/*", "drkonqi", "discover", "kcm_recentFiles",
+]
+
+[[data]]
+why = "what has been copied or thrown away, not settings"
+names = ["klipper*", "Trash*"]
+
+[[data]]
+why = "the arrangement of the screens, which is only shown"
+names = ["kscreen"]
+
+[[data]]
+why = "what the input methods have learned"
+names = ["fcitx5"]
+
+[[data]]
+why = "contacts, from the phone"
+names = ["kpeople*"]
+
+[[data]]
+why = "read for what comes from the KDE Store"
+names = ["knewstuff3"]
+
+[[data]]
+why = "of the login screen, which needs root"
+names = ["plasmalogin", "sddm"]
+
+[[data]]
+why = "of a program that is not of KDE, or for all programs"
+names = ["keepassxc", "kid3", "Steam", "composer", "meld", "wget", "easyeffects", "systemd", "dbus-1*", "vulkan", "data"]

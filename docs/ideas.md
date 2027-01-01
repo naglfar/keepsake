@@ -38,6 +38,9 @@ different in Plasma 5, whether it works at once or after the next login.
 - **Changed defaults, names of settings, defaults of KTextEditor and KWin's effects.** With a new Plasma, run
   `tools/changed_defaults.py`, `tools/check_setting_names.py`, `tools/kwin_effects.py` and
   `tools/ktexteditor_defaults.py`.
+- **Settings that are not saved.** `tools/find_unsaved.py` lists the files and folders that the installed
+  KDE programs name and are in no category yet. What is left out on purpose is in `tools/left_out.toml`, with a
+  reason.
 
 ## Later: what is saved and restored
 
@@ -52,6 +55,14 @@ different in Plasma 5, whether it works at once or after the next login.
   such. Identical devices share one group: there is no serial number in it.
 - **Encrypted backups.** With files you add yourself, a backup can hold keys (`~/.ssh`). It is only
   protected by its permissions so far.
+- **Finding gaps on the user's system.** `tools/find_unsaved.py` compares what the installed KDE
+  programs name with what is saved. Keepsake could do that itself, for two things:
+  - More suggestions for files to add: what is there on this system, named by a program and in no
+    category. Only with few false ones, as most of what the tool lists is state or belongs to a program
+    hardly anybody has set up. It takes about 12 seconds, so not each time the page opens.
+  - Telling us what is missing: a button that opens a new issue on GitHub with the names filled in. The
+    user sees the text and sends it, Keepsake sends nothing by itself. Only names that are in a program
+    may be in it, never other names of files, nor contents.
 - **Flatpak applications.** Each has a config folder of its own
   (`~/.var/app/<app id>/config`), so KDE applications installed that way are not covered;
   KConfigEditor lists them separately for that reason. See also the test case without
