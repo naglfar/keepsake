@@ -74,11 +74,14 @@ config = [
     { file = "katevirc" },
     { file = "kate-externaltoolspluginrc" },
 ]
+# KTextEditor keeps the color themes that the user makes in org.kde.syntax-highlighting, and
+# reads languages from there. KWrite and others use them as well.
 data = [
     "kxmlgui5/kate", "kxmlgui5/katepart", "kxmlgui5/katefiletree", "kxmlgui5/katekonsole",
     "kxmlgui5/katesearch", "kxmlgui5/kateproject", "kxmlgui5/lspclient",
     "kxmlgui5/externaltools", "kxmlgui5/tabswitcher", "kxmlgui5/textfilter",
     "kxmlgui5/kate_diagnosticsview",
+    "org.kde.syntax-highlighting", "katexmltools",
 ]
 
 [[category]]
@@ -133,4 +136,5 @@ config = [{ file = "systemmonitorrc", groups = ["General"], keys = [
 ] }]
 # Only pages that were added or changed are there. They name sensors, such as those of a disk or a
 # network card. Where one is missing, System Monitor offers to replace it.
-data = [{ folder = "plasma-systemmonitor", files = ["*.page"] }]
+# The display styles are also those of the widgets for sensors.
+data = [{ folder = "plasma-systemmonitor", files = ["*.page"] }, "ksysguard/sensorfaces"]

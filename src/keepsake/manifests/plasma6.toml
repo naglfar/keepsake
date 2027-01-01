@@ -63,6 +63,7 @@ data = [
     "plasma/desktoptheme",
     "plasma/look-and-feel",
     "aurorae",
+    "kwin/decorations",
     "icons",
     "wallpapers",
     "sounds",
@@ -100,6 +101,7 @@ config = [
 data = [
     "kwin/scripts",
     "kwin/effects",
+    "kwin/tabbox",
 ]
 
 [[category]]
@@ -146,6 +148,8 @@ config = [
 ]
 data = [
     "plasma/plasmoids",
+    "plasma/wallpapers",
+    "plasma/layout-templates",
 ]
 
 [[category]]

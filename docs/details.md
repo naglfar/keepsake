@@ -255,6 +255,10 @@ missing here are named in the plan.
   From another system, a place on a disk that is missing here is only restored if you want it. One in
   the home folder always is, as the folder may come later. KDE's own places for documents and the
   like lead to the folders of this system if they are called something else here.
+- **Add-ons installed by hand:** task switchers, window decorations, wallpaper plugins, templates for
+  panels, display styles for sensors. Those from the KDE Store are references, as with widgets.
+- **Color themes of Kate** (`org.kde.syntax-highlighting`): those made in Kate, and added languages for
+  syntax highlighting. KWrite and other editors of KDE use them too.
 - **Options of window decorations** (`auroraerc`, with Appearance): the size of the buttons for each
   decoration from the KDE Store, and what Plastik has. They are kept also for those not in use.
 - **Display style for all folders** in Dolphin (`dolphin/view_properties/global`): icons or a list, the

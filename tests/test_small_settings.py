@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from keepsake import archive, cli, commands, host, operations, session, small_names, views
+from keepsake import archive, cli, commands, host, operations, plasma, session, small_names, views
 from keepsake.i18n import i18n
 from keepsake.kconfig import KConfigFile
 from keepsake.known import setting_names
@@ -314,3 +314,60 @@ def test_the_page_offers_what_is_of_another_system(home, tmp_path, monkeypatch):
         report = operations.plan_report(plan, opened, here)
         found = views.plan_view(report, plan, backup, None)["by_category"]["other"]
     assert (found["changes"], found["system_specific"]) == (0, len(HERE))
+
+
+ADDED_BY_HAND = {
+    "window-management": "kwin/tabbox/mine/metadata.json",
+    "appearance": "kwin/decorations/mine/metadata.json",
+    "panels": "plasma/wallpapers/mine/metadata.json",
+    "system-monitor": "ksysguard/sensorfaces/mine/metadata.json",
+    "kate": "org.kde.syntax-highlighting/themes/mine.theme",
+}
+
+
+@pytest.mark.parametrize("version", ["5.27.11", "6.8.4"])
+def test_add_ons_installed_by_hand(tmp_path, activate, monkeypatch, version):
+    monkeypatch.setattr(plasma, "version", lambda: version)
+    files = [
+        *ADDED_BY_HAND.values(),
+        "plasma/layout-templates/mine/metadata.json",
+        "org.kde.syntax-highlighting/syntax/mine.xml",
+        "katexmltools/mine.dtd.xml",
+    ]
+    write(activate(tmp_path / "old"), dict.fromkeys(files, "{}\n"), ".local/share")
+    backup = save(tmp_path / "one.keepsake.tar.gz")
+    new = activate(tmp_path / "new")
+    restore(backup)
+    assert [f for f in files if not (new / ".local/share" / f).is_file()] == []
+
+
+@pytest.mark.parametrize("category", ADDED_BY_HAND)
+def test_each_add_on_belongs_to_a_category(tmp_path, activate, category):
+    file = ADDED_BY_HAND[category]
+    write(activate(tmp_path / "old"), {file: "{}\n"}, ".local/share")
+    target = tmp_path / "one.keepsake.tar.gz"
+    assert cli.main(["save", "-c", category, str(target)]) == cli.EXIT_OK
+    new = activate(tmp_path / "new")
+    restore(target)
+    assert (new / ".local/share" / file).is_file()
+
+
+def test_a_task_switcher_from_the_store_stays_a_reference(tmp_path, activate, capsys):
+    old = activate(tmp_path / "old")
+    folder = old / ".local/share/kwin/tabbox/bought"
+    registry = old / ".local/share/knewstuff3/kwinswitcher.knsregistry"
+    write(
+        old, {"bought/metadata.json": "{}", "mine/metadata.json": "{}"}, ".local/share/kwin/tabbox"
+    )
+    registry.parent.mkdir(parents=True)
+    registry.write_text(
+        "<hotnewstuffregistry><stuff><name>Bought</name><providerid>api.kde-look.org</providerid>"
+        f"<id>7</id><status>installed</status><installedfile>{folder}/*</installedfile></stuff>"
+        "</hotnewstuffregistry>"
+    )
+    backup = save(tmp_path / "one.keepsake.tar.gz")
+    with archive.Archive(backup) as saved:
+        names = [member.path for member in saved.data]
+        assert [item.name for item in saved.store] == ["Bought"]
+    assert "kwin/tabbox/mine/metadata.json" in names
+    assert not [name for name in names if "bought" in name]
