@@ -323,6 +323,15 @@ def test_values_with_a_longer_name_or_as_text():
     assert found.get("SwitchMode", "kxkbrc", "Layout").value("Window") == "Current window only"
 
 
+def test_options_of_other_window_decorations():
+    found = labels.Labels({}, labels.Translator([]))
+    for decoration in ("Edges", "With spaces"):
+        size = found.get("ButtonSize", "auroraerc", decoration)
+        assert (size.text, size.value("2")) == ("Button size", "large")
+    title = found.get("titleAlignCenter", "auroraerc", "kwin4_decoration_qml_plastik")
+    assert title.text == "Title in the center"
+
+
 def test_the_same_values_for_all_settings_of_a_page():
     found = labels.Labels({}, labels.Translator([]))
     corner = found.get("TopLeft", "kwinrc", "ElectricBorders")

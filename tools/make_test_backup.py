@@ -19,6 +19,7 @@ CONFIG = {
     "gtk-3.0/settings.ini": "[Settings]\ngtk-theme-name=Adwaita\n",
     "kwinrc": "[Windows]\nFocusPolicy=FocusFollowsMouse\n\n"
     "[org.kde.kdecoration2]\nButtonsOnLeft=X\n",
+    "auroraerc": "[Mine]\nButtonSize=2\n",
     "kcminputrc": "[Keyboard]\nRepeatDelay=250\n\n[Mouse]\ncursorTheme=Mine\n",
     "kglobalshortcutsrc": "[kwin]\nExpose=Meta+E,Ctrl+F9,Present Windows\n",
     "plasmanotifyrc": "[Notifications]\nPopupTimeout=7000\n",

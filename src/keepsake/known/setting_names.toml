@@ -266,6 +266,33 @@ ShadowMedium = "medium"
 ShadowLarge = "large"
 ShadowVeryLarge = "very large"
 
+# The other window decorations. Those with pictures only have the size, Plastik has the rest. Breeze
+# has the same text for the size in all versions of Plasma.
+[[page]]
+module = "kcm_kwindecoration"
+catalog = "breeze_kwin_deco"
+file = "auroraerc"
+groups = ["*"]
+
+[page.settings]
+ButtonSize = "B&utton size:"
+
+[page.own]
+titleAlignLeft = "Title on the left"
+titleAlignCenter = "Title in the center"
+titleAlignRight = "Title on the right"
+coloredBorder = "Window borders in the color of the title bar"
+animateButtons = "Animated buttons"
+
+[page.values.ButtonSize]
+0 = "tiny"
+1 = "normal"
+2 = "large"
+3 = "very large"
+4 = "huge"
+5 = "very huge"
+6 = "oversized"
+
 [[page]]
 module = "kcm_style"
 catalog = "breeze_style_config"

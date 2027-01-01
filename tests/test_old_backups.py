@@ -44,6 +44,7 @@ AFTER_B2 = (
     "bin/run.sh",
 )
 AFTER_B3 = (
+    "auroraerc",
     "kservicemenurc",
     "kiorc",
     "baloofileinformationrc",

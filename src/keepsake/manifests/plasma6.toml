@@ -48,6 +48,8 @@ config = [
     # Options of the Breeze style and window decoration, with exceptions for single windows
     # in [Windeco Exception <number>].
     { file = "breezerc" },
+    # Options of the other window decorations, each in the group of its name.
+    { file = "auroraerc" },
     { file = "ksplashrc", groups = ["KSplash"] },
     # The bouncing icon at the cursor while an application starts.
     { file = "klaunchrc" },

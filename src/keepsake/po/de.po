@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 15:24+0100\n"
+"POT-Creation-Date: 2027-01-01 17:43+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -4770,6 +4770,7 @@ msgstr "keine an den Seiten"
 #. breezerc: ButtonSize = ButtonTiny
 #. breezerc: BorderSize = BorderTiny
 #. breezerc: BorderSize = 2
+#. auroraerc: ButtonSize = 0
 #: src/keepsake/known/setting_names.toml
 msgctxt "the value of a setting"
 msgid "tiny"
@@ -4778,6 +4779,7 @@ msgstr "winzig"
 #. kwinrc: BorderSize = Normal
 #. breezerc: BorderSize = BorderNormal
 #. breezerc: BorderSize = 3
+#. auroraerc: ButtonSize = 1
 #: src/keepsake/known/setting_names.toml
 msgctxt "the value of a setting"
 msgid "normal"
@@ -4788,6 +4790,7 @@ msgstr "normal"
 #. breezerc: BorderSize = BorderLarge
 #. breezerc: BorderSize = 4
 #. breezerc: ShadowSize = ShadowLarge
+#. auroraerc: ButtonSize = 2
 #: src/keepsake/known/setting_names.toml
 msgctxt "the value of a setting"
 msgid "large"
@@ -4798,6 +4801,7 @@ msgstr "groß"
 #. breezerc: BorderSize = BorderVeryLarge
 #. breezerc: BorderSize = 5
 #. breezerc: ShadowSize = ShadowVeryLarge
+#. auroraerc: ButtonSize = 3
 #: src/keepsake/known/setting_names.toml
 msgctxt "the value of a setting"
 msgid "very large"
@@ -4806,6 +4810,7 @@ msgstr "sehr groß"
 #. kwinrc: BorderSize = Huge
 #. breezerc: BorderSize = BorderHuge
 #. breezerc: BorderSize = 6
+#. auroraerc: ButtonSize = 4
 #: src/keepsake/known/setting_names.toml
 msgctxt "the value of a setting"
 msgid "huge"
@@ -4814,6 +4819,7 @@ msgstr "riesig"
 #. kwinrc: BorderSize = VeryHuge
 #. breezerc: BorderSize = BorderVeryHuge
 #. breezerc: BorderSize = 7
+#. auroraerc: ButtonSize = 5
 #: src/keepsake/known/setting_names.toml
 msgctxt "the value of a setting"
 msgid "very huge"
@@ -4822,6 +4828,7 @@ msgstr "sehr riesig"
 #. kwinrc: BorderSize = Oversized
 #. breezerc: BorderSize = BorderOversized
 #. breezerc: BorderSize = 8
+#. auroraerc: ButtonSize = 6
 #: src/keepsake/known/setting_names.toml
 msgctxt "the value of a setting"
 msgid "oversized"
@@ -5015,6 +5022,36 @@ msgstr "Rahmenbreite wird von der Ausnahme bestimmt"
 msgctxt "the name of a setting"
 msgid "Shadow strength"
 msgstr "Schattenstärke"
+
+#. auroraerc: titleAlignLeft
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Title on the left"
+msgstr "Titel links"
+
+#. auroraerc: titleAlignCenter
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Title in the center"
+msgstr "Titel in der Mitte"
+
+#. auroraerc: titleAlignRight
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Title on the right"
+msgstr "Titel rechts"
+
+#. auroraerc: coloredBorder
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Window borders in the color of the title bar"
+msgstr "Fensterrahmen in der Farbe der Titelleiste"
+
+#. auroraerc: animateButtons
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Animated buttons"
+msgstr "Animierte Knöpfe"
 
 #. breezerc: WindowDragMode = WD_NONE
 #: src/keepsake/known/setting_names.toml

@@ -89,6 +89,7 @@ SETTINGS = (
             "FocusUnderMouse"),
     Setting("Color scheme", "kdeglobals", ("General",), "ColorScheme", "KeepsakeTest",
             "BreezeDark"),
+    Setting("Window decoration", "auroraerc", ("KeepsakeTest",), "ButtonSize", "2", "4"),
     Setting("Animation speed", "kdeglobals", ("KDE",), "AnimationDurationFactor", "0.5", "2"),
     Setting("Unit for file sizes", "kdeglobals", ("Locale",), "BinaryUnitDialect", "2", "1"),
     Setting("File dialog", "kdeglobals", ("KFileDialog Settings",), "Show hidden files", "true",
