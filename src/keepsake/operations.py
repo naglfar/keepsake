@@ -136,7 +136,7 @@ def prepare_save(
     detected = plasma.version()
     version = manifest_version(plasma_major, detected)
     loaded = manifest.load_builtin(version)
-    from_store = store.installed(paths.data_home(), Path.home())
+    from_store = store.references(paths.data_home(), Path.home())
     store_paths = frozenset(store.data_paths(from_store, paths.data_home(), Path.home()))
     selection = select(
         loaded, paths.config_home(), paths.data_home(), categories, store_paths, Path.home()
@@ -174,7 +174,7 @@ def prepare_save(
 def look_at_added(files: Iterable[str], loaded: manifest.Manifest) -> list[added_files.Found]:
     """What the files and folders a user has added, or wants to, hold here."""
     home, data_home = Path.home(), paths.data_home()
-    from_store = store.installed(data_home, home)
+    from_store = store.references(data_home, home)
     covered = added_files.Covered(
         loaded,
         paths.config_home(),

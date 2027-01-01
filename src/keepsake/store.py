@@ -76,6 +76,10 @@ KINDS = {
     "xcursor.knsrc": mark("Cursor theme"),
 }
 
+SAVED_AS_FILES = frozenset({"plasma-systemmonitor.knsrc"})
+"""Entries that are saved like files of the user's own, and not as references: the user changes
+such a page in the file that was installed, and the store only has the original."""
+
 
 @dataclass(frozen=True)
 class StoreItem:
@@ -161,6 +165,11 @@ def installed(data_home: Path, home: Path) -> list[StoreItem]:
                 item = StoreItem(**{**asdict(item), "installed": tuple(dict.fromkeys(merged))})
             items[key] = item
     return list(items.values())
+
+
+def references(data_home: Path, home: Path) -> list[StoreItem]:
+    """Those that a backup only names."""
+    return [item for item in installed(data_home, home) if item.knsrc not in SAVED_AS_FILES]
 
 
 def data_paths(items: list[StoreItem], data_home: Path, home: Path) -> set[str]:

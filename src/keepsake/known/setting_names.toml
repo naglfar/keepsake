@@ -1595,6 +1595,19 @@ groups = ["Misc"]
 version = "Version of the list of fields"
 
 [[page]]
+file = "systemmonitorrc"
+groups = ["General"]
+
+[page.own]
+pageOrder = "Order of the pages"
+hiddenPages = "Hidden pages"
+startPage = "Page to start with"
+sidebarCollapsed = "Collapse the sidebar"
+
+[page.values.startPage]
+"" = "the one visited last"
+
+[[page]]
 file = "freespacenotifierrc"
 groups = ["General"]
 

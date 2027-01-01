@@ -103,6 +103,8 @@ SETTINGS = (
             "false"),
     Setting("Opening a script", "kiorc", ("Executable scripts",), "behaviourOnLaunch", "execute",
             "open", "here"),
+    Setting("Pages of the System Monitor", "systemmonitorrc", ("General",), "startPage",
+            "keepsake-test.page", "history.page"),
     Setting("Trash", "ktrashrc", (TRASH,), "Days", "23", "5"),
     Setting("Free space", "freespacenotifierrc", ("General",), "minimumSpace", "1234", "77"),
     Setting("GTK theme", "gtk-3.0/settings.ini", ("Settings",), "gtk-theme-name", "Adwaita",
@@ -137,6 +139,8 @@ FILES = (
     File("Entry of the context menu", ".local/share/kio/servicemenus/keepsake-test.desktop",
          "[Desktop Action test]\nExec={home}/" + SCRIPT + " %F\nName=Keepsake test\n\n"
          "[Desktop Entry]\nActions=test;\nMimeType=text/plain;\nType=Service\n", mode=0o755),
+    File("Page of the System Monitor", ".local/share/plasma-systemmonitor/keepsake-test.page",
+         "[page]\nTitle=Keepsake test\nversion=1\n"),
     File("Autostart", ".config/autostart/keepsake-test.desktop",
          ENTRY + "Name=Keepsake test\nExec={home}/" + SCRIPT + "\n", "here"),
     File('Command from "Open With"', ".local/share/applications/keepsake-test.sh.desktop",

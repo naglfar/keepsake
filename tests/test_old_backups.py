@@ -47,6 +47,8 @@ AFTER_B3 = (
     "kservicemenurc",
     "kiorc",
     "baloofileinformationrc",
+    "systemmonitorrc",
+    "plasma-systemmonitor/mine.page",
     "kio/servicemenus/mine.desktop",
     "bin/menu.sh",
 )
@@ -112,8 +114,10 @@ def test_every_category_is_one_of_today(backup):
         ids = [c.id for c in manifest.categories]
         members = [*opened.config, *opened.data, *opened.files]
         assert {m.category for m in members} <= set(ids)
-        # All were looked at, as the backup was made without a choice; one is newer than two betas.
-        newer = {"region"} if backup.name.startswith(("1.0.0b1", "1.0.0b2")) else set()
+        # All were looked at, as the backup was made without a choice; two are newer.
+        newer = {"system-monitor"}
+        if backup.name.startswith(("1.0.0b1", "1.0.0b2")):
+            newer.add("region")
         looked_at = [c.id for c in manifest.categories if c.config and c.id not in newer]
         assert opened.looked_at == looked_at
         assert opened.ignored == []

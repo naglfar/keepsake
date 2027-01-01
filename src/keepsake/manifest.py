@@ -165,13 +165,17 @@ DEFAULT_PLASMA = 6
 """The Plasma major version whose manifest is used when the version is not known."""
 
 
+TRANSLATED = frozenset({"System Monitor"})
+"""Applications that are called something else in other languages."""
+
+
 @functools.cache
 def texts() -> Iterator[Message]:
-    """The texts to be translated, for ``tools/collect_texts.py``: all but the names of
+    """The texts to be translated, for ``tools/collect_texts.py``: all but the names of most
     applications."""
     for plasma in BUILTIN:
         for category in load_builtin(plasma).categories:
-            if category.section == "plasma":
+            if category.section == "plasma" or category.title in TRANSLATED:
                 yield Message(category.title, TITLE)
             yield Message(category.description, DESCRIPTION)
 

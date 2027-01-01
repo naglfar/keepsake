@@ -29,7 +29,8 @@ Kirigami.GlobalDrawer {
         "okular": "okular",
         "gwenview": "gwenview",
         "spectacle": "spectacle",
-        "ark": "ark"
+        "ark": "ark",
+        "system-monitor": "utilities-system-monitor"
     })
 
     // Applications that are installed or have settings here; with a backup open, those

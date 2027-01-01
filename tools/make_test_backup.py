@@ -57,6 +57,7 @@ CONFIG = {
     "dolphinrc": "[General]\nShowFullPath=true\n",
     "kservicemenurc": "[Show]\nmine=false\n",
     "baloofileinformationrc": "[Misc]\nversion=13\n\n[Show]\nkfileitem#owner=true\nwidth=false\n",
+    "systemmonitorrc": "[General]\npageOrder=mine.page,overview.page\nstartPage=mine.page\n",
     "kiorc": "[Confirmations]\nConfirmTrash=true\n\n[Executable scripts]\nbehaviourOnLaunch=open\n",
 }
 DATA = {
@@ -69,6 +70,7 @@ DATA = {
     "Name=Mine\n\n[Desktop Entry]\nActions=open;\n",
     "kio/servicemenus/mine.desktop": "[Desktop Action mine]\nExec={home}/bin/menu.sh %F\n"
     "Name=Mine\n\n[Desktop Entry]\nActions=mine;\nMimeType=text/plain;\nType=Service\n",
+    "plasma-systemmonitor/mine.page": "[page]\nTitle=Mine\nversion=1\n",
     "flatpak/overrides/org.mine.App": "[Context]\nfilesystems={home}/bin;\n",
     "desktop-directories/mine.directory": "[Desktop Entry]\nName=Mine\n",
     "applications/run.sh.desktop": "[Desktop Entry]\nExec={home}/bin/run.sh %u\nName=run.sh\n"

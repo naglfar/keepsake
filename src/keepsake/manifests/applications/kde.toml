@@ -116,3 +116,16 @@ apps = ["org.kde.ark.desktop"]
 migrations = ["ark_*.upd"]
 config = [{ file = "arkrc" }]
 data = ["kxmlgui5/ark"]
+
+[[category]]
+id = "system-monitor"
+title = "System Monitor"
+description = "Your own and changed pages, and their order"
+apps = ["org.kde.plasma-systemmonitor.desktop"]
+# The rest is state: the size of the window and the page that was open last.
+config = [{ file = "systemmonitorrc", groups = ["General"], keys = [
+    "pageOrder", "hiddenPages", "startPage", "sidebarCollapsed",
+] }]
+# Only pages that were added or changed are there. They name sensors, such as those of a disk or a
+# network card. Where one is missing, System Monitor offers to replace it.
+data = [{ folder = "plasma-systemmonitor", files = ["*.page"] }]

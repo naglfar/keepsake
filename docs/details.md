@@ -255,6 +255,10 @@ missing here are named in the plan.
   run scripts without asking.
 - **Fields in Dolphin's information panel** (`baloofileinformationrc`): with the version that Dolphin
   notes there, as it sets all fields back without it.
+- **Pages of the System Monitor** (`plasma-systemmonitor/*.page`): those that were added or changed,
+  with their order, the hidden ones and the one to start with (`systemmonitorrc`). Pages from the KDE
+  Store are saved as well, as they are changed in the same file. A page names its sensors, such as
+  those of a disk or a network card. Where one is missing, System Monitor offers to replace it.
 - **Trash** (`ktrashrc`): how large it gets and how long it keeps files, for each disk. The
   settings are filed under the path of the trash, which is adjusted to the home folder here. Those
   for other disks are for one system only.

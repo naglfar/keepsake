@@ -198,6 +198,45 @@ def test_fields_of_the_information_panel(tmp_path, activate):
         assert setting_names.find("baloofileinformationrc", "Show", key).text == text
 
 
+PAGE = "[page]\nTitle={}\nversion=1\n"
+STORE_PAGE = """<?xml version="1.0"?>
+<hotnewstuffregistry><stuff><name>Nice page</name><providerid>api.kde-look.org</providerid>
+<id>5</id><installedfile>{}/.local/share/plasma-systemmonitor/nice.page</installedfile></stuff>
+</hotnewstuffregistry>"""
+
+
+def test_pages_of_the_system_monitor(tmp_path, activate, capsys):
+    """One from the KDE Store is changed in the file that was installed, so it is saved, too."""
+    old = activate(tmp_path / "old")
+    pages = {"mine.page": PAGE.format("Mine"), "nice.page": PAGE.format("Nice, changed")}
+    write(old, pages | {"notes.txt": "x"}, ".local/share/plasma-systemmonitor")
+    registry = {"plasma-systemmonitor.knsregistry": STORE_PAGE.format(old)}
+    write(old, registry, ".local/share/knewstuff3")
+    order = "[General]\nhiddenPages=history.page\npageOrder=mine.page,nice.page\nstartPage=\n"
+    write(old, {"systemmonitorrc": order + "lastVisitedPage=mine.page\nwidth=900\n"})
+    backup = save(tmp_path / "one.keepsake.tar.gz")
+
+    new = activate(tmp_path / "new")
+    write(new, {"own.page": PAGE.format("Own")}, ".local/share/plasma-systemmonitor")
+    write(new, {"systemmonitorrc": "[General]\nwidth=500\n"})
+    capsys.readouterr()
+    restore(backup)
+    assert "Nice page" not in capsys.readouterr().out
+    folder = new / ".local/share/plasma-systemmonitor"
+    assert {p.name: p.read_text() for p in folder.iterdir()} == pages | {
+        "own.page": PAGE.format("Own")
+    }
+    found = KConfigFile.read(new / ".config/systemmonitorrc").entries(("General",))
+    assert {key: entry.value for (key, _), entry in found.items()} == {
+        "hiddenPages": "history.page",
+        "pageOrder": "mine.page,nice.page",
+        "startPage": "",
+        "width": "500",
+    }
+    name = setting_names.find("systemmonitorrc", "General", "startPage")
+    assert name.own_values()[""] == "the one visited last"
+
+
 def test_running_scripts_without_asking_is_only_restored_if_wanted(
     tmp_path, activate, monkeypatch, capsys
 ):

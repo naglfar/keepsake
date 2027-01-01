@@ -128,6 +128,7 @@ FOLDERS = {
     "~/.config/kdeconnect": mark("KDE Connect: settings and commands for each device"),
     "flatpak/overrides": mark("Permissions of Flatpak applications"),
     **dict.fromkeys(autostart.FOLDERS, mark("Autostart")),
+    "plasma-systemmonitor": mark("Pages"),
     "wallpapers": mark("Wallpaper images"),
     "sounds": mark("Sounds and sound themes"),
     **dict.fromkeys((search.OLD_ENGINES, search.ENGINES), mark("Your own web search keywords")),

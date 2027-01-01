@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 12:58+0100\n"
+"POT-Creation-Date: 2027-01-01 13:13+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2778,6 +2778,10 @@ msgid "Autostart"
 msgstr "Autostart"
 
 #: src/keepsake/views.py
+msgid "Pages"
+msgstr "Seiten"
+
+#: src/keepsake/views.py
 msgid "Wallpaper images"
 msgstr "Hintergrundbilder"
 
@@ -4462,6 +4466,16 @@ msgstr "Bildschirmfotos: Einstellungen für Aufnahme, Speichern und Anmerkungen"
 msgctxt "what a category of settings contains"
 msgid "Archive manager: extraction settings, shortcuts and toolbar"
 msgstr "Archivverwaltung: Einstellungen zum Entpacken, Kurzbefehle und Werkzeugleiste"
+
+#: src/keepsake/manifests
+msgctxt "a category of settings"
+msgid "System Monitor"
+msgstr "Systemmonitor"
+
+#: src/keepsake/manifests
+msgctxt "what a category of settings contains"
+msgid "Your own and changed pages, and their order"
+msgstr "Eigene und geänderte Seiten und ihre Reihenfolge"
 
 #: src/keepsake/manifests
 msgctxt "what a category of settings contains"
@@ -7083,6 +7097,36 @@ msgstr "ohne Nachfrage ausführen"
 msgctxt "the name of a setting"
 msgid "Version of the list of fields"
 msgstr "Version der Felderliste"
+
+#. systemmonitorrc: pageOrder
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Order of the pages"
+msgstr "Reihenfolge der Seiten"
+
+#. systemmonitorrc: hiddenPages
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Hidden pages"
+msgstr "Ausgeblendete Seiten"
+
+#. systemmonitorrc: startPage
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Page to start with"
+msgstr "Seite beim Start"
+
+#. systemmonitorrc: startPage = 
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "the one visited last"
+msgstr "die zuletzt besuchte"
+
+#. systemmonitorrc: sidebarCollapsed
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Collapse the sidebar"
+msgstr "Seitenleiste einklappen"
 
 #. freespacenotifierrc: enableNotification
 #: src/keepsake/known/setting_names.toml
