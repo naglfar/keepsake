@@ -148,6 +148,10 @@ FILES = (
          "</xbel>\n", mark="<title>Keepsake test</title>"),
     File("Display style in Dolphin", VIEW,
          "[Dolphin]\nSortRole=size\nVersion=4\nViewMode=1\n", mark="SortRole=size"),
+    File("Bookmark in Dolphin", ".local/share/kfile/bookmarks.xml",
+         '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xbel>\n<xbel>\n'
+         ' <bookmark href="file://{home}/scripts"><title>Keepsake test</title></bookmark>\n'
+         "</xbel>\n", mark="<title>Keepsake test</title>"),
     File("Color theme of Kate", ".local/share/org.kde.syntax-highlighting/themes/keepsake.theme",
          '{"metadata": {"name": "Keepsake test", "revision": 1}}\n'),
     File("Icon on the desktop", ".local/share/plasma_icons/keepsake-test.desktop",

@@ -75,6 +75,8 @@ DATA = {
     ' <bookmark href="file://{home}/bin">\n  <title>Mine</title>\n </bookmark>\n</xbel>\n',
     "dolphin/view_properties/global/.directory": "[Dolphin]\nSortRole=size\nVersion=4\n"
     "ViewMode=1\n\n[Settings]\nHiddenFilesShown=true\n",
+    "kfile/bookmarks.xml": '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xbel>\n<xbel>\n'
+    ' <bookmark href="file://{home}/bin">\n  <title>Mine</title>\n </bookmark>\n</xbel>\n',
     "plasma_icons/mine.desktop": "[Desktop Entry]\nExec={home}/bin/run.sh\nIcon=mine\nName=Mine\n"
     "Type=Application\n",
     "kwin/tabbox/mine/metadata.json": '{"KPlugin": {"Id": "mine"}}\n',

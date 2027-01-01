@@ -265,6 +265,10 @@ missing here are named in the plan.
   restored, and Plasma makes it anew from the address.
 - **Options of window decorations** (`auroraerc`, with Appearance): the size of the buttons for each
   decoration from the KDE Store, and what Plastik has. They are kept also for those not in use.
+- **Bookmarks** of Dolphin, the file dialog and Konqueror: the order, folders and names are those of the
+  backup, and bookmarks that only this system has are added in their folders. Nothing is removed. Dolphin
+  shares the file of the file dialog (`kfile/bookmarks.xml`) if there is one, and else has its own
+  (`dolphin/bookmarks.xml`). A restore puts them where Dolphin reads them.
 - **Display style for all folders** in Dolphin (`dolphin/view_properties/global`): icons or a list, the
   order, hidden files. Newer versions of Dolphin keep it in an extended attribute of that folder. A
   backup reads that too, and a restore writes the file, which Dolphin reads first. The styles of single

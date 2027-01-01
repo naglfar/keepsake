@@ -17,6 +17,7 @@ from typing import Literal
 from keepsake import (
     added_files,
     autostart,
+    bookmarks,
     commands,
     default_apps,
     defaults,
@@ -41,6 +42,7 @@ from keepsake import (
     store,
     system_files,
     this_system,
+    xbel,
 )
 from keepsake.archive import (
     MAX_SETTINGS_FILE,
@@ -1388,6 +1390,10 @@ def _plan_data(
             for member in mine:
                 _plan_places(plan, archive, category.id, member, system, same_system)
             continue
+        if path in bookmarks.FILES and theirs is None:
+            for member in mine:
+                _plan_bookmarks(plan, archive, category.id, member, system, ours)
+            continue
         if path == folder_view.FILE and theirs is None:
             for member in mine:
                 _plan_view(plan, archive, category.id, member, system)
@@ -1710,7 +1716,7 @@ def _plan_places(
         plan.skipped.append(Skipped(category, member.path, reason))
 
     def read() -> places.Places | None:
-        if member.path != places.FILE or not info.isfile() or info.size > places.MAX_SIZE:
+        if member.path != places.FILE or not info.isfile() or info.size > xbel.MAX_SIZE:
             return None
         return places.Places.parse(archive.read(info))
 
@@ -1755,6 +1761,53 @@ def _plan_places(
         data.unchanged = 1
     else:
         data.writes.append(fitting)
+    plan.data.append(data)
+    return None
+
+
+def _plan_bookmarks(
+    plan: Plan,
+    archive: Archive,
+    category: str,
+    member: DataMember,
+    system: Target,
+    ours: _Members,
+) -> None:
+    """Bookmarks, together with those that only this system has."""
+    info = member.info
+    shared, dolphins = (system.data_home / f for f in (bookmarks.SHARED, bookmarks.DOLPHIN))
+    target = system.data_home / member.path
+    # Dolphin only reads its own file as long as the shared one is missing. So its bookmarks go
+    # where it will look for them, and those it has now go along into a new shared file.
+    if target == dolphins and bookmarks.SHARED not in ours.by_path and shared.is_file():
+        target = shared
+    read_from = dolphins if target == shared and not os.path.lexists(shared) else target
+
+    def skip(reason: str) -> None:
+        plan.skipped.append(Skipped(category, member.path, reason))
+
+    if member.path not in bookmarks.FILES or not info.isfile() or info.size > xbel.MAX_SIZE:
+        return skip(i18n("not a file of this kind"))
+    saved = bookmarks.Bookmarks.parse(archive.read(info))
+    if saved is None:
+        return skip(i18n("not a file of this kind"))
+    if os.path.lexists(target) and (target.is_symlink() or not target.is_file()):
+        return skip(i18n("exists and is not a regular file"))
+    try:
+        here = bookmarks.Bookmarks.parse(read_from.read_bytes()) if read_from.is_file() else None
+    except OSError:
+        return skip(i18n("cannot be read"))
+    old_home = archive.meta.get("home")
+    if old_home and old_home.strip("/"):
+        saved.move_home(old_home, str(system.home))
+    data = DataPlan(category, member.path, target.parent)
+    if here is not None:
+        saved.add(here)
+    if here is not None and read_from == target and saved.same_as(here):
+        data.unchanged = 1
+    else:
+        status: Literal["new", "changed"] = "changed" if target.exists() else "new"
+        data.writes.append(DataFile(member, target, status, saved.dump()))
     plan.data.append(data)
     return None
 
