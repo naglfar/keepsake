@@ -1,0 +1,48 @@
+name: A setting is missing
+description: Keepsake does not save something you have set up in Plasma or a KDE application
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Until Keepsake knows the setting, you can add its file on the page "Added files" or with
+        `keepsake files add`. Please do not attach a backup or the file itself: they can hold
+        personal data.
+  - type: input
+    id: program
+    attributes:
+      label: Program
+      description: Where you have changed the setting
+      placeholder: Dolphin 26.12, or System Settings
+    validations:
+      required: true
+  - type: textarea
+    id: setting
+    attributes:
+      label: Which setting is it, and where do you find it?
+      placeholder: Configure Dolphin > Interface > Previews, "Show previews for"
+    validations:
+      required: true
+  - type: textarea
+    id: file
+    attributes:
+      label: Which file is it in?
+      description: >
+        Only if you know it, the name is enough. To find out, change the setting and close the
+        program. The files at the top of `ls -lt ~/.config | head` were changed last. Some programs
+        use `~/.local/share` instead.
+      placeholder: ~/.config/dolphinrc
+  - type: input
+    id: version
+    attributes:
+      label: Version of Keepsake
+      description: On the page "About Keepsake", or from `keepsake --version`
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Distribution and Plasma version
+      placeholder: Fedora 44, Plasma 6.8.4
+    validations:
+      required: true

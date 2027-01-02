@@ -72,6 +72,9 @@ Keepsake works one level deeper and is tailored to KDE Plasma:
 - themes, icons and fonts from distribution packages: Keepsake will show those in use, make sure they exist on the new system
 - settings for applications not listed above, unless you add their files
 
+If you found a setting Keepsake should include but doesn't yet, please
+[tell me](https://github.com/naglfar/keepsake/issues/new?template=missing_setting.yml).
+
 ## Installation
 
 Download the AppImage from the [releases](https://github.com/naglfar/keepsake/releases), make it

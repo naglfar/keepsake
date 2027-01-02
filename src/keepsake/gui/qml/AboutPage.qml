@@ -67,7 +67,12 @@ FormCard.FormCardPage {
         ExternalRow {
             icon.name: "tools-report-bug"
             text: i18n("Report a bug")
-            onClicked: Qt.openUrlExternally(root.website + "/issues/new")
+            onClicked: Qt.openUrlExternally(root.website + "/issues/new?template=bug_report.yml")
+        }
+        ExternalRow {
+            icon.name: "list-add"
+            text: i18n("Report a missing setting")
+            onClicked: Qt.openUrlExternally(root.website + "/issues/new?template=missing_setting.yml")
         }
     }
 
