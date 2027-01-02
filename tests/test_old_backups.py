@@ -92,12 +92,13 @@ def test_there_is_one_of_each_release_that_changed_something():
         "1.0.0b1",
         "1.0.0b2",
         "1.0.0b3",
+        "1.0.0b4",
     ]
 
 
 @pytest.mark.parametrize("backup", RELEASES, ids=lambda path: path.name)
 def test_all_of_it_comes_back(home, backup, capsys):
-    options = ("--system-specific", "--create-folders")
+    options = ("--system-specific", "--create-folders", "--no-added")
     restore(backup, *options)
     left_out = NOT_YET.get(backup.name.removesuffix(archive.SUFFIX), ())
     for folder, files in ((".config", MADE["CONFIG"]), (".local/share", MADE["DATA"])):
@@ -111,7 +112,16 @@ def test_all_of_it_comes_back(home, backup, capsys):
         assert (home / name).stat().st_mode & 0o100, name
     capsys.readouterr()
     restore(backup, *options)
-    assert "already matches" in capsys.readouterr().out
+    said = capsys.readouterr().out  # the second, if something the user had added is left out
+    assert "already matches" in said or "Nothing else to restore" in said
+
+
+def test_what_the_user_had_added_comes_back(home):
+    """Saved since 1.0.0b4."""
+    added = [o for name in MADE["ON_THE_LIST"] for o in ("--added", str(home / name))]
+    restore(FOLDER / "1.0.0b4.keepsake.tar.gz", *added)
+    for name, text in MADE["ADDED"].items():
+        assert (home / name).read_text() == text
 
 
 @pytest.mark.parametrize("backup", RELEASES, ids=lambda path: path.name)
@@ -121,10 +131,12 @@ def test_every_category_is_one_of_today(backup):
         ids = [c.id for c in manifest.categories]
         members = [*opened.config, *opened.data, *opened.files]
         assert {m.category for m in members} <= set(ids)
-        # All were looked at, as the backup was made without a choice; two are newer.
-        newer = {"system-monitor"}
+        # All were looked at, as the backup was made without a choice; two are newer than some.
+        newer = set()
         if backup.name.startswith(("1.0.0b1", "1.0.0b2")):
             newer.add("region")
+        if backup.name.startswith(("1.0.0b1", "1.0.0b2", "1.0.0b3")):
+            newer.add("system-monitor")
         looked_at = [c.id for c in manifest.categories if c.config and c.id not in newer]
         assert opened.looked_at == looked_at
         assert opened.ignored == []

@@ -100,12 +100,26 @@ SCRIPTS = (
 )
 
 
+ADDED = {
+    ".config/mine-program/settings.ini": "[General]\nMine=true\n",
+    ".config/mine-program/more/notes.txt": "mine\n",
+    ".minerc": "mine\n",
+}
+"""Of other programs."""
+ON_THE_LIST = (".config/mine-program", ".minerc")
+"""What the user has added of them: a folder and a file."""
+
+
 def fill(home: Path) -> None:
     for folder, files in ((".config", CONFIG), (".local/share", DATA)):
         for name, text in files.items():
             path = home / folder / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text.replace("{home}", str(home)))
+    for name, text in ADDED.items():
+        path = home / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
     for name in SCRIPTS:
         path = home / name
         path.parent.mkdir(exist_ok=True)
@@ -138,7 +152,8 @@ def main(target: Path) -> int:
         plasma.screens = lambda: None
         plasma.input_devices = lambda: None
         fill(home)
-        return cli.main(["save", str(target)])
+        added = [str(home / name) for name in ON_THE_LIST]
+        return cli.main(["files", "add", "--yes", *added]) or cli.main(["save", str(target)])
 
 
 if __name__ == "__main__":

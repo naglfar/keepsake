@@ -1,8 +1,9 @@
-# Reviews and tests, December 2026
+# Reviews and tests, December 2026 and January 2027
 
 In December 2026, Keepsake was reviewed four times, tried in virtual machines with a real
 Plasma session, and reviewed twice more before the first beta. A seventh review followed after
-1.0.0b2, of all that had been added since, and an eighth of the files the user can add. This documents what was found and what became of it,
+1.0.0b2, of all that had been added since, an eighth of the files the user can add, and a
+ninth of what else is saved since 1.0.0b3. This documents what was found and what became of it,
 what was tested and how, and what was not. Everything listed here is closed, except for a few
 minor points marked as open; ideas are in [ideas.md](ideas.md).
 
@@ -15,6 +16,7 @@ minor points marked as open; ideas are in [ideas.md](ideas.md).
 - [Third test in virtual machines](#third-test-in-virtual-machines)
 - [Eighth review: files the user adds](#eighth-review-files-the-user-adds)
 - [Fourth test in virtual machines](#fourth-test-in-virtual-machines)
+- [Ninth review: what else is saved since 1.0.0b3](#ninth-review-what-else-is-saved-since-100b3)
 - [Fifth test in virtual machines](#fifth-test-in-virtual-machines)
 - [Known limits and what was not tested](#known-limits-and-what-was-not-tested)
 - [Repeating the test in virtual machines](#repeating-the-test-in-virtual-machines)
@@ -34,6 +36,7 @@ minor points marked as open; ideas are in [ideas.md](ideas.md).
 | 29 December | Third test in virtual machines: all that is new since 1.0.0b2 (Y) | 3 |
 | 31 December | Eighth review: files the user adds (Z) | 6 |
 | 31 December | Fourth test in virtual machines: files the user adds (AA) | 1 |
+| 1 January | Ninth review: what else is saved since 1.0.0b3 (AC) | 5 |
 | 2 January | Fifth test in virtual machines: what was added since 1.0.0b3 (AB) | 2 |
 
 The reviews were done by AI agents (Claude) that were given the code but not the reasoning
@@ -407,6 +410,20 @@ Confirmed: all 45 checks after a restore, with the added folder and the file in 
 what else is system-specific left out, and 43 of 44 after its undo, all but AA1. The added files were
 gone from the list again. A file that was only on the new system stayed. Fcitx no longer crashes at
 an undo (Y3).
+
+## Ninth review: what else is saved since 1.0.0b3
+
+Of places, bookmarks, Dolphin's display style, icons and add-ons, entries of the context menu and the
+suggestions for files to add, before the fifth test. No way was found to lose data or to write outside
+of the folders. All but one are fixed, each with a test.
+
+- **AC1 A script beside its entry of the context menu was called missing,** although the same restore
+  brings it.
+- **AC2 A file with thousands of folders in each other** ended the restore with an error, instead of being
+  left out.
+- **AC3 Merging places is quadratic.** *Left as it is, as P9: 1000 places take 0.01 seconds.*
+- **AC4 Entities were not noticed in a file in UTF-16,** with which a small one could fill the memory.
+- **AC5 A name in CDATA** got additional spaces.
 
 ## Fifth test in virtual machines
 

@@ -22,12 +22,12 @@ different in Plasma 5, whether it works at once or after the next login.
 
 ### Before the release
 
-- **Virtual machines:** the test of 31 December found one problem, with Fcitx after an undo, which is fixed
-  but not tried there again. Left is what `tools/vm_test.py` cannot see, steps 7 and 8 in
+- **Virtual machines:** the test of 31 December found a problem with Fcitx after an undo, that of 2 January
+  one with places after folders were changed (AB2). Both are fixed but not tried there again. Left is what `tools/vm_test.py` cannot see, steps 7 and 8 in
   [reviews-and-tests.md](reviews-and-tests.md).
 - **With each release that changes what is saved:** make the pictures in `docs/images` anew
   (`tools/demo.py`), and a backup for `tests/backups/` with `tools/make_test_backup.py`.
-- **Three betas**, 1.0.0b1 of 2026-12-25 to 1.0.0b3 of 2026-12-30, are for others to try. For
+- **Four betas**, 1.0.0b1 of 2026-12-25 to 1.0.0b4 of 2027-01-02, are for others to try. For
   1.0.0: the version in `pyproject.toml`, the version and date in
   `data/org.amilias.keepsake.metainfo.xml`, release notes, and the AppImage with its `.zsync` file.
 
