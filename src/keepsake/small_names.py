@@ -1,8 +1,9 @@
 """Names for small settings that no table can have: of background services, of the words that
-spell checking ignores, of activities, of entries in the context menu, and of the tiles
-for windows."""
+spell checking ignores, of the language of single applications, of activities, of entries in
+the context menu, and of the tiles for windows."""
 
 import json
+import re
 from pathlib import Path
 
 from keepsake import commands, kcm_sources, paths
@@ -16,7 +17,20 @@ SERVICE, IGNORED = "Module-", "ignore_"
 ACTIVITIES = "kactivitymanagerdrc"
 MENUS = "kservicemenurc"
 FIELDS = "baloofileinformationrc"
-FILES = (SERVICES, SPELLING, ACTIVITIES, TRASH, MENUS, FIELDS)
+LANGUAGES = "klanguageoverridesrc"
+FILES = (SERVICES, SPELLING, ACTIVITIES, TRASH, MENUS, FIELDS, LANGUAGES)
+PROGRAMS = {
+    "elisarc": "Elisa",
+    "filelightrc": "Filelight",
+    "kcalcrc": "KCalc",
+    "kolourpaintrc": "KolourPaint",
+    "krenamerc": "KRename",
+    "ksystemlogrc": "KSystemLog",
+    "oktetarc": "Okteta",
+    "oktetastructuresrc": "Okteta",
+    "yakuakerc": "Yakuake",
+}
+"""The programs that share the page "Other applications", by their files."""
 ACTIVITY = {
     "activities": mark("Name of an activity"),
     "activities-icons": mark("Icon of an activity"),
@@ -26,6 +40,8 @@ ACTIVITY = {
 TILES = "Tiling"
 EMPTY = "@Invalid()"
 """An empty list in a file of Qt's."""
+BYTES = re.compile(r"@ByteArray\((.*)\)")
+"""A text in a file of Qt's."""
 
 
 class SmallNames:
@@ -53,6 +69,9 @@ class SmallNames:
             return Shown(i18n("Entries shown in the context menu"), self._entry(key))
         if file == FIELDS:
             return Shown(i18n("Fields in the information panel"))
+        if file == LANGUAGES:
+            code = BYTES.fullmatch(_words(value) or value or "")
+            return Shown(i18n("Language of single applications"), value=code[1] if code else None)
         if group[:1] == (TILES,):
             return Shown(i18n("Tiles for windows"), value=_tiles(value) if key == "tiles" else None)
         return Shown()

@@ -126,7 +126,7 @@ class Classifier:
             return Verdict("changed", i18nc("a value in a window rule is", "set by you"))
         if file == EXCEPTIONS[0] and group and group[0].startswith(EXCEPTIONS[1]):
             return Verdict("changed", i18nc("a value in a window rule is", "set by you"))
-        if this_system.has_password(file, group, value):
+        if this_system.is_password(file, group, key, value):
             return Verdict("changed", i18n("contains a password in plain text"))
         if file == GLOBALS and group == ("General",) and key == "ColorSchemeHash":
             return Verdict("derived", i18n("identifies the color scheme"))
@@ -136,7 +136,10 @@ class Classifier:
             return Verdict("unknown")
         known = self.defaults.get(file, {}).get("][".join(group), {}).get(key)
         if known is None and len(group) == 1:
-            known = self.components.get(group[0], {}).get(key)
+            groups = (group[0], f"{file}/{group[0]}")  # the second one in a file of its own
+            known = next(
+                (g[key] for name in groups if key in (g := self.components.get(name, {}))), None
+            )
         if known is None and file == this_system.TRASH and key in this_system.TRASH_DEFAULTS:
             known = dict(zip(("value", "type"), this_system.TRASH_DEFAULTS[key], strict=True))
         if known is None:

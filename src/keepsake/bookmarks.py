@@ -1,4 +1,4 @@
-"""The bookmarks of the file dialog, Dolphin and Konqueror.
+"""The bookmarks of the file dialog, Dolphin, Konqueror and Kate.
 
 A restore takes the order, folders and names of the backup, and keeps the bookmarks that only this
 system has, in their folders. KDE reads such a file again when it changes."""
@@ -13,7 +13,9 @@ SHARED = "kfile/bookmarks.xml"
 """Those of the file dialog. Dolphin has the same, if the file is there."""
 DOLPHIN = "dolphin/bookmarks.xml"
 """Dolphin's own, as long as the other file is missing."""
-FILES = (SHARED, DOLPHIN, "konqueror/bookmarks.xml")
+KATE = "kate/fsbookmarks.xml"
+"""Those of the file browser in Kate."""
+FILES = (SHARED, DOLPHIN, "konqueror/bookmarks.xml", KATE)
 
 ENTRIES = ("bookmark", "folder", "separator")
 STATE = {"time_added", "time_visited", "visit_count"}

@@ -103,16 +103,23 @@ def has_password(file: str, group: GroupPath, value: str | None) -> bool:
     return file == PROXY and group == PROXIES and bool(value and PASSWORD.match(value))
 
 
+def is_password(file: str, group: GroupPath, key: str, value: str | None) -> bool:
+    """The same, or the password alone, as Kid3 has it."""
+    return has_password(file, group, value) or (
+        bool(value) and (file, group, key) == ("kid3rc", ("Network",), "ProxyPassword")
+    )
+
+
 def with_passwords(documents: Iterable[tuple[str, str, KConfigFile]]) -> list[tuple[str, str]]:
     """The (category, file) of the settings with a password, each once."""
     return list(
         dict.fromkeys(
             (category, file)
             for category, file, document in documents
-            if file == PROXY
+            if file in (PROXY, "kid3rc")
             for group in document.groups()
-            for entry in document.entries(group).values()
-            if has_password(file, group, entry.value)
+            for (key, _locale), entry in document.entries(group).items()
+            if is_password(file, group, key, entry.value)
         )
     )
 

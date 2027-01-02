@@ -74,6 +74,7 @@ KINDS = {
     "wallpaperplugin.knsrc": mark("Wallpaper plugin"),
     "window-decorations.knsrc": mark("Window decoration"),
     "xcursor.knsrc": mark("Cursor theme"),
+    "yakuake.knsrc": mark("Yakuake skin"),
 }
 
 SAVED_AS_FILES = frozenset({"plasma-systemmonitor.knsrc"})

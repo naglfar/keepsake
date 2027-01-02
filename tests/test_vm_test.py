@@ -82,6 +82,7 @@ CHOICES = {
     "Autostart",
     "Konsole, changed in the menu editor",
     "Subpixel order",
+    "Screen for Yakuake",
 }
 ADDED = {"Added folder", "Added file in ~/.ssh"}
 

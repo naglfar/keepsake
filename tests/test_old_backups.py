@@ -59,6 +59,32 @@ AFTER_B3 = (
     "kio/servicemenus/mine.desktop",
     "bin/menu.sh",
 )
+AFTER_B4 = (
+    "oxygenrc",
+    "klanguageoverridesrc",
+    "systemsettingsrc",
+    "ffmpegthumbsrc",
+    "jpegcreatorrc",
+    "fileviewsvnpluginrc",
+    "katemoderc",
+    "kate/externaltools/mine.ini",
+    "kate/lspclient/settings.json",
+    "okular-generator-popplerrc",
+    "okular-generator-ghostscriptrc",
+    "gwenview_importerrc",
+    "yakuakerc",
+    "kcalcrc",
+    "elisarc",
+    "filelightrc",
+    "krusaderrc",
+    "krusader/useractions.xml",
+    "kate/sessions/mine.katesession",
+    "kate/fsbookmarks.xml",
+    "kate/keyboardmacros.json",
+    "ktexteditor_snippets/data/mine.xml",
+    "remoteview/mine.desktop",
+    "yakuake/skins/mine/title.skin",
+)
 NOT_YET = {
     "1.0.0b1": (
         "krunnerplugins/minerc",
@@ -66,9 +92,11 @@ NOT_YET = {
         "kf6/searchproviders/mine.desktop",
         *AFTER_B2,
         *AFTER_B3,
+        *AFTER_B4,
     ),
-    "1.0.0b2": (*AFTER_B2, *AFTER_B3),
-    "1.0.0b3": AFTER_B3,
+    "1.0.0b2": (*AFTER_B2, *AFTER_B3, *AFTER_B4),
+    "1.0.0b3": (*AFTER_B3, *AFTER_B4),
+    "1.0.0b4": AFTER_B4,
 }
 """What a release did not save."""
 
@@ -131,8 +159,8 @@ def test_every_category_is_one_of_today(backup):
         ids = [c.id for c in manifest.categories]
         members = [*opened.config, *opened.data, *opened.files]
         assert {m.category for m in members} <= set(ids)
-        # All were looked at, as the backup was made without a choice; two are newer than some.
-        newer = set()
+        # All were looked at, as the backup was made without a choice; some are newer.
+        newer = {"kid3", "konqueror", "krusader", "tellico", "other-applications"}
         if backup.name.startswith(("1.0.0b1", "1.0.0b2")):
             newer.add("region")
         if backup.name.startswith(("1.0.0b1", "1.0.0b2", "1.0.0b3")):

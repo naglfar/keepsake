@@ -259,13 +259,30 @@ missing here are named in the plan.
   panels, display styles for sensors. Those from the KDE Store are references, as with widgets.
 - **Color themes of Kate** (`org.kde.syntax-highlighting`): those made in Kate, and added languages for
   syntax highlighting. KWrite and other editors of KDE use them too.
+- **What is set up in Kate:** snippets (`ktexteditor_snippets`), external tools and the settings for
+  language servers, formatting and debuggers (`~/.config/kate`), keyboard macros, file types
+  (`katemoderc`), and the bookmarks of its file browser, which are added like those of Dolphin. Also
+  the sessions that have a name, with the paths of their files.
+- **Language of single applications** (`klanguageoverridesrc`, with the region): chosen in their Help
+  menu. Without the translation here, the application uses the next language.
+- **Previews and network folders** (with Dolphin): how previews of videos and photos look
+  (`ffmpegthumbsrc`, `jpegcreatorrc`), and the folders that were added in `remote:/` (`remoteview`),
+  which have no passwords.
+- **Kid3, Konqueror, Krusader and Tellico:** without what was typed or open last. Of Krusader also your
+  own actions and bookmarks, of Tellico the templates and data sources, but not the collections. Kid3
+  keeps the password for a proxy in plain text, and so does the backup.
+- **Other applications:** programs that offer less than about 100 settings share a page: Elisa,
+  Filelight, KCalc, KolourPaint, KRename, KSystemLog, Okteta and Yakuake. What counts is what a program
+  offers, not how much is in the file of one user. Elisa's database with the ratings and how often a
+  song was played is not saved. The screen that Yakuake opens on is for one system only, and its
+  terminal has the profiles of Konsole.
 - **Icons on the desktop and in panels** (`plasma_icons`, with the panels): Plasma keeps a file for each,
   a copy of the application's or a link, with the name and picture you gave it. The picture and a script
   that it starts are saved as well. If you only restore a single panel or widget, this file is not
   restored, and Plasma makes it anew from the address.
 - **Options of window decorations** (`auroraerc`, with Appearance): the size of the buttons for each
   decoration from the KDE Store, and what Plastik has. They are kept also for those not in use.
-- **Bookmarks** of Dolphin, the file dialog and Konqueror: the order, folders and names are those of the
+- **Bookmarks** of Dolphin, the file dialog, Konqueror and Kate's file browser: the order, folders and names are those of the
   backup, and bookmarks that only this system has are added in their folders. Nothing is removed. Dolphin
   shares the file of the file dialog (`kfile/bookmarks.xml`) if there is one, and else has its own
   (`dolphin/bookmarks.xml`). A restore puts them where Dolphin reads them.
@@ -678,7 +695,9 @@ KTextEditor (Kate, KWrite, Ark) writes all its settings and keeps their defaults
 Keepsake ships a table of them per version, generated from a KTextEditor checkout:
 `python3 tools/ktexteditor_defaults.py <path to ktexteditor>`. Run it again for a new KF
 release. `python3 tools/kwin_effects.py <path to kwin>` makes the one with the defaults and names
-of KWin's built-in effects, for a new Plasma.
+of KWin's built-in effects, for a new Plasma. `python3 tools/kid3_defaults.py <Kid3's sources>
+<version>` makes the one for Kid3, which also writes all its settings. It needs a compiler and that
+version of Kid3.
 
 After a new Plasma version, `python3 tools/changed_defaults.py <folder of KDE checkouts>
 v5.27.0 <new version> v23.08.0 <new Dolphin version>` lists the changed defaults that have no

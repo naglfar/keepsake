@@ -46,15 +46,22 @@ config = [
     # Which fields the information panel shows, also in tooltips. Without the version in [Misc],
     # Dolphin takes the file for an old one and sets all of them back.
     { file = "baloofileinformationrc", groups = ["Show", "Misc"] },
+    # Previews of videos and photos, which the file dialog and the desktop have as well.
+    { file = "ffmpegthumbsrc", groups = ["General"] },
+    { file = "jpegcreatorrc", groups = ["General"] },
+    # The plugins for Git and Mercurial only keep the size of their windows.
+    { file = "fileviewsvnpluginrc", groups = ["General"] },
 ]
 # The second one has the user's own entries of the context menu, the third one the places in the
 # sidebar, also those of the file dialog. They are not replaced as a whole (places.py). The fourth
-# is the view for all folders, which may also be in an attribute of its folder (folder_view.py). The
-# others are bookmarks, to which those of this system are added (bookmarks.py).
+# is the view for all folders, which may also be in an attribute of its folder (folder_view.py).
+# Then bookmarks, to which those of this system are added (bookmarks.py), and the network folders
+# that were added in remote:/, which have no passwords.
 data = [
     "kxmlgui5/dolphin", "kio/servicemenus", "user-places.xbel",
     "dolphin/view_properties/global/.directory",
     "kfile/bookmarks.xml", "dolphin/bookmarks.xml", "konqueror/bookmarks.xml",
+    { folder = "remoteview", files = ["*.desktop"] },
 ]
 
 [[category]]
@@ -75,15 +82,30 @@ config = [
     { file = "kateschemarc" },
     { file = "katevirc" },
     { file = "kate-externaltoolspluginrc" },
+    # The file types ("modes") that the user has added or changed.
+    { file = "katemoderc" },
 ]
 # KTextEditor keeps the color themes that the user makes in org.kde.syntax-highlighting, and
-# reads languages from there. KWrite and others use them as well.
+# reads languages from there. KWrite and others use them as well. ~/.config/kate has the external
+# tools, and the user's settings for language servers, formatting and debuggers. Of the folder
+# kate, the rest is state. Sessions are only there if the user has given them a name.
 data = [
     "kxmlgui5/kate", "kxmlgui5/katepart", "kxmlgui5/katefiletree", "kxmlgui5/katekonsole",
     "kxmlgui5/katesearch", "kxmlgui5/kateproject", "kxmlgui5/lspclient",
     "kxmlgui5/externaltools", "kxmlgui5/tabswitcher", "kxmlgui5/textfilter",
-    "kxmlgui5/kate_diagnosticsview",
-    "org.kde.syntax-highlighting", "katexmltools",
+    "kxmlgui5/kate_diagnosticsview", "kxmlgui5/compilerexplorer", "kxmlgui5/formatplugin",
+    "kxmlgui5/gitdecorations", "kxmlgui5/katebuild", "kxmlgui5/katecloseexceptplugin",
+    "kxmlgui5/katectags", "kxmlgui5/katedeployment", "kxmlgui5/kategdb",
+    "kxmlgui5/kategitblameplugin", "kxmlgui5/kateshownonprintable", "kxmlgui5/katesnippets",
+    "kxmlgui5/katesql", "kxmlgui5/katesymbolviewer", "kxmlgui5/katexmlcheck",
+    "kxmlgui5/katexmltools", "kxmlgui5/keyboardmacros", "kxmlgui5/templateplugin",
+    "org.kde.syntax-highlighting", "katexmltools", "ktexteditor_snippets",
+    { folder = "~/.config/kate", files = [
+        "externaltools/*.ini", "lspclient/*.json", "formatting/*.json", "debugger/*.json",
+    ] },
+    { folder = "kate", files = [
+        "keyboardmacros.json", "fsbookmarks.xml", "sessions/*.katesession",
+    ] },
 ]
 
 [[category]]
@@ -99,7 +121,13 @@ id = "okular"
 title = "Okular"
 description = "Document viewer: view and annotation settings, shortcuts and toolbar"
 apps = ["org.kde.okular.desktop"]
-config = [{ file = "okularrc" }, { file = "okularpartrc" }]
+# The last two are for PDF and PostScript files.
+config = [
+    { file = "okularrc" },
+    { file = "okularpartrc" },
+    { file = "okular-generator-popplerrc" },
+    { file = "okular-generator-ghostscriptrc" },
+]
 data = ["kxmlgui5/okular"]
 
 [[category]]
@@ -107,7 +135,8 @@ id = "gwenview"
 title = "Gwenview"
 description = "Image viewer: view settings, shortcuts and toolbar"
 apps = ["org.kde.gwenview.desktop"]
-config = [{ file = "gwenviewrc" }]
+# The second one is for importing photos from a camera.
+config = [{ file = "gwenviewrc" }, { file = "gwenview_importerrc", groups = ["General"] }]
 data = ["kxmlgui5/gwenview"]
 
 [[category]]
@@ -140,3 +169,107 @@ config = [{ file = "systemmonitorrc", groups = ["General"], keys = [
 # network card. Where one is missing, System Monitor offers to replace it.
 # The display styles are also those of the widgets for sensors.
 data = [{ folder = "plasma-systemmonitor", files = ["*.page"] }, "ksysguard/sensorfaces"]
+
+[[category]]
+id = "kid3"
+title = "Kid3"
+description = "Tag editor for music: formats, import, commands and shortcuts"
+apps = ["org.kde.kid3.desktop", "org.kde.kid3-qt.desktop"]
+# It writes all its settings, whether changed or not: known/kid3.json has the defaults. Versions
+# before 3.10 have the state of its windows in the same file.
+config = [{ file = "kid3rc", exclude_keys = [
+    "*Geometry", "WindowState", "LastOpenedFile", "*ColumnWidths", "*SplitterSize*",
+] }]
+data = ["kxmlgui5/kid3"]
+
+[[category]]
+id = "konqueror"
+title = "Konqueror"
+description = "Web browser and file manager: views, web pages, sidebar and shortcuts"
+apps = ["org.kde.konqueror.desktop"]
+# Also its sidebar, its web view, and what it shows within its own window. Not its sessions,
+# which are open pages. The bookmarks are with Dolphin's.
+config = [
+    { file = "konquerorrc", exclude_keys = ["SearchBar/History list"] },
+    { file = "konqsidebartngrc" },
+    { file = "khtmlrc" },
+    { file = "webenginepartrc" },
+    { file = "kcmcssrc" },
+    { file = "konqautofiltersrc" },
+    { file = "useragenttemplatesrc" },
+    { file = "translaterc" },
+    { file = "kiobookmarksrc" },
+    { file = "filetypesrc", groups = ["EmbedSettings"] },
+    { file = "kpartsrc" },
+]
+data = ["konqsidebartng", "kxmlgui5/konqueror"]
+
+[[category]]
+id = "krusader"
+title = "Krusader"
+description = "File manager with two panels: views, colors, your own actions, bookmarks and shortcuts"
+apps = ["org.kde.krusader.desktop"]
+# Krusader looks for the programs it uses by itself. In [Startup] are also the open tabs.
+config = [{ file = "krusaderrc", exclude_groups = [
+    "Private", "Dependencies", "Konfigurator", "KrViewerWindow", "DiskUsageViewer", "Splitter",
+], exclude_keys = [
+    "First Time", "FirstRun", "Version", "Archives/Supported Packers", "*Splitter Sizes",
+    "Startup/Left Side Is Active", "Startup/ActiveTab", "Startup/PinnedUrl",
+    "Startup/Properties", "Startup/Type", "Startup/Url", "Startup/Current*", "Startup/Entrys",
+    "Startup/Saved State", "Startup/AutoResizeColumns", "Startup/Descending Sort Order",
+    "Startup/Filter*", "Startup/IconSize", "Startup/ShowPreviews", "Startup/Sort Column",
+] }]
+data = [
+    { folder = "krusader", files = ["useractions.xml", "krbookmarks.xml"] }, "kxmlgui5/krusader",
+]
+
+[[category]]
+id = "tellico"
+title = "Tellico"
+description = "Collection manager: views, templates, data sources and shortcuts"
+apps = ["org.kde.tellico.desktop"]
+config = [{ file = "tellicorc", exclude_keys = [
+    "Central Dock State", "Last Open File", "Splitter Sizes", "URL_*", "Group By_*",
+    "GroupEntrySortField_*", "Fetch Dialog Options/Search *",
+] }]
+# Not the collections and their pictures.
+data = [
+    "tellico/entry-templates", "tellico/report-templates", "tellico/collection-templates",
+    "tellico/data-sources", "kxmlgui5/tellico",
+]
+
+# Programs with less than about 100 settings share a page, counted by what they offer and not by
+# what is in the file of one user. small_names.py has the name of each.
+[[category]]
+id = "other-applications"
+title = "Other applications"
+description = "Smaller KDE programs: Elisa, Filelight, KCalc, KolourPaint, KRename, KSystemLog, Okteta and Yakuake"
+apps = [
+    "org.kde.elisa.desktop", "org.kde.filelight.desktop", "org.kde.kcalc.desktop",
+    "org.kde.kolourpaint.desktop", "org.kde.krename.desktop", "org.kde.ksystemlog.desktop",
+    "org.kde.okteta.desktop", "org.kde.yakuake.desktop",
+]
+config = [
+    # Its list of music, with ratings and how often a song was played, is a database of its own.
+    { file = "elisarc" },
+    { file = "filelightrc" },
+    { file = "kcalcrc" },
+    { file = "kolourpaintrc", exclude_groups = ["Tool Settings"], exclude_keys = ["First Time"] },
+    # What was typed last.
+    { file = "krenamerc", exclude_groups = [
+        "ExtHistoryCombo*", "TokenHelpDialog", "CustomDialogGroup",
+    ], exclude_keys = ["firststart4"] },
+    { file = "ksystemlogrc", groups = ["KSystemLogGeneral"] },
+    { file = "oktetarc", exclude_groups = ["SearchTool"], exclude_keys = ["ColumnsWidth"] },
+    { file = "oktetastructuresrc" },
+    # The profiles of the terminal are Konsole's. The number of a screen is that of this system.
+    { file = "yakuakerc", exclude_keys = ["Dialogs/FirstRun"], system_specific = ["Window/Screen"] },
+]
+data = [
+    "kxmlgui5/filelight", "kxmlgui5/kcalc", "kxmlgui5/kolourpaint", "kxmlgui5/krename",
+    "kxmlgui5/ksystemlog", "kxmlgui5/okteta", "kxmlgui5/yakuake",
+    { folder = "okteta", files = [
+        "defaultviewprofile", "viewprofiles/*", "structures/*", "structures/*/*",
+    ] },
+    "yakuake/skins", "yakuake/kns_skins",
+]

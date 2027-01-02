@@ -2,7 +2,7 @@ import tomllib
 
 from catalog import write_mo
 
-from keepsake import labels
+from keepsake import labels, views
 from keepsake.kcm_sources import Module
 
 WINDOW_ACTIONS = """
@@ -341,3 +341,17 @@ def test_the_same_values_for_all_settings_of_a_page():
     for group, value in (("Windeco", "BorderNoSides"), ("Windeco Exception 0", "1")):
         border = found.get("BorderSize", "breezerc", group)
         assert border.value(value) == "none at the sides"
+
+
+def test_applications_are_only_named_by_the_table():
+    """A page of System Settings may have the same key for something else."""
+    found = labels.Labels({}, labels.Translator([]))
+    found._labels["showhistory"] = labels.Label("Something else", "Page", "")
+    sections = {"other-applications": "applications", "other": "plasma"}
+
+    def label(file: str, group: str, key: str):
+        return views.setting_label(found, sections, "other-applications", file, group, key)
+
+    assert label("kcalcrc", "General", "ShowHistory").text == "Show the history"
+    assert label("kiorc", "Executable scripts", "behaviourOnLaunch").value("execute")
+    assert label("krusaderrc", "Look&Feel", "ShowHistory") is None

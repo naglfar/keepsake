@@ -2,13 +2,14 @@
 """Find settings of KDE programs that Keepsake does not yet save.
 
 Reads which files in ~/.config and which files and folders in ~/.local/share the installed KDE
-programs name and lists those that are in no category and not in tools/left_out.toml, which acts
-as an ignore list.
+programs name and lists those that are in no category and not in tools/left_out.toml, which
+acts as an ignore list.
 
 For each found application name we look for files:
 - that end in "rc", and the files that the descriptions of settings (*.kcfg) name
 - that are also folders in /usr/share, as most of these can have the user's own files too, if it
   is a folder in another one or begins like a name of KDE's,
+- that the program itself makes from its name, such as "kid3rc", if they are there on this system,
 - that are there on this system, in ~/.config or ~/.local/share (marked with a *).
 
 Usage: tools/find_unsaved.py [--all]
@@ -90,6 +91,17 @@ def described(data_dirs: Iterable[Path]) -> Iterator[tuple[str, str]]:
                     yield name, path.name
 
 
+def from_their_names(data_dirs: Iterable[Path], config: Path) -> Iterator[tuple[str, str]]:
+    """What is named like an application of KDE's in ``~/.config``, and its desktop file. Most
+    programs do not have that name as a text, as KConfig makes it."""
+    for folder in data_dirs:
+        for path in sorted((folder / "applications").glob("org.kde.*.desktop")):
+            program = path.stem.removeprefix("org.kde.")
+            for name in (f"{program}rc", program):
+                if (config / name).exists():
+                    yield name, path.name
+
+
 def find(names: Iterable[tuple[str, set[str]]], config: Path, data: list[Path]) -> Found:
     """``names``: those in each program. ``data``: the user's folder first, then the system's."""
     found = Found()
@@ -111,7 +123,7 @@ def find(names: Iterable[tuple[str, set[str]]], config: Path, data: list[Path]) 
             or (of_kde and any((folder / name).is_dir() for folder in data[1:]))
         ):
             found.data[name] = who
-    for name, where in described(data[1:]):
+    for name, where in (*described(data[1:]), *from_their_names(data[1:], config)):
         found.settings.setdefault(name, set()).add(where)
     return found
 

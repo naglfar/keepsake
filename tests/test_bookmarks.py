@@ -180,3 +180,17 @@ def test_a_name_in_several_parts_gets_no_line_breaks():
     parsed = Bookmarks.parse(b"<xbel><folder><title>a <![CDATA[<b>]]> c</title></folder></xbel>")
     assert b"<title>a &lt;b&gt; c</title>" in parsed.dump()
     assert tree(parsed.dump()) == [["a <b> c"]]
+
+
+def test_those_of_the_file_browser_in_kate(old, tmp_path, activate, capsys):
+    put(old, bookmarks.KATE, mark("saved", f"file://{old}/work"))
+    backup = str(tmp_path / "kate.keepsake.tar.gz")
+    assert cli.main(["save", "-c", "kate", backup]) == cli.EXIT_OK
+    new = activate(tmp_path / "another")
+    path = put(new, bookmarks.KATE, mark("here"))
+    assert cli.main(["restore", "--yes", backup]) == cli.EXIT_OK
+    assert tree(path.read_bytes()) == ["saved", "here"]
+    assert f"file://{new}/work" in path.read_text()
+    capsys.readouterr()
+    assert cli.main(["restore", "--yes", backup]) == cli.EXIT_OK
+    assert "already matches" in capsys.readouterr().out

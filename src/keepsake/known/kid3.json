@@ -1,0 +1,1320 @@
+{
+ "component": "Kid3",
+ "source": "Kid3 3.10.2",
+ "groups": {
+  "kid3rc/BatchImport": {
+   "ImportDestination": [
+    [
+     "3.10.2",
+     "2",
+     "String"
+    ]
+   ],
+   "ProfileIdx": [
+    [
+     "3.10.2",
+     "0",
+     "String"
+    ]
+   ],
+   "ProfileNames": [
+    [
+     "3.10.2",
+     "All,MusicBrainz,Discogs,Cover Art,Custom Profile",
+     "String"
+    ]
+   ],
+   "ProfileSources": [
+    [
+     "3.10.2",
+     "MusicBrainz Release:75:SAC;Discogs:75:SAC;Amazon:75:SAC;gnudb.org:75:S,MusicBrainz Release:75:SAC,Discogs:75:SAC,Amazon:75:C;Discogs:75:C;MusicBrainz Release:75:C,",
+     "String"
+    ]
+   ]
+  },
+  "kid3rc/ConfigStore": {
+   "ConfigVersion": [
+    [
+     "3.10.2",
+     "8",
+     "String"
+    ]
+   ]
+  },
+  "kid3rc/Discogs": {
+   "AdditionalTags": [
+    [
+     "3.10.2",
+     "true",
+     "Bool"
+    ]
+   ],
+   "CoverArt": [
+    [
+     "3.10.2",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Properties": [
+    [
+     "3.10.2",
+     "",
+     "String"
+    ]
+   ],
+   "Server": [
+    [
+     "3.10.2",
+     "www.discogs.com",
+     "String"
+    ]
+   ],
+   "StandardTags": [
+    [
+     "3.10.2",
+     "true",
+     "Bool"
+    ]
+   ]
+  },
+  "kid3rc/Export": {
+   "ExportFormatHeaders": [
+    [
+     "3.10.2",
+     ",,Track\\\\tTitle\\\\tArtist\\\\tAlbum\\\\tDate\\\\tGenre\\\\tComment\\\\tDuration\\\\tAlbum Artist\\\\tArranger\\\\tAuthor\\\\tBPM\\\\tComposer\\\\tConductor\\\\tCopyright\\\\tDisc Number\\\\tEncoded-by\\\\tGrouping\\\\tISRC\\\\tLanguage\\\\tLyricist\\\\tLyrics\\\\tMedia\\\\tOriginal Album\\\\tOriginal Artist\\\\tOriginal Date\\\\tPart\\\\tPerformer\\\\tPublisher\\\\tRemixer\\\\tSubtitle\\\\tWebsite,\"Track\"\\\\t\"Title\"\\\\t\"Artist\"\\\\t\"Album\"\\\\t\"Date\"\\\\t\"Genre\"\\\\t\"Comment\"\\\\t\"Duration\"\\\\t\"Album Artist\"\\\\t\"Arranger\"\\\\t\"Author\"\\\\t\"BPM\"\\\\t\"Composer\"\\\\t\"Conductor\"\\\\t\"Copyright\"\\\\t\"Disc Number\"\\\\t\"Encoded-by\"\\\\t\"Grouping\"\\\\t\"ISRC\"\\\\t\"Language\"\\\\t\"Lyricist\"\\\\t\"Lyrics\"\\\\t\"Media\"\\\\t\"Original Album\"\\\\t\"Original Artist\"\\\\t\"Original Date\"\\\\t\"Part\"\\\\t\"Performer\"\\\\t\"Publisher\"\\\\t\"Remixer\"\\\\t\"Subtitle\"\\\\t\"Website\",#EXTM3U,[playlist],<html>\\\\n <head>\\\\n  <title>%h{artist} - %h{album}</title>\\\\n </head>\\\\n <body>\\\\n  <h1>%h{artist} - %h{album}</h1>\\\\n  <dl>,<kover>\\\\n <title>\\\\n  <text><![CDATA[%{artist} ]]></text>\\\\n  <text><![CDATA[%{album}]]></text>\\\\n </title>\\\\n <content>,File\\\\tBitrate\\\\tVBR\\\\tDuration\\\\tSamplerate\\\\tChannels\\\\tMode\\\\tCodec,CD_DA\\\\nCD_TEXT {\\\\n  LANGUAGE_MAP {\\\\n    0 : EN\\\\n  }\\\\n  LANGUAGE 0 {\\\\n    TITLE \"%{album}\"\\\\n    PERFORMER \"%{artist}\"\\\\n  }\\\\n}\\\\n,",
+     "String"
+    ]
+   ],
+   "ExportFormatIdx": [
+    [
+     "3.10.2",
+     "0",
+     "String"
+    ]
+   ],
+   "ExportFormatNames": [
+    [
+     "3.10.2",
+     "CSV unquoted,CSV quoted,CSV more unquoted,CSV more quoted,Extended M3U,Extended PLS,HTML,Kover XML,Technical Details,CDRDAO TOC,Custom Format",
+     "String"
+    ]
+   ],
+   "ExportFormatTracks": [
+    [
+     "3.10.2",
+     "%{track}\\\\t%{title}\\\\t%{artist}\\\\t%{album}\\\\t%{year}\\\\t%{genre}\\\\t%{comment}\\\\t%{duration}.00,\"%{track}\"\\\\t\"%{title}\"\\\\t\"%{artist}\"\\\\t\"%{album}\"\\\\t\"%{year}\"\\\\t\"%{genre}\"\\\\t\"%{comment}\"\\\\t\"%{duration}.00\",%{track}\\\\t%{title}\\\\t%{artist}\\\\t%{album}\\\\t%{year}\\\\t%{genre}\\\\t%{comment}\\\\t%{duration}.00\\\\t%{album artist}\\\\t%{arranger}\\\\t%{author}\\\\t%{bpm}\\\\t%{composer}\\\\t%{conductor}\\\\t%{copyright}\\\\t%{disc number}\\\\t%{encoded-by}\\\\t%{grouping}\\\\t%{isrc}\\\\t%{language}\\\\t%{lyricist}\\\\t%{lyrics}\\\\t%{media}\\\\t%{original album}\\\\t%{original artist}\\\\t%{original date}\\\\t%{part}\\\\t%{performer}\\\\t%{publisher}\\\\t%{remixer}\\\\t%{subtitle}\\\\t%{website},\"%{track}\"\\\\t\"%{title}\"\\\\t\"%{artist}\"\\\\t\"%{album}\"\\\\t\"%{year}\"\\\\t\"%{genre}\"\\\\t\"%{comment}\"\\\\t\"%{duration}.00\"\\\\t\"%{album artist}\"\\\\t\"%{arranger}\"\\\\t\"%{author}\"\\\\t\"%{bpm}\"\\\\t\"%{composer}\"\\\\t\"%{conductor}\"\\\\t\"%{copyright}\"\\\\t\"%{disc number}\"\\\\t\"%{encoded-by}\"\\\\t\"%{grouping}\"\\\\t\"%{isrc}\"\\\\t\"%{language}\"\\\\t\"%{lyricist}\"\\\\t\"%{lyrics}\"\\\\t\"%{media}\"\\\\t\"%{original album}\"\\\\t\"%{original artist}\"\\\\t\"%{original date}\"\\\\t\"%{part}\"\\\\t\"%{performer}\"\\\\t\"%{publisher}\"\\\\t\"%{remixer}\"\\\\t\"%{subtitle}\"\\\\t\"%{website}\",#EXTINF:%{seconds}\\,%{artist} - %{title}\\\\n%{filepath},File%{tracknumber}=%{filepath}\\\\nTitle%{tracknumber}=%{artist} - %{title}\\\\nLength%{tracknumber}=%{seconds},   <dt><a href=\"%{url}\">%h{track}. %h{title}</a></dt>,  <text><![CDATA[%{track}. %{title}]]></text>,%{file}\\\\t%{bitrate}\\\\t%{vbr}\\\\t%{duration}\\\\t%{samplerate}\\\\t%{channels}\\\\t%{mode}\\\\t%{codec},TRACK AUDIO\\\\nCD_TEXT {\\\\n  LANGUAGE 0 {\\\\n    TITLE \"%{title}\"\\\\n    PERFORMER \"%{artist}\"\\\\n  }\\\\n}\\\\nFILE \"%{file}\" 0\\\\n,",
+     "String"
+    ]
+   ],
+   "ExportFormatTrailers": [
+    [
+     "3.10.2",
+     ",,,,,NumberOfEntries=%{tracks}\\\\nVersion=2,  </dl>\\\\n </body>\\\\n</html>, </content>\\\\n</kover>,,,",
+     "String"
+    ]
+   ],
+   "ExportSourceV1": [
+    [
+     "3.10.2",
+     "true",
+     "Bool"
+    ]
+   ]
+  },
+  "kid3rc/FilenameFormat": {
+   "CaseConversion": [
+    [
+     "3.10.2",
+     "0",
+     "String"
+    ]
+   ],
+   "EnableMaximumLength": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "EnableValidation": [
+    [
+     "3.10.2",
+     "true",
+     "Bool"
+    ]
+   ],
+   "FormatWhileEditing": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "LocaleName": [
+    [
+     "3.10.2",
+     "",
+     "String"
+    ]
+   ],
+   "MaximumLength": [
+    [
+     "3.10.2",
+     "255",
+     "String"
+    ]
+   ],
+   "StrRepEnabled": [
+    [
+     "3.10.2",
+     "true",
+     "Bool"
+    ]
+   ],
+   "StrRepMapKeys": [
+    [
+     "3.10.2",
+     "/,:,.,?,*,\",<,>,|,ä,ö,ü,Ä,Ö,Ü,ß,À,Á,Â,Ã,Å,Æ,Ç,È,É,Ê,Ë,Ì,Í,Î,Ï,Ð,Ñ,Ò,Ó,Ô,Õ,×,Ø,Ù,Ú,Û,Ý,à,á,â,ã,å,æ,ç,è,é,ê,ë,ì,í,î,ï,ð,ñ,ò,ó,ô,õ,ø,ù,ú,û,ý,ÿ",
+     "String"
+    ]
+   ],
+   "StrRepMapValues": [
+    [
+     "3.10.2",
+     "-,-,,,,'',-,-,-,ae,oe,ue,Ae,Oe,Ue,ss,A,A,A,A,A,AE,C,E,E,E,E,I,I,I,I,D,N,O,O,O,O,x,O,U,U,U,Y,a,a,a,a,a,ae,c,e,e,e,e,i,i,i,i,d,n,o,o,o,o,o,u,u,u,y,y",
+     "String"
+    ]
+   ],
+   "UseForOtherFileNames": [
+    [
+     "3.10.2",
+     "true",
+     "Bool"
+    ]
+   ]
+  },
+  "kid3rc/Files": {
+   "DefaultCoverFileName": [
+    [
+     "3.10.2",
+     "folder.jpg",
+     "String"
+    ]
+   ],
+   "ExcludeFolders": [
+    [
+     "3.10.2",
+     "",
+     "String"
+    ]
+   ],
+   "FormatFromFilenameItems": [
+    [
+     "3.10.2",
+     "%{artist} - %{album}/%{track} %{title},%{artist} - %{album}/%{track}. %{title},%{artist} - [%{year}] %{album}/%{track} %{title},%{artist} - [%{year}] %{album}/%{track}. %{title},%{artist} - %{album} (%{year})/%{track} - %{title},%{artist}/%{album}/%{track} %{title},%{artist}/%{album}/%{track}. %{title},%{artist}/[%{year}] %{album}/%{track} %{title},%{artist}/[%{year}] %{album}/%{track}. %{title},%{album}/%{track} - %{artist} - %{title},%{album}/%{track}. %{artist} - %{title},%{album}/%{artist} - %{track} - %{title},[%{year}] %{album}/%{track} - %{artist} - %{title},%{artist} - %{album} - %{track} - %{title},%{artist} - [%{year}] %{album} - %{track} - %{title},%{album}/%{artist} - %{track} - %{title},[%{year}] %{album}/%{artist} - %{track} - %{title},%{album}/%{artist} - %{title},%{album}/%{artist}-%{title},%{album}/(%{artist}) %{title},%{artist}-%{title}-%{album}",
+     "String"
+    ]
+   ],
+   "FormatFromFilenameText": [
+    [
+     "3.10.2",
+     "%{artist} - %{album}/%{track} %{title}",
+     "String"
+    ]
+   ],
+   "FormatItems": [
+    [
+     "3.10.2",
+     "%{track} %{title},%{track}. %{title},%{track} - %{artist} - %{title},%{track}. %{artist} - %{title},%{artist} - %{track} - %{title},%{artist} - %{album} - %{track} - %{title},%{artist} - %{\"[\"year\"] \"}%{album} - %{track} - %{title},%{artist} - %{title},%{artist}-%{title},(%{artist}) %{title},%{artist}-%{title}-%{album}",
+     "String"
+    ]
+   ],
+   "FormatText": [
+    [
+     "3.10.2",
+     "%{track} %{title}",
+     "String"
+    ]
+   ],
+   "IncludeFolders": [
+    [
+     "3.10.2",
+     "",
+     "String"
+    ]
+   ],
+   "LoadLastOpenedFile": [
+    [
+     "3.10.2",
+     "true",
+     "Bool"
+    ]
+   ],
+   "MarkChanges": [
+    [
+     "3.10.2",
+     "true",
+     "Bool"
+    ]
+   ],
+   "NameFilter": [
+    [
+     "3.10.2",
+     "",
+     "String"
+    ]
+   ],
+   "PreserveTime": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "ShowHiddenFiles": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "SortIgnoringPunctuation": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "TextEncoding": [
+    [
+     "3.10.2",
+     "System",
+     "String"
+    ]
+   ]
+  },
+  "kid3rc/Filter": {
+   "FilterExpressions": [
+    [
+     "3.10.2",
+     ",not (%{filepath} contains \"%{artist} - %{album}/%{track} %{title}\"),%{tag1} equals \"\",%{tag2} equals \"\",%{tag2} equals \"ID3v2.2.0\",%{tag2} equals \"ID3v2.3.0\",%{tag2} equals \"ID3v2.4.0\",not (%1{title} equals %2{title} and %1{album} equals %2{album} and %1{artist} equals %2{artist} and %1{comment} equals %2{comment} and %1{year} equals %2{year} and %1{track} equals %2{track} and %1{genre} equals %2{genre}),%1{title} equals %2{title} and %1{album} equals %2{album} and %1{artist} equals %2{artist} and %1{comment} equals %2{comment} and %1{year} equals %2{year} and %1{track} equals %2{track} and %1{genre} equals %2{genre},%{title} equals \"\" or %{artist} equals \"\" or %{album} equals \"\" or %{year} equals \"\" or %{tracknumber} equals \"\" or %{genre} equals \"\",%{picture} equals \"\",not (%{marked} equals \"\"),",
+     "String"
+    ]
+   ],
+   "FilterIdx": [
+    [
+     "3.10.2",
+     "0",
+     "String"
+    ]
+   ],
+   "FilterNames": [
+    [
+     "3.10.2",
+     "All,Filename Tag Mismatch,No Tag 1,No Tag 2,ID3v2.2.0 Tag,ID3v2.3.0 Tag,ID3v2.4.0 Tag,Tag 1 != Tag 2,Tag 1 == Tag 2,Incomplete,No Picture,Marked,Custom Filter",
+     "String"
+    ]
+   ]
+  },
+  "kid3rc/FindReplace": {
+   "Flags": [
+    [
+     "3.10.2",
+     "8",
+     "String"
+    ]
+   ],
+   "Frames": [
+    [
+     "3.10.2",
+     "0",
+     "String"
+    ]
+   ]
+  },
+  "kid3rc/Freedb": {
+   "CgiPath": [
+    [
+     "3.10.2",
+     "/~cddb/cddb.cgi",
+     "String"
+    ]
+   ],
+   "Properties": [
+    [
+     "3.10.2",
+     "",
+     "String"
+    ]
+   ],
+   "Server": [
+    [
+     "3.10.2",
+     "gnudb.gnudb.org:80",
+     "String"
+    ]
+   ]
+  },
+  "kid3rc/GUI": {
+   "AutoHideTags": [
+    [
+     "3.10.2",
+     "true",
+     "Bool"
+    ]
+   ],
+   "DirListCustomColumnWidthsEnabled": [
+    [
+     "3.10.2",
+     "true",
+     "Bool"
+    ]
+   ],
+   "DirListVisibleColumns": [
+    [
+     "3.10.2",
+     "0,3",
+     "String"
+    ]
+   ],
+   "FileListCustomColumnWidthsEnabled": [
+    [
+     "3.10.2",
+     "true",
+     "Bool"
+    ]
+   ],
+   "FileListVisibleColumns": [
+    [
+     "3.10.2",
+     "0,1,3",
+     "String"
+    ]
+   ],
+   "HideFile": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "HidePicture": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "HideV1": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "HideV2": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "HideV3": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "PlayOnDoubleClick": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "PlayToolBarVisible": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "PreferredAudioOutput": [
+    [
+     "3.10.2",
+     "",
+     "String"
+    ]
+   ],
+   "SelectFileOnPlayEnabled": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ]
+  },
+  "kid3rc/Import": {
+   "DisabledPlugins": [
+    [
+     "3.10.2",
+     "",
+     "String"
+    ]
+   ],
+   "EnableTimeDifferenceCheck": [
+    [
+     "3.10.2",
+     "true",
+     "Bool"
+    ]
+   ],
+   "ImportDestination": [
+    [
+     "3.10.2",
+     "0",
+     "String"
+    ]
+   ],
+   "ImportFormatHeaders": [
+    [
+     "3.10.2",
+     ",,,,%{artist}(\\\\S[^\\\\r\\\\n/]*\\\\S)\\\\s*/\\\\s*%{album}(\\\\S[^\\\\r\\\\n]*\\\\S)[\\\\r\\\\n]+\\\\s*tracks:\\\\s+\\\\d+.*year:\\\\s*%{year}([^\\\\r\\\\n\\\\t]*)?.*genre:\\\\s*%{genre}(\\\\S[^\\\\r\\\\n]*\\\\S)?[\\\\r\\\\n],<[^>]+>%{artist}([^<\\\\s][^\\\\r\\\\n/]*\\\\S)\\\\s*/\\\\s*%{album}(\\\\S[^\\\\r\\\\n]*[^\\\\s>])<[^>]+>[\\\\r\\\\n]+\\\\s*tracks:\\\\s+\\\\d+.*year:\\\\s*%{year}([^\\\\r\\\\n\\\\t]*)?.*genre:\\\\s*%{genre}(\\\\S[^\\\\r\\\\n>]*\\\\S)?<[^>]+>[\\\\r\\\\n],,,,",
+     "String"
+    ]
+   ],
+   "ImportFormatIdx": [
+    [
+     "3.10.2",
+     "0",
+     "String"
+    ]
+   ],
+   "ImportFormatNames": [
+    [
+     "3.10.2",
+     "CSV unquoted,CSV quoted,CSV more unquoted,CSV more quoted,freedb HTML text,freedb HTML source,Title,Track Title,Track Title Time,Custom Format",
+     "String"
+    ]
+   ],
+   "ImportFormatTracks": [
+    [
+     "3.10.2",
+     "%{track}([^\\\\r\\\\n\\\\t]*)\\\\t%{title}([^\\\\r\\\\n\\\\t]*)\\\\t%{artist}([^\\\\r\\\\n\\\\t]*)\\\\t%{album}([^\\\\r\\\\n\\\\t]*)\\\\t%{year}([^\\\\r\\\\n\\\\t]*)\\\\t%{genre}([^\\\\r\\\\n\\\\t]*)\\\\t%{comment}([^\\\\r\\\\n\\\\t]*)\\\\t(?:\\\\d+:)?%{duration}(\\\\d+:\\\\d+),\"?%{track}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{title}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{artist}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{album}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{year}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{genre}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{comment}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?(?:\\\\d+:)?%{duration}(\\\\d+:\\\\d+),%{track}([^\\\\r\\\\n\\\\t]*)\\\\t%{title}([^\\\\r\\\\n\\\\t]*)\\\\t%{artist}([^\\\\r\\\\n\\\\t]*)\\\\t%{album}([^\\\\r\\\\n\\\\t]*)\\\\t%{year}([^\\\\r\\\\n\\\\t]*)\\\\t%{genre}([^\\\\r\\\\n\\\\t]*)\\\\t%{comment}([^\\\\r\\\\n\\\\t]*)\\\\t(?:\\\\d+:)?%{duration}(\\\\d+:\\\\d+)(?:\\\\.\\\\d+)?\\\\t%{album artist}([^\\\\r\\\\n\\\\t]*)\\\\t%{arranger}([^\\\\r\\\\n\\\\t]*)\\\\t%{author}([^\\\\r\\\\n\\\\t]*)\\\\t%{bpm}([^\\\\r\\\\n\\\\t]*)\\\\t%{composer}([^\\\\r\\\\n\\\\t]*)\\\\t%{conductor}([^\\\\r\\\\n\\\\t]*)\\\\t%{copyright}([^\\\\r\\\\n\\\\t]*)\\\\t%{disc number}([^\\\\r\\\\n\\\\t]*)\\\\t%{encoded-by}([^\\\\r\\\\n\\\\t]*)\\\\t%{grouping}([^\\\\r\\\\n\\\\t]*)\\\\t%{isrc}([^\\\\r\\\\n\\\\t]*)\\\\t%{language}([^\\\\r\\\\n\\\\t]*)\\\\t%{lyricist}([^\\\\r\\\\n\\\\t]*)\\\\t%{lyrics}([^\\\\r\\\\n\\\\t]*)\\\\t%{media}([^\\\\r\\\\n\\\\t]*)\\\\t%{original album}([^\\\\r\\\\n\\\\t]*)\\\\t%{original artist}([^\\\\r\\\\n\\\\t]*)\\\\t%{original date}([^\\\\r\\\\n\\\\t]*)\\\\t%{part}([^\\\\r\\\\n\\\\t]*)\\\\t%{performer}([^\\\\r\\\\n\\\\t]*)\\\\t%{publisher}([^\\\\r\\\\n\\\\t]*)\\\\t%{remixer}([^\\\\r\\\\n\\\\t]*)\\\\t%{subtitle}([^\\\\r\\\\n\\\\t]*)\\\\t%{website}([^\\\\r\\\\n\\\\t]*),\"?%{track}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{title}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{artist}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{album}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{year}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{genre}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{comment}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?(?:\\\\d+:)?%{duration}(\\\\d+:\\\\d+)(?:\\\\.\\\\d+)?\"?\\\\t\"?%{album artist}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{arranger}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{author}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{bpm}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{composer}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{conductor}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{copyright}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{disc number}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{encoded-by}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{grouping}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{isrc}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{language}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{lyricist}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{lyrics}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{media}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{original album}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{original artist}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{original date}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{part}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{performer}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{publisher}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{remixer}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{subtitle}([^\\\\r\\\\n\\\\t\"]*)\"?\\\\t\"?%{website}([^\\\\r\\\\n\\\\t\"]*),[\\\\r\\\\n]%{track}(\\\\d+)[\\\\.\\\\s]+%{duration}(\\\\d+:\\\\d+)\\\\s+%{title}(\\\\S[^\\\\r\\\\n]*\\\\S),<td[^>]*>\\\\s*%{track}(\\\\d+).</td><td[^>]*>\\\\s*%{duration}(\\\\d+:\\\\d+)</td><td[^>]*>(?:<[^>]+>)?%{title}([^<\\\\r\\\\n]+),\\\\s*%{title}(\\\\S[^\\\\r\\\\n]*\\\\S)\\\\s*,\\\\s*%{track}(\\\\d+)[\\\\.\\\\s]+%{title}(\\\\S[^\\\\r\\\\n]*\\\\S)\\\\s*,\\\\s*%{track}(\\\\d+)[\\\\.\\\\s]+%{title}(\\\\S[^\\\\r\\\\n]*\\\\S)\\\\s+%{duration}(\\\\d+:\\\\d+)\\\\s*,",
+     "String"
+    ]
+   ],
+   "ImportServer": [
+    [
+     "3.10.2",
+     "0",
+     "String"
+    ]
+   ],
+   "ImportTagsExtractions": [
+    [
+     "3.10.2",
+     "%{albumartist}(.+),%{artist}(.+),%{composer}(.+),%{conductor}(.+),\\\\s*%{track}(\\\\d+)[\\\\.\\\\s]+%{title}(\\\\S.*\\\\S)\\\\s*,%{title}(.+),%{subtitle}(.+) - ,%{title}(.+) +\\\\(%{comment}((?:Bonus|Remix)[^)]*)\\\\),%{date}(\\\\d\\\\d\\\\d\\\\d-\\\\d\\\\d-\\\\d\\\\d),%{TOFN}(.+),",
+     "String"
+    ]
+   ],
+   "ImportTagsIdx": [
+    [
+     "3.10.2",
+     "0",
+     "String"
+    ]
+   ],
+   "ImportTagsNames": [
+    [
+     "3.10.2",
+     "Artist to Album Artist,Album Artist to Artist,Artist to Composer,Artist to Conductor,Track Number from Title,Track Number to Title,Subtitle from Title,Title Annotation to Comment,Modification Date to Date,Filename to Original Filename,Custom Format",
+     "String"
+    ]
+   ],
+   "ImportTagsSources": [
+    [
+     "3.10.2",
+     "%{artist},%{albumartist},%{artist},%{artist},%{title},%{track} %{title},%{title},%{title},%{modificationdate},%{file},",
+     "String"
+    ]
+   ],
+   "ImportVisibleColumns": [
+    [
+     "3.10.2",
+     "137438953472",
+     "String"
+    ]
+   ],
+   "MatchPictureUrlMapKeys": [
+    [
+     "3.10.2",
+     "https?://www.google.(?:[^/]+)/.*imgurl=([^&]+)&.*,http://images.search.yahoo.com/.*&imgurl=([^&]+)&.*,http://(?:www.)?amazon.(?:com|co.uk|de|fr).*/(?:dp|ASIN|images|product|-)/([A-Z0-9]+).*,http://musicbrainz.org/misc/redirects/.*&asin=([A-Z0-9]+).*,(http://.*4shared.com/img/.*)",
+     "String"
+    ]
+   ],
+   "MatchPictureUrlMapValues": [
+    [
+     "3.10.2",
+     "\\\\1,http%3A%2F%2F\\\\1,http://images.amazon.com/images/P/\\\\1.01._SCLZZZZZZZ_.jpg,http://images.amazon.com/images/P/\\\\1.01._SCLZZZZZZZ_.jpg,\\\\1.jpg",
+     "String"
+    ]
+   ],
+   "MaxTimeDifference": [
+    [
+     "3.10.2",
+     "3",
+     "String"
+    ]
+   ],
+   "PictureSourceIdx": [
+    [
+     "3.10.2",
+     "0",
+     "String"
+    ]
+   ],
+   "PictureSourceNames": [
+    [
+     "3.10.2",
+     "Google Images,Yahoo Images,Amazon,Amazon.co.uk,Amazon.de,Amazon.fr,MusicBrainz,Discogs,CD Universe,Coveralia,SlothRadio,Albumart,Custom Source",
+     "String"
+    ]
+   ],
+   "PictureSourceUrls": [
+    [
+     "3.10.2",
+     "http://www.google.com/search?tbm=isch&q=%u{artist}%20%u{album},http://images.search.yahoo.com/search/images?ei=UTF-8&p=%u{artist}%20%u{album},http://www.amazon.com/s?search-alias=aps&field-keywords=%u{artist}+%u{album},http://www.amazon.co.uk/s?search-alias=aps&field-keywords=%u{artist}+%u{album},http://www.amazon.de/s?search-alias=aps&field-keywords=%u{artist}+%u{album},http://www.amazon.fr/s?search-alias=aps&field-keywords=%u{artist}+%u{album},http://musicbrainz.org/search/textsearch.html?query=%u{artist}+%u{album}&type=release,http://www.discogs.com/search?q=%u{artist}+%u{album},http://www.cduniverse.com/sresult.asp?HT_Search_Info=%u{artist}+%u{album},http://www.coveralia.com/mostrar.php?bus=%u{artist}%20%u{album}&bust=2,http://www.slothradio.com/covers/?artist=%u{artist}&album=%u{album},http://www.albumart.org/index.php?srchkey=%u{artist}+%u{album}&searchindex=Music,",
+     "String"
+    ]
+   ]
+  },
+  "kid3rc/MainWindow": {
+   "DontUseNativeDialogs": [
+    [
+     "3.10.2",
+     "true",
+     "Bool"
+    ]
+   ],
+   "FontFamily": [
+    [
+     "3.10.2",
+     "",
+     "String"
+    ]
+   ],
+   "FontSize": [
+    [
+     "3.10.2",
+     "-1",
+     "String"
+    ]
+   ],
+   "HideStatusBar": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "HideToolBar": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "Language": [
+    [
+     "3.10.2",
+     "",
+     "String"
+    ]
+   ],
+   "QtQuickStyle": [
+    [
+     "3.10.2",
+     "",
+     "String"
+    ]
+   ],
+   "Style": [
+    [
+     "3.10.2",
+     "",
+     "String"
+    ]
+   ],
+   "UseFont": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ]
+  },
+  "kid3rc/MenuCommands": {
+   "Command1": [
+    [
+     "3.10.2",
+     ",@separator,0",
+     "String"
+    ]
+   ],
+   "Command10": [
+    [
+     "3.10.2",
+     "Letras,%{browser} https://www.letras.com/%u{artist}/%u{title},0",
+     "String"
+    ]
+   ],
+   "Command11": [
+    [
+     "3.10.2",
+     "Embed Lyrics,@qml %{qmlpath}/script/EmbedLyrics.qml,2",
+     "String"
+    ]
+   ],
+   "Command12": [
+    [
+     "3.10.2",
+     "Lyrics.com,%{browser} http://www.lyrics.com/lyrics/%u{artist}+%u{title},0",
+     "String"
+    ]
+   ],
+   "Command13": [
+    [
+     "3.10.2",
+     "AZLyrics,%{browser} http://search.azlyrics.com/search.php?q=%u{artist}+%u{title},0",
+     "String"
+    ]
+   ],
+   "Command14": [
+    [
+     "3.10.2",
+     "Dark Lyrics,%{browser} http://www.darklyrics.com/search?q=%u{album},0",
+     "String"
+    ]
+   ],
+   "Command15": [
+    [
+     "3.10.2",
+     "SongLyrics,%{browser} http://www.songlyrics.com/index.php?section=search&searchW=%u{artist}+%u{title},0",
+     "String"
+    ]
+   ],
+   "Command16": [
+    [
+     "3.10.2",
+     "LyricsMode,%{browser} http://www.lyricsmode.com/search.php?search=%u{artist}+%u{title},0",
+     "String"
+    ]
+   ],
+   "Command17": [
+    [
+     "3.10.2",
+     "MP3 Lyrics,%{browser} http://mp3lyrics.com/Search/Advanced/?Track=%u{title}&Artist=%u{artist},0",
+     "String"
+    ]
+   ],
+   "Command18": [
+    [
+     "3.10.2",
+     ",@endmenu,0",
+     "String"
+    ]
+   ],
+   "Command19": [
+    [
+     "3.10.2",
+     "QML Console,@qmlview %{qmlpath}/script/QmlConsole.qml,2",
+     "String"
+    ]
+   ],
+   "Command2": [
+    [
+     "3.10.2",
+     "Album Art,@beginmenu,0",
+     "String"
+    ]
+   ],
+   "Command20": [
+    [
+     "3.10.2",
+     "ReplayGain to SoundCheck,@qml %{qmlpath}/script/ReplayGain2SoundCheck.qml,2",
+     "String"
+    ]
+   ],
+   "Command21": [
+    [
+     "3.10.2",
+     "Text Encoding ID3v1,@qml %{qmlpath}/script/ShowTextEncodingV1.qml,2",
+     "String"
+    ]
+   ],
+   "Command22": [
+    [
+     "3.10.2",
+     "Export CSV,@qml %{qmlpath}/script/ExportCsv.qml,2",
+     "String"
+    ]
+   ],
+   "Command23": [
+    [
+     "3.10.2",
+     "Import CSV,@qml %{qmlpath}/script/ImportCsv.qml,2",
+     "String"
+    ]
+   ],
+   "Command24": [
+    [
+     "3.10.2",
+     "Export Playlist Folder,@qml %{qmlpath}/script/ExportPlaylist.qml,2",
+     "String"
+    ]
+   ],
+   "Command25": [
+    [
+     "3.10.2",
+     "ID3v1 to ASCII,@qml %{qmlpath}/script/Tag1ToAscii.qml,0",
+     "String"
+    ]
+   ],
+   "Command26": [
+    [
+     "3.10.2",
+     "English Title Case,@qml %{qmlpath}/script/TitleCase.qml,0",
+     "String"
+    ]
+   ],
+   "Command27": [
+    [
+     "3.10.2",
+     "Rewrite Tags,@qml %{qmlpath}/script/RewriteTags.qml,0",
+     "String"
+    ]
+   ],
+   "Command28": [
+    [
+     "3.10.2",
+     "Export JSON,@qml %{qmlpath}/script/ExportJson.qml,2",
+     "String"
+    ]
+   ],
+   "Command29": [
+    [
+     "3.10.2",
+     "Import JSON,@qml %{qmlpath}/script/ImportJson.qml,2",
+     "String"
+    ]
+   ],
+   "Command3": [
+    [
+     "3.10.2",
+     "Resize Album Art,@qml %{qmlpath}/script/ResizeAlbumArt.qml,2",
+     "String"
+    ]
+   ],
+   "Command30": [
+    [
+     "3.10.2",
+     "Fix ID3v2 Standard Violations,@qml %{qmlpath}/script/FixId3v2StandardViolations.qml,2",
+     "String"
+    ]
+   ],
+   "Command4": [
+    [
+     "3.10.2",
+     "Extract Album Art,@qml %{qmlpath}/script/ExtractAlbumArt.qml,2",
+     "String"
+    ]
+   ],
+   "Command5": [
+    [
+     "3.10.2",
+     "Embed Album Art,@qml %{qmlpath}/script/EmbedAlbumArt.qml,2",
+     "String"
+    ]
+   ],
+   "Command6": [
+    [
+     "3.10.2",
+     "Google Images,%{browser} http://www.google.com/search?tbm=isch&q=%u{artist}%20%u{album},0",
+     "String"
+    ]
+   ],
+   "Command7": [
+    [
+     "3.10.2",
+     "Amazon,%{browser} http://www.amazon.com/s?search-alias=aps&field-keywords=%u{artist}+%u{album},0",
+     "String"
+    ]
+   ],
+   "Command8": [
+    [
+     "3.10.2",
+     ",@endmenu,0",
+     "String"
+    ]
+   ],
+   "Command9": [
+    [
+     "3.10.2",
+     "Lyrics,@beginmenu,0",
+     "String"
+    ]
+   ]
+  },
+  "kid3rc/MusicBrainz": {
+   "AdditionalTags": [
+    [
+     "3.10.2",
+     "true",
+     "Bool"
+    ]
+   ],
+   "CoverArt": [
+    [
+     "3.10.2",
+     "true",
+     "Bool"
+    ]
+   ],
+   "Properties": [
+    [
+     "3.10.2",
+     "",
+     "String"
+    ]
+   ],
+   "Server": [
+    [
+     "3.10.2",
+     "musicbrainz.org",
+     "String"
+    ]
+   ],
+   "StandardTags": [
+    [
+     "3.10.2",
+     "true",
+     "Bool"
+    ]
+   ]
+  },
+  "kid3rc/Network": {
+   "Browser": [
+    [
+     "3.10.2",
+     "xdg-open",
+     "String"
+    ]
+   ],
+   "Proxy": [
+    [
+     "3.10.2",
+     "",
+     "String"
+    ]
+   ],
+   "ProxyPassword": [
+    [
+     "3.10.2",
+     "",
+     "String"
+    ]
+   ],
+   "ProxyUserName": [
+    [
+     "3.10.2",
+     "",
+     "String"
+    ]
+   ],
+   "UseProxy": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "UseProxyAuthentication": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ]
+  },
+  "kid3rc/NumberTracks": {
+   "EnableTrackNumbering": [
+    [
+     "3.10.2",
+     "true",
+     "Bool"
+    ]
+   ],
+   "NumberTracksDestination": [
+    [
+     "3.10.2",
+     "0",
+     "String"
+    ]
+   ],
+   "NumberTracksStartNumber": [
+    [
+     "3.10.2",
+     "1",
+     "String"
+    ]
+   ],
+   "ResetCounterForEachDirectory": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ]
+  },
+  "kid3rc/Playlist": {
+   "FileNameFormat": [
+    [
+     "3.10.2",
+     "%{artist} - %{album}",
+     "String"
+    ]
+   ],
+   "FileNameFormatItems": [
+    [
+     "3.10.2",
+     "%{artist} - %{album},%{artist} - %{\"[\"year\"] \"}%{album},%{album},playlist_%{artist}_-_%{album},playlist",
+     "String"
+    ]
+   ],
+   "Format": [
+    [
+     "3.10.2",
+     "0",
+     "String"
+    ]
+   ],
+   "InfoFormat": [
+    [
+     "3.10.2",
+     "%{artist} - %{title}",
+     "String"
+    ]
+   ],
+   "Location": [
+    [
+     "3.10.2",
+     "0",
+     "String"
+    ]
+   ],
+   "OnlySelectedFiles": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "SortTagField": [
+    [
+     "3.10.2",
+     "%{track.3}",
+     "String"
+    ]
+   ],
+   "UseFileNameFormat": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "UseFullPath": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "UseSortTagField": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "WriteInfo": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ]
+  },
+  "kid3rc/RenameDirectory": {
+   "DirFormatItems": [
+    [
+     "3.10.2",
+     "%{artist} - %{album},%{artist} - %{\"[\"year\"] \"}%{album},%{artist} - [%{max-year}] %{album},%{artist} - %{album}%{\" (\"year\")\"},%{artist}/%{album},%{artist}/%{\"[\"year\"] \"}%{album},%{album},%{\"[\"year\"] \"}%{album}",
+     "String"
+    ]
+   ],
+   "DirFormatText": [
+    [
+     "3.10.2",
+     "%{artist} - %{album}",
+     "String"
+    ]
+   ],
+   "RenameDirectorySource": [
+    [
+     "3.10.2",
+     "0",
+     "String"
+    ]
+   ]
+  },
+  "kid3rc/TagFormat": {
+   "CaseConversion": [
+    [
+     "3.10.2",
+     "4",
+     "String"
+    ]
+   ],
+   "EnableMaximumLength": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "EnableValidation": [
+    [
+     "3.10.2",
+     "true",
+     "Bool"
+    ]
+   ],
+   "FormatWhileEditing": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "LocaleName": [
+    [
+     "3.10.2",
+     "",
+     "String"
+    ]
+   ],
+   "MaximumLength": [
+    [
+     "3.10.2",
+     "255",
+     "String"
+    ]
+   ],
+   "StrRepEnabled": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "StrRepMapKeys": [
+    [
+     "3.10.2",
+     "",
+     "String"
+    ]
+   ],
+   "StrRepMapValues": [
+    [
+     "3.10.2",
+     "",
+     "String"
+    ]
+   ],
+   "UseForOtherFileNames": [
+    [
+     "3.10.2",
+     "true",
+     "Bool"
+    ]
+   ]
+  },
+  "kid3rc/Tags": {
+   "CommentName": [
+    [
+     "3.10.2",
+     "COMMENT",
+     "String"
+    ]
+   ],
+   "CustomFrames": [
+    [
+     "3.10.2",
+     "",
+     "String"
+    ]
+   ],
+   "CustomGenres": [
+    [
+     "3.10.2",
+     "",
+     "String"
+    ]
+   ],
+   "DisabledPlugins": [
+    [
+     "3.10.2",
+     "Mp4v2Metadata",
+     "String"
+    ]
+   ],
+   "EnableTotalNumberOfTracks": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "GenreNotNumeric": [
+    [
+     "3.10.2",
+     "true",
+     "Bool"
+    ]
+   ],
+   "ID3v2Version": [
+    [
+     "3.10.2",
+     "0",
+     "String"
+    ]
+   ],
+   "LowercaseId3RiffChunk": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "MarkOversizedPictures": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "MarkStandardViolations": [
+    [
+     "3.10.2",
+     "true",
+     "Bool"
+    ]
+   ],
+   "MarkTruncations": [
+    [
+     "3.10.2",
+     "true",
+     "Bool"
+    ]
+   ],
+   "MatroskaWriteStyle": [
+    [
+     "3.10.2",
+     "Compact",
+     "String"
+    ]
+   ],
+   "MaximumPictureSize": [
+    [
+     "3.10.2",
+     "131072",
+     "String"
+    ]
+   ],
+   "OnlyCustomGenres": [
+    [
+     "3.10.2",
+     "false",
+     "Bool"
+    ]
+   ],
+   "PictureNameItem": [
+    [
+     "3.10.2",
+     "0",
+     "String"
+    ]
+   ],
+   "PluginOrder": [
+    [
+     "3.10.2",
+     "OggFlacMetadata,Mp4v2Metadata,TaglibMetadata",
+     "String"
+    ]
+   ],
+   "QuickAccessFrameOrder": [
+    [
+     "3.10.2",
+     "",
+     "String"
+    ]
+   ],
+   "QuickAccessFrames": [
+    [
+     "3.10.2",
+     "127",
+     "String"
+    ]
+   ],
+   "RiffTrackName": [
+    [
+     "3.10.2",
+     "IPRT",
+     "String"
+    ]
+   ],
+   "StarRatingMapping": [
+    [
+     "3.10.2",
+     "POPM\\,1\\,64\\,128\\,196\\,255,POPM.Windows Media Player 9 Series\\,1\\,64\\,128\\,196\\,255,POPM.traktor@native-instruments.de\\,51\\,102\\,153\\,204\\,255,WM/SharedUserRating\\,1\\,25\\,50\\,75\\,99,IRTD\\,20\\,40\\,60\\,80\\,100,rate\\,20\\,40\\,60\\,80\\,100,RATING\\,20\\,40\\,60\\,80\\,100",
+     "String"
+    ]
+   ],
+   "TextEncoding": [
+    [
+     "3.10.2",
+     "0",
+     "String"
+    ]
+   ],
+   "TextEncodingV1": [
+    [
+     "3.10.2",
+     "ISO-8859-1",
+     "String"
+    ]
+   ],
+   "TrackNumberDigits": [
+    [
+     "3.10.2",
+     "1",
+     "String"
+    ]
+   ]
+  }
+ }
+}

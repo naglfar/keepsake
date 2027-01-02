@@ -263,3 +263,9 @@ def test_the_help_is_translated_as_a_whole(tmp_path, monkeypatch, capsys):
     for text in ("Optionen:", "diese Hilfe anzeigen", "ohne Rückfrage anwenden"):
         assert out.count(text) == 1
     assert "options:" not in out
+
+
+def test_only_names_of_programs_stay_as_they_are():
+    titles = {m.text for m in manifest.texts() if m.context == manifest.TITLE}
+    assert {"Appearance", "System Monitor", "Other applications"} <= titles
+    assert "Yakuake" not in titles

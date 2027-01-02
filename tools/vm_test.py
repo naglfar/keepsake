@@ -118,6 +118,13 @@ SETTINGS = (
             "open", "here"),
     Setting("Pages of the System Monitor", "systemmonitorrc", ("General",), "startPage",
             "keepsake-test.page", "history.page"),
+    Setting("Yakuake", "yakuakerc", ("Window",), "Height", "73", "41"),
+    Setting("Screen for Yakuake", "yakuakerc", ("Window",), "Screen", "2", "1", "here"),
+    Setting("KCalc", "kcalcrc", ("General",), "CalculatorMode", "science", "statistics"),
+    Setting("Elisa", "elisarc", ("PlayerSettings",), "ShowSystemTrayIcon", "true", "false"),
+    Setting("Filelight", "filelightrc", ("filelight_part",), "showSmallFiles", "true", "false"),
+    Setting("Changed settings in System Settings", "systemsettingsrc",
+            ("systemsettings_sidebar_mode",), "HighlightNonDefaultSettings", "true", "false"),
     Setting("Color theme in Kate", "katerc", ("KTextEditor Renderer",), "Color Theme",
             "Keepsake test", "Breeze Light"),
     Setting("Color theme in Kate, by hand", "katerc", ("KTextEditor Renderer",),
@@ -241,6 +248,16 @@ FILES = (
          "[Dolphin]\nSortRole=size\nVersion=4\nViewMode=1\n", mark="SortRole=size"),
     File("Color theme of Kate", ".local/share/org.kde.syntax-highlighting/themes/keepsake.theme",
          THEME),
+    File("Snippets of Kate", ".local/share/ktexteditor_snippets/data/keepsake-test.xml",
+         '<snippets name="Keepsake test" filetypes="" authors="" license="" namespace="">\n'
+         " <script></script>\n <item>\n  <match>keepsake</match>\n"
+         "  <fillin>Keepsake test</fillin>\n </item>\n</snippets>\n"),
+    File("External tool of Kate", ".config/kate/externaltools/keepsake-test.ini",
+         "[General]\nactionName=externaltool_keepsake_test\narguments=Keepsake\n"
+         "category=Keepsake\nexecutable=echo\nname=keepsake-test\n"),
+    File("Network folder", ".local/share/remoteview/keepsake-test.desktop",
+         "[Desktop Entry]\nIcon=folder-remote\nName=Keepsake test\nType=Link\n"
+         "URL=sftp://keepsake.example/\n"),
     File("Icon in the panel", ICON,
          ENTRY + "Name=Keepsake test\nIcon={home}/" + PICTURE + "\nExec={home}/" + SCRIPT + "\n",
          mode=0o755),

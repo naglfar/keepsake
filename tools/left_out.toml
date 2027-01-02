@@ -17,7 +17,7 @@ names = [
 
 [[settings]]
 why = "only state"
-names = ["*staterc", "trashrc", "kconf_updaterc", "ktimezonedrc", "kalk/history.json"]
+names = ["*staterc", "trashrc", "kconf_updaterc", "ktimezonedrc", "kalk", "kalk/history.json"]
 
 [[settings]]
 why = "the arrangement of the screens, which is only shown"
@@ -39,6 +39,62 @@ names = ["falkon/*", "libreoffice/*", "vimrc", "stokenrc", "sddmthemeinstallerrc
 why = "no longer used by Plasma 6, which takes over the commands in it"
 names = ["khotkeysrc"]
 
+[[settings]]
+why = "of a program that the System Monitor has replaced"
+names = ["ksysguardrc"]
+
+[[settings]]
+why = "hardly more than the size or state of a window, or what was typed last"
+names = [
+    "device_automounter_kcmrc", "fileviewgitpluginrc", "fileviewhgpluginrc", "kate-snippetsrc",
+    "keditbookmarksrc", "keditfiletyperc", "kfindrc", "kfontinstuirc", "kfontviewrc",
+    "khelpcenterrc", "kinfocenterrc", "kmenueditrc", "kwalletmanager5rc", "kwin_dialogsrc",
+    "partitionmanagerrc", "plasma.emojierrc", "kcharselectrc",
+    "kde_cdemurc", "plasmawindowedrc", "krunner-plugininstallerrc",
+]
+
+[[settings]]
+why = "has no switch in a window, only for editing by hand"
+names = [
+    "kbookmarkrc", "kglobalaccelrc", "kio_isorc", "kionfsrc", "purposerc", "startkderc",
+    "taskmanagerrulesrc",
+]
+
+[[settings]]
+why = "how names are written on one server, which nobody would look for here"
+names = ["kio_fishrc", "kio_ftprc", "kio_httprc"]
+
+[[settings]]
+why = "comes with the system or KDE"
+names = ["addressformatrc", "kcm-about-distrorc", "gkxkbrc"]
+
+[[settings]]
+why = "the sign-in to the KDE Store"
+names = ["atticarc"]
+
+[[settings]]
+why = "of reports about crashes, as the developers need them"
+names = ["drkonqirc"]
+
+[[settings]]
+why = "widgets in windows of their own"
+names = ["plasmawindowed-appletsrc"]
+
+[[settings]]
+why = "of programs that embed the editor of Kate and have no file of their own"
+names = ["katepartrc"]
+
+[[settings]]
+why = "of Konqueror, but only read, or state"
+names = [
+    "activitiesrc", "dirfilterrc", "dolphinpartrc", "fsviewrc", "kabcrc", "kcmnspluginrc",
+    "kcookiejarrc", "kfmclientrc", "kimgallerypluginrc", "kkonquerorrc", "settingspluginrc",
+]
+
+[[settings]]
+why = "of Krusader for archives, which has the settings in krusaderrc"
+names = ["ekrarc", "kio_krarc", "krarc", "Krarc", "org.kde.kio.worker.krarc"]
+
 [[data]]
 why = "only the system has files there"
 names = [
@@ -53,6 +109,27 @@ names = [
     "baloo", "kactivitymanagerd*", "kded?", "kwalletd", "RecentDocuments", "recently-used.xbel",
     "stalefiles", "libkunitconversion/*", "drkonqi", "discover", "kcm_recentFiles",
 ]
+
+[[data]]
+why = "only the system has files there, or nothing is"
+names = [
+    "kateproject", "kcalc", "kcharselect", "kcontrol", "kdevappwizard*", "keditfiletype",
+    "kf6/purpose", "kfontinst", "khelpcenter", "kinfocenter", "kmenuedit", "kolourpaint",
+    "plasma/packages", "plasma5support/services", "spectacle", "systemmonitor", "systemsettings",
+    "xdg-desktop-portal-kde",
+]
+
+[[data]]
+why = "content or state: lists of music and books, notes in documents, open files"
+names = ["elisa", "gwenview", "kwrite*", "okular", "plasmashell", "tellico*"]
+
+[[data]]
+why = "programs that were installed by hand and have to be there"
+names = ["krunner", "krunner/dbusplugins"]
+
+[[data]]
+why = "the old place of the file, and the one in ~/.config is saved"
+names = ["mimeapps.list"]
 
 [[data]]
 why = "what has been copied or thrown away, not settings"

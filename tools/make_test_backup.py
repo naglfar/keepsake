@@ -60,6 +60,23 @@ CONFIG = {
     "baloofileinformationrc": "[Misc]\nversion=13\n\n[Show]\nkfileitem#owner=true\nwidth=false\n",
     "systemmonitorrc": "[General]\npageOrder=mine.page,overview.page\nstartPage=mine.page\n",
     "kiorc": "[Confirmations]\nConfirmTrash=true\n\n[Executable scripts]\nbehaviourOnLaunch=open\n",
+    "oxygenrc": "[Windeco]\nButtonSize=ButtonLarge\n",
+    "klanguageoverridesrc": "[Language]\nkate=@ByteArray(en_US)\n",
+    "systemsettingsrc": "[systemsettings_sidebar_mode]\nHighlightNonDefaultSettings=true\n",
+    "ffmpegthumbsrc": "[General]\nfilmstrip=false\n",
+    "jpegcreatorrc": "[General]\nrotate=false\n",
+    "fileviewsvnpluginrc": "[General]\nshowUpdates=true\n",
+    "katemoderc": "[Mine]\nSection=Mine\nWildcards=*.mine\n",
+    "kate/externaltools/mine.ini": "[General]\nexecutable={home}/bin/tool\nname=mine\n",
+    "kate/lspclient/settings.json": '{"servers": {"mine": {"command": ["mine"]}}}\n',
+    "okular-generator-popplerrc": "[General]\nEnhanceThinLines=Shape\n",
+    "okular-generator-ghostscriptrc": "[General]\nPlatformFonts=true\n",
+    "gwenview_importerrc": "[General]\nAutoRename=false\n",
+    "yakuakerc": "[Appearance]\nSkin=mine\n\n[Window]\nHeight=70\nScreen=2\n",
+    "kcalcrc": "[General]\nCalculatorMode=science\n",
+    "elisarc": "[PlayerSettings]\nShowSystemTrayIcon=true\n",
+    "filelightrc": "[filelight_part]\nshowSmallFiles=true\n",
+    "krusaderrc": "[Look&Feel]\nMark Dirs=true\n",
 }
 DATA = {
     "mime/packages/application-x-mine.xml": '<mime-info><mime-type type="application/x-mine">'
@@ -77,6 +94,15 @@ DATA = {
     "ViewMode=1\n\n[Settings]\nHiddenFilesShown=true\n",
     "kfile/bookmarks.xml": '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xbel>\n<xbel>\n'
     ' <bookmark href="file://{home}/bin">\n  <title>Mine</title>\n </bookmark>\n</xbel>\n',
+    "kate/fsbookmarks.xml": '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xbel>\n<xbel>\n'
+    ' <bookmark href="file://{home}/bin">\n  <title>Mine</title>\n </bookmark>\n</xbel>\n',
+    "krusader/useractions.xml": "<KrusaderUserActions/>\n",
+    "kate/sessions/mine.katesession": "[Document 0]\nURL=file://{home}/bin/run.sh\n",
+    "kate/keyboardmacros.json": '{"mine": "abc"}\n',
+    "ktexteditor_snippets/data/mine.xml": '<snippets name="Mine"/>\n',
+    "remoteview/mine.desktop": "[Desktop Entry]\nName=Mine\nType=Link\n"
+    "URL=sftp://server.example/\n",
+    "yakuake/skins/mine/title.skin": "[Description]\nSkin=Mine\n",
     "plasma_icons/mine.desktop": "[Desktop Entry]\nExec={home}/bin/run.sh\nIcon=mine\nName=Mine\n"
     "Type=Application\n",
     "kwin/tabbox/mine/metadata.json": '{"KPlugin": {"Id": "mine"}}\n',

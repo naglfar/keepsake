@@ -165,8 +165,8 @@ DEFAULT_PLASMA = 6
 """The Plasma major version whose manifest is used when the version is not known."""
 
 
-TRANSLATED = frozenset({"System Monitor"})
-"""Applications that are called something else in other languages."""
+TRANSLATED = frozenset({"System Monitor", "Other applications"})
+"""Of the applications, those that are called something else in other languages."""
 
 
 def texts() -> Iterator[Message]:

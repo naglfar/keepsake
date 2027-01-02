@@ -71,3 +71,15 @@ def test_nothing_is_both_saved_and_left_out():
     assert all(patterns.values())
     both = {f for f in saved for p in patterns if TOOL["fnmatchcase"](f, p)}
     assert both <= {"kwinoutputconfig.json"}
+
+
+def test_what_a_program_names_after_itself(tmp_path):
+    for name in ("foo", "bar", "gone"):
+        path = tmp_path / f"share/applications/org.kde.{name}.desktop"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    config = tmp_path / "config"
+    (config / "bar").mkdir(parents=True)
+    (config / "foorc").touch()
+    names = TOOL["from_their_names"]([tmp_path / "share"], config)
+    assert sorted(names) == [("bar", "org.kde.bar.desktop"), ("foorc", "org.kde.foo.desktop")]

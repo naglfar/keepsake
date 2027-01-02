@@ -6,7 +6,7 @@ only read for showing and comparing them."""
 import re
 from pathlib import Path
 
-FILES = ("KDE/Sonnet.conf",)
+FILES = ("KDE/Sonnet.conf", "klanguageoverridesrc")
 """Below ``$XDG_CONFIG_HOME``."""
 SIMPLE = {"a": "\a", "b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t", "v": "\v"}
 ESCAPE = re.compile(r"\\(?:x([0-9a-fA-F]+)|([0-7]+)|(.))|([\",])", re.DOTALL)

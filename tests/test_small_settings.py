@@ -9,6 +9,7 @@ from keepsake import archive, cli, commands, host, operations, plasma, session, 
 from keepsake.i18n import i18n
 from keepsake.kconfig import KConfigFile
 from keepsake.known import setting_names
+from keepsake.manifest import load_builtin
 
 EVERYWHERE = {
     "KDE/Sonnet.conf": "[General]\ncheckUppercase=false\n"
@@ -390,3 +391,122 @@ def test_a_task_switcher_from_the_store_stays_a_reference(tmp_path, activate, ca
         assert [item.name for item in saved.store] == ["Bought"]
     assert "kwin/tabbox/mine/metadata.json" in names
     assert not [name for name in names if "bought" in name]
+
+
+KATE = {
+    ".config": {
+        "kate/externaltools/mine.ini": "[General]\nexecutable={home}/bin/mine\n",
+        "kate/lspclient/settings.json": "{}\n",
+        "kate/formatting/settings.json": "{}\n",
+        "kate/debugger/dap.json": "{}\n",
+        "katemoderc": "[Mine]\nWildcards=*.mine\n",
+    },
+    ".local/share": {
+        "ktexteditor_snippets/data/mine.xml": "<snippets/>\n",
+        "kate/keyboardmacros.json": "{}\n",
+        "kate/sessions/mine.katesession": "[Document 0]\nURL=file://{home}/a.txt\n",
+    },
+}
+
+
+def test_what_is_set_up_in_kate(tmp_path, activate):
+    old = activate(tmp_path / "old")
+    for folder, files in KATE.items():
+        write(old, {n: text.replace("{home}", str(old)) for n, text in files.items()}, folder)
+    write(old, {"kate/anonymous.katesession": "[Document 0]\n"}, ".local/share")
+    target = tmp_path / "one.keepsake.tar.gz"
+    assert cli.main(["save", "-c", "kate", str(target)]) == cli.EXIT_OK
+    new = activate(tmp_path / "new")
+    restore(target)
+    for folder, files in KATE.items():
+        for name, text in files.items():
+            assert (new / folder / name).read_text() == text.replace("{home}", str(new)), name
+    assert not (new / ".local/share/kate/anonymous.katesession").exists()
+
+
+def test_the_language_of_a_single_application(tmp_path, activate):
+    """Qt writes the file, in its own way."""
+    old = "[Language]\nkate=@ByteArray(en_US)\norg.kde.a%20b=@ByteArray(de:fr)\n"
+    write(activate(tmp_path / "old"), {"klanguageoverridesrc": old})
+    backup = save(tmp_path / "one.keepsake.tar.gz")
+    new = activate(tmp_path / "new")
+    restore(backup)
+    assert (new / ".config/klanguageoverridesrc").read_text() == old
+    shown = small_names.SmallNames().find(
+        "klanguageoverridesrc", ("Language",), "kate", "@ByteArray(en_US)"
+    )
+    assert shown.value == "en_US"
+
+
+def test_yakuake_without_what_is_of_this_system(tmp_path, activate, monkeypatch):
+    saved = "[Dialogs]\nFirstRun=false\n\n[Window]\nHeight=70\nScreen=2\n"
+    write(activate(tmp_path / "old"), {"yakuakerc": saved})
+    backup = save(tmp_path / "one.keepsake.tar.gz")
+    new = activate(tmp_path / "new")
+    monkeypatch.setattr(host, "identity", lambda: "another-system")
+    restore(backup)
+    assert (new / ".config/yakuakerc").read_text() == "[Window]\nHeight=70\n"
+
+
+def test_network_folders(tmp_path, activate):
+    folder = ".local/share/remoteview"
+    write(activate(tmp_path / "old"), {"mine.desktop": "[Desktop Entry]\n", "a.txt": "x"}, folder)
+    backup = save(tmp_path / "one.keepsake.tar.gz")
+    new = activate(tmp_path / "new")
+    restore(backup)
+    assert [path.name for path in (new / folder).iterdir()] == ["mine.desktop"]
+
+
+KRUSADER = """[Dependencies]
+tar=/usr/bin/tar
+
+[Look&Feel]
+Mark Dirs=true
+
+[Private]
+cmdline history=secret
+
+[Startup]
+Show FN Keys=false
+Splitter Sizes=1,2
+
+[Startup][Left Tab Bar][Tabs][Tab0]
+Type=List
+Url=/somewhere
+
+[Startup][Left Tab Bar][Tabs][Tab0][View]
+IconSize=16
+"""
+
+
+def test_smaller_programs_without_their_state(tmp_path, activate, capsys):
+    old = activate(tmp_path / "old")
+    files = {
+        "kcalcrc": "[General]\nbeep=false\n",
+        "krusaderrc": KRUSADER,
+        "krenamerc": "[ExtHistoryComboFILENAME_TEMPLATE]\nHistoryList=a\n\n"
+        "[GUISettings]\nStepping=2\n",
+        "kid3rc": "[MainWindow]\nGeometry=x\n\n[Network]\nProxyPassword=secret\n",
+    }
+    write(old, files)
+    write(old, {"krusader/useractions.xml": "<a/>", "tellico/data/a.png": "x"}, ".local/share")
+    target = tmp_path / "one.keepsake.tar.gz"
+    wanted = ("other-applications", "kid3", "krusader", "tellico")
+    options = [o for category in wanted for o in ("-c", category)]
+    assert cli.main(["save", *options, str(target)]) == cli.EXIT_OK
+    assert "kid3rc contains a password for a proxy" in capsys.readouterr().out
+    new = activate(tmp_path / "new")
+    restore(target)
+    assert {name: (new / ".config" / name).read_text() for name in files} == {
+        "kcalcrc": files["kcalcrc"],
+        "krusaderrc": "[Look&Feel]\nMark Dirs=true\n\n[Startup]\nShow FN Keys=false\n",
+        "krenamerc": "[GUISettings]\nStepping=2\n",
+        "kid3rc": "[Network]\nProxyPassword=secret\n",
+    }
+    data = [p.name for p in (new / ".local/share").rglob("*") if p.is_file()]
+    assert "useractions.xml" in data and "a.png" not in data
+
+
+def test_each_program_that_shares_a_page_is_named():
+    category = load_builtin(6).category("other-applications")
+    assert {entry.file for entry in category.config} == set(small_names.PROGRAMS)

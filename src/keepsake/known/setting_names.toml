@@ -1674,3 +1674,220 @@ Simple = "icons"
 Detail = "details"
 Tree = "tree"
 DetailTree = "tree with details"
+
+# -- Applications -----------------------------------------------------------------------
+
+[[page]]
+file = "yakuakerc"
+catalog = "yakuake"
+groups = ["Window"]
+
+[page.settings]
+Screen = { text = "Screen to use", context = "@label" }
+Width = { text = "Window width", context = "@label" }
+Height = { text = "Window height", context = "@label" }
+Position = { text = "Window position", context = "@label" }
+ShowOnAllDesktops = { text = "Show window on all desktops", context = "@label" }
+KeepOpen = { text = "Keep window open", context = "@label" }
+KeepOpenAfterLastSessionCloses = { text = "Keep window open after last session closes", context = "@label" }
+ToggleToFocus = { text = "Use open/retract shortcut to focus window", context = "@label" }
+KeepAbove = { text = "Keep window on top", context = "@label" }
+ShowTitleBar = { text = "Show title bar", context = "@label" }
+ShowTabBar = { text = "Show tab bar", context = "@label" }
+DynamicTabTitles = { text = "Dynamic tab titles", context = "@label" }
+ShowSystrayIcon = { text = "Show a system tray icon", context = "@label" }
+
+[[page]]
+file = "yakuakerc"
+catalog = "yakuake"
+groups = ["Behavior"]
+
+[page.settings]
+FocusFollowsMouse = { text = "Focus follows mouse", context = "@label" }
+OpenAfterStart = { text = "Open after start", context = "@label" }
+RememberFullscreen = { text = "Remember window fullscreen state", context = "@label" }
+
+[[page]]
+file = "yakuakerc"
+catalog = "yakuake"
+groups = ["Appearance"]
+
+[page.settings]
+Skin = { text = "Skin", context = "@label" }
+SkinInstalledWithKns = { text = "Skin installed by KNS", context = "@label" }
+Translucency = { text = "Use translucent background", context = "@label" }
+BackgroundColor = { text = "Window background color", context = "@label" }
+BackgroundColorOpacity = { text = "Background color opacity", context = "@label" }
+TerminalHighlightOnManualActivation = { text = "Highlight newly focused terminals", context = "@label" }
+HideSkinBorders = { text = "Hide the borders defined by the skin", context = "@label" }
+TerminalHighlightOpacity = { text = "Terminal highlight opacity", context = "@label" }
+TerminalHighlightDuration = { text = "Terminal highlight duration", context = "@label" }
+KeyboardInputBlockIndicatorColor = { text = "Keyboard input block indicator color", context = "@label" }
+KeyboardInputBlockIndicatorOpacity = { text = "Keyboard input block indicator opacity", context = "@label" }
+KeyboardInputBlockIndicatorDuration = { text = "Keyboard input block indicator duration", context = "@label" }
+
+[[page]]
+file = "yakuakerc"
+catalog = "yakuake"
+groups = ["Animation"]
+
+[page.settings]
+UseWMAssist = { text = "Attempt to use the window manager to animate the window", context = "@label" }
+Frames = { text = "Animation frames", context = "@label" }
+
+[[page]]
+file = "yakuakerc"
+catalog = "yakuake"
+groups = ["AutoOpen"]
+
+[page.settings]
+PollMouse = { text = "Auto-open window", context = "@label" }
+PollInterval = { text = "Mouse pointer poll interval", context = "@label" }
+
+[[page]]
+file = "yakuakerc"
+catalog = "yakuake"
+groups = ["Dialogs"]
+
+[page.settings]
+ConfirmQuit = { text = "Confirm quit with multiple sessions", context = "@label" }
+
+[[page]]
+file = "elisarc"
+catalog = "elisa"
+groups = ["PlayerSettings"]
+
+[page.settings]
+ShowNowPlayingBackground = { text = "Show background on Now Playing page", context = "@option:check" }
+ShowProgressOnTaskBar = { text = "Show progress on task manager entries", context = "@option:check" }
+ShowSystemTrayIcon = { text = "Keep running in system tray when main window is closed", context = "@option:check" }
+PlayAtStartup = { text = "Start playing on startup", context = "@option:check" }
+ScanAtStartup = { text = "Scan for new music on startup", context = "@option:check" }
+
+[page.own]
+UseFavoriteStyleRatings = "Mark songs as favorites instead of rating them with stars"
+
+[[page]]
+file = "elisarc"
+groups = ["ElisaFileIndexer"]
+
+[page.own]
+RootPath = "Music folders"
+
+[[page]]
+file = "elisarc"
+groups = ["Playlist"]
+
+[page.own]
+AlwaysUseAbsolutePlaylistPaths = "Save playlists with full paths"
+
+[[page]]
+file = "elisarc"
+catalog = "elisa"
+groups = ["Views"]
+
+[page.settings]
+EmbeddedView = { text = "Embed category in sidebar:", context = "@label:listbox" }
+InitialView = { text = "Initial view on startup:", context = "@label:listbox" }
+InitialFilesViewPath = { text = "Initial location for Files view:", context = "@label:textbox" }
+
+[page.own]
+SortRolePreferences = "What the views are sorted by"
+SortOrderPreferences = "Sort order of the views"
+ViewStylePreferences = "Style of the views"
+
+[[page]]
+file = "filelightrc"
+catalog = "filelight"
+groups = ["filelight_part"]
+
+[page.settings]
+skipList = { text = "Do not scan these folders", context = "@title:group" }
+scheme = { text = "Colors:", context = "@title:group" }
+
+[page.own]
+scanAcrossMounts = "Scan files on other disks"
+scanRemoteMounts = "Scan files on remote filesystems"
+showSmallFiles = "Show small files"
+showFoldersSidebar = "Show the sidebar with folders"
+contrast = "Contrast of the colors"
+
+[[page]]
+file = "kcalcrc"
+groups = ["General"]
+
+[page.own]
+beep = "Beep on errors"
+captionresult = "Show the result in the window title"
+groupdigits = "Group digits"
+twoscomplement = "Two's complement for numbers that are not decimal"
+CalculatorMode = "Calculator mode"
+ShowBitset = "Show the bit editor"
+ShowConstants = "Show the buttons for constants"
+ShowHistory = "Show the history"
+AngleMode = "Unit for angles"
+BaseMode = "Numeral system"
+ForceScientificNotation = "Always use scientific notation"
+
+[page.values.CalculatorMode]
+simple = "simple"
+science = "science"
+statistics = "statistics"
+numeral = "numeral systems"
+
+[[page]]
+file = "kcalcrc"
+groups = ["Precision"]
+
+[page.own]
+precision = "Maximum number of digits"
+fixed = "Fixed number of decimal places"
+fixedprecision = "Decimal places"
+
+[[page]]
+file = "kcalcrc"
+groups = ["Font"]
+
+[page.own]
+ButtonFont = "Font of the buttons"
+DisplayFont = "Font of the display"
+HistoryFont = "Font of the history"
+
+[[page]]
+file = "ffmpegthumbsrc"
+groups = ["General"]
+
+[page.own]
+filmstrip = "Previews of videos look like a film strip"
+sequenceSeekPercentages = "Places in a video that previews show (%)"
+cacheSize = "Memory for previews of videos"
+
+[[page]]
+file = "jpegcreatorrc"
+groups = ["General"]
+
+[page.own]
+rotate = "Rotate previews of photos automatically"
+
+[[page]]
+file = "fileviewsvnpluginrc"
+groups = ["General"]
+
+[page.own]
+showUpdates = "Show updates in Subversion folders"
+
+[[page]]
+file = "gwenview_importerrc"
+groups = ["General"]
+
+[page.own]
+DestinationUrl = "Folder for imported photos"
+AutoRename = "Rename photos when importing them"
+AutoRenameFormat = "Names of imported photos"
+
+[[page]]
+file = "systemsettingsrc"
+groups = ["systemsettings_sidebar_mode"]
+
+[page.own]
+HighlightNonDefaultSettings = "Highlight changed settings in System Settings"

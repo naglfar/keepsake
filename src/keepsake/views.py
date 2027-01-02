@@ -87,10 +87,13 @@ def setting_label(
     group: str,
     key: str,
 ) -> labels.Label | None:
-    """System Settings' name for a Plasma setting; applications have their own dialogs,
-    and shortcuts are named by their actions."""
-    if found is None or sections.get(category) != "plasma" or file == origin.SHORTCUTS:
+    """System Settings' name for a Plasma setting; shortcuts are named by their actions.
+    Applications have their own dialogs, so a key means something else there: only the table
+    names their settings."""
+    if found is None or file == origin.SHORTCUTS:
         return None
+    if sections.get(category) != "plasma":
+        return found.listed(key, file, group)
     return found.get(key, file, group)
 
 
@@ -134,6 +137,19 @@ FOLDERS = {
     bookmarks.SHARED: mark("Bookmarks of Dolphin and the file dialog"),
     bookmarks.DOLPHIN: mark("Bookmarks of Dolphin"),
     "konqueror/bookmarks.xml": mark("Bookmarks of Konqueror"),
+    bookmarks.KATE: mark("Bookmarks of the file browser in Kate"),
+    "remoteview": mark("Network folders"),
+    "ktexteditor_snippets": mark("Snippets"),
+    "~/.config/kate": mark("External tools, language servers, formatting and debuggers"),
+    "kate": mark("Sessions and keyboard macros"),
+    **dict.fromkeys(("yakuake/skins", "yakuake/kns_skins"), mark("Skins for Yakuake")),
+    "konqsidebartng": mark("Sidebar"),
+    "krusader": mark("Your own actions and bookmarks"),
+    "okteta": mark("Structures and view profiles of Okteta"),
+    "tellico/entry-templates": mark("Templates for entries"),
+    "tellico/report-templates": mark("Templates for reports"),
+    "tellico/collection-templates": mark("Templates for collections"),
+    "tellico/data-sources": mark("Data sources"),
     folder_view.FILE: mark("Display style for all folders"),
     commands.MENUS: mark("Your own entries in the context menu"),
     file_types.FOLDER: mark("Your own file types"),
@@ -231,6 +247,8 @@ def _special_names(data_dirs: list[Path], launchers: FavoriteNames) -> Callable[
             return this_system.shown(file, group, key, value)
         if file in small_names.FILES or (file == "kwinrc" and group[:1] == (small_names.TILES,)):
             return small.find(file, group, key, value)
+        if file in small_names.PROGRAMS:
+            return Shown(group=small_names.PROGRAMS[file])
         if found := programs.find(file, group, key, value):
             return found
         if name := design.find(file, group, key, value):

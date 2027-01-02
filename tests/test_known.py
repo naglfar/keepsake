@@ -140,3 +140,16 @@ def test_defaults_of_scripts_and_effects(tmp_path):
         "Script-tidy": {"Wait": defaults.Default("5", "Int")},
         "Effect-scale][More": {"Wait": defaults.Default("7", "Int")},
     }}  # fmt: skip
+
+
+def test_kid3_writes_what_it_has_by_default():
+    c = origin.Classifier({}, KConfigFile(), lambda *_: None, known.defaults({}))
+
+    def verdict(file: str, key: str, value: str) -> str:
+        return c.classify(file, ("Files",), key, None, value).origin
+
+    assert verdict("kid3rc", "MarkChanges", "true") == "default"
+    assert verdict("kid3rc", "MarkChanges", "false") == "changed"
+    assert verdict("otherrc", "MarkChanges", "true") == "unknown"  # the group is a common name
+    commands = known.defaults({})["kid3rc/MenuCommands"]
+    assert commands["Command2"]["value"] == "Album Art,@beginmenu,0"

@@ -1410,6 +1410,8 @@ def _plan_data(
         for member in mine:
             if baseline is not None and theirs is not None:
                 _compare_member(archive, baseline, data, member, theirs.by_path.get(member.path))
+            elif member.path in bookmarks.FILES and theirs is None:
+                _plan_bookmarks(plan, archive, category.id, member, system, ours)
             elif path in folders:
                 _plan_command(plan, archive, data, member, system, coming)
             elif path in own_types and not _is_file_type(archive, member):

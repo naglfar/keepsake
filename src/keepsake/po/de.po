@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: keepsake\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 18:45+0100\n"
+"POT-Creation-Date: 2027-01-02 17:44+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2512,6 +2512,10 @@ msgid "Fields in the information panel"
 msgstr "Felder in der Informationsanzeige"
 
 #: src/keepsake/small_names.py
+msgid "Language of single applications"
+msgstr "Sprache einzelner Anwendungen"
+
+#: src/keepsake/small_names.py
 msgid "Tiles for windows"
 msgstr "Kacheln für Fenster"
 
@@ -2569,6 +2573,10 @@ msgstr "Hintergrundbild"
 #: src/keepsake/store.py
 msgid "Wallpaper plugin"
 msgstr "Hintergrundbild-Modul"
+
+#: src/keepsake/store.py
+msgid "Yakuake skin"
+msgstr "Design für Yakuake"
 
 #: src/keepsake/store.py
 #, python-brace-format
@@ -2794,6 +2802,58 @@ msgstr "Lesezeichen von Dolphin"
 #: src/keepsake/views.py
 msgid "Bookmarks of Konqueror"
 msgstr "Lesezeichen von Konqueror"
+
+#: src/keepsake/views.py
+msgid "Bookmarks of the file browser in Kate"
+msgstr "Lesezeichen der Dateiansicht in Kate"
+
+#: src/keepsake/views.py
+msgid "Network folders"
+msgstr "Netzwerkordner"
+
+#: src/keepsake/views.py
+msgid "Snippets"
+msgstr "Textbausteine"
+
+#: src/keepsake/views.py
+msgid "External tools, language servers, formatting and debuggers"
+msgstr "Externe Werkzeuge, Sprachserver, Formatierung und Debugger"
+
+#: src/keepsake/views.py
+msgid "Sessions and keyboard macros"
+msgstr "Sitzungen und Tastaturmakros"
+
+#: src/keepsake/views.py
+msgid "Skins for Yakuake"
+msgstr "Designs für Yakuake"
+
+#: src/keepsake/views.py
+msgid "Sidebar"
+msgstr "Seitenleiste"
+
+#: src/keepsake/views.py
+msgid "Your own actions and bookmarks"
+msgstr "Eigene Aktionen und Lesezeichen"
+
+#: src/keepsake/views.py
+msgid "Structures and view profiles of Okteta"
+msgstr "Strukturen und Ansichtsprofile von Okteta"
+
+#: src/keepsake/views.py
+msgid "Templates for entries"
+msgstr "Vorlagen für Einträge"
+
+#: src/keepsake/views.py
+msgid "Templates for reports"
+msgstr "Vorlagen für Berichte"
+
+#: src/keepsake/views.py
+msgid "Templates for collections"
+msgstr "Vorlagen für Sammlungen"
+
+#: src/keepsake/views.py
+msgid "Data sources"
+msgstr "Datenquellen"
 
 #: src/keepsake/views.py
 msgid "Display style for all folders"
@@ -4534,6 +4594,36 @@ msgstr "Systemmonitor"
 msgctxt "what a category of settings contains"
 msgid "Your own and changed pages, and their order"
 msgstr "Eigene und geänderte Seiten und ihre Reihenfolge"
+
+#: src/keepsake/manifests
+msgctxt "what a category of settings contains"
+msgid "Tag editor for music: formats, import, commands and shortcuts"
+msgstr "Tag-Editor für Musik: Formate, Import, Befehle und Kurzbefehle"
+
+#: src/keepsake/manifests
+msgctxt "what a category of settings contains"
+msgid "Web browser and file manager: views, web pages, sidebar and shortcuts"
+msgstr "Webbrowser und Dateiverwaltung: Ansichten, Webseiten, Seitenleiste und Kurzbefehle"
+
+#: src/keepsake/manifests
+msgctxt "what a category of settings contains"
+msgid "File manager with two panels: views, colors, your own actions, bookmarks and shortcuts"
+msgstr "Dateiverwaltung mit zwei Fensterhälften: Ansichten, Farben, eigene Aktionen, Lesezeichen und Kurzbefehle"
+
+#: src/keepsake/manifests
+msgctxt "what a category of settings contains"
+msgid "Collection manager: views, templates, data sources and shortcuts"
+msgstr "Sammlungsverwaltung: Ansichten, Vorlagen, Datenquellen und Kurzbefehle"
+
+#: src/keepsake/manifests
+msgctxt "a category of settings"
+msgid "Other applications"
+msgstr "Weitere Anwendungen"
+
+#: src/keepsake/manifests
+msgctxt "what a category of settings contains"
+msgid "Smaller KDE programs: Elisa, Filelight, KCalc, KolourPaint, KRename, KSystemLog, Okteta and Yakuake"
+msgstr "Kleinere KDE-Programme: Elisa, Filelight, KCalc, KolourPaint, KRename, KSystemLog, Okteta und Yakuake"
 
 #: src/keepsake/manifests
 msgctxt "what a category of settings contains"
@@ -7384,3 +7474,249 @@ msgstr "Dateidialog: Symbole der Orte passen sich dem Platz an"
 msgctxt "the name of a setting"
 msgid "File dialog: size of the icons of places"
 msgstr "Dateidialog: Größe der Symbole der Orte"
+
+#. elisarc: UseFavoriteStyleRatings
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Mark songs as favorites instead of rating them with stars"
+msgstr "Lieder als Favoriten markieren statt mit Sternen bewerten"
+
+#. elisarc: RootPath
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Music folders"
+msgstr "Musikordner"
+
+#. elisarc: AlwaysUseAbsolutePlaylistPaths
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Save playlists with full paths"
+msgstr "Wiedergabelisten mit vollständigen Pfaden speichern"
+
+#. elisarc: SortRolePreferences
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "What the views are sorted by"
+msgstr "Sortierkriterium der Ansichten"
+
+#. elisarc: SortOrderPreferences
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Sort order of the views"
+msgstr "Sortierreihenfolge der Ansichten"
+
+#. elisarc: ViewStylePreferences
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Style of the views"
+msgstr "Darstellung der Ansichten"
+
+#. filelightrc: scanAcrossMounts
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Scan files on other disks"
+msgstr "Dateien auf anderen Datenträgern einlesen"
+
+#. filelightrc: scanRemoteMounts
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Scan files on remote filesystems"
+msgstr "Dateien auf entfernten Dateisystemen einlesen"
+
+#. filelightrc: showSmallFiles
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Show small files"
+msgstr "Kleine Dateien anzeigen"
+
+#. filelightrc: showFoldersSidebar
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Show the sidebar with folders"
+msgstr "Seitenleiste mit Ordnern anzeigen"
+
+#. filelightrc: contrast
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Contrast of the colors"
+msgstr "Kontrast der Farben"
+
+#. kcalcrc: beep
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Beep on errors"
+msgstr "Signalton bei Fehlern"
+
+#. kcalcrc: captionresult
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Show the result in the window title"
+msgstr "Ergebnis im Fenstertitel anzeigen"
+
+#. kcalcrc: groupdigits
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Group digits"
+msgstr "Ziffern gruppieren"
+
+#. kcalcrc: twoscomplement
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Two's complement for numbers that are not decimal"
+msgstr "Zweierkomplement für nicht dezimale Zahlen"
+
+#. kcalcrc: CalculatorMode
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Calculator mode"
+msgstr "Rechnermodus"
+
+#. kcalcrc: CalculatorMode = simple
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "simple"
+msgstr "einfach"
+
+#. kcalcrc: CalculatorMode = science
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "science"
+msgstr "Wissenschaft"
+
+#. kcalcrc: CalculatorMode = statistics
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "statistics"
+msgstr "Statistik"
+
+#. kcalcrc: CalculatorMode = numeral
+#: src/keepsake/known/setting_names.toml
+msgctxt "the value of a setting"
+msgid "numeral systems"
+msgstr "Zahlensysteme"
+
+#. kcalcrc: ShowBitset
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Show the bit editor"
+msgstr "Bit-Editor anzeigen"
+
+#. kcalcrc: ShowConstants
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Show the buttons for constants"
+msgstr "Knöpfe für Konstanten anzeigen"
+
+#. kcalcrc: ShowHistory
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Show the history"
+msgstr "Verlauf anzeigen"
+
+#. kcalcrc: AngleMode
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Unit for angles"
+msgstr "Winkeleinheit"
+
+#. kcalcrc: BaseMode
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Numeral system"
+msgstr "Zahlensystem"
+
+#. kcalcrc: ForceScientificNotation
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Always use scientific notation"
+msgstr "Immer wissenschaftliche Schreibweise verwenden"
+
+#. kcalcrc: precision
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Maximum number of digits"
+msgstr "Höchstzahl der Ziffern"
+
+#. kcalcrc: fixed
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Fixed number of decimal places"
+msgstr "Feste Anzahl Nachkommastellen"
+
+#. kcalcrc: fixedprecision
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Decimal places"
+msgstr "Nachkommastellen"
+
+#. kcalcrc: ButtonFont
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Font of the buttons"
+msgstr "Schriftart der Knöpfe"
+
+#. kcalcrc: DisplayFont
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Font of the display"
+msgstr "Schriftart der Anzeige"
+
+#. kcalcrc: HistoryFont
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Font of the history"
+msgstr "Schriftart des Verlaufs"
+
+#. ffmpegthumbsrc: filmstrip
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Previews of videos look like a film strip"
+msgstr "Vorschau von Videos als Filmstreifen"
+
+#. ffmpegthumbsrc: sequenceSeekPercentages
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Places in a video that previews show (%)"
+msgstr "Stellen im Video, die die Vorschau zeigt (%)"
+
+#. ffmpegthumbsrc: cacheSize
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Memory for previews of videos"
+msgstr "Speicher für die Vorschau von Videos"
+
+#. jpegcreatorrc: rotate
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Rotate previews of photos automatically"
+msgstr "Vorschau von Fotos automatisch drehen"
+
+#. fileviewsvnpluginrc: showUpdates
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Show updates in Subversion folders"
+msgstr "Aktualisierungen in Subversion-Ordnern anzeigen"
+
+#. gwenview_importerrc: DestinationUrl
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Folder for imported photos"
+msgstr "Ordner für importierte Fotos"
+
+#. gwenview_importerrc: AutoRename
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Rename photos when importing them"
+msgstr "Fotos beim Importieren umbenennen"
+
+#. gwenview_importerrc: AutoRenameFormat
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Names of imported photos"
+msgstr "Namen importierter Fotos"
+
+#. systemsettingsrc: HighlightNonDefaultSettings
+#: src/keepsake/known/setting_names.toml
+msgctxt "the name of a setting"
+msgid "Highlight changed settings in System Settings"
+msgstr "Geänderte Einstellungen in den Systemeinstellungen hervorheben"

@@ -581,6 +581,15 @@ class Labels:
             found = replace(found, values={**found.values, **own})
         return found
 
+    def listed(self, key: str, file: str, group: str) -> Label | None:
+        """Only what the table says of this very setting."""
+        name = setting_names.find(file, group, key)
+        found = self._from_table(name) if name else None
+        if name and found and name.values:
+            own = {_words(value): text for value, text in name.own_values().items()}
+            found = replace(found, values=own)
+        return found
+
     def _search_label(self, group: str, key: str) -> Label | None:
         """Of a search plugin's switch, or the list of those whose results come first."""
         page = self._pages.get(SEARCH, "")

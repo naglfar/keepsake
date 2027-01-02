@@ -5,6 +5,9 @@ included, and defines the defaults in C++. Its table is generated from the sourc
 ``tools/ktexteditor_defaults.py``, with the version from which each default applies, so
 the values of an older or newer KTextEditor are judged by its own defaults.
 
+Kid3 writes all of its settings, too. Its table, from ``tools/kid3_defaults.py``, is of one
+version, and its groups have the file in front (``kid3rc/Files``), as their names are common ones.
+
 The effects built into KWin have such definitions, but do not install them. Their table, from
 ``tools/kwin_effects.py``, also has the names of the settings, from the effects' dialogs.
 """
@@ -17,7 +20,7 @@ from typing import Any
 
 from keepsake.settings_forms import Control
 
-TABLES = ("ktexteditor.json", "kwin_effects.json")
+TABLES = ("ktexteditor.json", "kwin_effects.json", "kid3.json")
 LIBRARY_DIRS = ("/usr/lib", "/usr/lib64", "/usr/lib/*-linux-gnu", "/usr/local/lib")
 
 
@@ -34,7 +37,7 @@ def installed() -> dict[str, str]:
     """Versions of the components with a table, from their library's file name
     (``libKF6TextEditor.so.6.32.0``)."""
     found = {}
-    for table in _tables():
+    for table in (t for t in _tables() if "library" in t):
         for folder in LIBRARY_DIRS:
             names = glob.glob(f"{folder}/lib{table['library']}.so.*.*.*")
             if names:

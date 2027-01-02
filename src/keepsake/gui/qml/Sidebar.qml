@@ -30,7 +30,12 @@ Kirigami.GlobalDrawer {
         "gwenview": "gwenview",
         "spectacle": "spectacle",
         "ark": "ark",
-        "system-monitor": "utilities-system-monitor"
+        "system-monitor": "utilities-system-monitor",
+        "kid3": "kid3",
+        "konqueror": "konqueror",
+        "krusader": "krusader_user",
+        "tellico": "tellico",
+        "other-applications": "applications-other"
     })
 
     // Applications that are installed or have settings here; with a backup open, those
