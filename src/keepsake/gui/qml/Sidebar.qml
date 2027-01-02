@@ -285,12 +285,9 @@ Kirigami.GlobalDrawer {
             highlighted: root.current === "about"
             onClicked: root.show("about")
         },
-        Kirigami.Separator {
+        Kirigami.ListSectionHeader {
             Layout.fillWidth: true
-            Layout.topMargin: Kirigami.Units.smallSpacing
-            Layout.bottomMargin: Kirigami.Units.smallSpacing
-            Layout.leftMargin: Kirigami.Units.largeSpacing
-            Layout.rightMargin: Kirigami.Units.largeSpacing
+            text: i18n("Plasma settings")
         },
         ColumnLayout {
             Layout.fillWidth: true

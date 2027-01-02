@@ -199,7 +199,7 @@ Of login and logout, the applications open at the last logout are not saved, whi
 
 Saved are the settings of KRunner and its search plugins, and the web search keywords. Search
 plugins that are not KDE's come along if they keep their settings in `krunnerplugins/`, as is
-common for those in C++. The clipboard and the volume keys are in the category "Other". Not saved
+common for those in C++. The clipboard and the volume keys are in the category "Other settings". Not saved
 is what is only state: the history of the search and the clipboard, and which devices are muted.
 
 Web search keywords the user added or changed are files, in `kservices5/searchproviders` with

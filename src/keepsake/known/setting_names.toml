@@ -1140,7 +1140,7 @@ PushToTalkOsd = "Show push to talk"
 MutedMicrophoneReminderOsd = "Warn when an application uses a muted microphone"
 DefaultOutputDeviceOsd = "Show when the output device changes"
 
-# -- File search and small settings of the category "Other" ------------------------------
+# -- File search and small settings of the category "Other settings" ------------------------------
 
 [[page]]
 module = "kcm_baloofile"
