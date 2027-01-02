@@ -471,6 +471,10 @@ Keepsake would still change:
 python3 ~/keepsake-test/vm_test.py check
 ```
 
+It starts an icon's script and opens Dolphin for some seconds, as Dolphin then moves its display style
+to another place, where an undo has to find it. So check before each undo. At the end it says what to
+look at.
+
 It only works in virtual machines. `~/keepsake-test` has the AppImage as `keepsake` and
 `keepsake-gui`. The steps below are for what it cannot tell: how all of it looks, and special cases.
 To compare all files, keep a copy before the restore:

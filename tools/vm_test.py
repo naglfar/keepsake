@@ -30,6 +30,7 @@ import argparse
 import contextlib
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -39,6 +40,8 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, TextIO
+from xml.dom import minidom
+from xml.parsers.expat import ExpatError
 
 HERE = Path(__file__).resolve().parent
 BUILT = HERE.parent / "dist"
@@ -49,6 +52,8 @@ LOG = "log.txt"
 """In the folder below: all that this script has said."""
 WORK = "keepsake-test"
 """The folder in the home folder with the program and the backup."""
+RAN = "script-ran"
+"""There, made by the script below."""
 
 Kind = Literal["everywhere", "here", "stays"]
 """``everywhere``: restored on another system. ``here``: only if it is asked for, so
@@ -83,6 +88,11 @@ class File:
 
 VIEW = ".local/share/dolphin/view_properties/global/.directory"
 """Dolphin moves what is in it into an attribute of the folder."""
+VIEW_ATTRIBUTE = "user.kde.fm.viewproperties#1"
+VIEW_HERE = "[Dolphin]\nSortRole=type\nVersion=4\nZoomLevel=3\n"
+"""What ``start`` sets: icons, by their kind."""
+SHARED_VIEW = ("dolphinrc", "General", "GlobalViewProps", "true")
+"""One view for all folders, set on both: else Dolphin would not read that file here."""
 TRASH = "{home}/.local/share/Trash"
 SETTINGS = (
     Setting("Focus policy", "kwinrc", ("Windows",), "FocusPolicy", "FocusFollowsMouse",
@@ -108,6 +118,10 @@ SETTINGS = (
             "open", "here"),
     Setting("Pages of the System Monitor", "systemmonitorrc", ("General",), "startPage",
             "keepsake-test.page", "history.page"),
+    Setting("Color theme in Kate", "katerc", ("KTextEditor Renderer",), "Color Theme",
+            "Keepsake test", "Breeze Light"),
+    Setting("Color theme in Kate, by hand", "katerc", ("KTextEditor Renderer",),
+            "Auto Color Theme Selection", "false", "true"),
     Setting("Trash", "ktrashrc", (TRASH,), "Days", "23", "5"),
     Setting("Free space", "freespacenotifierrc", ("General",), "minimumSpace", "1234", "77"),
     Setting("GTK theme", "gtk-3.0/settings.ini", ("Settings",), "gtk-theme-name", "Adwaita",
@@ -123,6 +137,9 @@ SETTINGS = (
 
 ENTRY = "[Desktop Entry]\nType=Application\n"
 SCRIPT = "scripts/keepsake-test.sh"
+BESIDE = ".local/share/kio/servicemenus/keepsake-test.sh"
+ICON = ".local/share/plasma_icons/keepsake-test.desktop"
+PICTURE = "Pictures/keepsake-test.svg"
 FONTS = """<?xml version="1.0"?>
 <fontconfig>
  <match target="font"><edit mode="assign" name="hintstyle"><const>hintslight</const></edit></match>
@@ -131,8 +148,82 @@ FONTS = """<?xml version="1.0"?>
 PIXELS = (
     ' <match target="font"><edit mode="assign" name="rgba"><const>vbgr</const></edit></match>\n'
 )
+THEME = json.dumps(
+    {
+        "metadata": {"name": "Keepsake test", "revision": 1},
+        "text-styles": {
+            name: {"text-color": "#f0f0f0", "selected-text-color": "#ffffff"}
+            for name in ("Normal", "Keyword", "String", "Comment", "Function", "Variable")
+        },
+        "editor-colors": {
+            "BackgroundColor": "#502050",
+            "CurrentLine": "#603060",
+            "IconBorder": "#401040",
+            "LineNumbers": "#f0f0f0",
+            "TextSelection": "#8040a0",
+        },
+    }
+)
+"""A dark purple one, to be seen at once."""
+
+
+def _xbel(*entries: str) -> str:
+    begin = '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xbel>\n<xbel>\n'
+    return begin + "".join(entries) + "</xbel>\n"
+
+
+def _mark(title: str, path: str, hidden: bool = False) -> str:
+    """A place or bookmark, each to a folder of its own: by that Keepsake tells them apart."""
+    notes = '<info><metadata owner="http://www.kde.org"><IsHidden>true</IsHidden></metadata></info>'
+    return (
+        f' <bookmark href="file://{{home}}/{path}"><title>{title}</title>'
+        f"{notes if hidden else ''}</bookmark>\n"
+    )
+
+
+def _folder(title: str, *entries: str) -> str:
+    return f"<folder><title>{title}</title>{''.join(entries)}</folder>\n"
+
+
+PLACES = ".local/share/user-places.xbel"
+SHARED_MARKS = ".local/share/kfile/bookmarks.xml"
+"""The bookmarks of the file dialog. Dolphin only reads its own, if this file is missing."""
+DOLPHINS_MARKS = ".local/share/dolphin/bookmarks.xml"
+OLD_MARKS = {
+    PLACES: _xbel(_mark("Keepsake first", "scripts"), _mark("Keepsake second", "Papers", True)),
+    SHARED_MARKS: _xbel(
+        _folder("Keepsake folder", _mark("Keepsake one", "a"), _mark("Keepsake two", "b")),
+        _mark("Keepsake last", "c"),
+    ),
+}
+NEW_MARKS = {
+    PLACES: _xbel(_mark("Keepsake second", "Papers"), _mark("Keepsake only here", WORK)),
+    DOLPHINS_MARKS: _xbel(_folder("Keepsake folder", _mark("Keepsake only here", "d"))),
+}
+RESTORED_MARKS = {
+    PLACES: ["Keepsake first", "Keepsake second (hidden)", "Keepsake only here"],
+    SHARED_MARKS: [
+        ["Keepsake folder", "Keepsake one", "Keepsake two", "Keepsake only here"],
+        "Keepsake last",
+    ],
+}
+UNDONE_MARKS = {
+    PLACES: ["Keepsake second", "Keepsake only here"],
+    SHARED_MARKS: [],
+    DOLPHINS_MARKS: [["Keepsake folder", "Keepsake only here"]],
+}
+NAMES_OF_MARKS = {
+    PLACES: "Places in Dolphin",
+    SHARED_MARKS: "Bookmarks in Dolphin",
+    DOLPHINS_MARKS: "Dolphin's own bookmarks",
+}
+
 FILES = (
-    File("Script", SCRIPT, "#!/bin/sh\necho keepsake\n", mode=0o755),
+    File("Script", SCRIPT, f'#!/bin/sh\ntouch "$HOME/{WORK}/{RAN}"\n', mode=0o755),
+    File("Window rule", ".config/kwinrulesrc",
+         "[General]\ncount=1\nrules=keepsake-test\n\n[keepsake-test]\n"
+         "Description=Keepsake test\nskippager=true\nskippagerrule=2\nwmclass=konsole\n"
+         "wmclasscomplete=false\nwmclassmatch=2\n", mark="Description=Keepsake test"),
     File("Script in a hidden folder", ".config/keepsake-test/hidden.sh", "#!/bin/sh\necho hidden\n",
          "here", 0o755),
     File("Action for a device", ".local/share/solid/actions/keepsake-test.desktop",
@@ -141,25 +232,25 @@ FILES = (
          " == false\n"),
     File("Entry of the context menu", ".local/share/kio/servicemenus/keepsake-test.desktop",
          "[Desktop Action test]\nExec={home}/" + SCRIPT + " %F\nName=Keepsake test\n\n"
-         "[Desktop Entry]\nActions=test;\nMimeType=text/plain;\nType=Service\n", mode=0o755),
-    File("Place in Dolphin", ".local/share/user-places.xbel",
-         '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xbel>\n<xbel>\n'
-         ' <bookmark href="file://{home}/scripts"><title>Keepsake test</title></bookmark>\n'
-         "</xbel>\n", mark="<title>Keepsake test</title>"),
+         "[Desktop Action beside]\nExec={home}/" + BESIDE + " %F\nName=Keepsake test, beside\n\n"
+         "[Desktop Entry]\nActions=test;beside;\nMimeType=text/plain;\nType=Service\n",
+         mode=0o755),
+    File("Script beside that entry", BESIDE, f'#!/bin/sh\ntouch "$HOME/{WORK}/{RAN}"\n',
+         mode=0o755),
     File("Display style in Dolphin", VIEW,
          "[Dolphin]\nSortRole=size\nVersion=4\nViewMode=1\n", mark="SortRole=size"),
-    File("Bookmark in Dolphin", ".local/share/kfile/bookmarks.xml",
-         '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xbel>\n<xbel>\n'
-         ' <bookmark href="file://{home}/scripts"><title>Keepsake test</title></bookmark>\n'
-         "</xbel>\n", mark="<title>Keepsake test</title>"),
     File("Color theme of Kate", ".local/share/org.kde.syntax-highlighting/themes/keepsake.theme",
-         '{"metadata": {"name": "Keepsake test", "revision": 1}}\n'),
-    File("Icon on the desktop", ".local/share/plasma_icons/keepsake-test.desktop",
-         ENTRY + "Name=Keepsake test\nExec={home}/" + SCRIPT + "\n", mode=0o755),
+         THEME),
+    File("Icon in the panel", ICON,
+         ENTRY + "Name=Keepsake test\nIcon={home}/" + PICTURE + "\nExec={home}/" + SCRIPT + "\n",
+         mode=0o755),
+    File("Picture of that icon", PICTURE,
+         '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">'
+         '<circle cx="32" cy="32" r="30" fill="#c81e5a"/></svg>\n'),
     File("Task switcher", ".local/share/kwin/tabbox/keepsake_test/metadata.json",
          '{"KPackageStructure": "KWin/WindowSwitcher", "KPlugin": {"Id": "keepsake_test"}}\n'),
     File("Page of the System Monitor", ".local/share/plasma-systemmonitor/keepsake-test.page",
-         "[page]\nTitle=Keepsake test\nversion=1\n"),
+         "[page]\nTitle=Keepsake test\nicon=face-smile\nversion=1\n"),
     File("Autostart", ".config/autostart/keepsake-test.desktop",
          ENTRY + "Name=Keepsake test\nExec={home}/" + SCRIPT + "\n", "here"),
     File('Command from "Open With"', ".local/share/applications/keepsake-test.sh.desktop",
@@ -199,6 +290,7 @@ COLOR = "200,30,90"
 """Of the desktop in the second activity."""
 ACTIVITY = "Work"
 WIDGET = "org.kde.plasma.analogclock"
+ICON_WIDGET = "org.kde.plasma.icon"
 SHORTCUT = ("kwin", "Expose", "KWin", "Toggle Present Windows")
 WRITTEN = 15
 """Seconds until Plasma has surely written its files: the shell takes 10 (``corona.cpp``)."""
@@ -233,6 +325,19 @@ By hand, in System Settings, as only then the files are those that Plasma writes
   - an action for the clipboard, in the settings of its widget
   - another sound for one notification, and a favorite in the launcher
   - KDE Connect with a real phone, if it is to be tested
+"""
+
+
+LOOK = """
+To look at:
+  - panel, colors, fonts and windows; and that Keepsake's window works
+  - Dolphin: a list, the largest file first. In the sidebar "Keepsake first" is at the top
+  - the icon in the panel: a red circle called "Keepsake test"
+  - the context menu of a text file: "Keepsake test", which starts without a question
+  - Kate: dark purple. System Monitor: starts with the page "Keepsake test"
+"""
+LOOK_UNDONE = """
+To look at: panel, colors, fonts and windows; Dolphin has large icons again, by their kind.
 """
 
 
@@ -406,6 +511,9 @@ def prepare() -> int:
     print("Settings and files…")
     for file in FILES:
         write_file(file.path, file.text, file.mode)
+    for path, text in OLD_MARKS.items():
+        write_file(path, text)
+    _share_view()
     run("plasma-apply-colorscheme", "KeepsakeTest")  # before its name is set: then it does nothing
     for setting in SETTINGS:
         write_setting(setting, setting.old)
@@ -493,6 +601,15 @@ def _change_session() -> Iterator[str]:
         shell(f'panels()[0].addWidget("{WIDGET}")')
         if WIDGET not in _widgets():
             yield "a clock in the panel"
+    icon = str(Path.home() / ICON)
+    if icon not in _icons():
+        shell(
+            f'const w = panels()[0].addWidget("{ICON_WIDGET}");'
+            f' w.writeConfig("url", "file://{icon}");'
+            f' w.writeConfig("localPath", "{icon}"); w.reloadConfig()'
+        )
+        if icon not in _icons():
+            yield "an icon in the panel"
     names = ("4", *SHORTCUT, "1", "4", str(KEY), "0", "0", "0")
     target = ("org.kde.kglobalaccel", "/kglobalaccel", "org.kde.KGlobalAccel")
     bus(target, "setForeignShortcutKeys", "asa(ai)", *names)
@@ -503,6 +620,15 @@ def _change_session() -> Iterator[str]:
 def _widgets() -> list[str]:
     said = shell("print(panels().map(p => p.widgets().map(w => w.type).join(' ')).join(' '))")
     return (said or "").split()
+
+
+def _icons() -> list[str]:
+    """The files of the icons in panels."""
+    said = shell(
+        "for (const p of panels()) for (const w of p.widgets())"
+        f' if (w.type == "{ICON_WIDGET}") print(w.readConfig("localPath") + "\\n")'
+    )
+    return [line.strip() for line in (said or "").splitlines()]
 
 
 def _has_shortcut() -> bool:
@@ -525,16 +651,53 @@ def start() -> int:
     write_file(SPELLING, "[General]\ncheckUppercase=true\nignore_de_DE=KWin\n")
     for name, text in NOTES_HERE.items():
         write_file(f"{NOTES}/{name}", text)
+    (home / SHARED_MARKS).unlink(missing_ok=True)
+    for path, text in NEW_MARKS.items():
+        write_file(path, text)
+    _share_view()
+    _set_view(VIEW_HERE)
+    _print_called_missing()
     print("Other settings are set. Now:")
     print("  1. Log out and in, and take a snapshot of the machine to return to.")
     print("  2. Restore, in the window or with:")
     print(f"       {keepsake} restore --create-folders {backup}")
     print(f"  3. python3 {home / WORK}/vm_test.py check")
+    print(
+        "     It opens Dolphin for a moment, which then moves its display style to another place:"
+    )
+    print("     only so does the undo have to find it there.")
     print("  4. Log out and in, and check again.")
     print(f"  5. {keepsake} undo, and check --undone, also after a new login.")
     print("What is only restored if you turn it on is right either way: check says whether it was")
     print("restored or left out, to compare with your switches.")
     return 0
+
+
+def _share_view() -> None:
+    file, group, key, value = SHARED_VIEW
+    write_setting(Setting("One view for all folders", file, (group,), key, value, value), value)
+
+
+def _set_view(text: str) -> None:
+    """Dolphin's view for all folders, where the newer versions keep it, if the disk can do that."""
+    path = Path.home() / VIEW
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.setxattr(path.parent, VIEW_ATTRIBUTE, text.encode())
+        path.unlink(missing_ok=True)
+    except OSError:
+        path.write_text(text)
+
+
+def _print_called_missing() -> None:
+    """Scripts that Keepsake calls missing, although they are in the backup."""
+    plan = _preview()
+    if plan is None:
+        print("Keepsake's preview of the restore did not work.")
+        return
+    for app in plan["missing_apps"]:
+        if any(Path(script).name in app["reason"] for script in (SCRIPT, BESIDE)):
+            print(f"  WRONG  Keepsake says of {app['app']}: {app['reason']}")
 
 
 # -- check ----------------------------------------------------------------------------------------
@@ -549,7 +712,7 @@ class Found:
 
 
 def check(undone: bool) -> int:
-    found = [*check_files(undone), *check_session(undone)]
+    found = [*check_files(undone), *check_session(undone), *check_programs(undone)]
     for item in found:
         mark = "ok   " if item.right else "WRONG" if item.right is False else "?    "
         print(f"  {mark}  {item.what}" + (f": {item.detail}" if item.detail else ""))
@@ -559,7 +722,7 @@ def check(undone: bool) -> int:
     if not undone:
         print("Does what was restored or left out fit your switches?")
         _print_left()
-    print("\nTo look at: panel, colors, fonts and windows; and that Keepsake's window works.")
+    print(LOOK_UNDONE if undone else LOOK)
     return 1 if wrong else 0
 
 
@@ -602,6 +765,42 @@ def check_files(undone: bool) -> Iterator[Found]:
     detail = f"set: {named}, folder there: {made}"
     yield chosen("Missing folder", named and made, not (named or made), undone, detail)
     yield from _check_added(undone)
+    for path, expected in (UNDONE_MARKS if undone else RESTORED_MARKS).items():
+        now = _titles(home / path)
+        yield Found(NAMES_OF_MARKS[path], now == expected, "" if now == expected else str(now))
+    if undone:
+        yield Found("Display style from before", "SortRole=type" in _text(home / VIEW))
+
+
+def _titles(path: Path) -> list:
+    """Of the places or bookmarks of this script, in their order; a folder as a list that begins
+    with its own. KDE adds others between them."""
+    try:
+        root = minidom.parseString(path.read_bytes()).documentElement
+    except (OSError, ExpatError, ValueError):
+        return []
+
+    def of(node: minidom.Element) -> list:
+        found = []
+        for entry in node.childNodes:
+            if entry.nodeName not in ("bookmark", "folder"):
+                continue
+            title = "".join(
+                part.data
+                for name in entry.childNodes
+                if name.nodeName == "title"
+                for part in name.childNodes
+            )
+            if not title.startswith("Keepsake"):
+                continue
+            if entry.nodeName == "folder":
+                found.append([title, *of(entry)])
+            else:
+                hidden = "<IsHidden>true</IsHidden>" in entry.toxml()
+                found.append(title + " (hidden)" * hidden)
+        return found
+
+    return of(root)
 
 
 def _check_added(undone: bool) -> Iterator[Found]:
@@ -660,7 +859,7 @@ def _text(path: Path) -> str:
         pass
     if path == Path.home() / VIEW:
         with contextlib.suppress(OSError):
-            return os.getxattr(path.parent, "user.kde.fm.viewproperties#1").decode(errors="replace")
+            return os.getxattr(path.parent, VIEW_ATTRIBUTE).decode(errors="replace")
     return ""
 
 
@@ -679,6 +878,7 @@ def check_session(undone: bool) -> Iterator[Found]:
         edge = shell("print(panels()[0].location)")
         yield Found("Edge of the panel", (edge == "left") != undone, str(edge))
         yield Found("Clock in the panel", (WIDGET in _widgets()) != undone)
+        yield Found("Icon in the panel", (str(Path.home() / ICON) in _icons()) != undone)
     work = next((i for i, name in names.items() if name == ACTIVITY), None)
     if work is not None and not undone:
         color = shell(
@@ -698,14 +898,78 @@ def check_session(undone: bool) -> Iterator[Found]:
     yield Found("Text files open with it", (opens == "keepsake-test.sh.desktop") != undone, opens)
 
 
-def _print_left() -> None:
-    """What Keepsake itself would still change: also what the session has changed back."""
+def check_programs(undone: bool) -> Iterator[Found]:
+    """What only shows once a program does something with it."""
+    applies = _rule_applies()
+    what = "Window rule for Konsole applies"
+    if applies is None:
+        yield Found(what, None, "no window of Konsole, or KWin does not tell")
+    elif undone and applies:
+        yield Found(what, None, "still, which is right until Konsole is opened again")
+    else:
+        yield Found(what, applies != undone)
+    if not undone:
+        ran = Path.home() / WORK / RAN
+        ran.unlink(missing_ok=True)
+        program = next((p for p in ("kioclient", "kioclient5") if shutil.which(p)), "")
+        if not program or not open_for(5, program, "exec", str(Path.home() / ICON)):
+            yield Found("The icon starts its script", None, "kioclient is missing")
+        else:
+            yield Found("The icon starts its script", ran.exists())
+    if not open_for(8, "dolphin", "--new-window", str(Path.home())):
+        yield Found("Display style once Dolphin was open", None, "Dolphin is missing")
+        return
+    place = "in the file" if (Path.home() / VIEW).is_file() else "in the attribute"
+    wanted = "SortRole=type" if undone else "SortRole=size"
+    right = wanted in _text(Path.home() / VIEW)
+    yield Found("Display style once Dolphin was open", right, place)
+
+
+def open_for(seconds: float, *command: str) -> bool:
+    """Start a program and end it after that time, if it still runs; whether it could be started."""
+    if shutil.which(command[0]) is None:
+        return False
+    quiet = subprocess.DEVNULL
+    try:
+        started = subprocess.Popen(command, stdin=quiet, stdout=quiet, stderr=quiet)
+    except OSError:
+        return False
+    time.sleep(seconds)
+    started.terminate()
+    with contextlib.suppress(subprocess.TimeoutExpired):
+        started.wait(10)
+    return True
+
+
+def _rule_applies() -> bool | None:
+    """Whether KWin leaves the windows of Konsole out of the pager, as the rule says, which is in
+    nobody's way; None if it has none."""
+    kwin = "org.kde.KWin"
+    found = bus((kwin, "/WindowsRunner", "org.kde.krunner1"), "Match", "s", "konsole")
+    states = []
+    for id_ in dict.fromkeys(re.findall(r"\{[0-9a-f-]{36}\}", json.dumps(found))):
+        window = bus((kwin, "/KWin", kwin), "getWindowInfo", "s", id_)
+        with contextlib.suppress(LookupError, TypeError):
+            if "konsole" in window["resourceClass"]["data"]:
+                states.append(window["skipPager"]["data"])
+    return all(states) if states else None
+
+
+def _preview() -> dict | None:
+    """What a restore would do now."""
     work = Path.home() / WORK
     backup = newest(work, BACKUP)
     said = run(str(work / "keepsake"), "restore", "-n", "--json", str(backup)) if backup else None
     try:
-        plan = json.loads(said or "")
+        return json.loads(said or "")
     except ValueError:
+        return None
+
+
+def _print_left() -> None:
+    """What Keepsake itself would still change: also what the session has changed back."""
+    plan = _preview()
+    if plan is None:
         print("Keepsake's own comparison did not work.")
         return
     left: dict[str, int] = {}

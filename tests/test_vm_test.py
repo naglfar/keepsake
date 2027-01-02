@@ -21,6 +21,13 @@ sys.modules[spec.name] = vm  # for its dataclasses
 spec.loader.exec_module(vm)
 
 
+@pytest.fixture(autouse=True)
+def no_programs(monkeypatch):
+    """Never start any, such as Dolphin."""
+    monkeypatch.setattr(vm.subprocess, "run", lambda *_, **__: pytest.fail("runs a program"))
+    monkeypatch.setattr(vm.subprocess, "Popen", lambda *_, **__: pytest.fail("starts a program"))
+
+
 def config(command: tuple[str, ...]) -> str | None:
     """kreadconfig6 and kwriteconfig6."""
     options, rest = {"--group": []}, list(command[1:])
@@ -63,7 +70,7 @@ def machine(monkeypatch):
     monkeypatch.setattr(vm, "kde_tool", lambda name: name + "6")
     monkeypatch.setattr(vm.time, "sleep", lambda _: None)
     monkeypatch.setattr(vm.signal, "signal", lambda *_: None)  # not for all other tests
-    monkeypatch.setattr(vm.subprocess, "run", lambda *_, **__: pytest.fail("runs a program"))
+    monkeypatch.setattr(vm, "open_for", lambda *_: False)
     return asked
 
 
@@ -107,6 +114,13 @@ def test_it_asks_first(tmp_path, activate, machine, monkeypatch):
     assert not (home / vm.WORK).exists()
 
 
+def _open_dolphin(home: Path) -> None:
+    """It moves the view into the attribute, if the disk can keep one."""
+    path = home / vm.VIEW
+    if path.exists():
+        vm._set_view(path.read_text())
+
+
 def test_the_whole_way(tmp_path, activate, machine, monkeypatch, capsys):
     shared = tmp_path / "shared"
     monkeypatch.setattr(vm, "BUILT", tmp_path / "dist")  # the real one is large
@@ -137,14 +151,19 @@ def test_the_whole_way(tmp_path, activate, machine, monkeypatch, capsys):
     said = capsys.readouterr().out
     assert "on the list" not in said and "among the suggestions" not in said
     here = "File that is only here, in the added folder"
-    assert set(wrong()) <= {"Font", "Language that is missing", here}
+    marks = {"Places in Dolphin", "Bookmarks in Dolphin"}  # with those that are only on the new one
+    assert set(wrong()) <= {"Font", "Language that is missing", here, *marks}
     assert "By hand" in (old / vm.WORK / vm.LOG).read_text()
     assert cli.main(["save", str(shared / "any name")]) == cli.EXIT_OK
 
     monkeypatch.setattr(host, "identity", lambda: "new-system")
     new = activate(tmp_path / "new")
+    capsys.readouterr()
     assert vm.main(["start", "--yes"]) == 0
+    said = capsys.readouterr().out
+    assert "WRONG" not in said and "did not work" not in said
     assert wrong(undone=True) == []
+    assert not (new / vm.SHARED_MARKS).exists()
     assert len(wrong()) > 20  # it notices that nothing has been restored
     backup = str(new / vm.WORK / "any name.keepsake.tar.gz")
     assert cli.main(["restore", "--yes", "--create-folders", backup]) == cli.EXIT_OK
@@ -153,7 +172,11 @@ def test_the_whole_way(tmp_path, activate, machine, monkeypatch, capsys):
     vm.main(["check"])
     said = capsys.readouterr().out
     assert "since: 0" in said and "WRONG  The Plasma shell runs" in said
+    _open_dolphin(new)
+    assert wrong() == []
     assert cli.main(["undo", "--yes"]) == cli.EXIT_OK
+    assert wrong(undone=True) == []
+    _open_dolphin(new)
     assert wrong(undone=True) == []
 
     assert (new / vm.WORK / "keepsake-gui").is_symlink()
@@ -236,7 +259,7 @@ def test_what_it_says_is_kept_without_a_terminal(tmp_path):
 
 
 def test_what_the_session_says(tmp_path, activate, monkeypatch):
-    activate(tmp_path / "home")
+    home = activate(tmp_path / "home")
     answers = {
         "ListActivities": ["a", "b"],
         "InputMethodGroups": ["KeepsakeTest"],
@@ -252,6 +275,7 @@ def test_what_the_session_says(tmp_path, activate, monkeypatch):
         elif method == "evaluateScript":
             said = (
                 "yes" if "yes" in last
+                else str(home / vm.ICON) if "localPath" in last
                 else f"org.kde.color {vm.COLOR}" if "readConfig" in last
                 else "left" if "location" in last
                 else vm.WIDGET
@@ -263,3 +287,66 @@ def test_what_the_session_says(tmp_path, activate, monkeypatch):
     monkeypatch.setattr(vm, "run", run)
     assert [f.what for f in vm.check_session(False) if not f.right] == []
     assert not any(f.right for f in vm.check_session(True) if "shell" not in f.what)
+
+
+def test_what_programs_do(tmp_path, activate, monkeypatch):
+    home = activate(tmp_path / "home")
+    (home / vm.WORK).mkdir()
+    started, rule = [], [True]
+
+    def bus(target, method, *arguments):
+        if method == "Match":
+            return [[f"{n}_{{00000000-0000-0000-0000-00000000000{n}}}", "title"] for n in (1, 2)]
+        window = "konsole" if arguments[-1].endswith("1}") else "kate"
+        skips = rule[0] if window == "konsole" else False
+        return {"resourceClass": {"data": f"org.kde.{window}"}, "skipPager": {"data": skips}}
+
+    def open_for(_seconds, *command):
+        started.append(command[0])
+        if command[0] == "kioclient":
+            (home / vm.WORK / vm.RAN).touch()
+        return True
+
+    monkeypatch.setattr(vm, "bus", bus)
+    monkeypatch.setattr(vm, "open_for", open_for)
+    monkeypatch.setattr(vm.shutil, "which", lambda name: name)
+    vm._set_view("[Dolphin]\nSortRole=size\n")
+    assert [f.right for f in vm.check_programs(False)] == [True, True, True]
+    assert started == ["kioclient", "dolphin"]
+    # A rule that is gone leaves the windows as they are, so that cannot be told.
+    assert [f.right for f in vm.check_programs(True)] == [None, False]
+    rule[0] = False
+    vm._set_view(vm.VIEW_HERE)
+    assert [f.right for f in vm.check_programs(True)] == [True, True]
+    assert [f.right for f in vm.check_programs(False)] == [False, True, False]
+    monkeypatch.setattr(vm, "bus", lambda *_: None)
+    monkeypatch.setattr(vm, "open_for", lambda *_: False)
+    assert [f.right for f in vm.check_programs(False)] == [None, None, None]
+
+
+def test_it_only_ends_what_it_has_started(monkeypatch):
+    done = []
+
+    class Program:
+        def __init__(self, command, **_options):
+            done.append(command)
+
+        def terminate(self):
+            done.append("end")
+
+        def wait(self, _seconds):
+            raise vm.subprocess.TimeoutExpired("dolphin", 10)
+
+    monkeypatch.setattr(vm.time, "sleep", done.append)
+    monkeypatch.setattr(vm.shutil, "which", lambda name: None if name == "missing" else name)
+    monkeypatch.setattr(vm.subprocess, "Popen", Program)
+    assert vm.open_for(8, "dolphin") and done == [("dolphin",), 8, "end"]
+    assert not vm.open_for(8, "missing") and len(done) == 3
+
+
+def test_it_notices_a_script_that_is_called_missing(monkeypatch, capsys):
+    reason = f"its program /home/new/{vm.BESIDE} is missing"
+    plan = {"missing_apps": [{"app": "Mine", "reason": reason}, {"app": "x", "reason": "other"}]}
+    monkeypatch.setattr(vm, "_preview", lambda: plan)
+    vm._print_called_missing()
+    assert capsys.readouterr().out.count("WRONG") == 1
