@@ -41,14 +41,16 @@ import tarfile
 import tempfile
 import zlib
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import IO, TYPE_CHECKING, Any
+from typing import IO, Any
 
 from keepsake import __version__, added_files, grouping
+from keepsake.added_files import Found
+from keepsake.home_files import HomeFile
 from keepsake.i18n import i18n
 from keepsake.kconfig import KConfigFile, by_qt
+from keepsake.members import AddedMember, ConfigMember, DataMember
 from keepsake.paths import inside, to_disk
 from keepsake.selection import (
     DataSelection,
@@ -58,10 +60,6 @@ from keepsake.selection import (
     scope_to_json,
 )
 from keepsake.store import StoreItem
-
-if TYPE_CHECKING:
-    from keepsake.added_files import Found
-    from keepsake.home_files import HomeFile
 
 FORMAT = 1
 METADATA_NAME = "keepsake.json"
@@ -86,7 +84,7 @@ def metadata(
     global_themes: dict[str, dict[str, str]] | None = None,
     system_files: dict[str, str] | None = None,
     fonts: list[str] | None = None,
-    added: Sequence["Found"] = (),
+    added: Sequence[Found] = (),
 ) -> dict[str, Any]:
     categories: dict[str, dict[str, Any]] = {}
     for item in selection.config:
@@ -141,9 +139,9 @@ def write(
     store: list[dict[str, Any]] | None = None,
     bundles: Sequence[tuple[Any, list[Path]]] = (),
     home: Path | None = None,
-    home_files: Sequence["HomeFile"] = (),
+    home_files: Sequence[HomeFile] = (),
     favorites: list[dict[str, str]] | None = None,
-    added: Sequence["Found"] = (),
+    added: Sequence[Found] = (),
     force: bool = False,
 ) -> None:
     """``bundles`` pairs a store entry with its installed files (see store.py)."""
@@ -284,34 +282,6 @@ MAX_SETTINGS_TOTAL = 64 * 1024 * 1024
 
 DAMAGED = (tarfile.TarError, EOFError, zlib.error, OSError)
 """What reading a damaged or cut-off archive raises: copied only in part, say."""
-
-
-@dataclass(frozen=True)
-class ConfigMember:
-    category: str
-    file: str
-    document: KConfigFile
-
-
-@dataclass(frozen=True)
-class DataMember:
-    category: str
-    path: str
-    """Relative to ``$XDG_DATA_HOME``, or for ``Archive.files`` to the home folder, as it was
-    on the old system."""
-    info: tarfile.TarInfo
-
-
-@dataclass
-class AddedMember:
-    """A file or folder the user had added. That the path is a proper one is checked, but not
-    what is there."""
-
-    path: str
-    """Relative to the home folder."""
-    folder: bool
-    members: list[DataMember] = field(default_factory=list)
-    """Those of a folder begin with itself; their paths are relative to the home folder, too."""
 
 
 class Archive:

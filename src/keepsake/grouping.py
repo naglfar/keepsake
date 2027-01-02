@@ -6,15 +6,12 @@ import os
 from collections.abc import Iterable, Sequence
 from dataclasses import replace
 from fnmatch import fnmatchcase
-from typing import TYPE_CHECKING
 
 from keepsake import autostart, commands, file_types, home_files, own_apps
 from keepsake.kconfig import KConfigFile
 from keepsake.manifest import BUILTIN, DEFAULT_PLASMA, ConfigEntry, Manifest, load_builtin
+from keepsake.members import ConfigMember, DataMember
 from keepsake.selection import filter_document
-
-if TYPE_CHECKING:
-    from keepsake.archive import ConfigMember, DataMember
 
 
 def manifest_for(plasma: int | None) -> Manifest:
@@ -26,7 +23,7 @@ def _covers(entry: ConfigEntry, file: str) -> bool:
     return entry.file == file or entry.matches(file)
 
 
-def config(members: Sequence["ConfigMember"], manifest: Manifest) -> list["ConfigMember"]:
+def config(members: Sequence[ConfigMember], manifest: Manifest) -> list[ConfigMember]:
     """The settings by the categories of ``manifest``. Several can share a file, each with
     groups or keys of its own: its parts are put together and divided anew. A file no
     category has stays where it is, to be named as not restored."""
@@ -56,7 +53,7 @@ def config(members: Sequence["ConfigMember"], manifest: Manifest) -> list["Confi
     return found
 
 
-def data(members: Sequence["DataMember"], manifest: Manifest) -> tuple[list, list["DataMember"]]:
+def data(members: Sequence[DataMember], manifest: Manifest) -> tuple[list, list[DataMember]]:
     """The data files by the categories of ``manifest``, and those that are in the archive a
     second time, in the folder of another category."""
     places = {path: c.id for c in manifest.categories for path in c.data}
@@ -99,8 +96,8 @@ def data(members: Sequence["DataMember"], manifest: Manifest) -> tuple[list, lis
 
 
 def files(
-    members: Sequence["DataMember"], settings: Iterable["ConfigMember"], home: str
-) -> list["DataMember"]:
+    members: Sequence[DataMember], settings: Iterable[ConfigMember], home: str
+) -> list[DataMember]:
     """The files that settings name, such as scripts, by the category of such a setting."""
     if not members:
         return []

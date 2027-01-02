@@ -5,15 +5,12 @@ import re
 from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 from keepsake.i18n import i18n, i18nc
 from keepsake.kconfig import KConfigFile
 from keepsake.manifest import Manifest
+from keepsake.members import ConfigMember, DataMember
 from keepsake.named_files import NamedFiles, Shown, files_in
-
-if TYPE_CHECKING:
-    from keepsake.archive import ConfigMember, DataMember
 
 SEARCH = "krunnerrc"
 KEYWORDS = "kuriikwsfilterrc"
@@ -30,8 +27,8 @@ ACTION = re.compile(r"Action_(\d+)(?:/Command_(\d+))?")
 
 
 def modernized(
-    members: list["ConfigMember"], saved_major: int | None, manifest: Manifest
-) -> list["ConfigMember"]:
+    members: list[ConfigMember], saved_major: int | None, manifest: Manifest
+) -> list[ConfigMember]:
     """The settings of a backup as the Plasma of ``manifest`` keeps them: Plasma 5 can only
     switch the search history on or off, which Plasma 6 does not look at. Without this, a
     history the user has switched off would be on again."""
@@ -50,7 +47,7 @@ def _with_history(old: KConfigFile) -> KConfigFile:
     return document
 
 
-def moved(members: Sequence["DataMember"], manifest: Manifest) -> list["DataMember"]:
+def moved(members: Sequence[DataMember], manifest: Manifest) -> list[DataMember]:
     """The files of a backup where the Plasma of ``manifest`` looks for them: the user's web
     search keywords of Plasma 5 are in another folder, but are the same files."""
     if manifest.plasma == 5:
