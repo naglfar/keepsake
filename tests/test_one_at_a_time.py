@@ -50,7 +50,7 @@ def test_a_second_one_is_refused_and_changes_nothing(backup, shell, monkeypatch,
     assert cli.main(["undo", "--yes"]) == cli.EXIT_OK and number() == "4"
 
 
-def test_another_process_counts_and_its_end_frees_the_lock(backup):
+def test_another_process_counts_and_its_end_frees_the_lock(backup, real_programs):
     lock().parent.mkdir(parents=True, exist_ok=True)
     hold = (
         "import fcntl, sys; f = open(sys.argv[1], 'w'); fcntl.flock(f, fcntl.LOCK_EX); "
@@ -66,7 +66,7 @@ def test_another_process_counts_and_its_end_frees_the_lock(backup):
     assert cli.main(["restore", backup, "--yes"]) == cli.EXIT_OK and number() == "2"
 
 
-def test_a_shell_started_here_does_not_keep_the_lock(tmp_path):
+def test_a_shell_started_here_does_not_keep_the_lock(tmp_path, real_programs):
     with running._locked(tmp_path):
         child = subprocess.Popen(["sleep", "30"])
     try:

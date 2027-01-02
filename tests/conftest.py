@@ -1,4 +1,7 @@
+import os
+import subprocess
 from pathlib import Path
+from typing import NoReturn
 
 import pytest
 
@@ -16,6 +19,43 @@ from keepsake import (
     suggestions,
     this_system,
 )
+
+POPEN, KILL = subprocess.Popen, os.kill
+
+
+@pytest.fixture(autouse=True)
+def nothing_forgotten(monkeypatch, tmp_path):
+    """The last resort: whatever the fixtures below do not replace fails, instead of starting a
+    program in the session that runs the tests, or ending one. Only a script that the test has
+    written itself may run. Told again at the end, as the code may take it for an error."""
+    refused: list[str] = []
+
+    def refuse(what: str) -> NoReturn:
+        refused.append(what)
+        pytest.fail(what)
+
+    def start(command, *args, **options):  # also what subprocess.run() uses
+        program = command if isinstance(command, str | os.PathLike) else command[0]
+        if not Path(program).is_relative_to(tmp_path):
+            refuse(f"starts a real program: {command}")
+        return POPEN(command, *args, **options)
+
+    def kill(pid: int, number: int) -> None:
+        if pid != os.getpid():
+            refuse(f"sends signal {number} to another process")
+        KILL(pid, number)
+
+    monkeypatch.setattr(subprocess, "Popen", start)
+    monkeypatch.setattr(os, "kill", kill)
+    yield
+    assert not refused
+
+
+@pytest.fixture
+def real_programs(monkeypatch, nothing_forgotten) -> None:
+    """For the few tests that need a second process, which they start and end themselves."""
+    monkeypatch.setattr(subprocess, "Popen", POPEN)
+    monkeypatch.setattr(os, "kill", KILL)
 
 
 @pytest.fixture(autouse=True)
