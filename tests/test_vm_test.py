@@ -313,6 +313,15 @@ def test_what_programs_do(tmp_path, activate, monkeypatch):
     vm._set_view("[Dolphin]\nSortRole=size\n")
     assert [f.right for f in vm.check_programs(False)] == [True, True, True]
     assert started == ["kioclient", "dolphin"]
+    # What is still in the file is moved, as Dolphin does when the style is changed.
+    (home / vm.VIEW).write_text("[Dolphin]\nSortRole=size\n")
+    assert list(vm.check_programs(False))[-1].right
+    try:
+        os.getxattr((home / vm.VIEW).parent, vm.VIEW_ATTRIBUTE)
+    except OSError:  # this disk keeps no attributes
+        assert (home / vm.VIEW).is_file()
+    else:
+        assert not (home / vm.VIEW).exists()
     # A rule that is gone leaves the windows as they are, so that cannot be told.
     assert [f.right for f in vm.check_programs(True)] == [None, False]
     rule[0] = False
@@ -322,6 +331,18 @@ def test_what_programs_do(tmp_path, activate, monkeypatch):
     monkeypatch.setattr(vm, "bus", lambda *_: None)
     monkeypatch.setattr(vm, "open_for", lambda *_: False)
     assert [f.right for f in vm.check_programs(False)] == [None, None, None]
+
+
+def test_places_as_kde_writes_them_and_a_copied_icon(tmp_path, activate, monkeypatch):
+    home = activate(tmp_path / "home")
+    path = tmp_path / "places"
+    icon = '<bookmark href="trash:/"><info><bookmark:icon name="x"/></info></bookmark></xbel>'
+    path.write_text(vm.OLD_MARKS[vm.PLACES].replace("</xbel>", icon))
+    assert vm._titles(path) == ["Keepsake first", "Keepsake second (hidden)"]
+    for name, there in (("keepsake-test (2)", True), ("other", False)):
+        file = (home / vm.ICON).with_name(f"{name}.desktop")
+        monkeypatch.setattr(vm, "shell", lambda _, file=file: f"{file}\n")
+        assert vm._has_icon() == there
 
 
 def test_it_only_ends_what_it_has_started(monkeypatch):

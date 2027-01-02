@@ -40,7 +40,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, TextIO
-from xml.dom import minidom
+from xml.dom import expatbuilder, minidom
 from xml.parsers.expat import ExpatError
 
 HERE = Path(__file__).resolve().parent
@@ -602,13 +602,14 @@ def _change_session() -> Iterator[str]:
         if WIDGET not in _widgets():
             yield "a clock in the panel"
     icon = str(Path.home() / ICON)
-    if icon not in _icons():
+    if not _has_icon():
         shell(
             f'const w = panels()[0].addWidget("{ICON_WIDGET}");'
-            f' w.writeConfig("url", "file://{icon}");'
-            f' w.writeConfig("localPath", "{icon}"); w.reloadConfig()'
+            # The address last: without the file, Plasma makes a copy of it for the icon.
+            f' w.writeConfig("localPath", "{icon}");'
+            f' w.writeConfig("url", "file://{icon}"); w.reloadConfig()'
         )
-        if icon not in _icons():
+        if not _has_icon():
             yield "an icon in the panel"
     names = ("4", *SHORTCUT, "1", "4", str(KEY), "0", "0", "0")
     target = ("org.kde.kglobalaccel", "/kglobalaccel", "org.kde.KGlobalAccel")
@@ -620,6 +621,13 @@ def _change_session() -> Iterator[str]:
 def _widgets() -> list[str]:
     said = shell("print(panels().map(p => p.widgets().map(w => w.type).join(' ')).join(' '))")
     return (said or "").split()
+
+
+def _has_icon() -> bool:
+    """Whether a panel has the icon of this script, also with a copy of its file ("… (1)")."""
+    icon = Path.home() / ICON
+    files = [Path(line) for line in _icons()]
+    return any(f.parent == icon.parent and f.name.startswith(icon.stem) for f in files)
 
 
 def _icons() -> list[str]:
@@ -663,9 +671,9 @@ def start() -> int:
     print(f"       {keepsake} restore --create-folders {backup}")
     print(f"  3. python3 {home / WORK}/vm_test.py check")
     print(
-        "     It opens Dolphin for a moment, which then moves its display style to another place:"
+        "     It opens Dolphin for a moment, and then moves its display style to another place, as"
     )
-    print("     only so does the undo have to find it there.")
+    print("     Dolphin does when you change it: only so does the undo have to find it there.")
     print("  4. Log out and in, and check again.")
     print(f"  5. {keepsake} undo, and check --undone, also after a new login.")
     print("What is only restored if you turn it on is right either way: check says whether it was")
@@ -776,7 +784,8 @@ def _titles(path: Path) -> list:
     """Of the places or bookmarks of this script, in their order; a folder as a list that begins
     with its own. KDE adds others between them."""
     try:
-        root = minidom.parseString(path.read_bytes()).documentElement
+        # KDE adds its prefixes without declaring them, as the files of this script do not.
+        root = expatbuilder.parseString(path.read_bytes(), namespaces=False).documentElement
     except (OSError, ExpatError, ValueError):
         return []
 
@@ -878,7 +887,7 @@ def check_session(undone: bool) -> Iterator[Found]:
         edge = shell("print(panels()[0].location)")
         yield Found("Edge of the panel", (edge == "left") != undone, str(edge))
         yield Found("Clock in the panel", (WIDGET in _widgets()) != undone)
-        yield Found("Icon in the panel", (str(Path.home() / ICON) in _icons()) != undone)
+        yield Found("Icon in the panel", _has_icon() != undone)
     work = next((i for i, name in names.items() if name == ACTIVITY), None)
     if work is not None and not undone:
         color = shell(
@@ -919,9 +928,15 @@ def check_programs(undone: bool) -> Iterator[Found]:
     if not open_for(8, "dolphin", "--new-window", str(Path.home())):
         yield Found("Display style once Dolphin was open", None, "Dolphin is missing")
         return
-    place = "in the file" if (Path.home() / VIEW).is_file() else "in the attribute"
+    file = Path.home() / VIEW
+    place = "in the file" if file.is_file() else "in the attribute"
     wanted = "SortRole=type" if undone else "SortRole=size"
-    right = wanted in _text(Path.home() / VIEW)
+    right = wanted in _text(file)
+    if right and not undone and file.is_file():
+        # Dolphin only does that once the style is changed there.
+        _set_view(_text(file))
+        if not file.is_file():
+            place = "in the file, now in the attribute"
     yield Found("Display style once Dolphin was open", right, place)
 
 

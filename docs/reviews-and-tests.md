@@ -15,6 +15,7 @@ minor points marked as open; ideas are in [ideas.md](ideas.md).
 - [Third test in virtual machines](#third-test-in-virtual-machines)
 - [Eighth review: files the user adds](#eighth-review-files-the-user-adds)
 - [Fourth test in virtual machines](#fourth-test-in-virtual-machines)
+- [Fifth test in virtual machines](#fifth-test-in-virtual-machines)
 - [Known limits and what was not tested](#known-limits-and-what-was-not-tested)
 - [Repeating the test in virtual machines](#repeating-the-test-in-virtual-machines)
 
@@ -33,6 +34,7 @@ minor points marked as open; ideas are in [ideas.md](ideas.md).
 | 29 December | Third test in virtual machines: all that is new since 1.0.0b2 (Y) | 3 |
 | 31 December | Eighth review: files the user adds (Z) | 6 |
 | 31 December | Fourth test in virtual machines: files the user adds (AA) | 1 |
+| 2 January | Fifth test in virtual machines: what was added since 1.0.0b3 (AB) | 1 |
 
 The reviews were done by AI agents (Claude) that were given the code but not the reasoning
 behind it; the more serious findings were reproduced before they were fixed. Where it was
@@ -40,7 +42,7 @@ possible, a fix came with a test that fails without it. The window itself has no
 automated tests: it was driven offscreen by scripts, and by hand in the virtual machines.
 
 The most valuable lesson: the problems found in the virtual machines, five at first, three more
-in the third test and one in the fourth, did not show in any of the automated tests, as these replace the Plasma session.
+in the third test and one each in the fourth and fifth, did not show in any of the automated tests, as these replace the Plasma session.
 Several were easy to run into.
 
 ## First review: restore, speed, code
@@ -406,6 +408,24 @@ what else is system-specific left out, and 43 of 44 after its undo, all but AA1.
 gone from the list again. A file that was only on the new system stayed. Fcitx no longer crashes at
 an undo (Y3).
 
+## Fifth test in virtual machines
+
+On 2 January 2027, again from Kubuntu 24.04 on Fedora KDE, with what was added since 1.0.0b3: places,
+bookmarks, Dolphin's display style, icons in the panel, Kate's color themes, pages of the System
+Monitor, window rules and scripts beside entries of the context menu.
+
+- **AB1 Places were not restored if their file does not declare KDE's prefixes.** KDE declares them
+  (`xmlns:bookmark`) only in files it creates itself, but reads and writes any. Keepsake took such a
+  file for a damaged one and left it out. The same went for bookmarks. Here the file was one that the
+  test script had begun. *Fixed.*
+
+Two more errors were in the script: it read the places in the same way, and it did not know the icon
+in the panel once Plasma had made a copy of its file. Dolphin did not move its display style by being
+opened, so undoing a style that was moved is still to be tried there; the script now moves it itself.
+
+Confirmed: all other checks after a restore and a new login, and after the undo and another login.
+Fcitx did not run.
+
 ## Known limits and what was not tested
 
 - **SIGKILL or a power cut** during a restore. Settings files are synced and replaced as a
@@ -471,9 +491,9 @@ Keepsake would still change:
 python3 ~/keepsake-test/vm_test.py check
 ```
 
-It starts an icon's script and opens Dolphin for some seconds, as Dolphin then moves its display style
-to another place, where an undo has to find it. So check before each undo. At the end it says what to
-look at.
+It starts an icon's script, opens Dolphin for some seconds, and then moves Dolphin's display style to
+another place, as Dolphin does when the style is changed. An undo has to find it there, so check
+before each undo. At the end it says what to look at.
 
 It only works in virtual machines. `~/keepsake-test` has the AppImage as `keepsake` and
 `keepsake-gui`. The steps below are for what it cannot tell: how all of it looks, and special cases.
