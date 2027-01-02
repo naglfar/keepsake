@@ -2,7 +2,7 @@
 as KDE needs the prefixes and the document type as they are."""
 
 from urllib.parse import quote, unquote
-from xml.dom import minidom
+from xml.dom import expatbuilder, minidom
 from xml.parsers.expat import ExpatError
 
 MAX_SIZE = 4 * 1024 * 1024
@@ -12,6 +12,13 @@ KDE = "http://www.kde.org"
 LOCAL = "file://"
 AS_QT = "/!$&'()*+,;=:@~"
 """What Qt leaves as it is in an address."""
+PREFIXES = {
+    "bookmark": "http://www.freedesktop.org/standards/desktop-bookmarks",
+    "kdepriv": "http://www.kde.org/kdepriv",
+    "mime": "http://www.freedesktop.org/standards/shared-mime-info",
+}
+"""What KDE declares at the top of a file it creates. It also reads and writes files without that,
+such as those of other programs, and then uses the prefixes all the same."""
 _TEXTS = (minidom.Node.TEXT_NODE, minidom.Node.CDATA_SECTION_NODE)
 
 
@@ -21,10 +28,15 @@ def parse(content: bytes) -> minidom.Document | None:
     if len(content) > MAX_SIZE or b"<!ENTITY" in content or b"\0" in content:
         return None
     try:
-        document = minidom.parseString(content)
-        if document.documentElement.tagName != "xbel":
+        # With namespaces, a prefix that is not declared would be an error.
+        document = expatbuilder.parseString(content, namespaces=False)
+        root = document.documentElement
+        if root.tagName != "xbel":
             return None
-        _tidy(document.documentElement)
+        for prefix, meaning in PREFIXES.items():
+            if not root.hasAttribute(f"xmlns:{prefix}"):
+                root.setAttribute(f"xmlns:{prefix}", meaning)
+        _tidy(root)
     except (ExpatError, ValueError, LookupError):
         return None
     return document

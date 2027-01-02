@@ -196,6 +196,27 @@ def test_kde_still_adds_what_an_older_list_does_not_have(old, tmp_path):
     assert "<kde_places_version>3<" in text and "<withRecentlyUsed>true<" in text
 
 
+def test_a_file_without_kdes_prefixes(old, tmp_path, another):
+    """KDE only declares them in files it creates, but uses them in any."""
+
+    def bare(*entries: str) -> str:
+        return xbel(*entries).replace(HEAD, "<xbel>\n")
+
+    mine = place("Mine", f"file://{old}/a")
+    file(old).write_text(bare(mine, place("Trash", "trash:/")))
+    backup = save(tmp_path)
+    new = another()
+    for write in (bare, xbel):
+        file(new).parent.mkdir(parents=True, exist_ok=True)
+        file(new).write_text(write(place("Here", "file:///b"), place("Trash", "trash:/")))
+        restore(backup)
+        assert titles(new) == ["Mine", "Trash", "Here"]
+        assert addresses(new)[0] == f"file://{new}/a".replace(" ", "%20")
+        text = file(new).read_text()
+        assert text.count("xmlns:bookmark=") == 1 and text.count("<bookmark:icon") == 3
+    assert Places.parse(bare(mine).encode()).same_as(Places.parse(xbel(mine).encode()))
+
+
 @pytest.mark.parametrize(
     "content",
     [
