@@ -187,6 +187,40 @@ def test_folders_that_are_called_something_else_here(old, tmp_path, another):
     assert "<IsHidden>true" in file(new).read_text()
 
 
+@pytest.mark.parametrize("order", [("Mine", "Documents"), ("Documents", "Mine")])
+@pytest.mark.parametrize("make", [True, False])
+def test_folders_that_the_same_restore_changes(old, tmp_path, another, make, order, capsys):
+    """KDE's own place leads to the folder that is set afterward, also if nothing else in the
+    list would change."""
+    folders = 'XDG_DOCUMENTS_DIR="$HOME/{}"\n'
+    (old / "Papers").mkdir()
+    (old / ".config/user-dirs.dirs").write_text(folders.format("Papers"))
+
+    def made(home: str, name: str, order: tuple[str, ...] = order) -> str:
+        entries = {
+            "Documents": place("Documents", f"file://{home}/{name}", isSystemItem="true"),
+            "Mine": place("Mine", "file:///"),
+        }
+        return xbel(*(entries[title] for title in order))
+
+    file(old).write_text(made(str(old), "Papers"))
+    backup = save(tmp_path)
+    new = another()
+    address = str(new).replace(" ", "%20")
+    (new / "Dokumente").mkdir()
+    (new / ".config/user-dirs.dirs").write_text(folders.format("Dokumente"))
+    file(new).write_text(made(address, "Dokumente", ("Documents", "Mine")))
+    restore(backup, *["--create-folders"] * make)
+    assert titles(new) == list(order)
+    name = "Papers" if make else "Dokumente"
+    assert f"file://{address}/{name}" in addresses(new)
+    assert name in (new / ".config/user-dirs.dirs").read_text()
+    if make:
+        capsys.readouterr()
+        restore(backup)
+        assert "already matches" in capsys.readouterr().out
+
+
 def test_kde_still_adds_what_an_older_list_does_not_have(old, tmp_path):
     file(old).write_text(xbel(place("Home", "file:///"), kde_places_version="3"))
     backup = save(tmp_path)

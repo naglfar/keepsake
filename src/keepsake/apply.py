@@ -614,17 +614,18 @@ def _write_data(archive: Archive, write: DataFile, root: Path, folders: "_Folder
         return
     if target.is_symlink() or (target.exists() and not target.is_file()):
         raise UnsafeMemberError(i18n("exists and is not a regular file"))
-    if write.content is not None:
+    content = write.at_last() if write.at_last is not None else write.content
+    if content is not None:
         # KDE runs an entry of the context menu only if its file is executable.
         mode = 0o644 | (info.mode & 0o111)
-        disk.atomic_write(target, write.content, mode, sync=False)
+        disk.atomic_write(target, content, mode, sync=False)
         return
     # Group and world write bits are dropped, special bits are never taken over.
-    with archive.open(info) as content:  # streamed: a wallpaper may be big
+    with archive.open(info) as stream:  # streamed: a wallpaper may be big
         # With the time it has in the archive, same as tar does: a later plan then
         # sees the file is unchanged without reading it.
         disk.atomic_write(
-            target, content, (info.mode & 0o755) or 0o644, mtime=info.mtime, sync=False
+            target, stream, (info.mode & 0o755) or 0o644, mtime=info.mtime, sync=False
         )
 
 

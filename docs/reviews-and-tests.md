@@ -34,7 +34,7 @@ minor points marked as open; ideas are in [ideas.md](ideas.md).
 | 29 December | Third test in virtual machines: all that is new since 1.0.0b2 (Y) | 3 |
 | 31 December | Eighth review: files the user adds (Z) | 6 |
 | 31 December | Fourth test in virtual machines: files the user adds (AA) | 1 |
-| 2 January | Fifth test in virtual machines: what was added since 1.0.0b3 (AB) | 1 |
+| 2 January | Fifth test in virtual machines: what was added since 1.0.0b3 (AB) | 2 |
 
 The reviews were done by AI agents (Claude) that were given the code but not the reasoning
 behind it; the more serious findings were reproduced before they were fixed. Where it was
@@ -42,7 +42,7 @@ possible, a fix came with a test that fails without it. The window itself has no
 automated tests: it was driven offscreen by scripts, and by hand in the virtual machines.
 
 The most valuable lesson: the problems found in the virtual machines, five at first, three more
-in the third test and one each in the fourth and fifth, did not show in any of the automated tests, as these replace the Plasma session.
+in the third test, one in the fourth and two in the fifth, did not show in any of the automated tests, as these replace the Plasma session.
 Several were easy to run into.
 
 ## First review: restore, speed, code
@@ -419,12 +419,17 @@ Monitor, window rules and scripts beside entries of the context menu.
   file for a damaged one and left it out. The same went for bookmarks. Here the file was one that the
   test script had begun. *Fixed.*
 
+- **AB2 Places led to the folders from before the restore.** If the same restore sets other folders for
+  documents and the like, such as `~/Papers` instead of `~/Dokumente`, KDE's own places for them still
+  led to the old ones. Found in the second run, as Keepsake would have changed the places once more.
+  *Fixed.*
+
 Two more errors were in the script: it read the places in the same way, and it did not know the icon
 in the panel once Plasma had made a copy of its file. Dolphin did not move its display style by being
-opened, so undoing a style that was moved is still to be tried there; the script now moves it itself.
+opened, so the script now does that itself.
 
-Confirmed: all other checks after a restore and a new login, and after the undo and another login.
-Fcitx did not run.
+Confirmed in a second run, with AB1 fixed: all 66 checks after a restore and a new login, and all 66 after
+the undo, also of a display style that had been moved. Fcitx did not run.
 
 ## Known limits and what was not tested
 

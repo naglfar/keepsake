@@ -5,7 +5,7 @@ one entry for each disk that was ever there. A restore takes the order, names, i
 ones of the backup, and keeps the places that only this system has. KDE reads the file again when
 it changes, and ignores the entries of disks that are missing."""
 
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterator, Mapping
 from pathlib import Path
 from xml.dom import minidom
 
@@ -44,15 +44,19 @@ class Places:
             if path is not None and (there := xbel.moved(path, old, new)) != path:
                 xbel.set_path(entry, there)
 
-    def use_folders(self, folders: Mapping[str, Path]) -> None:
+    def use_folders(self, folders: Mapping[str, Path], coming: Collection[Path] = ()) -> None:
         """Let KDE's own places lead to the folders of this system (``folders``, by their key)
-        where those of the other one are missing: they may be called something else here."""
+        where those of the other one are missing: they may be called something else here.
+        ``coming`` are folders that will be there."""
+
+        def there(folder: Path) -> bool:
+            return folder in coming or folder.is_dir()
+
         for entry in self._entries():
-            path, key = xbel.path(entry), FOLDERS.get(xbel.title(entry))
-            here = folders.get(key or "")
-            if path is None or here is None or xbel.told(entry, "isSystemItem") != "true":
+            path, here = xbel.path(entry), folders.get(_own_folder(entry) or "")
+            if path is None or here is None:
                 continue
-            if not Path(path).is_dir() and here.is_dir():
+            if not there(Path(path)) and there(here):
                 xbel.set_path(entry, str(here))
 
     def leave_out(self, unwanted: Callable[[str], bool], here: "Places | None") -> bool:
@@ -85,6 +89,13 @@ class Places:
                 pairs.append((entry, same.pop(0)))
             else:
                 others.append(entry)
+        # KDE has one place of its own for documents, whichever folder that is.
+        own = {name: e for same in by_key.values() for e in same if (name := _own_folder(e))}
+        for entry in list(others):
+            if same := own.pop(_own_folder(entry), None):
+                pairs.append((entry, same))
+                others.remove(entry)
+                by_key[_key(same)].remove(same)
         if same_system:
             by_id = {
                 id_: e for same in by_key.values() for e in same if (id_ := xbel.told(e, "ID"))
@@ -116,6 +127,12 @@ class Places:
             for node in xbel.elements(self._root)
             if node.tagName not in ("info", "title", "desc")
         ]
+
+
+def _own_folder(entry: minidom.Element) -> str | None:
+    """Of KDE's own place for documents or the like, the key of its folder."""
+    own = xbel.told(entry, "isSystemItem") == "true"
+    return FOLDERS.get(xbel.title(entry)) if own else None
 
 
 def _key(entry: minidom.Element) -> tuple[str, ...]:

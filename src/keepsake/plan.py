@@ -169,6 +169,8 @@ class DataFile:
     status: Literal["new", "changed"]
     content: bytes | None = None
     """What to write if it is not just what the archive has: with the home folder adjusted."""
+    at_last: Callable[[], bytes] | None = None
+    """Makes the content once the settings are written, if it depends on them."""
     as_it_is: bool = False
     """What the user had added: a link may lead anywhere, and a folder keeps its permissions."""
 
@@ -678,6 +680,10 @@ def compute(
             data_dirs,
         )
         _plan_data(plan, archive, category, target, ours, theirs, coming, same_system)
+    if theirs is None:
+        for category in (by_id[c] for c in known if places.FILE in by_id[c].data):
+            for member in ours.under(places.FILE, category.id):
+                _plan_places(plan, archive, category.id, member, target, same_system)
     plan.data += own_files + others
     plan.added = _plan_added(plan, archive, target, same_system)
     chosen = [c.id for c in manifest.categories if c.favorites and c.id in wanted]
@@ -1391,9 +1397,7 @@ def _plan_data(
                 _plan_own_app(plan, archive, category.id, member, system, coming, same_system)
             continue
         if path == places.FILE and theirs is None:
-            for member in mine:
-                _plan_places(plan, archive, category.id, member, system, same_system)
-            continue
+            continue  # once all settings are known, see ``compute()``
         if path in bookmarks.FILES and theirs is None:
             for member in mine:
                 _plan_bookmarks(plan, archive, category.id, member, system, ours)
@@ -1713,18 +1717,20 @@ def _plan_places(
     same_system: bool,
 ) -> None:
     """The places in Dolphin's sidebar, together with those that only this system has. From
-    another system without those on a disk that is missing here, unless the user wants them."""
+    another system without those on a disk that is missing here, unless the user wants them.
+
+    KDE's own places lead to the folders for documents and the like, which the same restore may
+    change. So this plans with those it would set, and looks again once they are written: the user
+    may leave them out."""
     info, target = member.info, system.data_home / places.FILE
 
     def skip(reason: str) -> None:
         plan.skipped.append(Skipped(category, member.path, reason))
 
-    def read() -> places.Places | None:
-        if member.path != places.FILE or not info.isfile() or info.size > xbel.MAX_SIZE:
-            return None
-        return places.Places.parse(archive.read(info))
-
-    if read() is None:
+    if member.path != places.FILE or not info.isfile() or info.size > xbel.MAX_SIZE:
+        return skip(i18n("not a file of this kind"))
+    content = archive.read(info)
+    if places.Places.parse(content) is None:
         return skip(i18n("not a file of this kind"))
     here = None
     if os.path.lexists(target):
@@ -1734,27 +1740,46 @@ def _plan_places(
             return skip(i18n("cannot be read"))
         here = places.Places.parse(target.read_bytes())
     old_home = archive.meta.get("home")
-    folders = this_system.folders(system.config_home, system.home)
+    planned = this_system.folders(system.config_home, system.home)
+    coming = set()
+    for config in plan.config:
+        if config.file == this_system.FOLDERS:
+            for change in (*config.changes, *config.system_specific):
+                if folder := this_system.folder(change.target or "", system.home):
+                    planned[change.key] = folder
+                if change.folder:
+                    coming.add(change.folder)
 
     def missing(path: str) -> bool:
         return not below(path, system.home) and not os.path.exists(path)
 
-    def write(everything: bool) -> tuple[bool, DataFile | None]:
-        """Whether something is left out, and what to write; None if nothing would change."""
-        saved = read()
+    def made(
+        everything: bool, folders: Mapping[str, Path], coming: Collection[Path] = ()
+    ) -> tuple[bool, places.Places]:
+        """Whether something is left out, and the places."""
+        saved = places.Places.parse(content)
         assert saved is not None
         if old_home and old_home.strip("/"):
             saved.move_home(old_home, str(system.home))
         left_out = False
         if not same_system:
-            saved.use_folders(folders)
+            saved.use_folders(folders, coming)
             left_out = not everything and saved.leave_out(missing, here)
         if here is not None:
             saved.add_to(here, same_system)
-            if saved.same_as(here):
-                return left_out, None
+        return left_out, saved
+
+    def write(everything: bool) -> tuple[bool, DataFile | None]:
+        """Whether something is left out, and what to write; None if nothing would change."""
+        left_out, saved = made(everything, planned, coming)
+        if here is not None and saved.same_as(here):
+            return left_out, None
+
+        def at_last() -> bytes:
+            return made(everything, this_system.folders(system.config_home, system.home))[1].dump()
+
         status: Literal["new", "changed"] = "changed" if target.exists() else "new"
-        return left_out, DataFile(member, target, status, saved.dump())
+        return left_out, DataFile(member, target, status, saved.dump(), at_last)
 
     data = DataPlan(category, member.path, target.parent)
     left_out, fitting = write(everything=False)
